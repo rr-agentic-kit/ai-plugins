@@ -90,14 +90,26 @@ def test_build_marketplace_zip_matches_catalog_on_real_repo(repo_root: Path):
     assert plugin_tops == set(catalog)
 
 
-def test_build_marketplace_zip_real_repo_excludes_monorepo_tests(repo_root: Path):
+def test_build_marketplace_zip_real_repo_excludes_monorepo_tests(
+    repo_root: Path, tmp_path: Path
+):
     version = bmz.read_pyproject_version(repo_root / "pyproject.toml")
     top = bmz.zip_archive_top_dir(version)
-    out = repo_root / "dist" / "pytest-artifact"
-    archive = bmz.build_marketplace_zip(repo_root, out)
+    archive = bmz.build_marketplace_zip(repo_root, tmp_path / "out")
+    assert archive.parent == (tmp_path / "out").resolve()
     with zipfile.ZipFile(archive) as zf:
         assert not any(name.startswith(f"{top}/tests/") for name in zf.namelist())
-    archive.unlink()
+
+
+def test_build_marketplace_zip_version_override_wins_over_pyproject(tmp_path: Path):
+    root = _mini_release_repo(tmp_path, version="1.2.3")
+    archive = bmz.build_marketplace_zip(root, tmp_path / "out", version="9.9.9-rc-1")
+    assert archive.name == "ai-plugins-9.9.9-rc-1.zip"
+    with zipfile.ZipFile(archive) as zf:
+        names = zf.namelist()
+    assert names
+    assert all(n.startswith("ai-plugins-9.9.9-rc-1/") for n in names)
+    assert not any("ai-plugins-1.2.3" in n for n in names)
 
 
 def test_catalog_plugin_missing_dir_raises(tmp_path: Path):
@@ -105,3 +117,117 @@ def test_catalog_plugin_missing_dir_raises(tmp_path: Path):
     shutil.rmtree(root / "plugins" / "alpha")
     with pytest.raises(FileNotFoundError, match="plugins/alpha"):
         bmz.release_staging_paths(root)
+
+
+def test_release_staging_paths_includes_root_catalogs_and_docs(tmp_path: Path):
+    root = _mini_release_repo(tmp_path)
+    (root / "LICENSE").write_text("MIT\n", encoding="utf-8")
+    (root / "INSTALL.md").write_text("# install\n", encoding="utf-8")
+    rels = {p.as_posix() for p in bmz.release_staging_paths(root)}
+    assert ".cursor-plugin/marketplace.json" in rels
+    assert ".claude-plugin/marketplace.json" in rels
+    assert {"LICENSE", "README.md", "INSTALL.md"} <= rels
+    assert "INSTALL-AI.md" not in rels
+
+
+def test_release_staging_paths_skips_missing_marketplace_dir_and_docs(
+    tmp_path: Path,
+):
+    root = _mini_release_repo(tmp_path)
+    shutil.rmtree(root / ".claude-plugin")
+    root.joinpath("README.md").unlink()
+    rels = {p.as_posix() for p in bmz.release_staging_paths(root)}
+    assert not any(p.startswith(".claude-plugin/") for p in rels)
+    assert ".cursor-plugin/marketplace.json" in rels
+    assert "README.md" not in rels
+    assert "plugins/alpha/SKILL.md" in rels
+
+
+@pytest.mark.parametrize(
+    ("rel", "expected"),
+    [
+        ("plugins/a/__pycache__/x.pyc", True),
+        ("plugins/a/.pytest_cache/x", True),
+        (".git/config", True),
+        ("plugins/a/.git/HEAD", True),
+        ("plugins/a/.env", True),
+        ("plugins/a/.hidden/file.txt", True),
+        ("plugins/a/.mypy_cache/x", True),
+        ("plugins/a/.ruff_cache/x", True),
+        (".cursor-plugin/marketplace.json", False),
+        (".claude-plugin/marketplace.json", False),
+        ("plugins/a/.cursor-plugin/plugin.json", False),
+        ("plugins/a/.claude-plugin/plugin.json", False),
+        ("plugins/a/SKILL.md", False),
+    ],
+)
+def test_should_skip_path(rel: str, expected: bool):
+    assert bmz._should_skip_path(Path(rel)) is expected
+
+
+def test_release_zip_omits_excluded_names_but_keeps_plugin_manifests(tmp_path: Path):
+    root = _mini_release_repo(tmp_path)
+    alpha = root / "plugins" / "alpha"
+    leaks = [
+        alpha / "__pycache__" / "x.pyc",
+        alpha / ".pytest_cache" / "README.md",
+        alpha / ".git" / "HEAD",
+        alpha / ".env",
+        alpha / ".secret_dir" / "k.txt",
+    ]
+    for leak in leaks:
+        leak.parent.mkdir(parents=True, exist_ok=True)
+        leak.write_text("leak\n", encoding="utf-8")
+    (alpha / ".claude-plugin").mkdir()
+    (alpha / ".claude-plugin" / "plugin.json").write_text("{}", encoding="utf-8")
+
+    archive = bmz.build_marketplace_zip(root, tmp_path / "out")
+    with zipfile.ZipFile(archive) as zf:
+        names = zf.namelist()
+    joined = "\n".join(names)
+    for banned in ("__pycache__", ".pytest_cache", "/.git/", ".env", ".secret_dir"):
+        assert banned not in joined
+    assert any(n.endswith("plugins/alpha/.cursor-plugin/plugin.json") for n in names)
+    assert any(n.endswith("plugins/alpha/.claude-plugin/plugin.json") for n in names)
+
+
+@pytest.mark.parametrize(
+    "content", ['[project]\nname = "x"\n', '[project]\nversion = "  "\n']
+)
+def test_read_pyproject_version_missing_or_blank_raises(tmp_path: Path, content: str):
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text(content, encoding="utf-8")
+    with pytest.raises(ValueError, match=r"missing \[project\].version"):
+        bmz.read_pyproject_version(pyproject)
+
+
+def test_catalog_plugin_names_missing_file_raises(tmp_path: Path):
+    with pytest.raises(FileNotFoundError, match="missing marketplace catalog"):
+        bmz.catalog_plugin_names(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("payload", "match"),
+    [
+        ({}, "no plugins in"),
+        ({"plugins": []}, "no plugins in"),
+        ({"plugins": "alpha"}, "no plugins in"),
+        ({"plugins": ["alpha"]}, "invalid plugin entry"),
+        ({"plugins": [{"source": "plugins/x"}]}, "missing name"),
+        ({"plugins": [{"name": "  "}]}, "missing name"),
+        ({"plugins": [{"name": 3}]}, "missing name"),
+    ],
+)
+def test_catalog_plugin_names_invalid_payload_raises(
+    tmp_path: Path, payload: dict, match: str
+):
+    path = tmp_path / ".cursor-plugin" / "marketplace.json"
+    path.parent.mkdir()
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match=match):
+        bmz.catalog_plugin_names(tmp_path)
+
+
+def test_is_prerelease_version_invalid_raises():
+    with pytest.raises(ValueError, match="invalid version 'not-a-version'"):
+        bmz.is_prerelease_version("not-a-version")
