@@ -231,3 +231,87 @@ def test_catalog_plugin_names_invalid_payload_raises(
 def test_is_prerelease_version_invalid_raises():
     with pytest.raises(ValueError, match="invalid version 'not-a-version'"):
         bmz.is_prerelease_version("not-a-version")
+
+
+def _cli(root: Path, out: Path, *extra: str) -> list[str]:
+    return ["--repo-root", str(root), "--output-dir", str(out), *extra]
+
+
+@pytest.mark.parametrize(
+    ("version", "flag"),
+    [("0.1.0-rc-3", "true"), ("0.1.0", "false")],
+)
+def test_main_print_prerelease_flag_and_no_archive(
+    tmp_path: Path, capsys, version: str, flag: str
+):
+    root = _mini_release_repo(tmp_path)
+    out = tmp_path / "out"
+    rc = bmz.main(_cli(root, out, "--print-prerelease", "--version", version))
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert captured.out == f"prerelease={flag}\n"
+    assert not out.exists(), "--print-prerelease must not build or create output dir"
+
+
+def test_main_print_prerelease_defaults_to_pyproject_version(tmp_path: Path, capsys):
+    root = _mini_release_repo(tmp_path, version="3.0.0-rc-1")
+    rc = bmz.main(_cli(root, tmp_path / "out", "--print-prerelease"))
+    assert rc == 0
+    assert capsys.readouterr().out == "prerelease=true\n"
+
+
+def test_main_builds_archive_with_pyproject_version_and_prints_path(
+    tmp_path: Path, capsys
+):
+    root = _mini_release_repo(tmp_path, version="4.5.6")
+    out = tmp_path / "out"
+    rc = bmz.main(_cli(root, out))
+    captured = capsys.readouterr()
+    archive = out.resolve() / "ai-plugins-4.5.6.zip"
+    assert rc == 0
+    assert captured.out.strip() == str(archive)
+    assert archive.is_file()
+    with zipfile.ZipFile(archive) as zf:
+        assert "ai-plugins-4.5.6/plugins/alpha/SKILL.md" in zf.namelist()
+
+
+def test_main_version_flag_overrides_pyproject_in_archive_name(tmp_path: Path, capsys):
+    root = _mini_release_repo(tmp_path, version="1.0.0")
+    out = tmp_path / "out"
+    rc = bmz.main(_cli(root, out, "--version", "7.7.7"))
+    assert rc == 0
+    assert capsys.readouterr().out.strip() == str(
+        out.resolve() / "ai-plugins-7.7.7.zip"
+    )
+    assert sorted(p.name for p in out.iterdir()) == ["ai-plugins-7.7.7.zip"]
+
+
+def test_main_invalid_version_with_print_prerelease_returns_1(tmp_path: Path, capsys):
+    root = _mini_release_repo(tmp_path)
+    rc = bmz.main(
+        _cli(root, tmp_path / "out", "--print-prerelease", "--version", "nope")
+    )
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert captured.err.startswith("build_marketplace_zip: invalid version 'nope'")
+    assert captured.out == ""
+
+
+def test_main_missing_catalog_returns_1_and_builds_nothing(tmp_path: Path, capsys):
+    root = _mini_release_repo(tmp_path)
+    (root / ".cursor-plugin" / "marketplace.json").unlink()
+    out = tmp_path / "out"
+    rc = bmz.main(_cli(root, out))
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert captured.err.startswith("build_marketplace_zip: missing marketplace catalog")
+    assert captured.out == ""
+    assert not list(out.glob("*.zip"))
+
+
+def test_main_missing_pyproject_returns_1(tmp_path: Path, capsys):
+    root = _mini_release_repo(tmp_path)
+    (root / "pyproject.toml").unlink()
+    rc = bmz.main(_cli(root, tmp_path / "out"))
+    assert rc == 1
+    assert capsys.readouterr().err.startswith("build_marketplace_zip: ")
