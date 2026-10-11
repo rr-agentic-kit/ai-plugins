@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -40,6 +41,45 @@ def _manifest_versions(root: Path) -> dict[str, str]:
     }
 
 
+def _assert_manifests_at(root: Path, expected: str) -> None:
+    versions = _manifest_versions(root)
+    assert versions, "no manifests found"
+    for rel, version in versions.items():
+        assert version == expected, f"{rel}: expected {expected}, got {version}"
+
+
+@dataclass
+class BumpRun:
+    root: Path
+    code: int
+    calls: list[list[str]]
+    syncs: list[Path]
+    out: str
+
+
+def _run_main(
+    root: Path,
+    kind: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    uv_result: str | None = None,
+) -> BumpRun:
+    """Run ``bump.main([kind])`` with uv mocked; rc stubs the Claude sync."""
+    monkeypatch.setattr(bump, "REPO_ROOT", root)
+    if uv_result is None:
+        calls: list[list[str]] = []
+        monkeypatch.setattr(
+            bump, "run_uv", lambda args, *, cwd: calls.append(list(args))
+        )
+    else:
+        calls = _install_fake_uv(monkeypatch, uv_result)
+    syncs: list[Path] = []
+    monkeypatch.setattr(bump, "sync_claude_local", lambda repo: syncs.append(repo) or 0)
+    code = bump.main([kind])
+    return BumpRun(root, code, calls, syncs, capsys.readouterr().out)
+
+
 def test_rejects_unknown_kind():
     with pytest.raises(SystemExit) as exc:
         bump.main(["not-a-kind"])
@@ -69,59 +109,74 @@ def test_increment_local_keeps_plugin_manager_spelling():
     assert bump.increment_local(Version("0.0.4-rc-1")) == "0.0.4-rc-2"
 
 
-def test_rc_increments_local_prerelease(mini_repo, monkeypatch, capsys):
+@pytest.fixture
+def rc_beta_aligned(mini_repo, monkeypatch, capsys) -> BumpRun:
     root = mini_repo(
         pyproject_version="0.0.2-beta-4",
         plugins={"foo": "0.0.2-beta-4"},
     )
-    monkeypatch.setattr(bump, "REPO_ROOT", root)
-    calls: list[list[str]] = []
-    monkeypatch.setattr(bump, "run_uv", lambda args, *, cwd: calls.append(list(args)))
-    monkeypatch.setattr(bump, "sync_claude_local", lambda _root: 0)
-
-    assert bump.main(["rc"]) == 0
-
-    assert calls == [["lock"]]
-    assert vp._read_pyproject_version(root / "pyproject.toml") == "0.0.2-beta-5"
-    assert set(_manifest_versions(root).values()) == {"0.0.2-beta-5"}
-    out = capsys.readouterr().out
-    assert "0.0.2-beta-4 => 0.0.2-beta-5" in out
-    assert "0.0.2rc1" not in out
-    assert "0.0.2b5" not in out
-    assert "  uv.lock" in out
+    return _run_main(root, "rc", monkeypatch, capsys)
 
 
-def test_rc_lifts_lagging_then_increments(mini_repo, monkeypatch, capsys):
+@pytest.fixture
+def rc_beta_lagging(mini_repo, monkeypatch, capsys) -> BumpRun:
     root = mini_repo(pyproject_version="0.0.2-beta-4", plugins={"foo": "0.0.1"})
-    monkeypatch.setattr(bump, "REPO_ROOT", root)
-    calls: list[list[str]] = []
-    monkeypatch.setattr(bump, "run_uv", lambda args, *, cwd: calls.append(list(args)))
-    monkeypatch.setattr(bump, "sync_claude_local", lambda _root: 0)
-
-    assert bump.main(["rc"]) == 0
-
-    assert calls == [["lock"]]
-    assert set(_manifest_versions(root).values()) == {"0.0.2-beta-5"}
-    out = capsys.readouterr().out
-    assert "plugins/foo/.cursor-plugin/plugin.json: 0.0.1 -> 0.0.2-beta-5" in out
-    assert "0.0.2-beta-4 => 0.0.2-beta-5" in out
+    return _run_main(root, "rc", monkeypatch, capsys)
 
 
-def test_rc_starts_prerelease_from_stable(mini_repo, monkeypatch, capsys):
+@pytest.fixture
+def rc_from_stable(mini_repo, monkeypatch, capsys) -> BumpRun:
     root = mini_repo(pyproject_version="0.0.4", plugins={"foo": "0.0.4"})
-    monkeypatch.setattr(bump, "REPO_ROOT", root)
-    calls: list[list[str]] = []
-    monkeypatch.setattr(bump, "run_uv", lambda args, *, cwd: calls.append(list(args)))
-    syncs: list[Path] = []
-    monkeypatch.setattr(bump, "sync_claude_local", lambda repo: syncs.append(repo) or 0)
+    return _run_main(root, "rc", monkeypatch, capsys)
 
-    assert bump.main(["rc"]) == 0
 
-    assert calls == [["lock"]]
+def test_rc_increments_local_prerelease_exit_code(rc_beta_aligned):
+    assert rc_beta_aligned.code == 0
+
+
+def test_rc_increments_local_prerelease_version(rc_beta_aligned):
+    root = rc_beta_aligned.root
+    assert vp._read_pyproject_version(root / "pyproject.toml") == "0.0.2-beta-5"
+    _assert_manifests_at(root, "0.0.2-beta-5")
+
+
+def test_rc_increments_local_prerelease_stdout(rc_beta_aligned):
+    assert "0.0.2-beta-4 => 0.0.2-beta-5" in rc_beta_aligned.out
+    assert "  uv.lock" in rc_beta_aligned.out
+
+
+def test_rc_keeps_plugin_manager_spelling_in_stdout(rc_beta_aligned):
+    assert "0.0.2rc1" not in rc_beta_aligned.out
+    assert "0.0.2b5" not in rc_beta_aligned.out
+
+
+def test_rc_only_locks_via_uv(rc_beta_aligned):
+    assert rc_beta_aligned.calls == [["lock"]]
+
+
+def test_rc_lifts_lagging_then_increments_version(rc_beta_lagging):
+    assert rc_beta_lagging.code == 0
+    _assert_manifests_at(rc_beta_lagging.root, "0.0.2-beta-5")
+
+
+def test_rc_lifts_lagging_then_increments_stdout(rc_beta_lagging):
+    assert (
+        "plugins/foo/.cursor-plugin/plugin.json: 0.0.1 -> 0.0.2-beta-5"
+        in rc_beta_lagging.out
+    )
+    assert "0.0.2-beta-4 => 0.0.2-beta-5" in rc_beta_lagging.out
+
+
+def test_rc_starts_prerelease_from_stable_version(rc_from_stable):
+    root = rc_from_stable.root
+    assert rc_from_stable.code == 0
     assert vp._read_pyproject_version(root / "pyproject.toml") == "0.0.4-rc-1"
-    assert set(_manifest_versions(root).values()) == {"0.0.4-rc-1"}
-    assert syncs == [root]
-    assert "0.0.4 => 0.0.4-rc-1" in capsys.readouterr().out
+    _assert_manifests_at(root, "0.0.4-rc-1")
+
+
+def test_rc_starts_prerelease_from_stable_syncs_claude(rc_from_stable):
+    assert rc_from_stable.syncs == [rc_from_stable.root]
+    assert "0.0.4 => 0.0.4-rc-1" in rc_from_stable.out
 
 
 def test_rc_propagates_sync_failure(mini_repo, monkeypatch):
@@ -145,59 +200,87 @@ def test_patch_does_not_sync_claude(mini_repo, monkeypatch):
     assert bump.main(["patch"]) == 0
 
 
-def test_lagging_plugin_lifted_to_max_then_bumped(mini_repo, monkeypatch, capsys):
+@pytest.fixture
+def lagging_patch(mini_repo, monkeypatch, capsys) -> BumpRun:
     root = mini_repo(pyproject_version="0.0.2", plugins={"foo": "0.0.1"})
-    monkeypatch.setattr(bump, "REPO_ROOT", root)
-    calls = _install_fake_uv(monkeypatch, "0.0.3")
-
-    assert bump.main(["patch"]) == 0
-
-    assert calls == [
-        ["version", "0.0.2", "--frozen"],
-        ["version", "--bump", "patch", "--frozen"],
-        ["lock"],
-    ]
-    out = capsys.readouterr().out
-    assert "normalize: lifted 2 source(s) to 0.0.2" in out
-    assert "plugins/foo/.cursor-plugin/plugin.json: 0.0.1 -> 0.0.2" in out
-    assert "plugins/foo/.claude-plugin/plugin.json: 0.0.1 -> 0.0.2" in out
-    assert "0.0.2 => 0.0.3" in out
-    assert _manifest_versions(root) == {
-        "plugins/foo/.cursor-plugin/plugin.json": "0.0.3",
-        "plugins/foo/.claude-plugin/plugin.json": "0.0.3",
-    }
-    assert vp._read_pyproject_version(root / "pyproject.toml") == "0.0.3"
+    return _run_main(root, "patch", monkeypatch, capsys, uv_result="0.0.3")
 
 
-def test_aligned_success_writes_all_manifests(mini_repo, monkeypatch, capsys):
+@pytest.fixture
+def aligned_minor(mini_repo, monkeypatch, capsys) -> BumpRun:
     root = mini_repo(
         pyproject_version="1.0.0",
         plugins={"bar": "1.0.0", "foo": "1.0.0"},
     )
-    monkeypatch.setattr(bump, "REPO_ROOT", root)
-    calls = _install_fake_uv(monkeypatch, "1.1.0")
+    return _run_main(root, "minor", monkeypatch, capsys, uv_result="1.1.0")
 
-    assert bump.main(["minor"]) == 0
 
-    assert calls == [
-        ["version", "1.0.0", "--frozen"],
-        ["version", "--bump", "minor", "--frozen"],
+@pytest.fixture
+def restyled_patch(mini_repo, monkeypatch, capsys) -> BumpRun:
+    root = mini_repo(
+        pyproject_version="0.0.2-beta-4",
+        plugins={"foo": "0.0.2b4"},
+    )
+    return _run_main(root, "patch", monkeypatch, capsys, uv_result="0.0.3")
+
+
+def test_bump_issues_normalize_bump_lock_uv_calls(lagging_patch):
+    assert lagging_patch.calls == [
+        ["version", "0.0.2", "--frozen"],
+        ["version", "--bump", "patch", "--frozen"],
         ["lock"],
     ]
-    out = capsys.readouterr().out
-    assert "normalize: already at 1.0.0" in out
-    assert "1.0.0 => 1.1.0" in out
-    versions = _manifest_versions(root)
-    assert versions == {
+
+
+def test_lagging_plugin_lifted_to_max_then_bumped_exit_code(lagging_patch):
+    assert lagging_patch.code == 0
+
+
+def test_lagging_plugin_lifted_to_max_then_bumped_version(lagging_patch):
+    root = lagging_patch.root
+    assert vp._read_pyproject_version(root / "pyproject.toml") == "0.0.3"
+    _assert_manifests_at(root, "0.0.3")
+
+
+def test_lagging_plugin_lift_stdout_lists_each_manifest(lagging_patch):
+    assert "normalize: lifted 2 source(s) to 0.0.2" in lagging_patch.out
+    for flavor in (".cursor-plugin", ".claude-plugin"):
+        line = f"plugins/foo/{flavor}/plugin.json: 0.0.1 -> 0.0.2"
+        assert line in lagging_patch.out, f"missing lift line: {line}"
+
+
+def test_lagging_plugin_bump_stdout_reports_transition(lagging_patch):
+    assert "0.0.2 => 0.0.3" in lagging_patch.out
+
+
+def test_aligned_success_exit_code_and_pyproject(aligned_minor):
+    assert aligned_minor.code == 0
+    pyproject = aligned_minor.root / "pyproject.toml"
+    assert vp._read_pyproject_version(pyproject) == "1.1.0"
+
+
+def test_aligned_success_writes_all_manifests(aligned_minor):
+    assert _manifest_versions(aligned_minor.root) == {
         "plugins/bar/.cursor-plugin/plugin.json": "1.1.0",
         "plugins/bar/.claude-plugin/plugin.json": "1.1.0",
         "plugins/foo/.cursor-plugin/plugin.json": "1.1.0",
         "plugins/foo/.claude-plugin/plugin.json": "1.1.0",
     }
-    for rel in versions:
-        assert f"  {rel}" in out
-    assert "  pyproject.toml" in out
-    assert "  uv.lock" in out
+
+
+def test_aligned_success_stdout_reports_normalize_and_transition(aligned_minor):
+    assert "normalize: already at 1.0.0" in aligned_minor.out
+    assert "1.0.0 => 1.1.0" in aligned_minor.out
+
+
+def test_aligned_success_stdout_lists_written_files(aligned_minor):
+    expected = [
+        "pyproject.toml",
+        "uv.lock",
+        *_manifest_versions(aligned_minor.root),
+    ]
+    for rel in expected:
+        assert f"  {rel}" in aligned_minor.out, f"not reported as written: {rel}"
 
 
 def test_invalid_pep440_fails_before_uv(mini_repo, monkeypatch):
@@ -207,17 +290,100 @@ def test_invalid_pep440_fails_before_uv(mini_repo, monkeypatch):
         bump.run_bump("patch", root)
 
 
-def test_canonicalizes_pep440_spelling(mini_repo, monkeypatch, capsys):
-    root = mini_repo(
-        pyproject_version="0.0.2-beta-4",
-        plugins={"foo": "0.0.2b4"},
-    )
-    monkeypatch.setattr(bump, "REPO_ROOT", root)
-    calls = _install_fake_uv(monkeypatch, "0.0.3")
+def test_canonicalizes_pep440_spelling_normalizes_with_original_spelling(
+    restyled_patch,
+):
+    assert restyled_patch.code == 0
+    assert restyled_patch.calls[0] == ["version", "0.0.2b4", "--frozen"]
 
-    assert bump.main(["patch"]) == 0
-    assert calls[0] == ["version", "0.0.2b4", "--frozen"]
+
+def test_canonicalizes_pep440_spelling_stdout(restyled_patch):
+    assert "normalize: canonicalized to 0.0.2b4" in restyled_patch.out
+    assert "  uv.lock" in restyled_patch.out
+
+
+def test_canonicalizes_pep440_spelling_ends_with_lock(restyled_patch):
+    assert restyled_patch.calls[-1] == ["lock"]
+
+
+def _emulate_uv_bump(current: str, kind: str) -> str:
+    major, minor, micro = (*Version(current).release, 0, 0)[:3]
+    return {
+        "stable": f"{major}.{minor}.{micro}",
+        "major": f"{major + 1}.0.0",
+        "minor": f"{major}.{minor + 1}.0",
+        "patch": f"{major}.{minor}.{micro + 1}",
+    }[kind]
+
+
+def _install_emulated_uv(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
+    """Fake uv whose ``--bump <kind>`` result depends on the kind passed."""
+    calls: list[list[str]] = []
+
+    def fake_run_uv(args: list[str], *, cwd: Path) -> None:
+        calls.append(list(args))
+        if args[0] != "version":
+            return
+        pyproject = cwd / "pyproject.toml"
+        if "--bump" in args:
+            current = vp._read_pyproject_version(pyproject)
+            version = _emulate_uv_bump(current, args[args.index("--bump") + 1])
+        else:
+            version = args[1]
+        pyproject.write_text(
+            f'[project]\nname = "test"\nversion = "{version}"\n',
+            encoding="utf-8",
+        )
+
+    monkeypatch.setattr(bump, "run_uv", fake_run_uv)
+    return calls
+
+
+# kind, starting version, expected graduated/bumped version
+_GRADUATE_CASES = [
+    pytest.param("stable", "0.1.0-rc-3", "0.1.0", id="stable-graduates-rc"),
+    pytest.param("major", "1.4.2", "2.0.0", id="major"),
+]
+
+
+@pytest.fixture
+def graduate_run(request, mini_repo, monkeypatch):
+    kind, start, _expected = request.param
+    root = mini_repo(pyproject_version=start, plugins={"foo": start})
+    calls = _install_emulated_uv(monkeypatch)
+    return kind, root, calls, bump.run_bump(kind, root)
+
+
+@pytest.mark.parametrize(
+    "graduate_run,expected",
+    [(p.values[:3], p.values[2]) for p in _GRADUATE_CASES],
+    indirect=["graduate_run"],
+    ids=[p.id for p in _GRADUATE_CASES],
+)
+def test_run_bump_returns_graduated_version(graduate_run, expected):
+    _kind, _root, _calls, returned = graduate_run
+    assert returned == expected
+
+
+@pytest.mark.parametrize(
+    "graduate_run,expected",
+    [(p.values[:3], p.values[2]) for p in _GRADUATE_CASES],
+    indirect=["graduate_run"],
+    ids=[p.id for p in _GRADUATE_CASES],
+)
+def test_run_bump_locksteps_pyproject_and_manifests(graduate_run, expected):
+    _kind, root, _calls, _returned = graduate_run
+    assert vp._read_pyproject_version(root / "pyproject.toml") == expected
+    _assert_manifests_at(root, expected)
+
+
+@pytest.mark.parametrize(
+    "graduate_run",
+    [p.values[:3] for p in _GRADUATE_CASES],
+    indirect=True,
+    ids=[p.id for p in _GRADUATE_CASES],
+)
+def test_run_bump_passes_kind_to_uv_bump(graduate_run):
+    kind, _root, calls, _returned = graduate_run
+    assert ["version", "--bump", kind, "--frozen"] in calls
     assert calls[-1] == ["lock"]
-    out = capsys.readouterr().out
-    assert "normalize: canonicalized to 0.0.2b4" in out
-    assert "  uv.lock" in out
