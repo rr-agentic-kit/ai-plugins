@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -387,3 +388,206 @@ def test_run_bump_passes_kind_to_uv_bump(graduate_run):
     kind, _root, calls, _returned = graduate_run
     assert ["version", "--bump", kind, "--frozen"] in calls
     assert calls[-1] == ["lock"]
+
+
+# --- write helpers and set_lockstep_version ---------------------------------
+
+
+def test_set_lockstep_version_writes_pyproject_and_every_manifest(
+    mini_repo, monkeypatch
+):
+    root = mini_repo(plugins={"foo": "1.0.0", "bar": "1.0.0"})
+    uv_calls: list[list[str]] = []
+    monkeypatch.setattr(
+        bump, "run_uv", lambda args, *, cwd: uv_calls.append([*args, str(cwd)])
+    )
+    returned = bump.set_lockstep_version("2.5.0", root)
+    assert returned == "2.5.0"
+    assert vp._read_pyproject_version(root / "pyproject.toml") == "2.5.0"
+    versions = _manifest_versions(root)
+    assert len(versions) == 4
+    _assert_manifests_at(root, "2.5.0")
+    assert uv_calls == [["lock", str(root)]]
+
+
+def test_set_lockstep_version_prints_wrote_list(mini_repo, monkeypatch, capsys):
+    root = mini_repo(plugins={"foo": "1.0.0"})
+    monkeypatch.setattr(bump, "run_uv", lambda args, *, cwd: None)
+    bump.set_lockstep_version("2.5.0", root)
+    lines = capsys.readouterr().out.splitlines()
+    expected_files = [
+        "pyproject.toml",
+        *_manifest_versions(root),
+        "uv.lock",
+    ]
+    assert lines == ["=> 2.5.0", "wrote:", *(f"  {rel}" for rel in expected_files)]
+
+
+def test_write_pyproject_version_raises_when_no_version_line(tmp_path: Path):
+    path = tmp_path / "pyproject.toml"
+    original = '[project]\nname = "x"\n'
+    path.write_text(original, encoding="utf-8")
+    with pytest.raises(SystemExit, match="could not replace version") as exc:
+        bump.write_pyproject_version(path, "2.0.0")
+    assert str(path) in str(exc.value)
+    assert path.read_text(encoding="utf-8") == original
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="regex replaces first version= line, not [project].version",
+)
+def test_write_pyproject_version_targets_project_table_not_earlier_table(
+    tmp_path: Path,
+):
+    path = tmp_path / "pyproject.toml"
+    path.write_text(
+        '[tool.x]\nversion = "9.9.9"\n\n[project]\nname = "x"\nversion = "1.0.0"\n',
+        encoding="utf-8",
+    )
+    bump.write_pyproject_version(path, "2.0.0")
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    assert data["project"]["version"] == "2.0.0"
+    assert data["tool"]["x"]["version"] == "9.9.9"
+
+
+def test_write_pyproject_version_replaces_only_first_version_line(tmp_path: Path):
+    path = tmp_path / "pyproject.toml"
+    path.write_text(
+        '[project]\nname = "x"\nversion = "1.0.0"\n\n[tool.y]\nversion = "7.0.0"\n',
+        encoding="utf-8",
+    )
+    bump.write_pyproject_version(path, "2.0.0")
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    assert data["project"]["version"] == "2.0.0"
+    assert data["tool"]["y"]["version"] == "7.0.0"
+
+
+@pytest.mark.parametrize("payload", ["[]", '"text"', "3", "null"])
+def test_write_manifest_version_rejects_non_object(tmp_path: Path, payload: str):
+    path = tmp_path / "plugin.json"
+    path.write_text(payload, encoding="utf-8")
+    with pytest.raises(ValueError, match="manifest is not an object") as exc:
+        bump.write_manifest_version(path, "2.0.0")
+    assert str(path) in str(exc.value)
+    assert path.read_text(encoding="utf-8") == payload
+
+
+# --- run_uv, sync_claude_local, main error mapping ---------------------------
+
+
+@dataclass
+class _Completed:
+    returncode: int = 0
+    stdout: str = ""
+    stderr: str = ""
+
+
+def _stub_subprocess(
+    monkeypatch: pytest.MonkeyPatch, result: _Completed | Exception
+) -> list[tuple[list[str], dict]]:
+    """Replace subprocess.run in the bump module; never spawns a process."""
+    calls: list[tuple[list[str], dict]] = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append((list(cmd), kwargs))
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(bump.subprocess, "run", fake_run)
+    return calls
+
+
+def test_run_uv_success_passes_argv_and_cwd_through(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    calls = _stub_subprocess(monkeypatch, _Completed(returncode=0, stdout="ok"))
+    result = bump.run_uv(["version", "--bump", "patch", "--frozen"], cwd=tmp_path)
+    assert result is None
+    assert len(calls) == 1
+    cmd, kwargs = calls[0]
+    assert cmd == ["uv", "version", "--bump", "patch", "--frozen"]
+    assert kwargs["cwd"] == tmp_path
+    assert kwargs["check"] is False
+    assert kwargs["capture_output"] is True
+    assert kwargs["text"] is True
+
+
+def test_run_uv_missing_binary_exits_with_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    _stub_subprocess(monkeypatch, FileNotFoundError("uv"))
+    with pytest.raises(SystemExit) as exc:
+        bump.run_uv(["lock"], cwd=tmp_path)
+    assert exc.value.code == "uv not found on PATH"
+
+
+def test_run_uv_nonzero_exit_reports_stderr(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    _stub_subprocess(
+        monkeypatch, _Completed(returncode=2, stdout="from stdout", stderr="boom\n")
+    )
+    with pytest.raises(SystemExit) as exc:
+        bump.run_uv(["lock"], cwd=tmp_path)
+    assert exc.value.code == "uv lock failed: boom"
+
+
+def test_run_uv_nonzero_exit_falls_back_to_stdout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    _stub_subprocess(
+        monkeypatch, _Completed(returncode=1, stdout="only stdout\n", stderr="")
+    )
+    with pytest.raises(SystemExit) as exc:
+        bump.run_uv(["version", "1.0.0", "--frozen"], cwd=tmp_path)
+    assert exc.value.code == "uv version 1.0.0 --frozen failed: only stdout"
+
+
+def test_sync_claude_local_delegates_to_installer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+):
+    seen: list[Path] = []
+
+    def fake_main(repo_root: Path) -> int:
+        seen.append(repo_root)
+        return 7
+
+    monkeypatch.setattr(bump.icl, "main", fake_main)
+    assert bump.sync_claude_local(tmp_path) == 7
+    assert seen == [tmp_path]
+    assert capsys.readouterr().out == "sync: Claude local plugins\n"
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [json.JSONDecodeError("bad json", "{", 1), ValueError("manifest is not an object")],
+    ids=["json-decode-error", "value-error"],
+)
+def test_main_maps_corrupt_manifest_to_exit_one(
+    exc: Exception, monkeypatch: pytest.MonkeyPatch, capsys
+):
+    def boom(kind: str, repo_root: Path) -> str:
+        raise exc
+
+    monkeypatch.setattr(bump, "run_bump", boom)
+    monkeypatch.setattr(
+        bump, "sync_claude_local", lambda repo: pytest.fail("must not sync")
+    )
+    assert bump.main(["rc"]) == 1
+    captured = capsys.readouterr()
+    assert captured.err == f"bump_plugins_version: {exc}\n"
+    assert captured.out == ""
+
+
+def test_main_corrupt_manifest_end_to_end_exit_one(
+    mini_repo, monkeypatch: pytest.MonkeyPatch, capsys
+):
+    root = mini_repo(plugins={"foo": "1.0.0"})
+    manifest = vp.manifest_paths(root)[0]
+    manifest.write_text("{not json", encoding="utf-8")
+    monkeypatch.setattr(bump, "REPO_ROOT", root)
+    _stub_subprocess(monkeypatch, AssertionError("no subprocess may run"))
+    assert bump.main(["patch"]) == 1
+    assert capsys.readouterr().err.startswith("bump_plugins_version: ")
