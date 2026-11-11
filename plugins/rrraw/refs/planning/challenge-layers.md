@@ -44,9 +44,9 @@ Legacy helper stamps may write `clean` — treat as standard-clear for freeze-su
 
 If only one alternative is above “unlikely,” skill may close with recorded reasoning. If two or more remain plausible → founder question required (delivery per **effective** `question_mode`). Never silent-pick among peers. Applies to both Discover and Plan.
 
-**Post-report probe:** After a challenge report persists, if a finding offers ≥2 plausible remediations (A\|B\|C table or peer alternatives) → surface ≤ `preferences.questions_per_cycle` per address cycle **before absorb** — delivery per **effective** `question_mode` (see below). Never silent-apply the agent-preferred letter, then re-attest. Re-attest only after the absorb batch for that stem.
+**Post-report probe:** After a challenge report persists and the record search (ladder step 2) leaves it open, if a finding offers ≥2 plausible remediations (A\|B\|C table or peer alternatives) → surface ≤ `preferences.questions_per_cycle` per address cycle **before absorb** — delivery per **effective** `question_mode` (see below). Never silent-apply the agent-preferred letter, then re-attest. Re-attest only after the absorb batch for that stem.
 
-**Delivery (post-report + cheaper-first step 3):** Honor **effective** `payload.question_mode` — not hardcoded `AskQuestion`.
+**Delivery (post-report + cheaper-first step 4):** Honor **effective** `payload.question_mode` — not hardcoded `AskQuestion`.
 
 | Effective mode | Surface |
 |----------------|---------|
@@ -70,10 +70,11 @@ Do **not** run `--challenge` / re-attest / challenge `Task` while either is true
 Before spawning a challenge `Task`, drain the open set in this order:
 
 1. **Auto-close** — assumption auto-close when only one plausible alternative
-2. **Reword** — clarify / tighten without a new AskQuestion when the gap is wording
-3. **Founder question** — ≤ `preferences.questions_per_cycle` per address cycle; delivery per **effective** `question_mode` (post-report table above — not hardcoded `AskQuestion`)
-4. **Absorb batch** — apply remediations from answers / auto-closes into docs. **Batch:** multi-doc → parallel mutators / compose `Task`; session-state via `scripts/session_state.sh` only (**read-budget:** never full-file `Read` of `session-state.json`)
-5. **Then** — one challenge pass (standard or deep as resolved)
+2. **Record search** — before any question, search for the answer already on disk: `raw-history/`, session-state `decisions[]` / `assumptions[]`, `decision-ledger.yaml` evidence and rationales, the other ES / MRD / BRD stems, and `docs/rr/tech.md`. The record answers it → absorb with a citation (decision `source: record` + pointer) and ask nothing. The record is silent or conflicts with itself → continue. A founder statement that conflicts with the record wins; update the record.
+3. **Reword** — clarify / tighten without a new AskQuestion when the gap is wording
+4. **Founder question** — only what steps 1–3 left open; ≤ `preferences.questions_per_cycle` per address cycle; delivery per **effective** `question_mode` (post-report table above — not hardcoded `AskQuestion`). Each question names what the record search found (`record searched: <sources> — silent | conflicting`). A stated founder answer is final — never re-confirm it or re-ask it later without new evidence.
+5. **Absorb batch** — apply remediations from answers / record hits / auto-closes into docs. **Batch:** multi-doc → parallel mutators / compose `Task`; session-state via `scripts/session_state.sh` only (**read-budget:** never full-file `Read` of `session-state.json`). When an answer or record hit corrects a fact, grep the corrected term across **all** stems and `tech.md`, fix stale wording in the same batch, and log one decision — ask only when the fix needs a fact the record lacks. **Wording-only absorb** (no item added, removed, or re-parented): inline `Edit` of `{stem}.md`, mirror any changed title into `items.json`, then `sh scripts/validate_planning.sh --sync-status <phase-dir>` ([baselines.md](baselines.md)); anything that adds, removes, or re-parents items → compose `Task`.
+6. **Then** — one challenge pass (standard or deep as resolved)
 
 ### Pre-Task probe
 
@@ -117,7 +118,7 @@ Judgment signals: user stated dogfood / demo slice / “minimum usable”; `exec
 
 ## Backward-chain
 
-When the current level cannot support the real goal given parents, challenge **upstream** — do not bury as HOLD. Discover: MRD↔ES, BRD↔MRD. Plan: Plan→Discover reopen. Detail in skill `goal-anchor` / `cascade`.
+When the current level cannot support the real goal given parents, challenge **upstream** — do not bury as HOLD. When the cause is stale upstream wording that a founder statement or the record already corrects, fix it in the absorb batch (ladder step 5) instead of raising a finding or asking. Discover: MRD↔ES, BRD↔MRD. Plan: Plan→Discover reopen. Detail in skill `goal-anchor` / `cascade`.
 
 ## Done-when
 
@@ -125,6 +126,7 @@ When the current level cannot support the real goal given parents, challenge **u
 - Freeze auto-suggest respects standard-clear or risk-accept
 - Attestation stamps match the mode map above
 - No challenge `Task` while `pending_clarifications` or open findings await absorb; cheaper-first ladder + pre-Task probe pass first
+- No founder question the record already answers; no re-confirm of a stated founder answer (ladder steps 2 and 4)
 - Post-report ≥2 alternatives → founder question before absorb (delivery per effective `question_mode`); never silent-pick among peers
 - Dogfood: volume/edge forks auto-deferred with report note — not queued
 - Pre-challenge: digests + slice `requirement_ids` synced to live files

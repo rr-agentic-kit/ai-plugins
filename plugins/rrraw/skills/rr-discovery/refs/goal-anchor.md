@@ -41,12 +41,14 @@ Static vs judgment: `refs/planning/success-criteria.md`. This ref owns judgment 
 | Missing fact, blocking | Surface question; do not invent |
 | Unclear statement | Ask; do not guess; do not record as fact |
 | Ambiguous statement | Name it; offer options; do not record as fact until resolved |
-| Implied fact from context | Confirm with user before recording |
+| Implied fact from context | Search the record first (`refs/planning/challenge-layers.md` ladder step 2). Recorded or user-stated → record with a citation, no question. Silent and blocking → confirm |
 | Inferred `existence` / `commitment` from repo scan | Confirm before recording `project_posture` ([project-posture.md](project-posture.md)) |
 | Off-level owner unclear | Ask which document owns this answer ([note-sessions.md](note-sessions.md)); do not record on the current level |
 | Industry default | State the default; ask accept/reject/modify |
-| Prior level fact seems wrong | Flag conflict; ask user to reconcile |
+| Prior level fact seems wrong | A later user statement or recorded decision corrects it → fix the stale wording across stems, no question. Two user statements conflict → reconcile per **Conflict resolution** below; skip if already clarified in session state or raw-history unless new evidence reopens the tension |
 | User accepts a gap | Record as `assumption` with `blocking` set as the user stated; not as fact |
+
+**Founder end-word:** a stated user answer or recorded decision is final — no re-confirm, no re-ask without new evidence (`refs/planning/challenge-layers.md` ladder step 4). The quality veto and risk-accept still apply.
 
 **Never silently drop** user qualifiers (e.g. "mostly", "except for", "only in prod").
 
@@ -85,12 +87,13 @@ This is **not** user-invoked `--challenge` and **not** stage-exit smells. When a
 
 ## Conflict resolution
 
-When child level contradicts parent:
+When child level contradicts parent, or two user statements / recorded facts disagree:
 
-1. Present both statements side by side.
-2. Ask which takes precedence or how to reconcile.
-3. Record resolution as `decision` with `type: conflict_resolution`.
-4. Update affected `level_facts` in both levels if needed.
+1. Present both statements side by side (one line each).
+2. **Already clarified?** If a prior turn recorded `type: conflict_resolution`, or the user already explained how both hold or which wins — apply that; do not re-ask. **Reconfirm** is allowed when **new** evidence reopens the same tension (e.g. a new statement revives the old contradiction).
+3. **Not yet resolved** — ask for the user's **explanation or rationale** first (what changed, which reflects intent, how both can be true). Prefer rationale-first prompts over narrow option forks or “pick A vs B” unless effective `question_mode` is `ask` and 2–4 options are genuinely crisp.
+4. Record resolution as `decision` with `type: conflict_resolution`.
+5. Update affected `level_facts` in both levels if needed.
 
 ## Decision log format
 
@@ -131,7 +134,7 @@ Do not copy `flips_when`, evidence claims, or graveyard snapshots into this log.
   "text": "Target market is mid-market SaaS (50-500 employees)",
   "goal_ref": "ES-2",
   "blocking": false,
-  "source": "user_stated|inferred|search_result",
+  "source": "user_stated|inferred|search_result|record",
   "validated": false
 }
 ```
