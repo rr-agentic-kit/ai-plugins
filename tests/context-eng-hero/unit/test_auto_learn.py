@@ -183,10 +183,10 @@ def test_accumulate_ignores_cache_skill(tmp_path: Path) -> None:
     assert state.get("bound_skill") is None
 
 
-def test_stop_inject_cursor_and_claude(tmp_path: Path) -> None:
-    skill = _skill_path(tmp_path)
-    session_id = "inj1"
-    # Bind + thrash + reread evidence.
+def _seed_drift_session(
+    tmp_path: Path, skill: Path, session_id: str, grep_prefix: str
+) -> None:
+    """Arrange: bind skill, 6x Grep thrash, then 2x re-Read (meets inject bar)."""
     accumulate(
         workspace=tmp_path,
         session_id=session_id,
@@ -199,7 +199,7 @@ def test_stop_inject_cursor_and_claude(tmp_path: Path) -> None:
             session_id=session_id,
             data={
                 "tool_name": "Grep",
-                "tool_input": {"pattern": f"p{i}", "path": str(tmp_path)},
+                "tool_input": {"pattern": f"{grep_prefix}{i}", "path": str(tmp_path)},
             },
             roots=[str(tmp_path)],
         )
@@ -211,57 +211,43 @@ def test_stop_inject_cursor_and_claude(tmp_path: Path) -> None:
             roots=[str(tmp_path)],
         )
 
-    stop_payload = {
-        "hook_event_name": "stop",
-        "session_id": session_id,
-        "cwd": str(tmp_path),
-        "workspace_roots": [str(tmp_path)],
-    }
-    out_c = run_hook(runtime="cursor", stdin_text=json.dumps(stop_payload))
-    assert out_c is not None
-    cursor = json.loads(out_c)
-    assert "followup_message" in cursor
+
+def _stop_payload(tmp_path: Path, session_id: str, event: str) -> str:
+    return json.dumps(
+        {
+            "hook_event_name": event,
+            "session_id": session_id,
+            "cwd": str(tmp_path),
+            "workspace_roots": [str(tmp_path)],
+        }
+    )
+
+
+def test_stop_inject_cursor_shape(tmp_path: Path) -> None:
+    skill = _skill_path(tmp_path)
+    _seed_drift_session(tmp_path, skill, "inj1", "p")
+    out = run_hook(runtime="cursor", stdin_text=_stop_payload(tmp_path, "inj1", "stop"))
+    assert out is not None
+    cursor = json.loads(out)
+    assert set(cursor) == {"followup_message"}
     assert "--auto-learn" in cursor["followup_message"]
     assert str(skill) in cursor["followup_message"]
 
-    # Consumed → second stop silent.
-    out2 = run_hook(runtime="cursor", stdin_text=json.dumps(stop_payload))
-    assert out2 is None
 
-    # Fresh session for Claude shape.
-    session_id2 = "inj2"
-    accumulate(
-        workspace=tmp_path,
-        session_id=session_id2,
-        data=_read_event(skill),
-        roots=[str(tmp_path)],
-    )
-    for i in range(6):
-        accumulate(
-            workspace=tmp_path,
-            session_id=session_id2,
-            data={
-                "tool_name": "Grep",
-                "tool_input": {"pattern": f"q{i}", "path": str(tmp_path)},
-            },
-            roots=[str(tmp_path)],
-        )
-    for _ in range(2):
-        accumulate(
-            workspace=tmp_path,
-            session_id=session_id2,
-            data=_read_event(skill),
-            roots=[str(tmp_path)],
-        )
-    stop2 = {
-        "hook_event_name": "Stop",
-        "session_id": session_id2,
-        "cwd": str(tmp_path),
-        "workspace_roots": [str(tmp_path)],
-    }
-    out_cl = run_hook(runtime="claude", stdin_text=json.dumps(stop2))
-    assert out_cl is not None
-    claude = json.loads(out_cl)
+def test_stop_inject_consumed_second_stop_silent(tmp_path: Path) -> None:
+    skill = _skill_path(tmp_path)
+    _seed_drift_session(tmp_path, skill, "inj1", "p")
+    stop = _stop_payload(tmp_path, "inj1", "stop")
+    assert run_hook(runtime="cursor", stdin_text=stop) is not None
+    assert run_hook(runtime="cursor", stdin_text=stop) is None
+
+
+def test_stop_inject_claude_shape(tmp_path: Path) -> None:
+    skill = _skill_path(tmp_path)
+    _seed_drift_session(tmp_path, skill, "inj2", "q")
+    out = run_hook(runtime="claude", stdin_text=_stop_payload(tmp_path, "inj2", "Stop"))
+    assert out is not None
+    claude = json.loads(out)
     assert claude["decision"] == "block"
     assert "--auto-learn" in claude["reason"]
     assert claude["hookSpecificOutput"]["hookEventName"] == "Stop"
@@ -381,31 +367,54 @@ def test_hook_shell_fail_open() -> None:
     assert proc.stdout == b""
 
 
-def test_default_workspace_roots_env_and_dedupe(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.fixture
+def clean_roots_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.delenv("CURSOR_PROJECT_DIR", raising=False)
     monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
     monkeypatch.chdir(tmp_path)
-    # Empty → cwd.
-    roots = default_workspace_roots()
-    assert roots == [str(tmp_path)] or any(
-        Path(r).resolve() == tmp_path.resolve() for r in roots
-    )
-    # Payload + cwd + env, with dedupe.
-    env_root = tmp_path / "from-env"
+    return tmp_path
+
+
+def test_default_workspace_roots_cwd_fallback(clean_roots_env: Path) -> None:
+    assert default_workspace_roots() == [str(Path.cwd())]
+    assert Path(default_workspace_roots()[0]).resolve() == clean_roots_env.resolve()
+
+
+def test_default_workspace_roots_merges_payload_cwd_env(
+    clean_roots_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env_root = clean_roots_env / "from-env"
     env_root.mkdir()
+    payload_root = clean_roots_env / "from-payload"
+    cwd_root = clean_roots_env / "from-cwd"
     monkeypatch.setenv("CURSOR_PROJECT_DIR", str(env_root))
-    payload = [str(tmp_path), str(tmp_path)]
-    roots = default_workspace_roots(payload, cwd=str(tmp_path))
-    resolved = {Path(r).resolve() for r in roots}
-    assert tmp_path.resolve() in resolved
-    assert env_root.resolve() in resolved
-    assert len(roots) == len(resolved)
-    monkeypatch.delenv("CURSOR_PROJECT_DIR")
+    roots = default_workspace_roots([str(payload_root)], cwd=str(cwd_root))
+    assert roots == [str(payload_root), str(cwd_root), str(env_root)]
+
+
+def test_default_workspace_roots_dedupes(
+    clean_roots_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CURSOR_PROJECT_DIR", str(clean_roots_env))
+    roots = default_workspace_roots(
+        [str(clean_roots_env), str(clean_roots_env)], cwd=str(clean_roots_env)
+    )
+    assert roots == [str(clean_roots_env)]
+
+
+def test_default_workspace_roots_claude_project_dir(
+    clean_roots_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env_root = clean_roots_env / "from-env"
+    env_root.mkdir()
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(env_root))
-    roots_claude = default_workspace_roots(cwd=str(tmp_path))
-    assert env_root.resolve() in {Path(r).resolve() for r in roots_claude}
+    roots = default_workspace_roots(cwd=str(clean_roots_env))
+    assert roots == [str(clean_roots_env), str(env_root)]
+
+
+def test_default_workspace_roots_filters_falsy_entries(clean_roots_env: Path) -> None:
+    roots = default_workspace_roots(["", str(clean_roots_env)], cwd="")
+    assert roots == [str(clean_roots_env)]
 
 
 @pytest.mark.parametrize(
@@ -503,13 +512,24 @@ def test_load_state_corrupt_fail_open(tmp_path: Path) -> None:
     assert state2["bound_skill"] is None
 
 
-def test_cli_hook_fail_open(monkeypatch: pytest.MonkeyPatch) -> None:
-    def boom(**_kwargs: object) -> str | None:
+def test_cli_hook_fail_open(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[tuple[str, str]] = []
+
+    def boom(*, runtime: str, stdin_text: str) -> str | None:
+        calls.append((runtime, stdin_text))
         raise RuntimeError("boom")
 
     monkeypatch.setattr("auto_learn_script.hook.run_hook", boom)
     monkeypatch.setattr("sys.stdin", type("S", (), {"read": lambda self: "{}"})())
-    run_hook_mode("cursor")
+
+    assert run_hook_mode("cursor") is None
+
+    assert calls == [("cursor", "{}")]  # run_hook was reached, then swallowed
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
 
 
 def test_require_python_gate(monkeypatch: pytest.MonkeyPatch) -> None:

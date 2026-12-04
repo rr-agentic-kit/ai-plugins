@@ -36,8 +36,10 @@ Improve may still persist lean diagnosis files under `.ai/learning/ce-improve/<r
 ## Write gate
 
 - **Outcome:** Final artifact delivered or blocked.
-- **Done when:** If reflection and pre-ship both PASSED: run **approve-revise-abort** AskQuestion per `gate-prompts.md`.
-  - **Packet (required before AskQuestion):** lean patch summary + reflection one-liner + links to any diagnosis/apply-plan files that exist for this action (improve: Reports + `apply-plan.md`; optional lean `reflection.json` under report scratch). Missing required improve links → do not ask; repair packet first. Do **not** require a `draft/` dir link.
+- **Done when:** If reflection and pre-ship both PASSED:
+  - **`auto` mode** (chained from `--learn --auto` / `--auto-learn`, or the user passed `--auto` to the write action): **auto-approve** — Write/Edit intended final paths, emit the packet as a summary, no AskQuestion. Never ask approve / keep / rollback. Reflection or pre-ship FAIL → revise the **memory** draft and re-run from **Pre-write reflection gate**, cap 2 cycles, then draft-only stop (SKILL Exit table); do not Write. Post-write static FAIL follows **Static gate** (cap 2).
+  - Otherwise run **approve-revise-abort** AskQuestion per `gate-prompts.md`.
+  - **Packet (required before AskQuestion, and emitted as the summary in `auto` mode):** lean patch summary + reflection one-liner + links to any diagnosis/apply-plan files that exist for this action (improve: Reports + `apply-plan.md`; optional lean `reflection.json` under report scratch). Missing required improve links → do not ask; repair packet first. Do **not** require a `draft/` dir link.
   - **Approve** → **Write/Edit intended final path(s) only**; emit patch + reflection summaries.
     - **Improve only:** After Write, ensure `touch-list.txt` lists every repo-relative path **actually written** (inventory for close narrative). Leave paths **unstaged** — default dirty `git status`. **Never** `git add` / `git commit` / `git add -A`.
   - **Request changes** → revise **memory** draft; re-run gates from **Pre-write reflection gate**; final paths stay unchanged (no Write this cycle).
@@ -48,7 +50,7 @@ Improve may still persist lean diagnosis files under `.ai/learning/ce-improve/<r
 
 - **Outcome:** Static checks PASS on **written** final paths—bytes must be on disk (`audit_static.py` cannot audit memory alone).
 - **Liveness:** Emit `◆ Running static audit (~5–10s)…` per `ui-brand.md` before the shell call.
-- **Done when:** From plugin root, after PyYAML bootstrap if needed (plugin root `CLAUDE.md` **Python runtime**), `python3 scripts/audit_static.py . <relative-path>` run against each written target; all static rows PASS. On FAIL → Edit the written path + re-static (**cap 2** revision cycles). Only after PASS (or user-accepted draft-only) mark the write action done. If script missing or errors after bootstrap: **STATIC SKIPPED** with reason—**do not claim done** until static PASS or user accepts draft-only.
+- **Done when:** From plugin root, after PyYAML bootstrap if needed (plugin root `CLAUDE.md` **Python runtime**), `python3 scripts/audit_static.py . <relative-path>` run against each written target; all static rows PASS. On FAIL → Edit the written path + re-static (**cap 2** revision cycles). Only after PASS (or user-accepted draft-only) mark the write action done. If script missing or errors after bootstrap: **STATIC SKIPPED** with reason—**do not claim done** until static PASS or user accepts draft-only. In `auto` mode, never ask approve / keep / rollback on static FAIL — revise within the cap, then draft-only stop.
 - **Improve:** Audit the **written** target relatives listed in `touch-list.txt` (and companions the static checks expect: `ACRONYMS.md` + `GLOSSARY.md`, sibling skill packs referenced by links). Map results in the close / AskQuestion packet. Do **not** create a `draft/` overlay for static.
 
 ## Stop (all hosting actions)

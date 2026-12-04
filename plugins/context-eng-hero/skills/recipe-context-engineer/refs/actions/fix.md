@@ -58,7 +58,7 @@ Apply edits so the artifact matches **existing** intent **and** leaves no ranked
 ### Step 5: `fix-5-close`
 
 - **Outcome:** User routed to next action or done.
-- **Done when:** **post-fix-routing** AskQuestion per `gate-prompts.md`; on selection, skill continues; else **Next Up** per `close-contract.md`.
+- **Done when:** **post-fix-routing** AskQuestion per `gate-prompts.md`; on selection, skill continues; else **Next Up** per `close-contract.md`. In `auto` mode (`--learn --auto` chain): skip **post-fix-routing** → **Next Up** only.
 
 ## Nested under improve
 

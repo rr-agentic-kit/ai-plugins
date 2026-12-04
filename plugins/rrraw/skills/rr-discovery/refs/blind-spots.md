@@ -4,7 +4,7 @@
 
 **Owner:** Global blind-spot taxonomy, per-level applicability, alternatives analysis, and devil's-advocate patterns.
 
-**Load when:** Stage-exit (skill-inline, **this level's row** only) **and** `--challenge` / `--review` (challenge agent, **union** of all rows).
+**Load when:** Stage-exit (skill-inline, **this level's row** only) **and** `--challenge` / `--review` (challenge agent, **union** of all rows; the target level's `defer` column still parks — [Challenge rules](#challenge-rules)).
 
 Do not copy this taxonomy into [doc-standards/](doc-standards/). Those files own required sections and done-when. Each standard points at its applicability row.
 
@@ -13,7 +13,7 @@ Do not copy this taxonomy into [doc-standards/](doc-standards/). Those files own
 | Path | Who | Scope | Output |
 |------|-----|-------|--------|
 | Stage-exit | Skill (inline, not `Task`) | `in_scope` + `inherit_check` for the current cascade level | Findings merged via re-compose or recorded as assumptions; **no** per-level challenge report |
-| `--challenge` | Challenge agent | **One target doc** per invocation; **union** taxonomy applied to that doc | Per-doc `{stem}.challenge.report.md` (orchestrator persists) |
+| `--challenge` | Challenge agent | **One target doc** per invocation; **union** taxonomy applied to that doc; that level's `defer` hits park only | Per-doc `{stem}.challenge.report.md` (orchestrator persists) |
 
 Do **not** spawn the challenge agent per level. Alternatives analysis only for major decisions **in scope at that level**.
 
@@ -30,6 +30,7 @@ Do **not** spawn the challenge agent per level. Alternatives analysis only for m
 ### Challenge rules
 
 - One target doc per invocation; scan the union taxonomy on that doc only.
+- **Defer still binds (standard and deep):** a hit in a category the target level's row marks `defer` is emitted only as `fix_action: park_notes`, `fix_level: prd`, `target_artifact: notes` (mechanism-only detail: recommendation names `tech.md`) — **never** as `clarifications_needed` or a founder question. Deep stays exhaustive **within** discovery scope. Clarification probe: [challenge-method.md](challenge-method.md).
 - Skip static ref/id findings when `validate_planning.sh` ran.
 - Write per-doc challenge report only on `--challenge` / `--review` (orchestrator persists).
 
@@ -52,7 +53,7 @@ One catalog. Category ids are the keys used in the applicability matrix.
 
 ## Applicability matrix
 
-Stage-exit scans **only** `in_scope` + `inherit_check` for the current level. `defer` lenses must not fire at this stage (no premature PRD detail at executive-summary; no "N/A" skip of an in-scope lens). `--challenge` ignores this restriction and uses the union.
+Stage-exit scans **only** `in_scope` + `inherit_check` for the current level. `defer` lenses must not fire at this stage (no premature PRD detail at executive-summary; no "N/A" skip of an in-scope lens). `--challenge` scans the union but still honors the target level's `defer` column — deferred hits park only ([Challenge rules](#challenge-rules)).
 
 | Level | `in_scope` | `inherit_check` | `defer` |
 |-------|------------|-----------------|---------|
@@ -159,6 +160,7 @@ All six devil's-advocate lenses stay active at every level. Constrain **output**
 | Anonymous vs personalization (`non_functional`/`stakeholder_gaps`, T7-3) | `add_constraint`/`reword` to state the mode boundary — **never** `demote`. `scope_change` only after explicit human decision. |
 | Legal-risk tier (T6-1) | `flag_risk` only — tier surfaces residual risk; human owns the call. |
 | `demote`/`scope_change` at ES/MRD/BRD | **Never** — route scope reduction to `flag_risk` + `fix_level: prd` or a human-initiated ledger entry. |
+| Deferred-category hit at ES/MRD/BRD | `park_notes` + `fix_level: prd` + `target_artifact: notes` at every lens and level (overrides lens table); never a clarification ([Challenge rules](#challenge-rules)). |
 
 ### Specialized finding shapes
 
@@ -256,7 +258,7 @@ When mechanism-level overflow exceeds PRD's product-facing scope, set `target_ar
 
 Challenge agent must:
 
-1. Scan **one target doc** per invocation against the **union** of the taxonomy (judgment) — not a per-level `in_scope` slice.
+1. Scan **one target doc** per invocation against the **union** of the taxonomy (judgment) — not a per-level `in_scope` slice; hits in the target level's `defer` column park only ([Challenge rules](#challenge-rules)).
 2. Produce at least one finding for that doc (or explicit `no_findings` with justification).
 3. Run mandatory self-check before return (challenge agent): `grounding` · `level_fit` · `action_fit` · `non_duplicate` · `distance` · `candor`. Drop or downgrade failures; persist survivors.
 4. Respect per-lens × per-level `fix_action` fences (above) and specialized finding shapes.
