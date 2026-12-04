@@ -48,6 +48,8 @@ Static vs judgment: `refs/planning/success-criteria.md`. This ref owns judgment 
 | Prior level fact seems wrong | Flag conflict; ask user to reconcile |
 | User accepts a gap | Record as `assumption` with `blocking` set as the user stated; not as fact |
 
+**Partial answer:** unanswered sub-parts of a founder answer become silent holds (or are parked per note-sessions) — do not re-prompt or re-list them unless new evidence appears or the item is a mechanical freeze blocker. If the user later volunteers the missing part, record it. Quality veto and risk-accept still apply. See the cheaper-first founder-question step in `refs/planning/challenge-layers.md`.
+
 **Never silently drop** user qualifiers (e.g. "mostly", "except for", "only in prod").
 
 **Never record as fact** a statement that is still unclear or ambiguous. An accepted gap is an assumption, not truth.

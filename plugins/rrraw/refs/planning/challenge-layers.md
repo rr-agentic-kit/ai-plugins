@@ -71,7 +71,7 @@ Before spawning a challenge `Task`, drain the open set in this order:
 
 1. **Auto-close** — assumption auto-close when only one plausible alternative
 2. **Reword** — clarify / tighten without a new AskQuestion when the gap is wording
-3. **Founder question** — ≤ `preferences.questions_per_cycle` per address cycle; delivery per **effective** `question_mode` (post-report table above — not hardcoded `AskQuestion`)
+3. **Founder question** — ≤ `preferences.questions_per_cycle` per address cycle; delivery per **effective** `question_mode` (post-report table above — not hardcoded `AskQuestion`). **Partial answer:** sub-parts the founder left unanswered become holds (or are parked per note-sessions) **silently** — never re-prompt or re-list them in later open lists unless new evidence appears or the item is a mechanical freeze blocker. If the user later volunteers the missing part, record it; do not prompt for it.
 4. **Absorb batch** — apply remediations from answers / auto-closes into docs. **Batch:** multi-doc → parallel mutators / compose `Task`; session-state via `scripts/session_state.sh` only (**read-budget:** never full-file `Read` of `session-state.json`)
 5. **Then** — one challenge pass (standard or deep as resolved)
 
@@ -110,6 +110,7 @@ When slice / session posture is **dogfood** (minimum usable demo — not full MV
 | **Demo-blocking** | Surface for founder decision (delivery per effective `question_mode`) |
 | **Volume / edge** (scale, rare race, exhaustive matrix) | **Auto-defer** — no `pending_clarifications` queue entry; note in challenge report as **Deferred (later phase)** |
 | **Cheap future hook** (design cost low at Execute) | **Auto-defer** with report note as **Future-ready (Execute)** — not blocking Plan Q&A |
+| **PRD altitude misfile** (mechanism wording in PRD text) | **Auto-fix** by rewording to the property; not a fork, not queued, no extra pass |
 
 Under dogfood, post-report probe **does not queue** volume/edge forks — auto-defer with report note regardless of delivery mode. Demo-blocking forks still surface per effective mode.
 
@@ -125,6 +126,7 @@ When the current level cannot support the real goal given parents, challenge **u
 - Freeze auto-suggest respects standard-clear or risk-accept
 - Attestation stamps match the mode map above
 - No challenge `Task` while `pending_clarifications` or open findings await absorb; cheaper-first ladder + pre-Task probe pass first
+- Unanswered sub-parts of a partial answer held silently — not re-surfaced without new evidence or a mechanical freeze blocker (founder-question step)
 - Post-report ≥2 alternatives → founder question before absorb (delivery per effective `question_mode`); never silent-pick among peers
 - Dogfood: volume/edge forks auto-deferred with report note — not queued
 - Pre-challenge: digests + slice `requirement_ids` synced to live files
