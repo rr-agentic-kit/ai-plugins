@@ -7,7 +7,7 @@ Package an evidence-backed gap list from a **live run miss** (failure **or** fri
 | Mode | Behaviour |
 |------|-----------|
 | **`--learn`** (interactive, default) | AskQuestion when bind overlays need choice; after handover, **post-learn-routing** |
-| **`--learn --auto`** ≡ **`--auto-learn`** | Same silent path: no AskQuestion; bind defaults when signals present; learn steps 1–4; **then auto-start absorb** (fix or redesign per handover Incorporate hint) on **plugin source** only; skip **post-learn-routing**; close with **Next Up**. Zero default-selected `skill_gap` topics → write handover (or skip file) + **Next Up**; do **not** invent absorb. Unresolvable absorb-into / cache-only → stop (never invent source). After successful absorb write gates, delete user-project `LEARN-HANDOVER.*`. Re-entry guard: if this turn was started by the Stop-hook inject, complete once then allow stop (no second auto-learn loop) |
+| **`--learn --auto`** ≡ **`--auto-learn`** | Same silent path: no AskQuestion; bind defaults when signals present; learn steps 1–4; **then auto-incorporate** (fix or redesign per handover Incorporate hint) on **plugin source** only in `auto` mode — write gate auto-approves on PASS (`shared-write-gates.md`); skip **post-learn-routing**; close with **Next Up**. Fully autonomous: no approve / keep / rollback question. Zero default-selected `skill_gap` topics → write handover (or skip file) + **Next Up**; do **not** invent absorb. Unresolvable absorb-into / cache-only → stop (never invent source). After successful absorb write gates, delete user-project `LEARN-HANDOVER.*`. Gate FAIL after 2 revision cycles → draft-only stop; handover stays. Re-entry guard: if this turn was started by the Stop-hook inject, complete once then allow stop (no second auto-learn loop) |
 
 ## Ref index (Read at step)
 
@@ -51,7 +51,7 @@ Package an evidence-backed gap list from a **live run miss** (failure **or** fri
 ### Step 5: `learn-5-absorb` (auto only)
 
 - **Outcome:** Selected `skill_gap` topics absorbed into **plugin source** via nested fix or redesign.
-- **Done when:** Under interactive → skip (absorb is a **post-learn-routing** choice). Under auto → if ≥1 default-selected `skill_gap`, run **fix** or **redesign** per handover Incorporate hint on **absorb-into** paths only (existing classify routing + write gates); delete user-project `LEARN-HANDOVER.*` after successful write gates. Zero selected gaps → skip absorb. Unresolvable / cache-only absorb-into → stop (never invent source).
+- **Done when:** Under interactive → skip (absorb is a **post-learn-routing** choice). Under auto → if ≥1 default-selected `skill_gap`, run **fix** or **redesign** per handover Incorporate hint on **absorb-into** paths only in `auto` mode (write gate auto-approves on PASS; no approve-revise-abort, no keep/rollback AskQuestion); delete user-project `LEARN-HANDOVER.*` after successful write gates. Zero selected gaps → skip absorb. Unresolvable / cache-only absorb-into → stop (never invent source). Gate FAIL after 2 revision cycles → draft-only stop per SKILL Exit table; handover stays.
 
 ### Step 6: `learn-6-close`
 
@@ -78,6 +78,7 @@ Package an evidence-backed gap list from a **live run miss** (failure **or** fri
 - Learn **never** writes into runtime/cache/installed skill copies — handover → **user project**; absorb → **source**.
 - **Auto never invents absorb-into**; unresolvable source still stops.
 - **Auto never invents absorb** when zero default-selected `skill_gap` topics.
+- **`--auto` anti-trigger:** neither this skill, an orchestrating parent, nor a delegated Task asks the user to approve, keep, or roll back an `--auto` absorb. A delegated Task applies the write gate in `auto` mode itself; the parent reports the result only. Guards stay: plugin source only (never cache), never `git add` / `git commit`.
 - **Re-entry:** Stop-hook inject may start one `--auto-learn` turn; after that turn completes, allow stop (do not re-fire).
 - No bible-sized handover: target + miss + approved table + non-goals + fix-vs-redesign hint only — **but** lean must not erase mechanism layers (effort bar §4, §8, §9) or recommend craft-unsafe absorb (effort bar §11).
 - No live run evidence (and no problem statement) → wrong action (use audit/fix). Painful-but-“successful” runs still count as live run evidence.
