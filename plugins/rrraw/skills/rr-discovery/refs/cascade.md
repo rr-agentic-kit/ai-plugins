@@ -105,7 +105,7 @@ Stop / resume: SKILL step 3 Stop bullet. Resume that shapes `code-extraction` do
 | Pending clarifications / gate gaps | Surface question → re-discover / re-compose |
 | Gate 7 `hold` / `pivot` / `kill` | Verdict ladder — no discovery_complete |
 | Open re-decision queue | Drain before freeze |
-| Upstream cannot support goal | Backward-chain challenge (MRD↔ES, BRD↔MRD) — do not bury as HOLD |
+| Upstream cannot support goal | Backward-chain challenge (MRD↔ES, BRD↔MRD) — do not bury as HOLD. Stale upstream wording that a founder statement or the record already corrects → fix in the absorb batch (`refs/planning/challenge-layers.md` ladder step 5) |
 | User pause | SKILL step 3 Stop — checkpoint; skip pre-save |
 
 Next Up close habits: `refs/planning/progress.md`. Process-ownership: [`INTENT.md`](../../../INTENT.md) UX.

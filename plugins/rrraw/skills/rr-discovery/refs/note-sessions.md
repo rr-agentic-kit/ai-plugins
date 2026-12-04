@@ -42,7 +42,9 @@ Owned by the **affected** document, not a global inbox. Same write / load / unlo
 
 - Sidecar `{output-dir}/{level}.notes.yaml` — always YAML, like raw-history. Not selected by `--format`. Not an item. Not validator input. **File presence means unfinished notes.**
 - `future.md` is not a notes sidecar. Unassigned / beyond-next only (`refs/planning/output-formats.md`). If `status.yaml.next` is already open, park notes for that track in `{level}.notes.yaml` under `docs/rr/{next}/discovery/` — do not duplicate into `future.md`.
-- Mirror index in `session_state.note_sessions[level][]` for resume.
+- **PRD notes during Discover** live in the plan phase dir: `docs/rr/{track}/plan/prd.notes.yaml` (`refs/planning/output-formats.md` layout); the index `sidecar` names that plan-dir file.
+- **Delivery-level holds** (open items whose answer does not change ES / MRD / BRD at business level — thresholds, timeouts, TTLs, retention, certificates, infra prerequisites) park in `prd.notes.yaml`, not `level_facts` or a discovery doc's holds list. The discovery doc keeps one pointer line.
+- Mirror index in `session_state.note_sessions[level][]` for resume (`sh scripts/session_state.sh append-note-index`).
 - Do **not** inject parked prose into composed item headings (closed vocabulary / validator).
 
 ```yaml
@@ -152,6 +154,7 @@ Freeze: a level cannot freeze while leftover `partial` notes exist unless discar
 ## Failure modes this blocks
 
 - Mechanism detail recorded as executive-summary facts instead of `tech.md`
+- Delivery-level hold lists in ES / MRD / BRD that force a trim re-compose
 - Losing a feature the user mentioned at the wrong time
 - Composing PRD before parents exist because the user volunteered a story
 - Re-asking the same content when the cascade finally reaches that level
