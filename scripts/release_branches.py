@@ -211,7 +211,7 @@ _ALLOWED_GIT_FLAGS = frozenset(_ALLOWED_GIT_FLAGS_MAP)
 
 # Branch names, remotes, refs, rev:path, and globs like release/*.
 _SAFE_GIT_VALUE = re.compile(
-    r"^(?:HEAD(?::[^\x00\n\r\s]+)?|[A-Za-z0-9][A-Za-z0-9._/@%+*:~^-]*)$"
+    r"^(?:HEAD(?::[^\x00\s]+)?|[A-Za-z0-9][A-Za-z0-9._/@%+*:~^-]*)$"
 )
 
 

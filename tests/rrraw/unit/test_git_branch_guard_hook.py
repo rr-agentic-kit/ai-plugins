@@ -28,7 +28,7 @@ def _run(cmd: list[str], cwd: Path) -> None:
     subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, check=True)
 
 
-@pytest.fixture()
+@pytest.fixture
 def git_repo(tmp_path: Path) -> Path:
     _run(["git", "init", "-b", "master", "."], tmp_path)
     _run(["git", "config", "user.email", "test@example.com"], tmp_path)

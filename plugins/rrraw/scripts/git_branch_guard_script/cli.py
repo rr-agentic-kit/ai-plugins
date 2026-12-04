@@ -6,18 +6,23 @@ import argparse
 import sys
 
 
-def run_hook_mode(runtime: str) -> int:
-    """Read host JSON from stdin; print deny JSON or stay silent. Always exit 0."""
+def _hook_output(runtime: str) -> str | None:
+    """Deny JSON for stdin host payload; None on read/hook failure (fail-open)."""
     from .hook import run_hook
 
     try:
         stdin_text = sys.stdin.read()
     except OSError:
-        return 0
+        return None
     try:
-        out = run_hook(runtime=runtime, stdin_text=stdin_text)
+        return run_hook(runtime=runtime, stdin_text=stdin_text)
     except Exception:
-        return 0
+        return None
+
+
+def run_hook_mode(runtime: str) -> int:
+    """Read host JSON from stdin; print deny JSON or stay silent. Always exit 0."""
+    out = _hook_output(runtime)
     if out:
         sys.stdout.write(out)
         if not out.endswith("\n"):

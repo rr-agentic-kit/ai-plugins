@@ -47,10 +47,17 @@ def _session_file(session: Path, name: str) -> Path | None:
 
 
 def ensure_session(workspace: Path, session_id: str) -> Path | None:
-    """Create session scratch. None on mkdir failure (fail-open)."""
+    """Create session scratch. None on mkdir failure or escape (fail-open)."""
     path = session_dir(workspace, session_id)
     try:
-        path.mkdir(parents=True, exist_ok=True)
+        root = os.path.realpath(workspace / SCRATCH_REL)
+        target = os.path.realpath(path)
+    except OSError:
+        return None
+    if not target.startswith(f"{root}{os.sep}") or Path(target).parent != Path(root):
+        return None
+    try:
+        Path(target).mkdir(parents=True, exist_ok=True)
     except OSError:
         return None
     return path

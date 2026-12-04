@@ -26,7 +26,8 @@ SCRIPTS = SCRIPT.parent
 
 def _load_wait_run() -> ModuleType:
     spec = importlib.util.spec_from_file_location("wait_run", SCRIPT)
-    assert spec and spec.loader
+    assert spec
+    assert spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

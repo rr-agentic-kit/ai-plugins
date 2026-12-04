@@ -185,6 +185,27 @@ def test_ensure_session_returns_none_when_mkdir_fails(tmp_path: Path) -> None:
     assert store.ensure_session(blocker, "abc") is None
 
 
+def test_ensure_session_rejects_symlink_escape(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    scratch = tmp_path / "ws" / SCRATCH_REL
+    scratch.mkdir(parents=True)
+    (scratch / "abc").symlink_to(outside, target_is_directory=True)
+
+    assert store.ensure_session(tmp_path / "ws", "abc") is None
+
+
+def test_ensure_session_returns_none_when_realpath_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def boom(_p: object) -> str:
+        raise OSError("realpath")
+
+    monkeypatch.setattr(store.os.path, "realpath", boom)
+
+    assert store.ensure_session(tmp_path, "abc") is None
+
+
 # --- save_state / append_event failure paths ------------------------------
 
 
