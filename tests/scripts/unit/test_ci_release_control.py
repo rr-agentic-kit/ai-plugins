@@ -104,8 +104,9 @@ def test_resolve_branch_skips_empty_env_values(clean_branch_env):
 
 
 def test_resolve_branch_requires_flag_or_env(clean_branch_env):
+    args = _ns()
     with pytest.raises(ValueError, match="branch required"):
-        crc.resolve_branch(_ns())
+        crc.resolve_branch(args)
 
 
 def test_parse_release_branch_rejects_non_release_name():

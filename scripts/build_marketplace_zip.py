@@ -15,7 +15,8 @@ from packaging.version import InvalidVersion, Version
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 ROOT_DOC_FILES = ("LICENSE", "README.md", "INSTALL.md", "INSTALL-AI.md")
-MARKETPLACE_ROOT_DIRS = (".cursor-plugin", ".claude-plugin")
+CURSOR_PLUGIN_DIR = ".cursor-plugin"
+MARKETPLACE_ROOT_DIRS = (CURSOR_PLUGIN_DIR, ".claude-plugin")
 _SKIP_DIR_NAMES = frozenset(
     {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".git"}
 )
@@ -30,7 +31,7 @@ def read_pyproject_version(pyproject: Path) -> str:
 
 
 def catalog_plugin_names(repo_root: Path) -> list[str]:
-    marketplace = repo_root / ".cursor-plugin" / "marketplace.json"
+    marketplace = repo_root / CURSOR_PLUGIN_DIR / "marketplace.json"
     if not marketplace.is_file():
         raise FileNotFoundError(f"missing marketplace catalog: {marketplace}")
     data = json.loads(marketplace.read_text(encoding="utf-8"))
@@ -49,51 +50,36 @@ def catalog_plugin_names(repo_root: Path) -> list[str]:
 
 
 def _should_skip_path(path: Path) -> bool:
-    allowed_dot_dirs = {".cursor-plugin", ".claude-plugin"}
     for part in path.parts:
         if part in _SKIP_DIR_NAMES:
             return True
-        if part.startswith(".") and part not in allowed_dot_dirs:
+        if part.startswith(".") and part not in MARKETPLACE_ROOT_DIRS:
             return True
     return False
+
+
+def _tree_files(repo_root: Path, root: Path) -> list[Path]:
+    """Repo-relative files under ``root``, minus skipped paths; empty if absent."""
+    if not root.is_dir():
+        return []
+    rels = (p.relative_to(repo_root) for p in root.rglob("*") if p.is_file())
+    return [rel for rel in rels if not _should_skip_path(rel)]
+
+
+def _require_catalog_plugin_dirs(repo_root: Path) -> None:
+    for name in catalog_plugin_names(repo_root):
+        if not (repo_root / "plugins" / name).is_dir():
+            raise FileNotFoundError(f"catalog plugin missing directory: plugins/{name}")
 
 
 def release_staging_paths(repo_root: Path) -> list[Path]:
     """Repo-relative paths included in the marketplace release zip."""
     repo_root = repo_root.resolve()
-    paths: list[Path] = []
-
-    for name in ROOT_DOC_FILES:
-        candidate = repo_root / name
-        if candidate.is_file():
-            paths.append(candidate.relative_to(repo_root))
-
+    paths = [Path(name) for name in ROOT_DOC_FILES if (repo_root / name).is_file()]
     for sub in MARKETPLACE_ROOT_DIRS:
-        root_mp = repo_root / sub
-        if not root_mp.is_dir():
-            continue
-        for file_path in root_mp.rglob("*"):
-            if file_path.is_file() and not _should_skip_path(
-                file_path.relative_to(repo_root)
-            ):
-                paths.append(file_path.relative_to(repo_root))
-
-    plugins_dir = repo_root / "plugins"
-    if plugins_dir.is_dir():
-        for file_path in plugins_dir.rglob("*"):
-            if not file_path.is_file():
-                continue
-            rel = file_path.relative_to(repo_root)
-            if _should_skip_path(rel):
-                continue
-            paths.append(rel)
-
-    catalog = catalog_plugin_names(repo_root)
-    for name in catalog:
-        plugin_dir = plugins_dir / name
-        if not plugin_dir.is_dir():
-            raise FileNotFoundError(f"catalog plugin missing directory: plugins/{name}")
-
+        paths.extend(_tree_files(repo_root, repo_root / sub))
+    paths.extend(_tree_files(repo_root, repo_root / "plugins"))
+    _require_catalog_plugin_dirs(repo_root)
     return sorted(set(paths))
 
 
@@ -182,7 +168,7 @@ def main(argv: list[str] | None = None) -> int:
             args.output_dir,
             version=version,
         )
-    except (OSError, ValueError, json.JSONDecodeError, FileNotFoundError) as exc:
+    except (OSError, ValueError) as exc:  # JSONDecodeError, FileNotFoundError subclass
         print(f"build_marketplace_zip: {exc}", file=sys.stderr)
         return 1
 

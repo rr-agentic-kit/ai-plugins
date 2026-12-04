@@ -243,8 +243,9 @@ def test_parser_accepts_runtime_choices_and_session_id() -> None:
     ],
 )
 def test_parser_rejects_invalid_argv(argv: list[str]) -> None:
+    parser = build_parser()
     with pytest.raises(SystemExit) as exc:
-        build_parser().parse_args(argv)
+        parser.parse_args(argv)
     assert exc.value.code == 2
 
 

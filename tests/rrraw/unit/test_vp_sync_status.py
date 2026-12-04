@@ -66,19 +66,22 @@ def test_short_strips_prefix_and_handles_empty() -> None:
 def test_parse_errors_short_circuit(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch(monkeypatch, _status(), parse_issues=[Issue.error("E", "boom")])
     changes, issues = ss.sync_status(_PHASE)
-    assert changes == [] and issues[0].code == "E"
+    assert changes == []
+    assert issues[0].code == "E"
 
 
 def test_missing_status_path(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch(monkeypatch, _status(), status_path=None)
     changes, issues = ss.sync_status(_PHASE)
-    assert changes == [] and issues[0].code == "NO_STATUS"
+    assert changes == []
+    assert issues[0].code == "NO_STATUS"
 
 
 def test_unloadable_status(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch(monkeypatch, None)
     changes, issues = ss.sync_status(_PHASE)
-    assert changes == [] and issues[0].code == "BAD"
+    assert changes == []
+    assert issues[0].code == "BAD"
 
 
 def test_open_synced_frozen_skipped_challenge_dirtied_mint_updated(
@@ -117,4 +120,6 @@ def test_no_change_writes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     del status["levels"]["frozen"]
     _patch(monkeypatch, status, written=written)
     changes, issues = ss.sync_status(_PHASE)
-    assert changes == [] and issues == [] and written == []
+    assert changes == []
+    assert issues == []
+    assert written == []

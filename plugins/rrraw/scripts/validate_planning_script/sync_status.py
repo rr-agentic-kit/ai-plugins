@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .models import Issue
+from .models import Issue, Item
 from .parse import parse_planning_dir
 from .workspace import (
     _levels_for_dir,
@@ -32,20 +32,10 @@ def _short(value: Any) -> str:
     return text.removeprefix("sha256:")[:8]
 
 
-def sync_status(planning_dir: Path) -> tuple[list[str], list[Issue]]:
-    """Return (change lines, issues). Writes ``status.yaml`` only on change."""
-    items, issues = parse_planning_dir(planning_dir)
-    if any(issue.severity == "error" for issue in issues):
-        return [], issues
-    status_path = find_status_path(planning_dir)
-    if status_path is None:
-        return [], [Issue.error("NO_STATUS", f"no status.yaml for {planning_dir}")]
-    status, load_issues = load_status(status_path)
-    if status is None:
-        return [], load_issues
-    mint_was_valid = status.get("mint_hash") == compute_mint_hash(status)
-    levels = _levels_for_dir(status, planning_dir)
-    next_track = levels is status.get("next_levels")
+def _sync_digests(
+    planning_dir: Path, levels: dict[str, Any], items: list[Item]
+) -> list[str]:
+    """Refresh open-stem digests in place; report frozen-stem drift as skips."""
     changes: list[str] = []
     for doc in stems_for_dir(planning_dir):
         row = levels.get(doc)
@@ -61,14 +51,38 @@ def sync_status(planning_dir: Path) -> tuple[list[str], list[Issue]]:
             f"sync\tdigest\t{doc}\t{_short(row.get('digest'))}>{_short(live)}"
         )
         row["digest"] = live
+    return changes
+
+
+def _sync_challenge(status: dict[str, Any], *, next_track: bool) -> list[str]:
+    """Dirty stale challenge rows; report each status flip."""
     challenge = challenge_map(status, next_track=next_track)
     before = {doc: dict(row) for doc, row in challenge.items() if isinstance(row, dict)}
     invalidate_challenge_on_digest_change(status, next_track=next_track)
-    for doc, row in challenge.items():
-        if isinstance(row, dict) and row.get("status") != before.get(doc, {}).get(
-            "status"
-        ):
-            changes.append(f"sync\tchallenge\t{doc}\t{before[doc].get('status')}>dirty")
+    return [
+        f"sync\tchallenge\t{doc}\t{before[doc].get('status')}>dirty"
+        for doc, row in challenge.items()
+        if isinstance(row, dict)
+        and row.get("status") != before.get(doc, {}).get("status")
+    ]
+
+
+def sync_status(planning_dir: Path) -> tuple[list[str], list[Issue]]:
+    """Return (change lines, issues). Writes ``status.yaml`` only on change."""
+    items, issues = parse_planning_dir(planning_dir)
+    if any(issue.severity == "error" for issue in issues):
+        return [], issues
+    status_path = find_status_path(planning_dir)
+    if status_path is None:
+        return [], [Issue.error("NO_STATUS", f"no status.yaml for {planning_dir}")]
+    status, load_issues = load_status(status_path)
+    if status is None:
+        return [], load_issues
+    mint_was_valid = status.get("mint_hash") == compute_mint_hash(status)
+    levels = _levels_for_dir(status, planning_dir)
+    next_track = levels is status.get("next_levels")
+    changes = _sync_digests(planning_dir, levels, items)
+    changes += _sync_challenge(status, next_track=next_track)
     mint = compute_mint_hash(status)
     # A hand-bumped rev/pin leaves mint_hash invalid before this run; keep it so
     # the validator still reports HAND_BUMP instead of laundering the edit.

@@ -28,7 +28,7 @@ def _git(cmd: list[str], cwd: Path) -> None:
     )
 
 
-@pytest.fixture()
+@pytest.fixture
 def master_repo(tmp_path: Path) -> Path:
     _git(["init", "-b", "master", "."], tmp_path)
     _git(["config", "user.email", "test@example.com"], tmp_path)

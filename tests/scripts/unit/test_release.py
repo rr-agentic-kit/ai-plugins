@@ -185,8 +185,9 @@ def test_cmd_hotfix_dispatches_hotfix_branch(fake_gh, fake_git):
 
 
 def test_cmd_hotfix_requires_branch(fake_gh, fake_git):
+    kwargs = _handler_kwargs(fake_git, branch_arg=None)
     with pytest.raises(SystemExit):
-        rel.cmd_hotfix(fake_gh, fake_git, **_handler_kwargs(fake_git, branch_arg=None))
+        rel.cmd_hotfix(fake_gh, fake_git, **kwargs)
     assert fake_gh.calls == []
 
 
@@ -552,7 +553,8 @@ def test_main_wires_dispatching_commands(
         assert kwargs["yes"] is True
         assert kwargs["input_fn"] is input
     else:
-        assert "yes" not in kwargs and "input_fn" not in kwargs
+        assert "yes" not in kwargs
+        assert "input_fn" not in kwargs
 
 
 def test_main_seed_yes_defaults_false(main_env, monkeypatch):

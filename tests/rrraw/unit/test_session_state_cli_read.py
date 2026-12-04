@@ -359,8 +359,9 @@ def test_dump_success_returns_full_data_with_warning(
     ],
 )
 def test_parser_rejects_invalid_argv(argv: list[str]) -> None:
+    parser = cli.build_parser()
     with pytest.raises(SystemExit) as exc:
-        cli.build_parser().parse_args(argv)
+        parser.parse_args(argv)
     assert exc.value.code == 2
 
 

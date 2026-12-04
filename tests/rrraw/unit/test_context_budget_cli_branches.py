@@ -45,7 +45,7 @@ def _deny_read(monkeypatch: pytest.MonkeyPatch, *names: str) -> None:
     monkeypatch.setattr(Path, "read_text", fake)
 
 
-@pytest.fixture()
+@pytest.fixture
 def plan_dir(tmp_path: Path) -> Path:
     plan = tmp_path / "docs" / "rr" / "0.1" / "plan"
     plan.mkdir(parents=True)

@@ -135,8 +135,9 @@ def test_git_runner_only_strips_trailing_newlines(
 def test_git_runner_sanitizer_rejects_before_spawning(
     argv: list[str], message: str, tmp_path: Path, recorder: _SubprocessRecorder
 ):
+    runner = rb.GitRunner()
     with pytest.raises(rb.GitError, match=message):
-        rb.GitRunner().run(argv, cwd=tmp_path)
+        runner.run(argv, cwd=tmp_path)
     assert recorder.calls == []
 
 
@@ -144,19 +145,22 @@ def test_git_runner_sanitizer_rejects_before_locating_git(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     monkeypatch.setenv("PATH", str(tmp_path / "nowhere"))
+    runner = rb.GitRunner()
     with pytest.raises(rb.GitError, match="disallowed git subcommand"):
-        rb.GitRunner().run(["config", "user.name"], cwd=tmp_path)
+        runner.run(["config", "user.name"], cwd=tmp_path)
 
 
 def test_git_runner_nonzero_exit_raises_with_stderr(git_repo: Path):
+    runner = rb.GitRunner()
     with pytest.raises(rb.GitError) as exc:
-        rb.GitRunner().run(["rev-parse", "--verify", "refs/heads/nope"], cwd=git_repo)
+        runner.run(["rev-parse", "--verify", "refs/heads/nope"], cwd=git_repo)
     assert "fatal" in str(exc.value).lower()
 
 
 def test_git_runner_nonzero_exit_without_output_reports_exit_code(git_repo: Path):
+    runner = rb.GitRunner()
     with pytest.raises(rb.GitError) as exc:
-        rb.GitRunner().run(
+        runner.run(
             ["rev-parse", "--verify", "--quiet", "refs/heads/nope"], cwd=git_repo
         )
     assert str(exc.value) == "git exited 1"
@@ -166,8 +170,9 @@ def test_git_runner_nonzero_exit_prefers_stderr_over_stdout(
     tmp_path: Path, recorder: _SubprocessRecorder
 ):
     recorder.result = _Completed(returncode=3, stdout="out\n", stderr="err\n")
+    runner = rb.GitRunner()
     with pytest.raises(rb.GitError) as exc:
-        rb.GitRunner().run(["branch"], cwd=tmp_path)
+        runner.run(["branch"], cwd=tmp_path)
     assert str(exc.value) == "err"
 
 
@@ -175,8 +180,9 @@ def test_git_runner_nonzero_exit_falls_back_to_stdout(
     tmp_path: Path, recorder: _SubprocessRecorder
 ):
     recorder.result = _Completed(returncode=3, stdout="out\n", stderr="  \n")
+    runner = rb.GitRunner()
     with pytest.raises(rb.GitError) as exc:
-        rb.GitRunner().run(["branch"], cwd=tmp_path)
+        runner.run(["branch"], cwd=tmp_path)
     assert str(exc.value) == "out"
 
 
@@ -186,8 +192,9 @@ def test_git_runner_missing_git_binary(
     empty = tmp_path / "empty-bin"
     empty.mkdir()
     monkeypatch.setenv("PATH", str(empty))
+    runner = rb.GitRunner()
     with pytest.raises(rb.GitError, match="git not found on PATH"):
-        rb.GitRunner().run(["branch"], cwd=tmp_path)
+        runner.run(["branch"], cwd=tmp_path)
     assert recorder.calls == []
 
 
@@ -226,15 +233,17 @@ def test_gh_runner_subprocess_options_and_newline_rstrip(
 
 def test_gh_runner_nonzero_exit_prefers_stderr(recorder: _SubprocessRecorder):
     recorder.result = _Completed(returncode=1, stdout="out\n", stderr="bad creds\n")
+    runner = rb.GhRunner()
     with pytest.raises(rb.GhError) as exc:
-        rb.GhRunner().run(["auth", "status"])
+        runner.run(["auth", "status"])
     assert str(exc.value) == "bad creds"
 
 
 def test_gh_runner_nonzero_exit_falls_back_to_stdout(recorder: _SubprocessRecorder):
     recorder.result = _Completed(returncode=1, stdout="only out\n", stderr="")
+    runner = rb.GhRunner()
     with pytest.raises(rb.GhError) as exc:
-        rb.GhRunner().run(["auth", "status"])
+        runner.run(["auth", "status"])
     assert str(exc.value) == "only out"
 
 
@@ -242,8 +251,9 @@ def test_gh_runner_nonzero_exit_without_output_reports_exit_code(
     recorder: _SubprocessRecorder,
 ):
     recorder.result = _Completed(returncode=4)
+    runner = rb.GhRunner()
     with pytest.raises(rb.GhError) as exc:
-        rb.GhRunner().run(["auth", "status"])
+        runner.run(["auth", "status"])
     assert str(exc.value) == "gh exited 4"
 
 
