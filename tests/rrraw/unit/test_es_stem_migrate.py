@@ -14,7 +14,15 @@ def test_canonicalize_doc_stem() -> None:
     assert vp.canonicalize_doc_stem("mrd") == "mrd"
 
 
-def test_migrate_exec_summary_stem(tmp_path: Path) -> None:
+def test_canonicalize_doc_stem_none_passes_through() -> None:
+    assert vp.canonicalize_doc_stem(None) is None
+
+
+def test_canonicalize_doc_stem_unknown_stem_passes_through() -> None:
+    assert vp.canonicalize_doc_stem("not-a-doc") == "not-a-doc"
+
+
+def _legacy_dir(tmp_path: Path) -> list:
     from validate_planning_script import shape_migrate
 
     (tmp_path / "exec-summary.md").write_text(
@@ -37,17 +45,45 @@ def test_migrate_exec_summary_stem(tmp_path: Path) -> None:
         yaml.safe_dump(status, sort_keys=False),
         encoding="utf-8",
     )
-    issues = shape_migrate.migrate_exec_summary_stem(tmp_path)
+    return shape_migrate.migrate_exec_summary_stem(tmp_path)
+
+
+def _load_status(tmp_path: Path) -> dict:
+    return yaml.safe_load((tmp_path / "status.yaml").read_text(encoding="utf-8"))
+
+
+def test_migrate_exec_summary_stem_renames_file(tmp_path: Path) -> None:
+    issues = _legacy_dir(tmp_path)
     assert any(i.code == "MIGRATE_ES_STEM" for i in issues)
     assert (tmp_path / "executive-summary.md").is_file()
     assert not (tmp_path / "exec-summary.md").exists()
+
+
+def test_migrate_exec_summary_stem_rewrites_doc_type(tmp_path: Path) -> None:
+    _legacy_dir(tmp_path)
     text = (tmp_path / "executive-summary.md").read_text(encoding="utf-8")
     assert "doc_type: executive-summary" in text
-    loaded = yaml.safe_load((tmp_path / "status.yaml").read_text(encoding="utf-8"))
-    assert "executive-summary" in loaded["levels"]
+    assert "doc_type: exec-summary" not in text
+    assert "# ES" in text
+
+
+def test_migrate_exec_summary_stem_renames_status_levels(tmp_path: Path) -> None:
+    _legacy_dir(tmp_path)
+    loaded = _load_status(tmp_path)
+    assert loaded["levels"]["executive-summary"]["digest"] == "sha256:abc"
     assert "exec-summary" not in loaded["levels"]
-    assert "executive-summary" in loaded["levels"]["mrd"]["pins"]
-    assert "executive-summary" in loaded["challenge"]
+
+
+def test_migrate_exec_summary_stem_renames_status_pins(tmp_path: Path) -> None:
+    _legacy_dir(tmp_path)
+    pins = _load_status(tmp_path)["levels"]["mrd"]["pins"]
+    assert pins == {"executive-summary": {"rev": 1, "digest": "sha256:abc"}}
+
+
+def test_migrate_exec_summary_stem_renames_status_challenge(tmp_path: Path) -> None:
+    _legacy_dir(tmp_path)
+    challenge = _load_status(tmp_path)["challenge"]
+    assert challenge == {"executive-summary": {"status": "dirty", "depth": None}}
 
 
 def test_schema_path_points_at_shared_refs() -> None:
