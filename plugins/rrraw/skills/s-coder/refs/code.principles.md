@@ -17,6 +17,8 @@ Cross-language principles for clean, extractable code. Language-specific pattern
 | Descriptive names | Comments explaining "what" | Names outlive comments; comments rot |
 | KISS: simplest solution that works | YAGNI violations: building for hypothetical futures | Speculative abstractions add coupling without proven value |
 | Bind repeated call/expression once per scope | Calling the same helper or non-trivial expression multiple times in one block when a local captures the result | Duplicate work, args can drift between calls, harder to read |
+| Distinct names across nested scopes | A local, parameter, or destructured binding that reuses an enclosing scope's name while that outer binding is still used | Readers and later edits bind to the wrong value; a captured snapshot looks like live state — **CP033** |
+| Single-flight guard on actions that start non-idempotent work: in-flight flag set before the first `await`, cleared in `finally`; unknown state counts as busy | Disabling the control only from state that arrives after the response or first event | A double click or reconnect starts the work twice — **CP034**, see [§ Guard re-entrant async actions](#guard-re-entrant-async-actions) |
 | Cite circuit, cache, rate-limit, load-shed, and encryption decisions (ADR, org standard, gateway config, or explicit none) on new egress, ingress, or sensitive hops | New out-of-process call, network handler, or secrets/PII path without a cited decision | Review cannot infer defaults — map to **AR004** in [`architecture.md`](architecture.md) |
 
 ### Early Returns
@@ -55,6 +57,25 @@ elif count_items(output) == 0:
 ```
 
 Map violations to **CP031** in [`compliance-rubric.md`](compliance-rubric.md). Overlaps **CP005** when the duplicate is copy-pasted logic rather than a repeated call.
+
+### Guard re-entrant async actions
+
+A handler that starts **non-idempotent** async work (create, start, import, send) must not be startable again before it has settled. Two windows stay open when the control is guarded only by state that arrives later: the **request round-trip**, and the span until the first **event or snapshot** that reports the work.
+
+```text
+// Prefer
+async function start() {
+  if (starting) return
+  starting = true            // before the first await
+  try { await post() } finally { starting = false }
+}
+disabled = starting || !known || active   // "not known yet" counts as busy
+
+// Avoid
+disabled = known && active                // enabled while the request and the first snapshot are pending
+```
+
+Map violations to **CP034** in [`compliance-rubric.md`](compliance-rubric.md). Cite the handler, the guard expression, and the window that stays open; a documented server-side dedupe or idempotent action clears it.
 
 ## Implementation boundaries (adapter-intrinsic knowledge)
 
