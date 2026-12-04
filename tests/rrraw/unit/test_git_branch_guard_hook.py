@@ -64,20 +64,20 @@ def test_find_blocked_subcommand_allows_tag() -> None:
 
 
 @pytest.mark.parametrize(
-    "command",
+    ("command", "expected"),
     [
-        "git add -A && git commit -m x",
-        "git commit -m x; echo done",
-        'cd repo && git commit -m "wip"',
-        "echo msg | git commit -F -",
-        "(git commit -m x)",
-        "sudo git commit -m x",
-        "git -C /tmp/repo commit -m x",
-        "git add -A && git merge feat/x",
+        ("git add -A && git commit -m x", "commit"),
+        ("git commit -m x; echo done", "commit"),
+        ('cd repo && git commit -m "wip"', "commit"),
+        ("echo msg | git commit -F -", "commit"),
+        ("(git commit -m x)", "commit"),
+        ("sudo git commit -m x", "commit"),
+        ("git -C /tmp/repo commit -m x", "commit"),
+        ("git add -A && git merge feat/x", "merge"),
     ],
 )
-def test_find_blocked_subcommand_compound(command: str) -> None:
-    assert find_blocked_subcommand(command) is not None
+def test_find_blocked_subcommand_compound(command: str, expected: str) -> None:
+    assert find_blocked_subcommand(command) == expected
 
 
 def test_find_blocked_subcommand_shell_wrapper() -> None:

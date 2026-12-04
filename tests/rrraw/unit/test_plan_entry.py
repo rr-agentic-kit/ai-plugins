@@ -83,12 +83,37 @@ def test_plan_entry_passes_with_frozen_brd_and_business_case(tmp_path: Path) -> 
     assert error_codes(issues) == set()
 
 
-def test_validate_dir_require_plan_entry_flag(tmp_path: Path) -> None:
+def test_validate_dir_require_plan_entry_flag_missing_brd_freeze(
+    tmp_path: Path,
+) -> None:
     write_planning(tmp_path, VALID_FILES)
-    issues = vp.validate_dir(tmp_path, require_plan_entry=True)
-    assert "PLAN_ENTRY_BRD" in error_codes(
-        issues
-    ) or "MISSING_BUSINESS_CASE" in error_codes(issues)
+    (tmp_path / vp.BUSINESS_CASE_NAME).write_text(
+        yaml.safe_dump(MINIMAL_BUSINESS_CASE, sort_keys=False),
+        encoding="utf-8",
+    )
+    codes = error_codes(vp.validate_dir(tmp_path, require_plan_entry=True))
+    assert "PLAN_ENTRY_BRD" in codes
+    assert "MISSING_BUSINESS_CASE" not in codes
+
+
+def test_validate_dir_require_plan_entry_flag_missing_business_case(
+    tmp_path: Path,
+) -> None:
+    write_planning(
+        tmp_path,
+        VALID_FILES,
+        session={"frozen_levels": ["executive-summary", "mrd", "brd"]},
+    )
+    codes = error_codes(vp.validate_dir(tmp_path, require_plan_entry=True))
+    assert "MISSING_BUSINESS_CASE" in codes
+    assert "PLAN_ENTRY_BRD" not in codes
+
+
+def test_validate_dir_plan_entry_flag_off_skips_entry_codes(tmp_path: Path) -> None:
+    write_planning(tmp_path, VALID_FILES)
+    codes = error_codes(vp.validate_dir(tmp_path))
+    assert "PLAN_ENTRY_BRD" not in codes
+    assert "MISSING_BUSINESS_CASE" not in codes
 
 
 def test_business_case_missing_fields(tmp_path: Path) -> None:
