@@ -6,6 +6,11 @@ Invoke (from plugin root, with PYTHONPATH=scripts or via session_state.sh):
   python3 scripts/session_state_cli.py view --path <phase>/session-state.json
   python3 scripts/session_state_cli.py get --path ... --keys checkpoint,metadata
   python3 scripts/session_state_cli.py append-decision --path ... --json '{...}'
+  python3 scripts/session_state_cli.py rename-decision --path ... --from d-1 --to d-2
+  python3 scripts/session_state_cli.py replace-level-fact --path ... --level mrd \
+      --match 'stale phrase' --text 'corrected fact'
+  python3 scripts/session_state_cli.py append-note-index --path ... --level prd \
+      --json '{"id": "n-001", "sidecar": "../plan/prd.notes.yaml"}'
 
 Stdout: one JSON envelope per call. Agents MUST NOT Read the checkpoint file whole;
 use this CLI (or an equivalent projection). Full dump requires --i-know (anti-pattern).
@@ -185,6 +190,13 @@ def cmd_append_decision(args: argparse.Namespace) -> int:
     decisions = data.setdefault("decisions", [])
     if not isinstance(decisions, list):
         return _fail("append-decision", "SHAPE", "decisions is not a list")
+    did = obj.get("id")
+    if did and any(isinstance(r, dict) and r.get("id") == did for r in decisions):
+        return _fail(
+            "append-decision",
+            "DUPLICATE_ID",
+            f"decision id already exists: {did} (use rename-decision or a new id)",
+        )
     decisions.append(obj)
     if args.updated:
         meta = data.setdefault("metadata", {})
@@ -361,6 +373,126 @@ def cmd_set_metadata(args: argparse.Namespace) -> int:
     )
 
 
+def cmd_rename_decision(args: argparse.Namespace) -> int:
+    command = "rename-decision"
+    path = Path(args.path)
+    if not path.is_file():
+        return _fail(command, "MISSING_CHECKPOINT", f"not found: {path}")
+    data = _load(path)
+    decisions = data.get("decisions")
+    if not isinstance(decisions, list):
+        return _fail(command, "SHAPE", "decisions is not a list")
+    rows = [r for r in decisions if isinstance(r, dict)]
+    if any(r.get("id") == args.to_id for r in rows):
+        return _fail(command, "DUPLICATE_ID", f"target id already exists: {args.to_id}")
+    matches = [r for r in rows if r.get("id") == args.from_id]
+    if not matches:
+        return _fail(command, "NO_MATCH", f"no decision with id: {args.from_id}")
+    # Duplicate ids: rename the latest occurrence (the later, colliding append).
+    matches[-1]["id"] = args.to_id
+    _atomic_write(path, data)
+    return _envelope(
+        command,
+        ok=True,
+        result={
+            "path": str(path),
+            "from": args.from_id,
+            "to": args.to_id,
+            "occurrences": len(matches),
+        },
+    )
+
+
+def cmd_replace_level_fact(args: argparse.Namespace) -> int:
+    command = "replace-level-fact"
+    path = Path(args.path)
+    if not path.is_file():
+        return _fail(command, "MISSING_CHECKPOINT", f"not found: {path}")
+    if args.text is None and not args.remove:
+        return _fail(command, "INVALID_ARGS", "provide --text or --remove")
+    data = _load(path)
+    facts = data.get("level_facts")
+    bucket = facts.get(args.level) if isinstance(facts, dict) else None
+    if not isinstance(bucket, list):
+        return _fail(command, "SHAPE", f"level_facts.{args.level} is not a list")
+    hits = [
+        i for i, row in enumerate(bucket) if isinstance(row, str) and args.match in row
+    ]
+    if not hits:
+        return _fail(command, "NO_MATCH", f"no level_facts.{args.level} entry matches")
+    if len(hits) > 1:
+        return _fail(
+            command,
+            "AMBIGUOUS_MATCH",
+            f"{len(hits)} entries match; narrow --match",
+        )
+    index = hits[0]
+    if args.remove:
+        del bucket[index]
+    else:
+        bucket[index] = args.text
+    _atomic_write(path, data)
+    return _envelope(
+        command,
+        ok=True,
+        result={
+            "path": str(path),
+            "level": args.level,
+            "index": index,
+            "removed": bool(args.remove),
+            "len": len(bucket),
+        },
+    )
+
+
+def cmd_append_note_index(args: argparse.Namespace) -> int:
+    command = "append-note-index"
+    path = Path(args.path)
+    if not path.is_file():
+        return _fail(command, "MISSING_CHECKPOINT", f"not found: {path}")
+    obj, err = _parse_json_arg(args.json, command)
+    if err is not None:
+        return err
+    if not isinstance(obj, dict) or not obj.get("id"):
+        return _fail(
+            command, "INVALID_JSON", "note index entry must be an object with id"
+        )
+    data = _load(path)
+    sessions = data.setdefault("note_sessions", {})
+    if not isinstance(sessions, dict):
+        return _fail(command, "SHAPE", "note_sessions is not an object")
+    bucket = sessions.setdefault(args.level, [])
+    if not isinstance(bucket, list):
+        return _fail(command, "SHAPE", f"note_sessions.{args.level} is not a list")
+    # upsert by id (same contract as append-assumption)
+    for i, row in enumerate(bucket):
+        if isinstance(row, dict) and row.get("id") == obj["id"]:
+            bucket[i] = {**row, **obj}
+            _atomic_write(path, data)
+            return _envelope(
+                command,
+                ok=True,
+                result={
+                    "path": str(path),
+                    "level": args.level,
+                    "id": obj["id"],
+                    "upserted": True,
+                },
+            )
+    bucket.append(obj)
+    _atomic_write(path, data)
+    return _envelope(
+        command,
+        ok=True,
+        result={
+            "path": str(path),
+            "level": args.level,
+            "id": obj["id"],
+            "len": len(bucket),
+        },
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="session_state_cli", description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
@@ -390,7 +522,9 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--i-know", action="store_true")
     d.set_defaults(func=cmd_dump)
 
-    ad = sub.add_parser("append-decision", help="Append one decisions[] object")
+    ad = sub.add_parser(
+        "append-decision", help="Append one decisions[] object (rejects duplicate id)"
+    )
     add_path(ad)
     ad.add_argument("--json", required=True)
     ad.add_argument("--updated", default=None)
@@ -417,6 +551,34 @@ def build_parser() -> argparse.ArgumentParser:
     alf.add_argument("--level", required=True)
     alf.add_argument("--text", required=True)
     alf.set_defaults(func=cmd_append_level_fact)
+
+    rd = sub.add_parser(
+        "rename-decision", help="Rename a decision id (latest occurrence)"
+    )
+    add_path(rd)
+    rd.add_argument("--from", dest="from_id", required=True)
+    rd.add_argument("--to", dest="to_id", required=True)
+    rd.set_defaults(func=cmd_rename_decision)
+
+    rlf = sub.add_parser(
+        "replace-level-fact",
+        help="Replace or --remove the one level_facts[level] entry matching --match",
+    )
+    add_path(rlf)
+    rlf.add_argument("--level", required=True)
+    rlf.add_argument("--match", required=True, help="Substring; must hit exactly one")
+    rlf_mode = rlf.add_mutually_exclusive_group()
+    rlf_mode.add_argument("--text", default=None)
+    rlf_mode.add_argument("--remove", action="store_true")
+    rlf.set_defaults(func=cmd_replace_level_fact)
+
+    ani = sub.add_parser(
+        "append-note-index", help="Append or upsert note_sessions[level] entry by id"
+    )
+    add_path(ani)
+    ani.add_argument("--level", required=True)
+    ani.add_argument("--json", required=True)
+    ani.set_defaults(func=cmd_append_note_index)
 
     ac = sub.add_parser(
         "append-completed", help="Append id to checkpoint.levels_completed"

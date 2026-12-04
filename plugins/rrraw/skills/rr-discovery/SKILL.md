@@ -31,7 +31,7 @@ Prove a product (venture or internal) exists before naming Plan capabilities. Ow
 
 ## Procedure
 
-TodoWrite `merge: false` before step 1 with stable ids `resolve`, `posture`, `ideation`, `premise`, `level-<n>` (one per `payload.cascade_levels` entry), `sweep`, `compose`, `humanize`, `stage-exit`, `verdict`, `freeze-handoff`, `write`. When `action` is `from-code`: use `resolve`, `posture`, `from-code`, `level-<n>`, `sweep`, `compose`, `humanize`, `write` — **omit** `ideation` and **omit** `freeze-handoff` while any stem is `maturity: code-extraction`. Mark `completed` before advancing. Re-add `sweep`, `compose`, `humanize`, `stage-exit`, and `verdict` with `merge: true` when entering the next level. Omit discovery level todos when `action` is `challenge`. When `action` is `setup`: only `resolve`, `setup`.
+TodoWrite `merge: false` before step 1 with stable ids `resolve`, `posture`, `ideation`, `premise`, `level-<n>` (one per `payload.cascade_levels` entry), `sweep`, `compose`, `humanize`, `stage-exit`, `verdict`, `freeze-handoff`, `write`. When `action` is `from-code`: use `resolve`, `posture`, `from-code`, `level-<n>`, `sweep`, `compose`, `humanize`, `write` — **omit** `ideation` and **omit** `freeze-handoff` while any stem is `maturity: code-extraction`. Mark `completed` before advancing. Re-add `sweep`, `compose`, `humanize`, `stage-exit`, and `verdict` with `merge: true` when entering the next level. Omit discovery level todos when `action` is `challenge`. When `action` is `setup`: only `resolve`, `setup`. When `action` is `status`: only `resolve`.
 
 Phrases: `refs/planning/progress.md` on every invocation.
 
@@ -43,6 +43,7 @@ Phrases: `refs/planning/progress.md` on every invocation.
 | `discover`, `executive-summary`…`brd`, `change` | step 3 → step 5 → step 6 | posture through write |
 | `from-code` | step 3a → step 6 (no freeze-handoff) | posture, from-code, levels, compose, humanize, write |
 | `challenge` | step 4 (completes `write`) | `write` only |
+| `status` | Status report ([input-resolution.md](refs/input-resolution.md) § Status report) — no compose, no challenge. Stop. | none |
 
 If `payload.chain` includes `challenge`, run step 4 after last freeze and before step 6.
 

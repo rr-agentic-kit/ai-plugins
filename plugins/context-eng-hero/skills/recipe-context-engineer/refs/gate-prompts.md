@@ -79,7 +79,7 @@ Used by `refs/actions/improve.md` step `improve-3-merge`.
 
 ## Pattern: approve-revise-abort
 
-Pre-write confirmation after reflection + pre-ship pass on **in-memory** draft content (Write final paths only on Approve).
+Pre-write confirmation after reflection + pre-ship pass on **in-memory** draft content (Write final paths only on Approve). **Skip in `auto` mode** → auto-approve on PASS (`actions/shared-write-gates.md` Write gate).
 
 - **question:** "Approve this draft for write?"
 - **header:** "Approve?"
@@ -170,7 +170,7 @@ After redesign completes (gates passed and file written, or user declined write)
 
 ## Pattern: post-learn-routing
 
-After learn handover is written (or chat-only draft accepted). **Skip when `--learn --auto` / `--auto-learn`** → auto-start absorb when gaps exist, then emit **Next Up** only (no AskQuestion).
+After learn handover is written (or chat-only draft accepted). **Skip when `--learn --auto` / `--auto-learn`** → auto-incorporate (fix or redesign per hint, `auto` mode; write gate auto-approves on PASS) when gaps exist, then emit **Next Up** only — no AskQuestion (`actions/learn.md` Drive).
 
 - **question:** "Learn package ready. What next?"
 - **header:** "Next"

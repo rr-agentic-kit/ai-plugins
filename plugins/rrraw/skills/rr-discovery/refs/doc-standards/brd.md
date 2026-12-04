@@ -36,8 +36,9 @@ Prefix `BRD`. This is the business-negotiation layer — Must/Should/Could/Won�
 5. Distinguish business rules (Must comply) from preferences (Should/Could).
 6. Each objective gets a success criterion testable at business level, in that leaf’s body.
 7. Record build / buy / partner for strategic capabilities; founder/team execution risk when venture posture.
-8. Write or refresh **Human brief** from locked facts last — claim-check; no invented claims (`refs/planning/doc-standards/dual-audience.md`).
-9. Persist cascade `.md` only after skill `compose-prose` → `s-humanize`.
+8. Holds: business-level only (why, what, who decides, gates, Musts). Delivery-level holds → parked in `docs/rr/{track}/plan/prd.notes.yaml` (`skills/rr-discovery/refs/note-sessions.md`); the doc carries one pointer line. Holds owned by another team → named-dependency hold (team + what they must decide), not an owner question. Other-team holds land in **Dependencies** with the owning team.
+9. Write or refresh **Human brief** from locked facts last — claim-check; no invented claims (`refs/planning/doc-standards/dual-audience.md`).
+10. Persist cascade `.md` only after skill `compose-prose` → `s-humanize`.
 
 ## Traceability
 
@@ -56,3 +57,4 @@ Per-doc bars only. Gate 1, the script, shared success-criteria, and Gate 6 `in_s
 - [ ] Business rules documented or explicit "none identified"
 - [ ] Dependencies listed with owners or "TBD" flagged
 - [ ] At least one business risk with mitigation or acceptance (include team/execution risk when venture)
+- [ ] Holds are business-level only; delivery holds parked with one pointer line (fail: threshold / TTL / retention lists in the doc)

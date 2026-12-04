@@ -38,3 +38,4 @@
 | inline-agent | User term for **Task executor** — parent-only skill `refs/executors/<role>.md`; not a catalog `agents/` file | Plugin agent; ambient skill invoke | Same as Task executor; see `refs/design/inline-executor.md` |
 | Task subagent | Runtime-spawned isolated executor (Cursor Task / Claude subagent) that may load a plugin agent **or** a Task executor ref | Plugin agent file itself; parent chat skill | Caller injects Load + payload; `agents/` is not a prerequisite for Task isolation |
 | inclusion bar | Keep only constraints that help or prevent mistakes in ~90%+ of chats | “Everything the user asked for”; project bible | Challenge failing requests on design/review/fix |
+| auto mode | `--learn --auto` chain: learn → fix/redesign → gates with no approval stops; write gate auto-approves on PASS | `--auto` flag spelling in other skills | `refs/actions/learn.md` Drive; `refs/actions/shared-write-gates.md` Write gate |

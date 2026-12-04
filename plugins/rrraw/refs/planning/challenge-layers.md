@@ -72,7 +72,7 @@ Before spawning a challenge `Task`, drain the open set in this order:
 1. **Auto-close** — assumption auto-close when only one plausible alternative
 2. **Record search** — before any question, search for the answer already on disk: `raw-history/`, session-state `decisions[]` / `assumptions[]`, `decision-ledger.yaml` evidence and rationales, the other ES / MRD / BRD stems, and `docs/rr/tech.md`. The record answers it → absorb with a citation (decision `source: record` + pointer) and ask nothing. The record is silent or conflicts with itself → continue. A founder statement that conflicts with the record wins; update the record.
 3. **Reword** — clarify / tighten without a new AskQuestion when the gap is wording
-4. **Founder question** — only what steps 1–3 left open; ≤ `preferences.questions_per_cycle` per address cycle; delivery per **effective** `question_mode` (post-report table above — not hardcoded `AskQuestion`). Each question names what the record search found (`record searched: <sources> — silent | conflicting`). A stated founder answer is final — never re-confirm it or re-ask it later without new evidence.
+4. **Founder question** — only what steps 1–3 left open; ≤ `preferences.questions_per_cycle` per address cycle; delivery per **effective** `question_mode` (post-report table above — not hardcoded `AskQuestion`). Each question names what the record search found (`record searched: <sources> — silent | conflicting`). A stated founder answer is final — never re-confirm it or re-ask it later without new evidence. **Partial answer:** sub-parts the founder left unanswered become holds (or are parked per note-sessions) **silently** — never re-prompt or re-list them in later open lists unless new evidence appears or the item is a mechanical freeze blocker. If the user later volunteers the missing part, record it; do not prompt for it.
 5. **Absorb batch** — apply remediations from answers / record hits / auto-closes into docs. **Batch:** multi-doc → parallel mutators / compose `Task`; session-state via `scripts/session_state.sh` only (**read-budget:** never full-file `Read` of `session-state.json`). When an answer or record hit corrects a fact, grep the corrected term across **all** stems and `tech.md`, fix stale wording in the same batch, and log one decision — ask only when the fix needs a fact the record lacks. **Wording-only absorb** (no item added, removed, or re-parented): inline `Edit` of `{stem}.md`, mirror any changed title into `items.json`, then `sh scripts/validate_planning.sh --sync-status <phase-dir>` ([baselines.md](baselines.md)); anything that adds, removes, or re-parents items → compose `Task`.
 6. **Then** — one challenge pass (standard or deep as resolved)
 
@@ -111,6 +111,7 @@ When slice / session posture is **dogfood** (minimum usable demo — not full MV
 | **Demo-blocking** | Surface for founder decision (delivery per effective `question_mode`) |
 | **Volume / edge** (scale, rare race, exhaustive matrix) | **Auto-defer** — no `pending_clarifications` queue entry; note in challenge report as **Deferred (later phase)** |
 | **Cheap future hook** (design cost low at Execute) | **Auto-defer** with report note as **Future-ready (Execute)** — not blocking Plan Q&A |
+| **PRD altitude misfile** (mechanism wording in PRD text) | **Auto-fix** by rewording to the property; not a fork, not queued, no extra pass |
 
 Under dogfood, post-report probe **does not queue** volume/edge forks — auto-defer with report note regardless of delivery mode. Demo-blocking forks still surface per effective mode.
 
@@ -127,6 +128,7 @@ When the current level cannot support the real goal given parents, challenge **u
 - Attestation stamps match the mode map above
 - No challenge `Task` while `pending_clarifications` or open findings await absorb; cheaper-first ladder + pre-Task probe pass first
 - No founder question the record already answers; no re-confirm of a stated founder answer (ladder steps 2 and 4)
+- Unanswered sub-parts of a partial answer held silently — not re-surfaced without new evidence or a mechanical freeze blocker (founder-question step)
 - Post-report ≥2 alternatives → founder question before absorb (delivery per effective `question_mode`); never silent-pick among peers
 - Dogfood: volume/edge forks auto-deferred with report note — not queued
 - Pre-challenge: digests + slice `requirement_ids` synced to live files
