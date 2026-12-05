@@ -69,7 +69,7 @@ Stop on declined confirm, safety gate, or conflict finish Stop — do not contin
 s-git/
 ├── SKILL.md
 ├── README.md
-├── refs/
+├── refs/      # commit.md (hooks-on protocol), params, shared autonomy pointers
 └── scripts/   # squash, clean, resolve_repo_root,
                # finish_commit_preflight, resolve_version_conflicts
 ```

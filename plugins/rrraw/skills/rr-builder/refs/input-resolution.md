@@ -2,6 +2,36 @@
 
 **Audience:** Every `rr-builder` invocation. Normalize before orchestrate, intake, feature, adhoc, or handoff.
 
+Shared flag meanings: [`../../refs/shared/params.md`](../../refs/shared/params.md) · Autonomy: [`../../refs/shared/auto-policy.md`](../../refs/shared/auto-policy.md). Commits: **Read** `skills/s-git/refs/commit.md` whenever **effective `commit`** for executors or parent-owned commits.
+
+## Declared defaults (orchestrate / feature / adhoc)
+
+```yaml
+defaults:
+  auto: true        # orchestrate ≡ drive: auto; --manual overrides
+  commit: true      # executors + parent docs commits
+  push: true        # ship + pr-validate under effective auto (via s-ci)
+  fix: true         # review stage forces fix; nested handoffs respect child defaults
+  skip_hooks: false
+  dry_run: false
+  max_epochs: 5
+```
+
+**`payload.drive`:** `auto` \| `manual` is the orchestrate autonomy axis (not a separate `--commit` flag). Map `drive: auto` → **effective `auto: true`** for [auto-policy.md](../../refs/shared/auto-policy.md).
+
+## Safe defaults (effective `auto`)
+
+| Situation | Resolve to |
+|-----------|------------|
+| Auto review stage | `outcome: fix`, `lanes: all`, `endless: true`, `max_epochs: 5` |
+| Planned ship when validate forge-miss | Hand off **s-ci** per [ship.md](ship.md) (no AskQuestion) |
+| Orchestrate default drive×scope | `auto` × `step` |
+| Feature/adhoc after gates PASS | `auto` × forced `task` |
+
+## Manual ask posture
+
+AskQuestion before each stage when `drive: manual`; lane/mode ambiguity once; intake/feature intent missing.
+
 ## Modes
 
 | Mode | Trigger | Behavior |
@@ -210,7 +240,7 @@ prepare: null | { kernel_path, slice_id, task_id }
 review: null | { lanes, outcome, endless, max_epochs, scope, paths }
 test: null | object   # s-tester normalized payload
 endless_test: null | { max_epochs, max_parallel, start, scope }   # s-test-endless
-refactor: null | { scope, paths, epoch_cap }   # s-refactor
+refactor: null | { scope, paths, max_epochs }   # s-refactor
 security_scope: null | { scope, paths }
 code_scope: null | { scope, paths, plan_excerpt }
 ```

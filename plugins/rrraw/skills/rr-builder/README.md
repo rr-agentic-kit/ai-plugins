@@ -30,7 +30,7 @@ Owns flag/NL normalization, **orchestrate vs intake vs feature vs adhoc vs hando
 | `tester` | Test excellence via s-tester | `--tester` / test-primary flags |
 | `security` | OWASP audit via s-security | `--security` without `--review` |
 | `review` | Multi-lane assess → report/fix/endless/ci via s-review | `--review` (+ nested review flags) |
-| `refactor` | Fixed-point behavior-invariant coder-rule refactor via s-refactor | `--refactor` (+ optional `--scope`, `--epoch-cap`, paths) |
+| `refactor` | Fixed-point behavior-invariant coder-rule refactor via s-refactor | `--refactor` (+ optional `--scope`, `--max-epochs`, paths; `--epoch-cap` aliases `--max-epochs`) |
 | `add_endless_test` | Coverage-first multi-epoch test loop via s-test-endless | `--add-endless-test` |
 
 Defaults: orchestrate without drive/scope → `auto` × `step`. `--feature`/`--adhoc` → `auto` × forced `task` (allow `--manual`). Lone `--manual` → `scope=step`. Lone `--next` → `drive=manual`. Lone `--step`/`--task`/`--slice` → `drive=auto`. Explicit lane flags ignore drive/scope. `--intake`/`--feature`/`--adhoc` mutually exclusive; incompatible with lane flags and with `--slice`/`--next`/`--step`. Reject `--full` → use `--slice`.

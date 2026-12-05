@@ -47,6 +47,8 @@ Policy gates and when-to-run: [refs/squash-before-merge.md](../refs/squash-befor
 
 **Stdout:** `status=ok|error`, `staged_count`, `hooks_likely=yes|no`, `warn=yes|no`, `warn_threshold`. **Exit:** `0` ok; `1` error.
 
+**hooks_likely** detects Husky, lefthook, `.pre-commit-config.yaml`, lint-staged markers, and `package.json` `"lint-staged"`.
+
 ## squash-onto-base.sh
 
 | Mode / flag | Meaning |

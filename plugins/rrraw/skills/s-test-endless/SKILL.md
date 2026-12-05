@@ -50,6 +50,7 @@ Delegation, terminal shapes, and forbidden nested orchestrator rules live in **`
 | Ref | When |
 |-----|------|
 | [refs/input-resolution.md](refs/input-resolution.md) | Resolve flags / scope / start |
+| `skills/s-git/refs/commit.md` | When **effective `commit`** after successful segments |
 | [refs/orchestration-core.md](refs/orchestration-core.md) | Before loop (core + phase bundles) |
 | [refs/orchestration.md](refs/orchestration.md) | Loop index + phase routing |
 | [refs/phases/coverage.md](refs/phases/coverage.md) | §0 coverage gateway (`n > 1`) |

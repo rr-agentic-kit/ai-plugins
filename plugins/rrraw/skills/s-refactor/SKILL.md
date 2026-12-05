@@ -38,7 +38,7 @@ TodoWrite **`merge: false`** before step 3 — `refactor-parse`, `refactor-scope
 
 ### 1. parse
 
-Confirm param block. Default → `scope: MR`, `epoch_cap: 5`. A `sonar_seed` replaces MR scope with the seed's paths. **Abort before step 2:** unknown flag; invalid path; conflicting scope; invalid **`--epoch-cap`**.
+Confirm param block. Default → `scope: MR`, `max_epochs: 5` (`--epoch-cap` aliases `--max-epochs`). A `sonar_seed` replaces MR scope with the seed's paths. **Abort before step 2:** unknown flag; invalid path; conflicting scope; invalid **`--max-epochs`**.
 
 ### 2. id
 

@@ -86,7 +86,7 @@ Trailers (verbatim, last lines of every commit message):
 | `{build_unit_index}` | 0-based; required when `phase: build` |
 | `{builder_stage}` / task-run `task_*_done` | Resume cursor fields |
 | `{scope}` | `task` \| `slice` |
-| `{COMMIT_POLICY}` | Parent fills from the session git contract: short why-focused message via HEREDOC; no `--no-verify`; amend only when a pre-commit hook auto-fixed the just-created unpushed commit; no push (except `pr_validate` fix-push); Edit tool over `sed -i` |
+| `{COMMIT_POLICY}` | Parent fills: **Read** `skills/s-git/refs/commit.md` — hooks-on commit, `--fix` default for hook failures, short why-focused HEREDOC; no silent `--no-verify`; amend only when hook auto-fixed the just-created unpushed commit; no push (except parent/s-ci authorized push); Edit tool over `sed -i` |
 | `{COMMIT_TRAILERS}` | Attribution lines from the session's system reminder, verbatim; empty when none |
 
 **Spawn rules:** `subagent_type: generalPurpose` only; **one** Task at a time per phase; never parallel build units; never `git worktree`.

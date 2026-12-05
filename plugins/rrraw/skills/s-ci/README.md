@@ -36,6 +36,7 @@ Owns detect-remote, PR/MR templates, issue draft→approve→create routing, pip
 - Forge-only facts live in nested skills — root stays agnostic
 - Named ship routes are invoke/task-shape aliases for one upsert path — not invent JSON-CLI commands
 - Happy-path upsert stays turn-cheap (batch loads; conditional safety)
+- Hooks-on commit when shipping: `skills/s-git/refs/commit.md`
 
 ## UX
 

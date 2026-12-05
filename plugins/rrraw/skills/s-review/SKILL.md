@@ -30,6 +30,7 @@ Existing **unresolved PR/MR review threads** on the current branch (triage, impl
 | Ref | When |
 |-----|------|
 | [refs/params.md](refs/params.md) | Parse flags |
+| `skills/s-git/refs/commit.md` | When **effective `--commit`** after remediation |
 | [refs/artifacts.md](refs/artifacts.md) | Mint run id, paths |
 | [refs/brief-sources.md](refs/brief-sources.md) | Brief discovery |
 | [refs/brief-output.md](refs/brief-output.md) | Brief schema |

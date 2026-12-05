@@ -33,13 +33,15 @@ Steer **local** git operations and which ref to load. Do not replace upstream Gi
 
 ## Procedure
 
-TodoWrite `merge: false` with ids `resolve-root`, `load-ref`, `execute` when the task has 3+ verifiable git steps; omit for a single command.
+TodoWrite `merge: false` with ids `resolve`, `resolve-root`, `load-ref`, `execute` when the task has 3+ verifiable git steps; omit for a single command.
 
-1. **resolve-root** — [refs/repo-root.md](refs/repo-root.md). Done: `REPO_ROOT` set; `git -C "$REPO_ROOT"`.
-2. **load-ref** — Read the matching row below. Done: ref loaded.
+1. **resolve** — [refs/input-resolution.md](refs/input-resolution.md) + shared [refs/shared/params.md](../../refs/shared/params.md) / [refs/shared/auto-policy.md](../../refs/shared/auto-policy.md). Done: `effective.*` envelope.
+2. **resolve-root** — [refs/repo-root.md](refs/repo-root.md). Done: `REPO_ROOT` set; `git -C "$REPO_ROOT"`.
+3. **load-ref** — Read the matching row below. When **effective `commit`** or **effective `push`** applies this run, also **Read** [refs/commit.md](refs/commit.md). Done: ref(s) loaded.
 
 | Task | Read |
 |------|------|
+| Commit / push / hook-fix (any mutating finish commit) | [refs/commit.md](refs/commit.md) |
 | Risk, force-push, recovery | [refs/safety.md](refs/safety.md) |
 | Delegated worktrees | [refs/worktree-lifecycle.md](refs/worktree-lifecycle.md) |
 | Local squash onto base (forge without native squash-on-merge) | [refs/squash-before-merge.md](refs/squash-before-merge.md) |
@@ -48,7 +50,7 @@ TodoWrite `merge: false` with ids `resolve-root`, `load-ref`, `execute` when the
 
 **Fallback (no matching row):** AskQuestion to classify the task, or load [refs/safety.md](refs/safety.md) before any destructive git.
 
-3. **execute** — Follow the ref. Confirm with the user before permanently discarding uncommitted work or rewriting history others may have pulled. For merge/rebase **finish commits**, follow [refs/conflict-resolution.md](refs/conflict-resolution.md) finish rules (warn on large hooked stages; quiet await; no full status/hook dumps). Done: command finished or user declined. Stop: user declined confirm, safety gate blocks, or conflict-resolution finish **Stop** fires.
+4. **execute** — Follow the ref(s). Honor **effective autonomy** per [refs/shared/auto-policy.md](../../refs/shared/auto-policy.md). Confirm with the user before permanently discarding uncommitted work or rewriting history others may have pulled (skipped under **effective `auto`** only when the skill safe-default table allows — safety floor still applies). For merge/rebase **finish commits**, follow [refs/conflict-resolution.md](refs/conflict-resolution.md) finish rules (warn on large hooked stages; quiet await; no full status/hook dumps). Done: command finished or user declined. Stop: user declined confirm, safety gate blocks, or conflict-resolution finish **Stop** fires.
 
 ## Invariants
 

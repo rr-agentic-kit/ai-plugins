@@ -14,6 +14,8 @@ disable-model-invocation: true
 
 | Step / task | Load |
 |-------------|------|
+| Effective flags / defaults | [refs/input-resolution.md](refs/input-resolution.md) + `refs/shared/params.md` / `refs/shared/auto-policy.md` |
+| Commit / push / hooks | `skills/s-git/refs/commit.md` |
 | Forge ops (PR/MR, issue, Actions/CI) | `skills/s-gh/SKILL.md` or `skills/s-glab/SKILL.md` after `detect-remote` |
 | Publish artifacts | `skills/s-publish/SKILL.md` after forge skill |
 | Cluster deploy | `skills/s-deploy/SKILL.md` after forge skill |
@@ -75,7 +77,7 @@ TodoWrite `merge: false` with ids `root`, `forge`, `title`, `load`, `execute` wh
 
 - **Titles/descriptions (PR/MR):** only `refs/ci/pr-mr-templates.md` — do not restate that policy here.
 - **Issues:** draft → human approve → create; never skip draft when the user asked to draft first (default: always draft once before create).
-- **Ship git:** Commit/push allowed from this skill when upserting a PR/MR, and when **PR-scoped** `--fix --sonar` lands remediations on an existing open tip. Still confirm before history rewrite or discarding work (`skills/s-git/refs/safety.md`).
+- **Ship git:** Commit/push allowed from this skill when upserting a PR/MR, and when **PR-scoped** `--fix --sonar` lands remediations on an existing open tip. Follow `skills/s-git/refs/commit.md` (hooks on; hook `--fix` default on). Still confirm before history rewrite or discarding work (`skills/s-git/refs/safety.md`).
 - **Ship routes:** `--create-*` / `--update-*` / `--add-*` are aliases for the same upsert ship — skill invoke/task-shape flags, **not** `s-ci` JSON-CLI subcommands unless added to [SCRIPTS-SPEC.md](SCRIPTS-SPEC.md). Never open a second PR/MR for the same branch.
 - **Forge draft on create:** nested forge create always passes forge `--draft` plus `--base` / `--target-branch` from `mr-add-preflight` `result.base_branch`. On `exists`, update title/body/base only — do **not** convert ready↔draft.
 - **`--draft` + ship:** human gate via `.ai/ci/pr-mr-title.txt` + `.ai/ci/pr-mr-body.md`; user disk edits win on **I'll edit**; distinct from forge `--draft` (always on create). New ship invokes always regenerate title/body per `refs/ci/pr-mr-templates.md` **Author every ship invoke**.

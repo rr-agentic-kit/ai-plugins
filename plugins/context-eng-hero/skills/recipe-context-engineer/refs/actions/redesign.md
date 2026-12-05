@@ -57,7 +57,7 @@ Change what the artifact **does**: outcome, audience, capabilities, or contracts
 ### Step 5: `redesign-5-close`
 
 - **Outcome:** User routed; re-audit recommended when write succeeded.
-- **Done when:** **post-redesign-routing** or **Next Up** per `close-contract.md`; if file written, note verb-only follow-up: re-audit same path. In `auto` mode (`--learn --auto` chain): skip **post-redesign-routing** → **Next Up** only.
+- **Done when:** **post-redesign-routing** or **Next Up** per `close-contract.md`; if file written, note verb-only follow-up: re-audit same path. In **`auto` mode** (`--auto` or `--learn --auto` / `--auto-learn` chain): skip **post-redesign-routing** → **Next Up** only.
 
 ## Nested under improve
 

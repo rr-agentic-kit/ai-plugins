@@ -17,6 +17,12 @@ from pathlib import Path
 
 HOOK_MARKERS = (
     ".husky/pre-commit",
+    "lefthook.yml",
+    "lefthook.yaml",
+    ".lefthook.yml",
+    ".lefthook.yaml",
+    ".pre-commit-config.yaml",
+    ".pre-commit-config.yml",
     ".lintstagedrc",
     ".lintstagedrc.js",
     ".lintstagedrc.cjs",
