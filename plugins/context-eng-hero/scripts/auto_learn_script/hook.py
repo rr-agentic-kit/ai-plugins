@@ -102,11 +102,9 @@ def _reentry_blocked(data: dict[str, Any], state: dict[str, Any]) -> bool:
     if data.get("stop_hook_active") is True:
         return True
     loop = data.get("loop_count") or data.get("loopCount")
-    try:
+    with contextlib.suppress(TypeError, ValueError):
         if loop is not None and int(loop) >= 1:
             return True
-    except TypeError, ValueError:
-        pass
     return False
 
 

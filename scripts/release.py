@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
 from pathlib import Path
 
@@ -244,11 +245,9 @@ def cmd_seed(
         die(f"seed version must be N.N.0, got: {version}", prog=PROG)
 
     branch = f"release/{version}"
-    try:
+    with contextlib.suppress(GhError):
         gh.run(["api", f"repos/{{owner}}/{{repo}}/branches/{branch}", "--silent"])
         die(f"branch already exists on remote: {branch}", prog=PROG)
-    except GhError:
-        pass
 
     if not yes:
         prompt = (

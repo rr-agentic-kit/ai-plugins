@@ -9,8 +9,9 @@ from pathlib import Path
 import pytest
 import validate_planning_script as vp
 from helpers import write_planning
-from validate_planning_script import cli as cli_mod
 from validate_planning_script.models import Issue
+
+cli_mod = vp.cli
 
 
 def _status_dir(path: Path) -> Path:

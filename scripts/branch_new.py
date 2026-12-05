@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
 from pathlib import Path
 
@@ -78,19 +79,15 @@ def main(argv: list[str] | None = None) -> int:
     base = pick_release_branch(branches, ns.base, prog=PROG)
 
     git.run(["fetch", "origin", base], cwd=repo_root)
-    try:
+    with contextlib.suppress(GitError):
         git.run(
             ["show-ref", "--verify", "--quiet", f"refs/heads/{name}"], cwd=repo_root
         )
         die(f"local branch already exists: {name}", prog=PROG)
-    except GitError:
-        pass
 
-    try:
+    with contextlib.suppress(GitError):
         git.run(["ls-remote", "--exit-code", "--heads", "origin", name], cwd=repo_root)
         die(f"remote branch already exists: origin/{name}", prog=PROG)
-    except GitError:
-        pass
 
     git.run(["checkout", "--no-track", "-b", name, f"origin/{base}"], cwd=repo_root)
     emit("status=created", f"branch={name}", f"base={base}")

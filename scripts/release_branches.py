@@ -207,8 +207,6 @@ _ALLOWED_GIT_FLAGS_MAP = {
         "--verify",
     )
 }
-_ALLOWED_GIT_FLAGS = frozenset(_ALLOWED_GIT_FLAGS_MAP)
-
 # Branch names, remotes, refs, rev:path, and globs like release/*.
 _SAFE_GIT_VALUE = re.compile(
     r"^(?:HEAD(?::[^\x00\s]+)?|[A-Za-z0-9][A-Za-z0-9._/@%+*:~^-]*)$"
@@ -283,7 +281,7 @@ def list_release_branches(
         if names:
             return names
     except GhError:
-        pass
+        pass  # fall through to git ls-remote when gh API is unavailable
 
     try:
         output = git.run(["ls-remote", "--heads", "origin", "release/*"], cwd=repo_root)
@@ -315,7 +313,7 @@ def default_branch(gh: GhRunner) -> str:
         if name.strip():
             return name.strip()
     except GhError:
-        pass
+        pass  # fall back to master when gh repo view is unavailable
     return "master"
 
 
