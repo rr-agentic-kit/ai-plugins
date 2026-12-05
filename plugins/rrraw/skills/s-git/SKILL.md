@@ -36,7 +36,7 @@ Steer **local** git operations and which ref to load. Do not replace upstream Gi
 
 TodoWrite `merge: false` with ids `resolve`, `resolve-root`, `load-ref`, `execute` when the task has 3+ verifiable git steps; omit for a single command.
 
-1. **resolve** — [refs/input-resolution.md](refs/input-resolution.md) + shared `refs/shared/params.md` / `refs/shared/auto-policy.md`. Done: `effective.*` envelope (`auto` default **on**).
+1. **resolve** — [refs/input-resolution.md](refs/input-resolution.md) (runs `resolve_input.py`; flag catalog stays in [refs/params.md](refs/params.md)). Done: `effective.*` envelope (`auto` default **on**); halt if stdout `stop=` is non-empty.
 2. **resolve-root** — [refs/repo-root.md](refs/repo-root.md). Done: `REPO_ROOT` set; `git -C "$REPO_ROOT"`.
 3. **load-ref** — Read the matching row below. When **effective `commit`** or **effective `push`** applies this run, also **Read** [refs/commit.md](refs/commit.md). Done: ref(s) loaded.
 
@@ -53,7 +53,20 @@ TodoWrite `merge: false` with ids `resolve`, `resolve-root`, `load-ref`, `execut
 
 **Fallback (no matching row):** AskQuestion to classify the task, or load [refs/safety.md](refs/safety.md) before any destructive git.
 
-4. **execute** — Follow the ref(s). Honor **effective autonomy** per `refs/shared/auto-policy.md`. Confirm with the user before permanently discarding uncommitted work or rewriting history others may have pulled (skipped under **effective `auto`** only when the skill safe-default table allows — safety floor still applies). For merge/rebase **finish commits**, follow [refs/conflict-resolution.md](refs/conflict-resolution.md) finish rules (warn on large hooked stages; quiet await; no full status/hook dumps). Any **effective commit** must honor [refs/commit.md](refs/commit.md) (incl. **Commit tip branch** when `divert_required` or **effective `new_branch`**). **`--fix-conflicts` must not call `git merge`.** Done: command finished or user declined. Stop: user declined confirm, safety gate blocks, `CONFLICTING_FLAGS`, `new_branch_requires_commit`, `no_conflicts`, commit.md Stop (e.g. detached HEAD), or conflict-resolution finish **Stop** fires.
+4. **execute** — Follow the loaded ref(s). Honor **effective autonomy** per `refs/shared/auto-policy.md`.
+
+**Done when:** command finished or user declined.
+
+| Stop | When |
+|------|------|
+| User declined | Confirm before discard/rewrite (skipped under **effective `auto`** only when the skill safe-default table allows — safety floor still applies) |
+| Safety gate | [refs/safety.md](refs/safety.md) blocks |
+| Envelope stop | `CONFLICTING_FLAGS`, `new_branch_requires_commit`, `no_conflicts` from resolve |
+| Commit stop | [refs/commit.md](refs/commit.md) Stop (e.g. detached HEAD); **Commit tip branch** when `divert_required` or **effective `new_branch`** |
+| Conflict finish | [refs/conflict-resolution.md](refs/conflict-resolution.md) finish Stop; warn on large hooked stages; quiet await; no full status/hook dumps |
+| `--fix-conflicts` merge | Must not call `git merge` |
+
+Any **effective commit** must honor [refs/commit.md](refs/commit.md).
 
 ## Invariants
 

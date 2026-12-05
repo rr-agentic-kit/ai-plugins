@@ -1,10 +1,15 @@
 # s-git helper scripts
 
-Bash/Python helpers for local squash, merged-branch cleanup, repo-root resolve, finish-commit / tip-divert preflight, and version-conflict auto-resolve. Invoke from the **target git repo** (cwd = repo root) unless `--repo` / `--candidate` is passed. Paths below are relative to the **rrraw plugin root**.
+Bash/Python helpers for input-envelope resolve, local squash, merged-branch cleanup, repo-root resolve, finish-commit / tip-divert preflight, and version-conflict auto-resolve. Invoke from the **target git repo** (cwd = repo root) unless `--repo` / `--candidate` is passed. Paths below are relative to the **rrraw plugin root**.
 
 ## Invoke
 
 ```bash
+# Input envelope (effective.* / task / stop)
+python3 skills/s-git/scripts/resolve_input.py -- --merge --target main
+python3 skills/s-git/scripts/resolve_input.py --repo <path> -- --fix-conflicts
+python3 skills/s-git/scripts/resolve_input.py --tokens '--clean --manual'
+
 # Repo root resolve/validate
 python3 skills/s-git/scripts/resolve_repo_root.py
 python3 skills/s-git/scripts/resolve_repo_root.py --candidate <path>
@@ -37,9 +42,23 @@ python3 skills/s-git/scripts/resolve_version_conflicts.py --plan
 python3 skills/s-git/scripts/resolve_version_conflicts.py --apply
 ```
 
-Policy gates and when-to-run: `skills/s-git/refs/commit.md`, `skills/s-git/refs/merge-from-target.md`, `skills/s-git/refs/squash-before-merge.md`, `skills/s-git/refs/clean-local-branches.md`, `skills/s-git/refs/update-local-branches.md`, `skills/s-git/refs/conflict-resolution.md`, `skills/s-git/refs/repo-root.md`, `skills/s-git/refs/safety.md`.
+Policy gates and when-to-run: `skills/s-git/refs/input-resolution.md`, `skills/s-git/refs/commit.md`, `skills/s-git/refs/merge-from-target.md`, `skills/s-git/refs/squash-before-merge.md`, `skills/s-git/refs/clean-local-branches.md`, `skills/s-git/refs/update-local-branches.md`, `skills/s-git/refs/conflict-resolution.md`, `skills/s-git/refs/repo-root.md`, `skills/s-git/refs/safety.md`.
+
+## resolve_input.py
+
+Parse user tokens into the `effective.*` / `task` / `stop` envelope ([refs/input-resolution.md](../refs/input-resolution.md)).
+
+| Flag | Meaning |
+|------|---------|
+| `-- <tokens…>` | Positional skill/shared flags after a bare `--` |
+| `--tokens '…'` | Quoted flag string when argv split is awkward |
+| `--repo <path>` | Git repo root for `repo_root` + `no_conflicts` preflight (default: cwd) |
+| `--skip-conflict-check` | Skip empty-unmerged check for `--fix-conflicts` |
+
+**Stdout:** `status=ok|error`, `task`, `stop` (empty or `CONFLICTING_FLAGS` / `new_branch_requires_commit` / `no_conflicts`), `target`, `repo_root`, `effective_auto|commit|push|new_branch|fix|skip_hooks|dry_run=yes|no`, optional `unknown`. **Exit:** `0` ok (including non-empty `stop` — agent must halt); `1` parse/repo error.
 
 ## resolve_repo_root.py
+
 
 | Flag | Meaning |
 |------|---------|

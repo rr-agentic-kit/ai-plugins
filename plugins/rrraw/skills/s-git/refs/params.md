@@ -2,6 +2,8 @@
 
 **Audience:** Standalone **s-git** invoke and any peer that delegates local commit/push. Meanings: [`../../../refs/shared/params.md`](../../../refs/shared/params.md).
 
+**Envelope SoT:** Parse order, aliases, `CONFLICTING_FLAGS`, `new_branch_requires_commit`, and `no_conflicts` → [input-resolution.md](input-resolution.md) (`resolve_input.py`). This file is the **flag catalog + declared defaults** only — do not re-implement those rules here.
+
 ## Declared defaults
 
 ```yaml
@@ -28,8 +30,6 @@ defaults:
 | `--update` / `--bump` / `--update-branches` / `--bump-branches` | `task: update-branches` → [update-local-branches.md](update-local-branches.md) |
 | NL branch name | Parsed as `--target` when merge intent is clear |
 
-**CONFLICTING_FLAGS:** any pair among `--merge`, `--fix-conflicts`, `--clean`, and the update/bump branch flags → stop with `CONFLICTING_FLAGS` (do not combine workflows).
-
 ## Shared flags
 
 | Flag | Effective when |
@@ -43,12 +43,12 @@ defaults:
 
 ### Commit sub-flags
 
-Require **effective `commit: true`** — see shared [Commit sub-flags](../../../refs/shared/params.md#commit-sub-flags). If `new_branch` is on and commit is off → stop (`new_branch_requires_commit`).
+Require **effective `commit: true`** — see shared [Commit sub-flags](../../../refs/shared/params.md#commit-sub-flags). Composition / stops: [input-resolution.md](input-resolution.md).
 
 | Sub-flag | Effective when |
 |------|----------------|
 | `--new-branch` | **effective `new_branch: true`** (with commit only) |
-| `--commit-new-branch` | **`--commit --new-branch`** — commit on + **effective `new_branch: true`** ([input-resolution.md](input-resolution.md)) |
+| `--commit-new-branch` | **`--commit --new-branch`** — commit on + **effective `new_branch: true`** |
 
 ## Safe defaults (effective `auto`)
 
