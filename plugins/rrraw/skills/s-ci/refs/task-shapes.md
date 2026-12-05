@@ -12,23 +12,23 @@ Pass explicit merge base via `mr-add-preflight --base` when handoff/user names o
 
 ## `--draft` (optional, with ship routes)
 
-Human title/body gate — **not** a toggle for forge `gh`/`glab` `--draft`. Forge create **always** passes `--draft`; skill `--draft` only gates disk title/body AskQuestion.
+Human title/body gate — **not** a toggle for forge `gh`/`glab` `--draft`. Forge create **always** passes `--draft`; skill `--draft` only gates disk title/body AskQuestion. Title/body authoring SoT: `refs/ci/pr-mr-templates.md` **Author every ship invoke**.
 
-1. Write `.ai/ci/pr-mr-title.txt` and `.ai/ci/pr-mr-body.md`; report paths.
+1. Run **Author every ship invoke**; write `.ai/ci/pr-mr-title.txt` and `.ai/ci/pr-mr-body.md`; report paths.
 2. AskQuestion: **Ship** | **Keep draft only** | **I'll edit**.
 3. **Keep draft only** → stop (files remain). **I'll edit** → wait; on continue **re-read disk files** (user edits win — do not regenerate) and AskQuestion again. **Ship** → proceed using current disk title/body.
 
-Without skill `--draft`: draft title/body in context (may still write body file for CLI `--body-file`); no AskQuestion gate. Forge create still uses `--draft`.
+Without skill `--draft`: still run **Author every ship invoke** (may write body file for CLI `--body-file`); no AskQuestion gate. Forge create still uses `--draft`. Never reuse a prior `.ai/ci/pr-mr-*` from an earlier invoke.
 
 ## `--fix --sonar`
 
-Sonar remediations. Skip root `title` / forge bind unless PR lookup needs an override AskQuestion.
+Sonar remediations. Skip root `title`. Forge bind optional at start; **required** once the run is PR-scoped (list `result.pull_request` or user `--pr`) so Ship/Wait can use forge wait primitives.
 
-1. Load [sonar-fix.md](sonar-fix.md) + [pipeline-fix-rules.md](pipeline-fix-rules.md).
-2. Run `sonar-list-issues --lean` (default: open PR/MR for current branch). Optional `--pr <id>` or `--branch <name>` overrides.
-3. Apply fixes per sonar-fix.md.
+1. Load `refs/ci/sonar-fix.md` + `refs/ci/fix/pipeline-fix-rules.md`.
+2. Run `sonar-list-issues --lean` (default: open PR/MR for current branch). Scope tokens: `--pr <id>`, `--branch <name>`, `--sonar overall|new-code`, or a pasted Sonar issues URL — mapping in `refs/ci/sonar-fix.md` List step.
+3. Apply fixes per `refs/ci/sonar-fix.md` (`CODE_SMELL` rows go to **s-refactor** automatically). **PR-scoped:** after edits, commit+push tip → wait CI (`pre-merge-status` / `gh run watch`) → re-enter list→edit→ship→wait for new Sonar dirty until clean (`epoch_cap: 5`). **Branch-only / `overall` / `new-code`:** stop after Summary counts.
 
-TodoWrite ids: `root`, `load`, `execute` (skip forge/title unless scope needs forge PR lookup).
+TodoWrite ids: `root`, `load`, `execute` (add `forge` when PR-scoped ship/wait runs).
 
 ## `--pull-dependabot`
 
@@ -41,8 +41,19 @@ TodoWrite ids: `root`, `forge`, `load`, `execute` (skip `title`).
 
 ## issue
 
-Skip root step `title` / [pr-mr-templates.md](pr-mr-templates.md). After forge bind, load forge skill and run its **Issue create** row. TodoWrite ids: `root`, `forge`, `load`, `execute`.
+Skip root step `title` / `refs/ci/pr-mr-templates.md`. After forge bind, load forge skill and run its **Issue create** row. TodoWrite ids: `root`, `forge`, `load`, `execute`.
+
+## `--fix --pr`
+
+Merge-ready / fix failing checks on the **open PR for the current branch** (prose: fix PR CI, unblock checks, autopilot-style). Not `--fix --sonar`.
+
+1. Load [pipeline-fix-rules.md](pipeline-fix-rules.md) (classify before unblocking).
+2. `pre-merge-status` on the open PR — conflicts → threads → CI per priority in that ref (not `debug-pipeline` alone).
+3. For each failing check: read **that job’s log**; run **Classify before unblocking** (log vs live PR state).
+4. Apply root-cause edits (code, workflow, or label-on-create per nested forge ship rules). Symptom-only empty commit or rerun **only** when user asked for a one-off unblock **or** classification is code retest — not when class is **stale event** / **workflow / config**.
+
+TodoWrite ids: `root`, `forge`, `load`, `execute` (skip `title`).
 
 ## CI / review / publish / deploy
 
-Steps `root` → `forge`, then matching Shared-refs load row (no invent). No `title` unless the ask also ships a PR/MR.
+Steps `root` → `forge`, then matching Shared-refs load row (no invent). No `title` unless the ask also ships a PR/MR. Prose PR CI fix without `--fix --pr` → same shape as **`--fix --pr`** above.

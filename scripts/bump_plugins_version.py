@@ -162,6 +162,22 @@ def run_bump(kind: str, repo_root: Path) -> str:
     return new
 
 
+def set_lockstep_version(version: str, repo_root: Path) -> str:
+    """Write an exact version to pyproject, all manifests, and uv.lock."""
+    write_pyproject_version(repo_root / "pyproject.toml", version)
+    written = ["pyproject.toml"]
+    for manifest in manifest_paths(repo_root):
+        write_manifest_version(manifest, version)
+        written.append(_rel(repo_root, manifest))
+    run_uv(["lock"], cwd=repo_root)
+    written.append("uv.lock")
+    print(f"=> {version}")
+    print("wrote:")
+    for rel in written:
+        print(f"  {rel}")
+    return version
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
