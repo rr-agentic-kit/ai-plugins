@@ -54,6 +54,10 @@ Merge-ready / fix failing checks on the **open PR for the current branch** (pros
 
 TodoWrite ids: `root`, `forge`, `load`, `execute` (skip `title`).
 
+## merge-after-green (parent handoff)
+
+**rr-builder** pr-validate with `payload.merge` after CI PASS — not a top-level `/s-ci` flag. Require `pre-merge-status` verdict **ready** on the open tip first; then nested forge undraft (`gh pr ready` / `glab mr update --ready`) + merge (`gh pr merge` / `glab mr merge`) per allowlisted `refs/cli.md`. Builder passes prose intent only.
+
 ## CI / review / publish / deploy
 
 Steps `root` → `forge`, then matching Shared-refs load row (no invent). No `title` unless the ask also ships a PR/MR. Prose PR CI fix without `--fix --pr` → same shape as **`--fix --pr`** above.

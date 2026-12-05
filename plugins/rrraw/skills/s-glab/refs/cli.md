@@ -10,9 +10,13 @@ Title/body SoT: `refs/ci/pr-mr-templates.md`. Default create flags: nested SKILL
 glab mr create --draft --target-branch BASE --fill --yes --squash-before-merge --remove-source-branch -t "..." -d "..."
 glab mr update -t "..." -d "..."
 glab mr update --target-branch BASE
+glab mr update <iid> --ready
+glab mr merge [<iid> | <branch>]
 ```
 
 Default ship create always includes `--draft` and `--target-branch` from `mr-add-preflight` `result.base_branch`.
+
+**Merge-after-green** (parent **rr-builder** pr-validate when `payload.merge`): after `pre-merge-status` verdict is ready, if the MR is still draft run `glab mr update <iid> --ready` then `glab mr merge <iid>` — use project default merge strategy (omit `--squash` and `--rebase` unless the user or ship handoff names one). Stop on blocked merge — no bypass flags unless the user explicitly asked.
 
 ## Issues
 

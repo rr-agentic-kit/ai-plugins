@@ -11,7 +11,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Task, AskUserQuestion, TodoW
 
 ## Purpose
 
-**Orchestrate** building a pin-complete execute-slice for software engineers: prepare → per-task plan/build/refactor/review/validate → optional planned **ship** (s-ci handoff) → **pr-validate** (CI wait/fix after tip push) → slice validate → **delivered** residual. Drive (`--auto` \| `--manual`) × scope (`--next` \| `--step` \| `--task` \| `--slice`) control confirm gates and how far one run advances. **`--intake`** walks the shared docs→task pipeline (peer planner SKILL for stages 2–4); **`--feature`** (planned) / **`--adhoc`** (urgent) mint/detail one task and run to **task-validate** only after intake stages PASS. With an explicit lane flag, **hand off** to exactly one nested skill and stop (drive/scope ignored). **Durable** artifacts under `docs/rr/tasks/` or feature/adhoc `artifact_root` (tasks, plan/refactor/review/validate/pr-validate sidecars). **Scratch:** `.ai/review/<runId>/`, `.ai/refactor/<runId>/` (in-run only; not terminal SoT).
+**Orchestrate** building a pin-complete execute-slice for software engineers: prepare → per-task plan/build/refactor/review/validate → optional planned **ship** (s-ci handoff) → **pr-validate** (CI wait/fix after tip push; optional post-PASS undraft+merge when `--merge`) → slice validate → **delivered** residual. Drive (`--auto` \| `--manual`) × scope (`--next` \| `--step` \| `--task` \| `--slice`) control confirm gates and how far one run advances. **`--intake`** walks the shared docs→task pipeline (peer planner SKILL for stages 2–4); **`--feature`** (planned) / **`--adhoc`** (urgent) mint/detail one task and run to **task-validate** only after intake stages PASS. With an explicit lane flag, **hand off** to exactly one nested skill and stop (drive/scope ignored). **Durable** artifacts under `docs/rr/tasks/` or feature/adhoc `artifact_root` (tasks, plan/refactor/review/validate/pr-validate sidecars). **Scratch:** `.ai/review/<runId>/`, `.ai/refactor/<runId>/` (in-run only; not terminal SoT).
 
 ## When to use
 
@@ -92,7 +92,7 @@ All `s-*` skills except **s-git** set `disable-model-invocation: true` (manual u
 | [refs/plan-schema.md](refs/plan-schema.md) | Orchestrate **plan** done-when / output shape (incl. **Ship**) |
 | [refs/ship.md](refs/ship.md) | Orchestrate **ship** stage (branch/base resolve → s-ci) |
 | [refs/task-validate.md](refs/task-validate.md) | Task / step validate stages |
-| [refs/pr-validate.md](refs/pr-validate.md) | Post forge-landing **pr-validate** (CI wait/fix via s-ci) |
+| [refs/pr-validate.md](refs/pr-validate.md) | Post forge-landing **pr-validate** (CI wait/fix via s-ci; opt-in merge via `--merge`) |
 | [refs/slice-validate.md](refs/slice-validate.md) | Slice validate stage |
 | [refs/anti-overlap.md](refs/anti-overlap.md) | Boundary disputes |
 

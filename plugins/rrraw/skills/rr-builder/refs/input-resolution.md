@@ -15,6 +15,7 @@ defaults:
   skip_hooks: false
   dry_run: false
   max_epochs: 5
+  merge: false       # pr-validate only: undraft+merge after CI PASS (--merge)
 ```
 
 **`payload.drive`:** `auto` \| `manual` is the orchestrate autonomy axis (not a separate `--commit` flag). Map `drive: auto` → **effective `auto: true`** for [auto-policy.md](../../refs/shared/auto-policy.md).
@@ -59,6 +60,14 @@ AskQuestion before each stage when `drive: manual`; lane/mode ambiguity once; in
 | `--review` | handoff | `handoff` | `review` (+ nested review flags) |
 | `--refactor` | handoff | `handoff` | `refactor` |
 | `--add-endless-test` | handoff | `handoff` | `add_endless_test` |
+
+### Process flags (orchestrate / feature / adhoc)
+
+Builder-local — **not** in shared [`params.md`](../../refs/shared/params.md).
+
+| Flag | Field | Values |
+|------|-------|--------|
+| `--merge` | `payload.merge` | `true` — after **pr-validate** reaches overall PASS on an open tip, hand off **s-ci** → nested forge to mark ready (undraft if needed) then merge into the PR/MR base ([pr-validate.md](pr-validate.md) **Merge (opt-in)**). Default `false`. No `--no-merge` (opt-in only). Ignored when pr-validate is skipped (`ship_after: never`, carry-to-next, no open PR). Ignored on lane **handoff**. |
 
 ### Intake mode (`--intake`)
 
@@ -206,6 +215,7 @@ When `lane: refactor`, normalize per `skills/s-refactor/refs/input-resolution.md
 | "one step", "continue step", "finish this step" | `mode: orchestrate`, `drive: auto`, `scope: step` (final step ≡ `--task` through task-validate) |
 | "finish this task", "complete the task" | `mode: orchestrate`, `drive: auto`, `scope: task` |
 | "full auto", "finish the slice", "chain until delivered", "run through without asking" | `mode: orchestrate`, `drive: auto`, `scope: slice` |
+| "merge when green", "auto-merge after CI", "merge the PR after checks pass" (with orchestrate / feature / adhoc intent) | `merge: true` (still requires pr-validate PASS before merge runs) |
 | "manual", "step by step", "confirm each stage" | `mode: orchestrate` or `feature`/`adhoc`/`intake` if already that intent; `drive: manual` (orchestrate scope stays default `step` unless “next only” / “finish task” / “finish slice”) |
 | "prepare slice", "decompose execute-slice", "tech plan for slice" | Prefer handoff `prepare` if clearly prepare-only; else orchestrate (cursor may land on prepare) |
 | "implement", "write tests only", "OWASP audit", "review my PR", "endless test", "perfect tests loop" **with** clear single-lane intent | AskQuestion once if ambiguous between handoff vs orchestrate vs intake/feature/adhoc; else map to matching handoff lane |
@@ -243,6 +253,7 @@ endless_test: null | { max_epochs, max_parallel, start, scope }   # s-test-endle
 refactor: null | { scope, paths, max_epochs }   # s-refactor
 security_scope: null | { scope, paths }
 code_scope: null | { scope, paths, plan_excerpt }
+merge: false | true    # pr-validate post-PASS undraft+merge; default false
 ```
 
 ## Stop conditions
