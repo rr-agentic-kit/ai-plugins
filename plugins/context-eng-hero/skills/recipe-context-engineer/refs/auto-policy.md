@@ -19,4 +19,4 @@ Confirm per `gate-prompts.md` and `questioning.md`; same always-escalate floor.
 ## Composition
 
 - **`--auto-learn`** ≡ **`--auto`** + **`--learn`** — bare **`--auto`** on a write action does **not** imply learn.
-- **`--improve --auto`:** skip **approve-apply-plan** and **post-improve-routing** when merge plan and write gates PASS ([actions/improve.md](actions/improve.md)).
+- **`--improve --auto`** / **`--optimize --auto`** (`--optimize` ≡ `--improve`): skip **approve-apply-plan** and **post-improve-routing** when merge plan and write gates PASS ([actions/improve.md](actions/improve.md)).

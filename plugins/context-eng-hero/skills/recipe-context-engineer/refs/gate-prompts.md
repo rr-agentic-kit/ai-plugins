@@ -64,7 +64,7 @@ When user wants changes but scope is ambiguous.
 
 After `improve-3-merge` persists `apply-plan.md` and **before** any target-path mutation (`improve-4` / `improve-5`).
 
-**Skip when effective `auto`** (`--improve --auto`): auto-approve plan and continue to `improve-4` when reports + apply-plan links exist and merge rules satisfied; on Abort-equivalent hard-stop (empty corrupt packet) still stop without Write.
+**Skip when effective `auto`** (`--improve --auto` / `--optimize --auto`): auto-approve plan and continue to `improve-4` when reports + apply-plan links exist and merge rules satisfied; on Abort-equivalent hard-stop (empty corrupt packet) still stop without Write.
 
 - **question:** "Approve this apply plan? (reports linked — no target writes yet)"
 - **header:** "Apply plan?"
@@ -132,7 +132,7 @@ Freeform may request **improve** (full parallel + gated apply) or compliance **a
 
 After improve completes (gates passed and file written, diagnosis-only with empty apply list, or user declined write).
 
-**Skip when effective `auto`** (`--improve --auto`): emit **Next Up** only per `close-contract.md` — no AskQuestion.
+**Skip when effective `auto`** (`--improve --auto` / `--optimize --auto`): emit **Next Up** only per `close-contract.md` — no AskQuestion.
 
 - **question:** "Improve complete. What next?"
 - **header:** "Next"
