@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Preflight before finishing a merge/rebase commit.
+"""Preflight before any finish / effective commit.
 
   python3 finish_commit_preflight.py
   python3 finish_commit_preflight.py --repo <path>
   python3 finish_commit_preflight.py --warn-threshold 50
 
-Stdout: key=value (staged_count, hooks_likely, warn). Exit 0 on ok; 1 on error.
+Stdout: key=value (branch, tip_class, divert_required, staged_count, hooks_likely,
+warn). Exit 0 on ok; 1 on error.
+
+tip_class: trunk (main/master) | release (release/*) | other
+divert_required: yes when tip_class is trunk or release — see refs/commit.md
 """
 
 from __future__ import annotations
@@ -34,6 +38,18 @@ HOOK_MARKERS = (
     "lint-staged.config.cjs",
     "lint-staged.config.mjs",
 )
+
+# Align trunk with plugins/rrraw/scripts/git_branch_guard_script PROTECTED_BRANCHES.
+TRUNK_BRANCHES = frozenset({"main", "master"})
+
+
+def tip_class_for_branch(branch: str) -> str:
+    """Classify HEAD short name for commit divert policy."""
+    if branch in TRUNK_BRANCHES:
+        return "trunk"
+    if branch.startswith("release/"):
+        return "release"
+    return "other"
 
 
 def _emit(**kwargs: object) -> None:
@@ -69,6 +85,20 @@ def _staged_count(repo: Path) -> int:
         raise RuntimeError(result.stderr.strip() or "git diff --cached failed")
     lines = [line for line in result.stdout.splitlines() if line.strip()]
     return len(lines)
+
+
+def _current_branch(repo: Path) -> str:
+    # symbolic-ref works on unborn branches; rev-parse --abbrev-ref fails with no commits.
+    result = _run_git(repo, "symbolic-ref", "--short", "HEAD")
+    if result.returncode != 0:
+        raise RuntimeError(
+            result.stderr.strip()
+            or "detached HEAD — checkout a branch before committing"
+        )
+    branch = result.stdout.strip()
+    if not branch:
+        raise RuntimeError("detached HEAD — checkout a branch before committing")
+    return branch
 
 
 def _hooks_likely(repo: Path) -> bool:
@@ -107,14 +137,20 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     try:
+        branch = _current_branch(repo)
         count = _staged_count(repo)
     except RuntimeError as exc:
         return _fail("git_failed", str(exc))
 
+    tip_class = tip_class_for_branch(branch)
+    divert_required = tip_class in ("trunk", "release")
     hooks = _hooks_likely(repo)
     warn = hooks and count >= args.warn_threshold
     _emit(
         status="ok",
+        branch=branch,
+        tip_class=tip_class,
+        divert_required=divert_required,
         staged_count=count,
         hooks_likely=hooks,
         warn=warn,

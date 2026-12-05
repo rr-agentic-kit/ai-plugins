@@ -3,6 +3,7 @@
 
   python3 resolve_parent_branch.py
   python3 resolve_parent_branch.py --target main
+  python3 resolve_parent_branch.py --branch feature
   python3 resolve_parent_branch.py --repo <path>
 
 Stdout: key=value. Exit 0 on ok; 1 on error.
@@ -86,21 +87,27 @@ def _normalize_short_name(ref: str) -> str:
     return ref
 
 
-def _head_upstream_short(repo: Path) -> str | None:
-    result = _run(repo, "rev-parse", "--abbrev-ref", "@{upstream}")
+def _branch_upstream_short(repo: Path, branch_short: str) -> str | None:
+    result = _run(repo, "rev-parse", "--abbrev-ref", f"{branch_short}@{{upstream}}")
     if result.returncode != 0:
         return None
     upstream = result.stdout.strip()
     if not upstream or upstream == "HEAD":
         return None
     short = _normalize_short_name(upstream)
-    current = _short_branch_name(repo)
-    if current and short == current:
+    if short == branch_short:
         return None
-    remote_current = f"origin/{current}" if current else None
-    if remote_current and upstream in (current, remote_current):
+    remote_current = f"origin/{branch_short}"
+    if upstream in (branch_short, remote_current):
         return None
     return short
+
+
+def _head_upstream_short(repo: Path) -> str | None:
+    current = _short_branch_name(repo)
+    if not current:
+        return None
+    return _branch_upstream_short(repo, current)
 
 
 def _default_base_short(repo: Path) -> str | None:
@@ -168,11 +175,20 @@ def _pick_newest_ref(
 
 
 def resolve_parent(
-    repo: Path, explicit_target: str | None
+    repo: Path,
+    explicit_target: str | None,
+    branch: str | None = None,
 ) -> tuple[dict[str, str] | None, str | None, str]:
-    head = _short_branch_name(repo)
-    if not head:
-        return None, "no_head", "detached HEAD or not a branch checkout"
+    if branch is not None:
+        head = _normalize_short_name(branch.strip())
+        if not head:
+            return None, "bad_branch", "empty --branch"
+        if not _ref_exists(repo, f"refs/heads/{head}"):
+            return None, "no_branch", f"local branch {head!r} does not exist"
+    else:
+        head = _short_branch_name(repo)
+        if not head:
+            return None, "no_head", "detached HEAD or not a branch checkout"
 
     source: str
     parent_short: str | None
@@ -181,7 +197,7 @@ def resolve_parent(
         parent_short = _normalize_short_name(explicit_target)
         source = "explicit"
     else:
-        parent_short = _head_upstream_short(repo)
+        parent_short = _branch_upstream_short(repo, head)
         if parent_short:
             source = "upstream"
         else:
@@ -230,6 +246,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Explicit merge source short name or ref",
     )
+    parser.add_argument(
+        "--branch",
+        type=str,
+        default=None,
+        help="Resolve parent as if this local branch were HEAD (default: current branch)",
+    )
     args = parser.parse_args(argv)
 
     repo = (args.repo or Path.cwd()).resolve()
@@ -238,8 +260,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.target is not None and not str(args.target).strip():
         return _fail("bad_target", "empty --target")
+    if args.branch is not None and not str(args.branch).strip():
+        return _fail("bad_branch", "empty --branch")
 
-    payload, err, message = resolve_parent(repo, args.target)
+    payload, err, message = resolve_parent(
+        repo, args.target, args.branch.strip() if args.branch else None
+    )
     if err:
         remediation = (
             "Pass --target <branch>, or set upstream on HEAD, "
@@ -247,6 +273,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         if err == "no_parent":
             remediation = "Set branch upstream or pass --target <ref>."
+        if err == "no_branch":
+            remediation = "Pass an existing local branch name to --branch."
         return _fail(err, message, remediation)
 
     assert payload is not None

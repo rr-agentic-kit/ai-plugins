@@ -2,7 +2,7 @@
 
 **Audience:** Every rrraw skill that accepts shared flags. **Meanings only** — each adopter declares its own defaults in `refs/params.md` or `refs/input-resolution.md` (Declared defaults block).
 
-**Composition:** `--auto-learn` ≡ `--auto` + `--learn` (context-eng-hero only for `--learn`). Standalone `--auto` never implies learn.
+**Composition:** `--auto-learn` ≡ `--auto` + `--learn` (context-eng-hero only for `--learn`). Standalone `--auto` never implies learn. `--push` implies `--commit` when dirty work remains. **`--new-branch` is a commit sub-flag** — it does not enable commit by itself.
 
 **Cross-ref:** Autonomy behavior → [`auto-policy.md`](auto-policy.md). Commit/push/hooks → `skills/s-git/refs/commit.md`.
 
@@ -21,6 +21,15 @@
 | `--learn` | CE only: learn action (no autonomy change alone) |
 | `--auto-learn` | Alias of `--auto --learn` (CE only) |
 
+### Commit sub-flags
+
+Only when **effective `commit: true`** for the run (user `--commit`, declared default, or `--push` composition). Otherwise ignore or stop per adopters — **s-git** stops with `new_branch_requires_commit`.
+
+| Sub-flag | Meaning |
+|------|---------|
+| `--new-branch` | With commit: create `<type>/<slug>` tip from HEAD before `git commit` (**s-git** `skills/s-git/refs/commit.md`). Compose as `--commit --new-branch`. |
+| `--commit-new-branch` | Shorthand **`--commit --new-branch`** (commit on + new-branch sub-flag on). |
+
 ## Effective value model
 
 ```yaml
@@ -29,6 +38,7 @@ defaults:
   auto: true | false      # if true, --manual overrides; if false, --auto overrides
   commit: true | false
   push: true | false
+  new_branch: false   # commit sub-parameter; honored only when commit runs
   fix: true | false
   skip_hooks: false       # always false unless user passes --skip-hooks
   dry_run: false

@@ -1,10 +1,15 @@
 # s-git helper scripts
 
-Bash/Python helpers for local squash, merged-branch cleanup, repo-root resolve, finish-commit preflight, and version-conflict auto-resolve. Invoke from the **target git repo** (cwd = repo root) unless `--repo` / `--candidate` is passed. Paths below are relative to the **rrraw plugin root**.
+Bash/Python helpers for input-envelope resolve, local squash, merged-branch cleanup, repo-root resolve, finish-commit / tip-divert preflight, and version-conflict auto-resolve. Invoke from the **target git repo** (cwd = repo root) unless `--repo` / `--candidate` is passed. Paths below are relative to the **rrraw plugin root**.
 
 ## Invoke
 
 ```bash
+# Input envelope (effective.* / task / stop)
+python3 skills/s-git/scripts/resolve_input.py -- --merge --target main
+python3 skills/s-git/scripts/resolve_input.py --repo <path> -- --fix-conflicts
+python3 skills/s-git/scripts/resolve_input.py --tokens '--clean --manual'
+
 # Repo root resolve/validate
 python3 skills/s-git/scripts/resolve_repo_root.py
 python3 skills/s-git/scripts/resolve_repo_root.py --candidate <path>
@@ -14,7 +19,7 @@ python3 skills/s-git/scripts/resolve_parent_branch.py
 python3 skills/s-git/scripts/resolve_parent_branch.py --target <ref>
 python3 skills/s-git/scripts/resolve_parent_branch.py --repo <path>
 
-# Finish-commit preflight (merge/rebase)
+# Finish-commit / tip-divert preflight (any effective commit)
 python3 skills/s-git/scripts/finish_commit_preflight.py
 python3 skills/s-git/scripts/finish_commit_preflight.py --repo <path>
 
@@ -27,14 +32,33 @@ bash skills/s-git/scripts/clean-merged-local-branches.sh --worktree-status
 bash skills/s-git/scripts/clean-merged-local-branches.sh --plan
 bash skills/s-git/scripts/clean-merged-local-branches.sh --delete
 
+# Update unmerged local branches (pull tracking, merge parent)
+bash skills/s-git/scripts/update-unmerged-local-branches.sh --plan
+bash skills/s-git/scripts/update-unmerged-local-branches.sh --apply
+bash skills/s-git/scripts/update-unmerged-local-branches.sh --apply --push
+
 # Version-field merge conflicts (latest semver)
 python3 skills/s-git/scripts/resolve_version_conflicts.py --plan
 python3 skills/s-git/scripts/resolve_version_conflicts.py --apply
 ```
 
-Policy gates and when-to-run: [refs/merge-from-target.md](../refs/merge-from-target.md), [refs/squash-before-merge.md](../refs/squash-before-merge.md), [refs/clean-local-branches.md](../refs/clean-local-branches.md), [refs/conflict-resolution.md](../refs/conflict-resolution.md), [refs/repo-root.md](../refs/repo-root.md), [refs/safety.md](../refs/safety.md).
+Policy gates and when-to-run: `skills/s-git/refs/input-resolution.md`, `skills/s-git/refs/commit.md`, `skills/s-git/refs/merge-from-target.md`, `skills/s-git/refs/squash-before-merge.md`, `skills/s-git/refs/clean-local-branches.md`, `skills/s-git/refs/update-local-branches.md`, `skills/s-git/refs/conflict-resolution.md`, `skills/s-git/refs/repo-root.md`, `skills/s-git/refs/safety.md`.
+
+## resolve_input.py
+
+Parse user tokens into the `effective.*` / `task` / `stop` envelope ([refs/input-resolution.md](../refs/input-resolution.md)).
+
+| Flag | Meaning |
+|------|---------|
+| `-- <tokens…>` | Positional skill/shared flags after a bare `--` |
+| `--tokens '…'` | Quoted flag string when argv split is awkward |
+| `--repo <path>` | Git repo root for `repo_root` + `no_conflicts` preflight (default: cwd) |
+| `--skip-conflict-check` | Skip empty-unmerged check for `--fix-conflicts` |
+
+**Stdout:** `status=ok|error`, `task`, `stop` (empty or `CONFLICTING_FLAGS` / `new_branch_requires_commit` / `no_conflicts`), `target`, `repo_root`, `effective_auto|commit|push|new_branch|fix|skip_hooks|dry_run=yes|no`, optional `unknown`. **Exit:** `0` ok (including non-empty `stop` — agent must halt); `1` parse/repo error.
 
 ## resolve_repo_root.py
+
 
 | Flag | Meaning |
 |------|---------|
@@ -49,6 +73,7 @@ Policy gates and when-to-run: [refs/merge-from-target.md](../refs/merge-from-tar
 |------|---------|
 | (none) | Implicit parent from `HEAD` upstream, else default-base (`master` then `main`) |
 | `--target <ref>` | Explicit merge source short name or ref |
+| `--branch <name>` | Resolve parent as if that local branch were HEAD |
 | `--repo <path>` | Git repo root (default: cwd) |
 
 **Stdout:** `status=ok|error`, `head`, `parent` (short name), `target` (ref to merge), `source=explicit|upstream|default-base`, `target_kind=upstream|origin|local`. **Exit:** `0` ok; `1` error.
@@ -57,12 +82,20 @@ Picks the newest tip among upstream → `origin/<name>` → local `refs/heads/<n
 
 ## finish_commit_preflight.py
 
+Preflight for **any** effective commit (merge/rebase finish and ordinary commits). Also classifies HEAD for protected-tip divert (`skills/s-git/refs/commit.md`).
+
 | Flag | Meaning |
 |------|---------|
 | `--repo <path>` | Git repo root (default: cwd) |
 | `--warn-threshold <n>` | Warn when hooks likely and staged count ≥ n (default: 50) |
 
-**Stdout:** `status=ok|error`, `staged_count`, `hooks_likely=yes|no`, `warn=yes|no`, `warn_threshold`. **Exit:** `0` ok; `1` error.
+**Stdout:** `status=ok|error`, `branch`, `tip_class=trunk|release|other`, `divert_required=yes|no`, `staged_count`, `hooks_likely=yes|no`, `warn=yes|no`, `warn_threshold`. **Exit:** `0` ok; `1` error (incl. detached HEAD).
+
+| `tip_class` | When |
+|-------------|------|
+| `trunk` | `main` or `master` (hook + skill divert) |
+| `release` | name starts with `release/` (skill divert only) |
+| `other` | all other branches |
 
 **hooks_likely** detects Husky, lefthook, `.pre-commit-config.yaml`, lint-staged markers, and `package.json` `"lint-staged"`.
 
@@ -94,6 +127,20 @@ Env: `BASE_BRANCH`, `OUTPUT_BRANCH`, `COMMIT_MSG`, `COMMIT_SUBJECT`.
 | `--skip-validation` | Skip pre-flight/pull (manual testing only) |
 
 `--plan`/`--delete` require a clean worktree unless dirty-tree orchestration in the clean ref applies. **Stdout:** status/`key=value` classification. **Exit:** `0` success; `1` error.
+
+## update-unmerged-local-branches.sh
+
+| Flag | Meaning |
+|------|---------|
+| `--plan` | Classify candidates + planned pull/merge-parent; no mutations |
+| `--apply` | Pull tracking when ahead, merge parent when ahead, optional push |
+| `--base <name>` | Base for unmerged filter (default: auto master→main) |
+| `--target <ref>` | Force explicit parent for every branch (`resolve_parent_branch --target`) |
+| `--push` | Non-force push after successful per-branch update |
+| `--skip-hooks` | `--no-verify` on merge commits when committing |
+| `--skip-validation` | Skip fetch + primary clean check (manual testing only) |
+
+Per-branch rows: `branch=`, `action=`, `status=ok|skipped|conflict|error`, optional `reason=`, `worktree=`. Summary: `status=ok|conflict|error`, `base=`, `mode=`, counts. **Exit:** `0` completed (no open conflict); `2` paused on conflict (agent auto-resolve); `1` preflight failure.
 
 ## resolve_version_conflicts.py
 

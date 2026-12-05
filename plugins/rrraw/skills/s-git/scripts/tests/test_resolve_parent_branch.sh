@@ -111,9 +111,42 @@ test_upstream_parent_name() {
   rm -rf "${tmp}"
 }
 
+test_branch_flag_upstream_vs_default_base() {
+  local tmp repo out
+  tmp="$(mktemp -d)"
+  repo="${tmp}/repo"
+  mkdir -p "${repo}"
+  (
+    cd "${repo}"
+    git init -b main >/dev/null 2>&1
+    git config user.email "test@example.com"
+    git config user.name "Test"
+    echo m > README.md
+    git add . && git commit -m main >/dev/null
+    git checkout -b develop >/dev/null 2>&1
+    echo d >> README.md
+    git add . && git commit -m dev >/dev/null
+    git checkout -b feature >/dev/null 2>&1
+    echo f >> README.md
+    git add . && git commit -m feat >/dev/null
+    git branch --set-upstream-to=develop feature >/dev/null 2>&1
+    git checkout main >/dev/null 2>&1
+  )
+  out="$(python3 "${SCRIPT}" --repo "${repo}" --branch feature)"
+  assert_contains "${out}" "status=ok" "--branch status"
+  assert_eq "$(kv "${out}" head)" "feature" "--branch head"
+  assert_eq "$(kv "${out}" source)" "upstream" "--branch upstream on feature"
+  assert_eq "$(kv "${out}" parent)" "develop" "--branch parent develop not HEAD main"
+  out="$(python3 "${SCRIPT}" --repo "${repo}" --branch develop)"
+  assert_eq "$(kv "${out}" source)" "default-base" "--branch develop default-base"
+  assert_eq "$(kv "${out}" parent)" "main" "--branch develop parent main"
+  rm -rf "${tmp}"
+}
+
 test_default_base_local_main
 test_explicit_target_local_only
 test_upstream_parent_name
+test_branch_flag_upstream_vs_default_base
 
 printf '\n%d passed, %d failed\n' "${PASS}" "${FAIL}"
 [[ "${FAIL}" -eq 0 ]]
