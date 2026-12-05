@@ -9,6 +9,7 @@ defaults:
   auto: true        # --manual flips off; task-routed confirms skip when safe default exists
   commit: true      # when committing
   push: false       # non-force push on --push; force always escalate
+  new_branch: false # commit sub-flag: <type>/<slug> tip before commit (requires effective commit)
   fix: true         # hook repair (pre-commit / pre-push)
   skip_hooks: false
   dry_run: false
@@ -24,11 +25,12 @@ defaults:
 | `--target <ref>` | Merge source; else `resolve_parent_branch.py` implicit parent |
 | `--fix-conflicts` | `task: conflict` → [conflict-resolution.md](conflict-resolution.md) only (no `git merge`) |
 | `--clean` | `task: clean-branches` → [clean-local-branches.md](clean-local-branches.md) |
+| `--update` / `--bump` / `--update-branches` / `--bump-branches` | `task: update-branches` → [update-local-branches.md](update-local-branches.md) |
 | NL branch name | Parsed as `--target` when merge intent is clear |
 
-**CONFLICTING_FLAGS:** any pair among `--merge`, `--fix-conflicts`, `--clean` → stop with `CONFLICTING_FLAGS` (do not combine workflows).
+**CONFLICTING_FLAGS:** any pair among `--merge`, `--fix-conflicts`, `--clean`, and the update/bump branch flags → stop with `CONFLICTING_FLAGS` (do not combine workflows).
 
-## Shared / commit flags
+## Shared flags
 
 | Flag | Effective when |
 |------|----------------|
@@ -38,6 +40,15 @@ defaults:
 | `--fix` / `--no-fix` | Hook auto-repair (default **on**) |
 | `--skip-hooks` | Allow `--no-verify` (default **off**) |
 | `--dry-run` | Show plan only |
+
+### Commit sub-flags
+
+Require **effective `commit: true`** — see shared [Commit sub-flags](../../../refs/shared/params.md#commit-sub-flags). If `new_branch` is on and commit is off → stop (`new_branch_requires_commit`).
+
+| Sub-flag | Effective when |
+|------|----------------|
+| `--new-branch` | **effective `new_branch: true`** (with commit only) |
+| `--commit-new-branch` | **`--commit --new-branch`** — commit on + **effective `new_branch: true`** ([input-resolution.md](input-resolution.md)) |
 
 ## Safe defaults (effective `auto`)
 
