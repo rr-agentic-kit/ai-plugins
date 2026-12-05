@@ -8,7 +8,18 @@
 
 1. Commit only when **effective `--commit`** (declared default or user flag) **and** work succeeded per the calling skill’s done-when.
 2. **Always run hooks** unless **effective `--skip-hooks`**. Never silent `--no-verify`.
-3. **Message:** short why-focused HEREDOC; no secrets.
+
+### Message
+
+- **Default:** 1–2 sentences (or one short subject + optional body) stating **why** / intent; pass via HEREDOC; no secrets.
+- **Lead with intent:** Record the decision or outcome this commit captures — not a changelog of hunks.
+- **Do not restate:** file lists, path inventories, or “what changed” catalogs already visible from `git status`, `git diff`, or staged summaries.
+- **Light touch:** Match recent `git log` style when present; otherwise keep terse. Avoid filler verbs (“update”, “changes to”) without the why.
+
+**Example**
+
+- Bad: “Update commit ref; expand Message section; fix s-git defaults.”
+- Good: “Steer agents toward intent-first commit messages instead of restating the diff.”
 
 ## `--fix` (default on for s-git)
 

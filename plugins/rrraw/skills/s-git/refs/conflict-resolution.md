@@ -1,6 +1,6 @@
 # Merge conflict resolution
 
-**When:** Conflict markers in the work tree (merge, rebase, cherry-pick). Use `git -C "$REPO_ROOT"` per [repo-root.md](repo-root.md).
+**When:** Conflict markers or unmerged paths (merge, rebase, cherry-pick, or **`--fix-conflicts`** — no new merge). Use `git -C "$REPO_ROOT"` per [repo-root.md](repo-root.md). Under **effective `auto`**, high-confidence and version rows run without AskQuestion; escalate only low-confidence logic conflicts and [safety.md](safety.md) floor paths.
 
 ## Workflow
 

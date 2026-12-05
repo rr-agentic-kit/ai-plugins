@@ -6,7 +6,7 @@
 
 ```yaml
 defaults:
-  auto: false       # task-routed; --auto resolves non-floor confirms
+  auto: true        # --manual flips off; task-routed confirms skip when safe default exists
   commit: true      # when committing
   push: false       # non-force push on --push; force always escalate
   fix: true         # hook repair (pre-commit / pre-push)
@@ -15,7 +15,20 @@ defaults:
   max_epochs: null
 ```
 
-## Flags
+## Task flags (skill-local)
+
+| Flag | Task / effect |
+|------|----------------|
+| `--merge` | `task: merge` → [merge-from-target.md](merge-from-target.md) |
+| `--auto-merge` / `--merge-auto` | Same as `--merge` + force **effective `auto: true`** |
+| `--target <ref>` | Merge source; else `resolve_parent_branch.py` implicit parent |
+| `--fix-conflicts` | `task: conflict` → [conflict-resolution.md](conflict-resolution.md) only (no `git merge`) |
+| `--clean` | `task: clean-branches` → [clean-local-branches.md](clean-local-branches.md) |
+| NL branch name | Parsed as `--target` when merge intent is clear |
+
+**CONFLICTING_FLAGS:** any pair among `--merge`, `--fix-conflicts`, `--clean` → stop with `CONFLICTING_FLAGS` (do not combine workflows).
+
+## Shared / commit flags
 
 | Flag | Effective when |
 |------|----------------|
@@ -32,11 +45,13 @@ defaults:
 |-----------|------------|
 | Load-ref task classification with one clear row | Load that ref |
 | Single safe repo root from script | Use it |
+| Merge target from `resolve_parent_branch.py` when ok | Use emitted `target` |
 | Dirty-tree clean option with documented default in ref | Default option |
+| Version / high-confidence conflict rows | Auto-resolve per [conflict-resolution.md](conflict-resolution.md) |
 
 ## Manual ask posture
 
-Confirm before: destructive discard/rewrite ([safety.md](safety.md)), ambiguous load-ref with no row, large hooked stage when `finish_commit_preflight` warns.
+Confirm before: destructive discard/rewrite ([safety.md](safety.md)), ambiguous load-ref with no row, large hooked stage when `finish_commit_preflight` warns (unless auto safe-default allows warn-only).
 
 ## Commit protocol
 
