@@ -10,6 +10,7 @@ from .constants import DOCS_ROOT_NAME, PHASE_DIRS, SCHEMA_PATH, TRACK_DIR_RE
 from .models import Issue
 from .rewrite import rewrite_planning_dir
 from .setup import find_repo_root, run_setup, sync_agent_injection
+from .sync_status import sync_status
 from .validate import validate_dir
 from .workspace import docs_root, has_cascade_docs, phase_root
 
@@ -95,6 +96,12 @@ def _run_sync_rewrite(args: argparse.Namespace) -> int | None:
         rewrite_issues = rewrite_planning_dir(args.planning_dir)
         if _print_issues(rewrite_issues):
             return 1
+    if args.sync_status:
+        changes, status_issues = sync_status(args.planning_dir)
+        for line in changes:
+            print(line, flush=True)
+        if _print_issues(status_issues):
+            return 1
     return None
 
 
@@ -143,6 +150,13 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Emit docs/rr/agent.plan.md and append the load line to existing "
         "root agent SoT files.",
+    )
+    parser.add_argument(
+        "--sync-status",
+        action="store_true",
+        help="Refresh levels digests for open (rev ?) stems from the parsed "
+        "docs, dirty stale challenge rows, recompute mint_hash, then "
+        "validate. Frozen stems are reported, never changed.",
     )
     parser.add_argument(
         "--setup",

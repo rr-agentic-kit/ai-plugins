@@ -3,14 +3,14 @@
 **Version:** 0.0.2  
 **License:** Unlicense (see repo root `LICENSE`)
 
-Design and validate **skills**, **commands**, **rules**, **agents**, and **workflows**—and author **project / user-global agent instruction packs** (`AGENTS.md` + optional `.agents/` situational packs; Claude `CLAUDE.md` pointer).
+Design and validate **skills**, **commands**, **rules**, **agents**, and **workflows**—and author **project / user-global agent instruction packs** (project: `AGENTS.md` + optional `.agents/` packs + Claude `CLAUDE.md` pointer; user-global: shared `~/.agents/AGENTS.md` + thin multi-harness adapters).
 
 ## Skills (recipe-* convention)
 
 | Skill | Path | Role |
 |-------|------|------|
 | **recipe-context-engineer** | `skills/recipe-context-engineer/SKILL.md` | Plugin artifacts: classify, clarify, actions (create, audit, fix, …) |
-| **recipe-static-memory** | `skills/recipe-static-memory/SKILL.md` | Project (default) / user-global `AGENTS.md` packs (design, review, fix) |
+| **recipe-static-memory** | `skills/recipe-static-memory/SKILL.md` | Project (default) / user-global multi-harness `AGENTS.md` packs (design, review, fix) |
 
 ### Skill vs command
 
@@ -28,6 +28,22 @@ Design and validate **skills**, **commands**, **rules**, **agents**, and **workf
 | Skills | `skills/recipe-context-engineer/`, `skills/recipe-static-memory/` | Public API per skill |
 | Commands | `commands/*.md` | Design assist + plugin verbs + static memory verbs |
 | Static audit | `scripts/audit_static.py` | Reproducible schema/section/link checks |
+| Auto-learn hooks | `hooks/` + `scripts/auto_learn.sh` | Dual-runtime drift detector → Stop inject `--auto-learn` |
+
+## Auto-learn (Stop-hook drift detector)
+
+When a session Reads a **local source** skill (`plugins/.../skills/.../SKILL.md` or project `.claude/skills` / `.agents/skills` under the workspace — **not** `~/.claude/plugins/cache/**` or `~/.cursor/plugins/cache/**`) and drift signals fire (thrash, reread, fail-retry, bash discovery loop, correction+thrash), the **Stop** hook may inject:
+
+`Run /recipe-context-engineer --auto-learn on <absorb-into SKILL.md> …`
+
+| Mode | Behaviour |
+|------|-----------|
+| `--learn` | Interactive: AskQuestion + **post-learn-routing** |
+| `--learn --auto` ≡ `--auto-learn` | Silent learn steps 1–4, then auto-start absorb (fix/redesign) on plugin source; **Next Up**; no second loop |
+
+**SessionEnd is not the learn trigger** — cleanup of `.ai/learning/ce-auto-learn/<session_id>/` only. Fail-open: missing Python / mkdir / below-threshold → silent exit 0, no inject. Cursor `stop` uses `loop_limit: 1`; evidence is marked **consumed** after inject.
+
+Dual-runtime: `hooks/hooks.json` (Claude) + `hooks/cursor.json` (via `.cursor-plugin/plugin.json` `"hooks"`).
 
 ## Commands — plugin artifacts (context-engineer)
 
@@ -46,8 +62,8 @@ Design and validate **skills**, **commands**, **rules**, **agents**, and **workf
 
 | Slash (Cursor) | Claude Code | Purpose |
 |----------------|-------------|---------|
-| `/static-memory-design` | `/context-eng-hero:static-memory-design` | Full `AGENTS.md` (+ `CLAUDE.md` `@` pointer) from scratch; default scope=project |
-| `/static-memory-review` | `/context-eng-hero:static-memory-review` | Section walkthrough; may delete low-leverage; optional packs |
+| `/static-memory-design` | `/context-eng-hero:static-memory-design` | Full pack from scratch; default scope=project (`AGENTS.md` + `CLAUDE.md`); user-global → `~/.agents/AGENTS.md` + adapters |
+| `/static-memory-review` | `/context-eng-hero:static-memory-review` | Section walkthrough; may delete low-leverage; optional packs/overlays |
 | `/static-memory-fix` | `/context-eng-hero:static-memory-fix` | Symptom-led minimal patch |
 
 ### Static memory layout (project default)
@@ -59,7 +75,18 @@ AGENTS.md          # Always-on: ~90%-leverage only (inclusion bar)
 .agents/local.md   # Gitignored personal override (sole .agents @ exception)
 ```
 
-**Inclusion bar:** agent contract, not project bible—pointer to README/CONTRIBUTING over paste. Zero packs is valid.
+### Static memory layout (user-global opt-in)
+
+```text
+~/.agents/AGENTS.md                 # Shared SoT (cross-harness)
+~/.agents/{HARNESS}.specific.md     # Optional harness overlays
+~/.claude/CLAUDE.md                 # Thin @ adapter → SoT (+ overlay)
+~/.cursor/rules/user-global.mdc     # Thin alwaysApply Read-forcing stub
+~/.codex/AGENTS.md                  # Thin Read-forcing stub
+~/.copilot/copilot-instructions.md  # Thin Read-forcing stub
+```
+
+**Inclusion bar:** agent contract, not project bible—pointer to README/CONTRIBUTING over paste. Zero packs is valid. Adapters never mirror SoT body. Detail: `skills/recipe-static-memory/refs/user-global-multi-harness.md`.
 
 ### Static memory routing
 

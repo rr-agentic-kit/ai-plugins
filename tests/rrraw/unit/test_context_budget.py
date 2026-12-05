@@ -23,10 +23,13 @@ def test_is_plan_markdown() -> None:
     assert is_plan_markdown(Path("/proj/docs/rr/0.1/plan/constitution.md"))
     assert not is_plan_markdown(Path("/proj/docs/rr/0.1/discovery/brd.md"))
     assert not is_plan_markdown(Path("/proj/README.md"))
+    assert not is_plan_markdown(Path("/proj/docs/rr/0.1/plan/notes.txt"))
+    assert not is_plan_markdown(Path("/proj/docs/rr/0.1/plan/spec.yaml"))
 
 
-def test_count_tokens_nonzero() -> None:
-    assert count_tokens("hello world") > 0
+def test_count_tokens_exact_cl100k_base() -> None:
+    assert count_tokens("hello world") == 2
+    assert count_tokens("") == 0
 
 
 def _pad_to_tokens(min_tokens: int) -> str:
@@ -38,13 +41,17 @@ def _pad_to_tokens(min_tokens: int) -> str:
     return text
 
 
-def test_file_mode_soft_exit_zero(tmp_path: Path) -> None:
+def test_file_mode_soft_exit_zero(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     plan = tmp_path / "docs" / "rr" / "0.1" / "plan"
     plan.mkdir(parents=True)
     path = plan / "architecture.md"
     path.write_text(_pad_to_tokens(SOFT_THRESHOLD), encoding="utf-8")
     code = run_file(path)
     assert code == 0
+    out = json.loads(capsys.readouterr().out)
+    assert [f["tier"] for f in out["files"]] == ["soft"]
 
 
 def test_file_mode_hard_exit_nonzero(

@@ -14,18 +14,20 @@ feat/{NNNN}-{step}-{short-desc}
 | `{step}` | **1-based** Steps list item (`step_index + 1`) |
 | `{short-desc}` | Kebab-case from the step’s Goal (≤6 words worth of tokens; no spaces) |
 
+Step granularity only; under Task run use **Task-run branch** below.
+
 **Anti-trigger:** Do **not** invent alternate shapes (`feat/<prose>`, `feat/<slice>-…`, ticket-only names). Do **not** defer branch create to a human ask after build.
 
 ## When to run
 
 At **plan** stage start — before writing `{NNNN}-{step}.plan.md`. Re-check is a no-op when HEAD already matches the convention for this task-step.
 
-**Feature-mode Stay:** when `mode: feature` and HEAD is already `feat/{NNNN}-*` from [feature.md](feature.md) task-branch ensure, prefer **Stay** (do not force rename to the step-suffixed `TARGET` unless the engineer asks). **Does not** override **auto tip-chain** below (orchestrate `drive: auto` step→step targets).
+**Adhoc-mode Stay:** when `mode: adhoc` and HEAD is already `feat/{NNNN}-*` from [adhoc.md](adhoc.md) task-branch ensure, prefer **Stay** (do not force rename to the step-suffixed `TARGET` unless the engineer asks). **Does not** override **auto tip-chain** below (orchestrate `drive: auto` step→step targets).
 
 ## Ensure procedure
 
 0. **Precondition:** Confirm every nested skill directory this stage's Loads row names ([routing.md](routing.md) **Orchestrate stage → load** / [slice-pipeline.md](slice-pipeline.md) Stage contracts) exists on disk **at `skills/rr-builder/<lane>/`** — nested under this skill's own folder, not a sibling `skills/<lane>/`. Check the exact qualified path each table now gives; do not stat a top-level `skills/` listing and conclude a lane is missing because it isn't a sibling of `rr-builder`. Missing → stop with a one-line reason (`SKILL.md` Missing ref rule) **before** any checkout/branch mutation below — do not `EnterWorktree` / create / rename a branch for a stage whose nested skill can't run.
-1. Resolve repo root; `git branch --show-current` → `HEAD_BRANCH`. Read `payload.drive` from the run (orchestrate / feature).
+1. Resolve repo root; `git branch --show-current` → `HEAD_BRANCH`. Read `payload.drive` from the run (orchestrate / adhoc).
 2. Build `TARGET=feat/{NNNN}-{step}-{short-desc}` from the step Goal (kebab).
 3. Branch on `HEAD_BRANCH` — **first match wins**:
 
@@ -55,6 +57,21 @@ AskQuestion options (Delivery channels: text fallback OK) — **skip entirely** 
 
 - HEAD is settled per table/probe **and** either matches `TARGET` or engineer explicitly chose **Stay** (manual / non-chain only).
 - Then proceed to write the plan sidecar ([plan-schema.md](plan-schema.md)). After auto tip-chain, default `Ship.base` per [plan-schema.md](plan-schema.md).
+
+## Task-run branch
+
+**Audience:** Task run **plan** phase (`pipeline_granularity: task`, [task-run.md](task-run.md)). One branch per task, not per step.
+
+Name: `feat/{NNNN}-{short-desc}` — `{short-desc}` is kebab-case from the task Goal (≤6 words). Set `TARGET` to it, then first match wins:
+
+| Predicate | Action |
+|-----------|--------|
+| `HEAD_BRANCH` is `main`/`master` or a harness scaffold branch (no commits beyond base) | `git checkout -b TARGET`; carry uncommitted `docs/rr/tasks/**` sidecars |
+| `HEAD_BRANCH` equals `TARGET` | No-op |
+| `HEAD_BRANCH` matches `feat/{NNNN}-*` (same task) | **Stay**; record the branch in plan Risks; no AskQuestion |
+| Any other branch | AskQuestion per **Probe** above |
+
+Ship block: `branch` = settled HEAD, `base` = `default` unless a prior task's PR is still open.
 
 ## Non-goals
 

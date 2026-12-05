@@ -158,7 +158,7 @@ Digest = `sha256:` + hex of canonical JSON for that doc’s `items.json` records
 
 Skill writes phase detail on first compose, freeze / lock-target / confirmed major-minor, and challenge attestation updates. Skill refreshes summary on phase transition / freeze / ship. Compose does not write either.
 
-**Pre-challenge sync (batch):** Before any challenge `Task`, skill refreshes `levels.*.digest` from live `items.json` and aligns `slice.requirement_ids` to `execute-slice.yaml` pins when a slice exists — one write step (with attestation dirtiness as usual). Do not challenge against lagged `status.yaml`.
+**Pre-challenge sync (batch):** Before any challenge `Task`, skill refreshes `levels.*.digest` from live `items.json` and aligns `slice.requirement_ids` to `execute-slice.yaml` pins when a slice exists — one write step (with attestation dirtiness as usual). Do not challenge against lagged `status.yaml`. Run `sh scripts/validate_planning.sh --sync-status <phase-dir>` (plugin root): it refreshes `levels.*.digest` for **open** (`rev: ?`) stems from the parsed docs, dirties stale `challenge.*` rows, recomputes `mint_hash` only when the recorded hash was valid, then validates; stdout lists changed fields only. Frozen stems with digest drift are reported as `skip`, never changed — minting stays a skill decision. Run it after any wording-only absorb instead of hand-computing digests.
 
 ### Challenge attestation
 

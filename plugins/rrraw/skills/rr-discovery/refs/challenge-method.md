@@ -47,7 +47,17 @@ Every Tiger needs a named owner disposition: experiment, constraint, non-goal, p
 
 Seat pressure may reuse expert-panel personas ([expert-panel.md](expert-panel.md)); challenge agent does not re-run full Gate 7 unless findings are premise-critical — then escalate to skill for re-sit.
 
-Standard may stop after relevant load-bearing claims. Deep continues until exhaustive coverage of attack surfaces.
+Standard may stop after relevant load-bearing claims. Deep continues until exhaustive coverage of attack surfaces **within discovery scope** — the target level's `defer` column still binds ([blind-spots.md](blind-spots.md) Challenge rules).
+
+## Clarification probe
+
+Before emitting each `clarifications_needed[]` entry or founder-question recommendation (standard and deep):
+
+1. Does the answer change ES / MRD / BRD content at **business level** (why, what, who decides, gates, Musts)?
+2. Can **only the project owner** answer it (not another team, not the record)?
+3. Is the record silent (session-state `decisions[]` / `assumptions[]`, raw-history, decision-ledger, sibling stems)?
+
+All yes → clarification. Otherwise no clarification: delivery-level detail → `park_notes` finding (`fix_level: prd`, `target_artifact: notes`); owned by another team → named-dependency hold (team + what they must decide); answered by the record → cite it.
 
 ## Timebox / kill criteria
 
@@ -88,7 +98,7 @@ Do not claim `clean-shallow` / `clean-deep` in the report body — skill stamps 
 | Doc gap | Re-compose affected level after user confirm |
 | Metric decorative / missing kill criteria | Block discovery_complete until fixed or `open_holds` |
 | Upstream mismatch | Backward-chain challenge (MRD↔ES, BRD↔MRD) — do not bury as HOLD |
-| PRD-shaped detail | Park to notes / Plan — out of discovery challenge scope |
+| PRD-shaped detail | `park_notes` finding (`fix_level: prd`, `target_artifact: notes`) — out of discovery challenge scope; never a clarification or founder question |
 
 ## Done-when
 
@@ -96,6 +106,7 @@ Do not claim `clean-shallow` / `clean-deep` in the report body — skill stamps 
 - Mode honored (standard vs deep); attestation stamp matches
 - Steelman present; classifications complete
 - Top risks ranked; kill criteria stated or explicit `hold`
+- Every clarification passes the Clarification probe; deferred-category hits are `park_notes` only
 - Report path returned to skill for persist + attestation stamp
 
 ## Further reading

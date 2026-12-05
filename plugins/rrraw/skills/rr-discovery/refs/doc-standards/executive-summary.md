@@ -81,7 +81,7 @@ When GDPR, i18n, distribution, security, or enrichment-law topics surface during
 9. Record constraints (with `_tag_:` when helpful) and non-goals as first-class items. Under `existing`, shipped behavior lands in Constraints / non-goals, not as PRD features.
 10. Mint `ES-n` ids for ranked sections only; default `spec: idea`; promote to `draft` while specifying. Do not auto-promote to `ready`. Mint ledger rationales for ranked leaves before compose.
 11. Write or refresh **Human brief** from locked facts last — claim-check; no invented claims (`refs/planning/doc-standards/dual-audience.md`).
-12. Feature-level detail volunteered during this level → `skills/rr-discovery/refs/note-sessions.md`, not an ES fact.
+12. Feature-level detail volunteered during this level → `skills/rr-discovery/refs/note-sessions.md`, not an ES fact. Holds: business-level only (why, what, who decides, gates, Musts). Delivery-level holds → parked in `docs/rr/{track}/plan/prd.notes.yaml` (`skills/rr-discovery/refs/note-sessions.md`); the doc carries one pointer line. Holds owned by another team → named-dependency hold (team + what they must decide), not an owner question.
 13. Mode existence (e.g. anonymous browse) can be its own Functional-deliverable Must when success-critical — separate from the privacy/consent constraint (T7-1).
 14. Persist cascade `.md` only after skill `compose-prose` → `s-humanize` (compose agent does not humanize).
 
@@ -105,3 +105,4 @@ Per-doc bars only. Gate 1, the script, shared success-criteria, Gate 2 / Gate 7,
 - [ ] At least one constraint **and** one non-goal stated
 - [ ] Personal-data Musts have paired consent constraints
 - [ ] Problem states severity × frequency and cost of inaction (fail: "nice idea")
+- [ ] Holds are business-level only; delivery holds parked with one pointer line (fail: threshold / TTL / retention lists in the doc)

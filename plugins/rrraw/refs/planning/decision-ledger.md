@@ -146,7 +146,7 @@ A user-confirmed `demote` or `scope_change` needs only **one honest `because`** 
 
 ### Re-litigation guard (T6-5, O4 TTL)
 
-`hold` + dissent on a resolved `r-*` / `a-*` stops re-litigation in the same track. A later challenge finding on the same topic needs **new evidence** or downgrades to `low`.
+`hold` + dissent on a resolved `r-*` / `a-*` stops re-litigation in the same track. The guard also covers asking: do not re-ask the founder what `raw-history` or this ledger already settled. A later challenge finding on the same topic needs **new evidence** or downgrades to `low`.
 
 The guard lapses **only** on an explicit `project_posture` change (existence or commitment axis flip) — not on a new challenge run or elapsed time. Lapsing **re-opens the question** for a fresh look; it does **not** reverse the prior resolution.
 

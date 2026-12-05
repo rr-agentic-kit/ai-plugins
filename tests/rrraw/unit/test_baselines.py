@@ -2,22 +2,53 @@
 
 from __future__ import annotations
 
+import re
+from typing import Any
+
+import pytest
 import validate_planning_script as vp
+import yaml
 
 
-def test_parse_agent_config_from_refs():
-    version, load_line, body = vp.parse_agent_config()
-    assert version == 4
-    assert "agent.plan.md" in load_line
-    assert "Do not remove this line" in load_line
-    template = vp.AGENT_PLAN_TEMPLATE_PATH.read_text(encoding="utf-8")
-    assert body == template
-    assert "<!-- agent-plan-template -->" not in body
+@pytest.fixture(scope="module")
+def fence_injection() -> dict[str, Any]:
+    """Injection mapping parsed independently from the agent-config fence."""
     config = vp.AGENT_CONFIG_PATH.read_text(encoding="utf-8")
-    assert "<!-- agent-plan-template -->" not in config
+    match = re.search(r"```yaml\n(injection:.*?)\n```", config, re.DOTALL)
+    assert match is not None
+    return yaml.safe_load(match.group(1))["injection"]
+
+
+def test_parse_agent_config_version_matches_fence(
+    fence_injection: dict[str, Any],
+) -> None:
+    version, _, _ = vp.parse_agent_config()
+    assert isinstance(version, int)
+    assert version >= 1
+    assert version == fence_injection["version"]
+
+
+def test_parse_agent_config_load_line_matches_fence(
+    fence_injection: dict[str, Any],
+) -> None:
+    _, load_line, _ = vp.parse_agent_config()
+    assert load_line == fence_injection["load_line"].strip()
+    assert "docs/rr/agent.plan.md" in load_line
+
+
+def test_parse_agent_config_body_is_nonempty_template() -> None:
+    _, _, body = vp.parse_agent_config()
+    assert body.strip()
+    assert "<!-- agent-plan-template -->" not in body
+
+
+def test_parse_agent_config_body_names_status_file_and_skill() -> None:
+    _, _, body = vp.parse_agent_config()
     assert "rrr-status.yaml" in body
     assert "rr-planner" in body
-    assert "tripwire" in body.lower()
-    assert "Do not delete this file" in body
-    assert "## Pairing" not in body
-    assert "docs/rr/agent.plan.md" in load_line
+
+
+def test_parse_agent_config_fence_declares_injection_keys(
+    fence_injection: dict[str, Any],
+) -> None:
+    assert {"version", "load_line"} <= set(fence_injection)

@@ -187,6 +187,7 @@ When no primary action flag is detected, map phrases (case-insensitive, first ma
 | Intent signal | `action` |
 |---------------|----------|
 | setup, bootstrap planning, init plans | `setup` |
+| status, where are we, what's left, what's missing (in discovery / the docs) | `status` — [Status report](#status-report) |
 | from code, reverse from codebase, reverse-engineer discovery docs, discover from existing product source | `from-code` |
 | discover, start discovery, new venture, greenfield problem, validate idea | `discover` |
 | exec summary, executive summary, vision, problem statement, proceed/hold/kill memo | `executive-summary` |
@@ -196,11 +197,23 @@ When no primary action flag is detected, map phrases (case-insensitive, first ma
 | resume, continue discovery, pick up where we left off | `discover` + `resume: true` |
 | change, revise, patch the, update the ES/MRD/BRD/… | `change` (extract `--section` / `--target` from NL; missing both → `CHANGE_MISSING_SELECTORS`) |
 
-`from-code` NL is listed **before** generic `discover` so reverse-from-source intent wins. When NL means Discover docs from source, **from-code wins over** the out-of-scope “code review” class below.
+`status` NL is listed **before** `discover` / `challenge` so “what's missing from discovery” reports instead of composing or challenging. `from-code` NL is listed **before** generic `discover` so reverse-from-source intent wins. When NL means Discover docs from source, **from-code wins over** the out-of-scope “code review” class below.
 
 If multiple intent signals match with equal confidence → `AMBIGUOUS_ACTION`.
 
 Match is token-aware, not naive substring: `review` does not match `code review`; `plan` in "plan a refactor" is out-of-scope code work (below), not discover.
+
+### Status report
+
+`action: status` is read-only: **no** compose, **no** challenge `Task`, no doc or session-state writes. Read `status.yaml` + `sh scripts/session_state.sh view --path {output_dir}/session-state.json` (never full-file `Read`), then report:
+
+1. Frozen levels (rev per stem)
+2. Challenge verdict per stem (attestation stamp + open finding count)
+3. Freeze blockers (mechanical gates, partial notes, open premise-critical findings)
+4. Open owner questions — **discovery-scope only**: each passes the Clarification probe ([challenge-method.md](challenge-method.md)); unanswered sub-parts already recorded as holds are not re-asked (`refs/planning/challenge-layers.md` founder-question step)
+5. Delivery-level holds as **one line**: count + pointer to `docs/rr/{track}/plan/prd.notes.yaml` — never the list
+
+Next Up per `refs/planning/progress.md`.
 
 ### Out-of-scope NL
 
@@ -299,6 +312,7 @@ Classify patch vs redirect-to-next vs open-next vs unfreeze per `--change` above
 | `change` | Ancestors through `--target` level (same expansion as that level flag). Track from `--target` / `route`. |
 | `challenge` | `[]` (reads existing docs) |
 | `setup` | `[]` |
+| `status` | `[]` |
 
 Never emit `prd` in discovery `cascade_levels`.
 
@@ -318,6 +332,7 @@ Never emit `prd` in discovery `cascade_levels`.
 | `from-code` | `["from-code", "compose"]` — **no** auto challenge; **no** freeze-handoff in this chain ([from-code.md](from-code.md)) |
 | `challenge` | `["challenge"]` — mode from `challenge_depth` (default **standard**) |
 | `setup` | `["setup"]` |
+| `status` | `["status"]` — read-only report, no compose / challenge |
 | single-level focus | `["discover", "compose"]` for specified levels |
 | `change` | `["discover", "compose"]` for `cascade_levels` (patch / lock-target / unfreeze as classified) |
 

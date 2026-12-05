@@ -10,7 +10,7 @@ Loaded only from parent **s-ci** `SKILL.md` when `result.forge` is `gitlab`.
 
 ## Purpose
 
-Route GitLab MR, **issue**, pipeline, discussion, and CI report work through **glab** (if installed) or **GitLab MCP**. Generic PR/MR title/description rules stay in parent `refs/pr-mr-templates.md`.
+Route GitLab MR, **issue**, pipeline, discussion, and CI report work through **glab** (if installed) or **GitLab MCP**. Title/body SoT: `refs/ci/pr-mr-templates.md` (do not restate).
 
 ## When to use
 
@@ -40,7 +40,7 @@ Parent **s-ci** already selected GitLab. Do not load for GitHub remotes.
 | Resolve open MR | [refs/mr-resolve.md](refs/mr-resolve.md) |
 | Failed pipeline | `debug-pipeline` `[MR_IID]` — branch on `result.status`, `result.error_lines`, `result.failed_job_id` |
 | CI code-quality | `code-quality-reports` — `result.reports.count`, `result.reports.nodes` |
-| **Sonar fix** (`--fix --sonar`) | Parent `refs/sonar-fix.md` + `sonar-list-issues --lean` (default: open MR for current branch) |
+| **Sonar fix** (`--fix --sonar`) | `refs/ci/sonar-fix.md` + `sonar-list-issues --lean` (default: open MR for current branch; `--sonar overall\|new-code` or a pasted Sonar URL → whole-project scope, branch-only; `CODE_SMELL` edits auto-handed to **s-refactor**); MR-scoped: commit/push tip, `pre-merge-status` (or forge wait), re-enter until CI clean |
 | Pipeline security | `pipeline-security-reports` — `result.merge_blocked`, `result.findings.*` |
 | Bulk resolve threads | `mr-skip-threads` |
 | MR add preflight | `mr-add-preflight` |
@@ -64,9 +64,9 @@ Done: matching row applied (ref loaded or CLI run). Stop: hard failure (`ok: fal
 
 ### Default MR ship
 
-For `--create-mr` / `--update-mr` / `--add-mr` / `--create-pr-mr` / `--update-pr-mr` / `--add-pr-mr` / prose “create|open|update|add MR” — **one upsert path**. Title/body: parent step **title** (after skill `--draft` gate if any, prefer `.ai/ci/pr-mr-title.txt` + `.ai/ci/pr-mr-body.md` when present). Pass handoff/user base as `mr-add-preflight --base <name>` when known. After `mr-add-preflight`, use `result.base_branch` on forge create/update. Branch on `result.status`:
+For `--create-mr` / `--update-mr` / `--add-mr` / `--create-pr-mr` / `--update-pr-mr` / `--add-pr-mr` / prose “create|open|update|add MR” — **one upsert path**. Title/body: `refs/ci/pr-mr-templates.md` **Author every ship invoke** (do not restate). Pass handoff/user base as `mr-add-preflight --base <name>` when known. After `mr-add-preflight`, use `result.base_branch` on forge create/update. Branch on `result.status`:
 
-- **`exists`** — push commits if needed; `glab mr update` with title/description from disk when they should change; `glab mr update --target-branch <base_branch>` when the MR target differs from `result.base_branch`. Do **not** convert ready↔draft. Done: existing MR URL (`result.mr_url`). Never open a second MR for the branch.
+- **`exists`** — push commits if needed; `glab mr update` with title/description from the current draft; `glab mr update --target-branch <base_branch>` when the MR target differs from `result.base_branch`. Do **not** convert ready↔draft. Done: existing MR URL (`result.mr_url`). Never open a second MR for the branch.
 - **`ready_create`** — `glab mr create --draft --target-branch <base_branch> --fill --yes --squash-before-merge --remove-source-branch` plus title/description. Always pass forge `--draft` and `--target-branch` from preflight. Done: draft MR created. Stop: create fails.
 - Other preflight statuses (`error`, `no_commits`, `escalate_*`, `needs_branch_from_default`) → stop or escalate per envelope; do not invent a create.
 
@@ -78,7 +78,7 @@ When asked — run `pre-merge-status` once; branch on `result.verdict` / `result
 
 ## Invariants
 
-- After pipeline fixes: commit/push allowed (parent s-ci); retry with `glab ci retry JOB_ID`.
+- After pipeline fixes **and** MR-scoped Sonar remediations: commit/push allowed (parent s-ci); retry with `glab ci retry JOB_ID` only when replaying the same tip without new commits.
 - Do not invent `s-ci` subcommands — parent `SCRIPTS-SPEC.md`.
 - Do not invent `glab` flags — only [refs/cli.md](refs/cli.md) + task rows above.
 - Inline comment / `new_line` rules: [refs/inline-comments.md](refs/inline-comments.md).

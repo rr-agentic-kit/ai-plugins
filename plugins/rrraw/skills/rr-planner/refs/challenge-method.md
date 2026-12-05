@@ -60,7 +60,7 @@ Standard may stop after relevant load-bearing claims. Deep continues until exhau
 | Feature delta | Restated constitution, silent edit of accepted decision, missing rejections, missing **Effort drivers**, missing cost-relevant states / UX-shape on UI-facing; misuse of `ADR-*` ids |
 | WWAS AC | Vague verbs, loopholes, unobservable acceptance ([req-smell.md](req-smell.md)); AC written as test code |
 | Selection / Effort | Slice that deleted deferred requirements; Effort without standing record; **Happy-Path Effort**; Fibonacci filled after product talk only; **freeze-readiness theater** |
-| Altitude misfile | Mechanism parked in PRD; AC as tests; Plan inventing pixels; Execute expected to pick wizard vs form or new integration boundary |
+| Altitude misfile | Mechanism parked in PRD (technology names, file modes, env names, algorithms in leaves or AC): **reword to the property in the same pass and record it as applied; never park it as a finding**, and do not re-challenge a PRD only to re-verify mechanism consistency, which belongs to the delta/ADR challenge; AC as tests; Plan inventing pixels; Execute expected to pick wizard vs form or new integration boundary |
 | Grant / access axes | **Axis conflation** — invite / register-tenant / session login / IdP SSO / mailbox OAuth collapsed into one access model ([domain-routing.md](domain-routing.md)) |
 | Nature expectations | **Missed nature expectations** — reflection owed vs what landed ([nature-expectation-packs.md](nature-expectation-packs.md)); not “table row unchecked.” Elicit gaps or kill-assumption |
 | Context budget | Fat always-load files; research/challenge corpus dumps ignoring scoped load ([context-budget.md](context-budget.md)) |

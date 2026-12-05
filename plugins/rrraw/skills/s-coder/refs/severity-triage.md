@@ -13,7 +13,7 @@ Critical and Warning (`CPNNN` / `CWE-NNN` / `ARNNN`).
 | Class | IDs / signals | On uncertainty |
 |-------|----------------|----------------|
 | **Hard** | **CWE-20**; **CP007** escalate; **CWE-532**; **AR001** boundary cross; **CP032** on new reusable surface; **AR004** when Escalate applies (money/authz/catalog ingress with no cited rate-limit and load-shedding decision) | **MUST NOT** demote alone — `keep` with `uncertain-hard` |
-| **Soft** | Prefer/Avoid without Fail-if; cohesion-gray (**CP022**); mild CP\* when Fail-if unclear; **AR002**/**AR003** when boundary doc missing but surface is internal-only; **AR004** Warning (default) | **MUST demote** or drop |
+| **Soft** | Prefer/Avoid without Fail-if; cohesion-gray (**CP022**); mild CP\* when Fail-if unclear; **AR002**/**AR003** when boundary doc missing but surface is internal-only; **AR004** Warning (default); **CP033** (Suggestion only, never a challengeable row); **CP034** Warning (**Critical** only via Escalate) | **MUST demote** or drop |
 
 ## Precedence (fixed)
 
@@ -30,6 +30,8 @@ Critical and Warning (`CPNNN` / `CWE-NNN` / `ARNNN`).
 | Docs / markdown prose | No CP003/CP004 as Warning |
 | CP004 keep-alive | **MUST NOT** for process-lifetime glue when bin owns lifetime |
 | CP026 | Cite documented invariant or `Context: searched: …` before Warning |
+| CP034 | **MUST** cite handler, guard expression, and the window left open before Warning; documented server dedupe or idempotent action → **Do not flag**. **Critical** only via Escalate (money / billable / external send, no idempotency key) |
+| CP033 | Suggestion only; **MUST NOT** map when the toolchain shadow rule already reports the line (dedupe, not Challenge-demote) |
 | AR004 | **Soft** Warning unless Escalate (money/authz/catalog ingress with no cited rate-limit and load-shedding decision). Cited decision per [`architecture.md`](architecture.md) → **Do not flag** — not Challenge-demote-after-the-fact. **MUST NOT** demote on “maybe they meant to” without a cite naming the choice (including explicit none) and why |
 | Project-local style | Suggestion unless Escalate applies |
 | `.gitignore` maintenance | **Drop** per `s-review/refs/maintenance-hunk-exclusion.md` — security lane owns secret exclusions |
@@ -47,4 +49,4 @@ Require Challenge sidecar (`{assess-stem}-challenge.md`). POST **keep** rows onl
 
 ## Metrics (skill fail if violated)
 
-Kept Warning without evidence; Challenge skipped before refactor/POST; CP003/CP004 on docs; CP026 when invariant documented; soft IDs as Warning; hard IDs demoted without Pass-if/Do-not-flag.
+Kept Warning without evidence; Challenge skipped before refactor/POST; CP003/CP004 on docs; CP026 when invariant documented; CP034 Warning without cited handler, guard and window; CP033 above Suggestion; soft IDs as Warning; hard IDs demoted without Pass-if/Do-not-flag.

@@ -215,7 +215,7 @@ Execution (posture required, notes ingest, sidecar prune): `skills/rr-planner/re
 
 | Field | Notes |
 |-------|-------|
-| `findings` | Per caller blind-spots taxonomy **union** on the one target doc. Judgment only when `payload.static_validation.status` is `passed` or `failed`. Ledger scan: [decision-ledger.md](decision-ledger.md) Challenge. |
+| `findings` | Per caller blind-spots taxonomy **union** on the one target doc. Discover stems: the union still honors the target level's `defer` column — deferred hits are `park_notes` / `fix_level: prd` / `target_artifact: notes` only ([blind-spots.md](../../skills/rr-discovery/refs/blind-spots.md) Challenge rules). Judgment only when `payload.static_validation.status` is `passed` or `failed`. Ledger scan: [decision-ledger.md](decision-ledger.md) Challenge. |
 | `findings[].doc` | Cascade/standing stem where the weak spot **appears** (symptom). Required. |
 | `findings[].target_doc` | Stem where the fix belongs. Same as `doc` when inline. Required. |
 | `findings[].doc_ref` | Human locator (`prd.md § 3.2`). Keep even when `doc` is set. |
@@ -226,7 +226,7 @@ Execution (posture required, notes ingest, sidecar prune): `skills/rr-planner/re
 | `findings[].legal_risk_tier` | Optional. `green` \| `yellow` \| `gray` \| `red` — T6-1 shape under `assumption_debt`/`economic`. |
 | `findings[].litigation_cost_benefit` | Optional. T6-1 litigation cost/benefit note, independent of legal merit. |
 | `comparison_tables` | When single-option decisions lack alternatives analysis |
-| `clarifications_needed` | Questions that block severity assessment |
+| `clarifications_needed` | Questions that block severity assessment. Discover stems: only questions passing the Clarification probe ([challenge-method.md](../../skills/rr-discovery/refs/challenge-method.md)) |
 | `docs_reviewed` | Target doc scanned this invocation (`.md` filename) |
 | `self_check_meta` | Counts from mandatory pre-return self-check (`grounding` · `level_fit` · `action_fit` · `non_duplicate` · `distance` · `candor`). Failures dropped or downgraded before persist. |
 | `parent_summary` | **Compact reviewer contract for the parent skill** — verdict + top finding ids + kill-assumptions only. Full narrative lives in `{stem}.challenge.report.md`. Parent must not re-ingest the full report body into chat. |

@@ -8,7 +8,7 @@ Function-style executor for `--assess` and `--identify-redundant-tests`. No plan
 
 Required context:
 - `payload.scope`, `payload.target`
-- Load [shared-heuristics.md](../../skills/s-tester/refs/shared-heuristics.md) for verdict, calibration, redundancy, overtest, exhaustive enumeration, and **Production fidelity and predicate isolation**
+- Load [shared-heuristics.md](../../skills/s-tester/refs/shared-heuristics.md) for verdict, calibration, redundancy, overtest, exhaustive enumeration, **Production fidelity and predicate isolation**, and **Guard-predicate coverage**
 - Load [coverage-exclusions.md](../../skills/s-tester/refs/coverage-exclusions.md) for non-testable taxonomy
 - Apply scope ordering from [determinism.md](../../skills/s-tester/refs/determinism.md)
 - When brief or production surface includes extract/install/package/refuse/replace/env-detection gates: in **one parallel Read turn**, also load the in-scope CI artifact builder (if present) together with extract/install tests under review — do not Write assess output before that batch completes
@@ -33,6 +33,7 @@ Required context:
      - Refusal via composite classifier without isolated predicate / exact reason → `weak_assertion` or `mutation_gap`
      - Writability/replace strategy or shared-helper subset untested → `missing_coverage`
      - **Stop-rule:** do not assign scope `pass` for those gates when any probe fails
+   - **Guard predicates** (diff adds or changes a `disabled` / early-return / status guard) — apply shared-heuristics § Guard-predicate coverage: each side incl. pre-state tested, else `missing_coverage` or `mutation_gap`; **stop-rule:** no scope `pass` while a side survives the neutralize probe
 4. Assign scope `verdict`: worst of signal severities and gap risk per shared-heuristics; widespread high-severity `over_assertion` or `ai_artifact` prevents scope `pass`; fidelity/isolation failures on acceptance-signal gates also prevent scope `pass`.
 5. For `identify-redundant` action, emphasize `redundant_tests[]`; still emit full assess schema including `overtest_tests[]`.
 6. Set `counts.overtest` = length of `overtest_tests[]`; aggregate `counts.pass` / `warn` / `fail` / `redundant` per scope verdicts.

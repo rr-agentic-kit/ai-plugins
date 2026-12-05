@@ -57,7 +57,9 @@ def test_reserved_nested_slots():
     assert error_codes(vp.check_numbering(items, {"prd": ["1.2"]})) == set()
 
 
-def test_depth_three_rejected():
+def test_depth_three_id_fails_id_pattern():
+    # INVALID_ID is the id-pattern verdict; DEPTH itself is asserted in
+    # test_vp_checks_graph.py.
     issues = vp.check_unique_and_ids(
         [
             item(
@@ -68,7 +70,10 @@ def test_depth_three_rejected():
             )
         ]
     )
-    assert "INVALID_ID" in error_codes(issues)
+    invalid = [issue for issue in issues if issue.code == "INVALID_ID"]
+    assert [(issue.item_id, issue.message) for issue in invalid] == [
+        ("PRD-1.2.3", "malformed id 'PRD-1.2.3'")
+    ]
 
 
 def test_leaf_with_children():
@@ -89,8 +94,13 @@ def test_container_without_children():
 
 
 def test_cycle():
+    # A self-parented PRD walks into itself: CYCLE, plus LEVEL_SKIP because a
+    # PRD cannot parent a PRD. No PARENT_SHAPE (that code is ES/nested only).
     issues = vp.check_parents([item("PRD-1", parent="PRD-1", spec="idea")])
-    assert "CYCLE" in error_codes(issues) or "PARENT_SHAPE" in error_codes(issues)
+    assert [(issue.code, issue.item_id) for issue in issues] == [
+        ("LEVEL_SKIP", "PRD-1"),
+        ("CYCLE", None),
+    ]
 
 
 def test_nested_parent_shape():
@@ -132,4 +142,35 @@ def test_md_json_drift():
     row = md[0].to_record()
     row["moscow"] = "Could"
     issues = vp.check_drift(md, [row])
-    assert "DRIFT" in error_codes(issues)
+    assert [(issue.code, issue.item_id, issue.message) for issue in issues] == [
+        ("DRIFT", "ES-1", "moscow doc='Must' json='Could'")
+    ]
+
+
+def test_drift_tolerates_json_null_for_key_absent_from_doc():
+    # to_record() omits `status` when unset; a JSON `status: null` is equivalent.
+    md = [item("ES-1", parent=None, moscow="Must", title="Competitive window")]
+    row = md[0].to_record()
+    assert "status" not in row
+    row["status"] = None
+    assert vp.check_drift(md, [row]) == []
+
+
+def test_drift_flags_json_value_for_key_absent_from_doc():
+    md = [item("ES-1", parent=None, moscow="Must", title="Competitive window")]
+    row = md[0].to_record()
+    row["status"] = "shipped"
+    issues = vp.check_drift(md, [row])
+    assert [(issue.code, issue.item_id, issue.message) for issue in issues] == [
+        ("DRIFT", "ES-1", "status doc=None json='shipped'")
+    ]
+
+
+def test_drift_flags_doc_value_missing_from_json():
+    md = [item("ES-1", parent=None, moscow="Must", status="shipped")]
+    row = md[0].to_record()
+    del row["status"]
+    issues = vp.check_drift(md, [row])
+    assert [(issue.code, issue.item_id, issue.message) for issue in issues] == [
+        ("DRIFT", "ES-1", "status doc='shipped' json=None")
+    ]
