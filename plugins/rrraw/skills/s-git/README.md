@@ -1,6 +1,6 @@
 # s-git
 
-Local git specialist: safety, worktrees, squash, conflict resolution, merged-branch cleanup. Human index only — runtime policy is [SKILL.md](SKILL.md).
+Local git specialist: merge/catch-up, conflict fix, safety, worktrees, squash, merged-branch cleanup. Human index only — runtime policy is [SKILL.md](SKILL.md). Model-invocable for ambient local-git work (not PR/MR ship).
 
 ## Why
 
@@ -8,7 +8,7 @@ Agents mutate local git history and worktrees without silent `--force`, accident
 
 ## What
 
-Owns repo-root resolution, destructive-git safety, worktree lifecycle, local squash onto base, merged local branch cleanup, conflict-resolution routing, and version-field conflict auto-resolve (latest semver).
+Owns repo-root resolution, **merge from parent or `--target`**, **`--fix-conflicts`** (no merge), destructive-git safety, worktree lifecycle, local squash onto base, **`--clean`** merged local branches, conflict-resolution routing, and version-field conflict auto-resolve (latest semver). Default **auto on** (`--manual` for confirm-heavy runs).
 
 **Out of scope:** PR/MR create/update, forge APIs, pipeline debug, publish/deploy (→ s-ci); implement/review code (→ rr-builder).
 
@@ -16,8 +16,10 @@ Owns repo-root resolution, destructive-git safety, worktree lifecycle, local squ
 
 ### Use when
 
+- Catch up from `main`/`master` or `--target` (`--merge`, `--auto-merge`)
+- Conflict markers or unmerged paths already present (`--fix-conflicts`)
 - Local commits, rebase, stash, amend, reflog recovery
-- Worktrees, merge conflicts (incl. version-field auto-resolve), local squash, merged local branch cleanup
+- Worktrees, merge conflicts (incl. version-field auto-resolve), local squash, merged local branch cleanup (`--clean`)
 - Any `git` mutation when **not** opening or updating a PR/MR
 
 ### Avoid when
@@ -27,7 +29,7 @@ Owns repo-root resolution, destructive-git safety, worktree lifecycle, local squ
 
 ## Philosophy
 
-- Confirm before history rewrite or discarding uncommitted work
+- Confirm before history rewrite or discarding uncommitted work (**effective `auto`** skips only when safe defaults apply)
 - Local history only — forge PR/MR ship belongs to s-ci
 - Prefer indexed helper CLIs over reinvented shell chains
 - Eval-first: fix FAIL audit ids; preserve local-git specialist outcome
@@ -37,15 +39,15 @@ Owns repo-root resolution, destructive-git safety, worktree lifecycle, local squ
 
 ### Invoke
 
-Ambient match on local git / worktree / conflict / squash / clean-merged tasks; not for PR/MR ship.
+Ambient match on local git / merge-catch-up / fix-conflicts / worktree / conflict / squash / clean-merged tasks; not for PR/MR ship. Flags: `--merge`, `--fix-conflicts`, `--clean`, `--target`, `--auto-merge`, `--auto` / `--manual`.
 
 ### Intake
 
-Resolve `REPO_ROOT` first; load one task ref from the SKILL table.
+Resolve envelope per [refs/input-resolution.md](refs/input-resolution.md); `REPO_ROOT` via [refs/repo-root.md](refs/repo-root.md); load one task ref from the SKILL table.
 
 ### Clarify
 
-Load-ref fallback and dirty-tree clean options: Prefer AskQuestion; text-mode same options; no stall. Confirm before destructive discard/rewrite.
+Load-ref fallback and dirty-tree clean options: Prefer AskQuestion; text-mode same options; no stall. Confirm before destructive discard/rewrite unless **effective `auto`** safe-default applies.
 
 ### Output
 
@@ -53,7 +55,7 @@ Command finished or user declined; helper stdout is `key=value` (see scripts REA
 
 ### Close
 
-Stop on declined confirm, safety gate, or conflict finish Stop — do not continue into s-ci ship.
+Stop on declined confirm, safety gate, `CONFLICTING_FLAGS`, `no_conflicts`, or conflict finish Stop — do not continue into s-ci ship.
 
 ## Constraints
 
@@ -69,7 +71,7 @@ Stop on declined confirm, safety gate, or conflict finish Stop — do not contin
 s-git/
 ├── SKILL.md
 ├── README.md
-├── refs/      # commit.md (hooks-on protocol), params, shared autonomy pointers
-└── scripts/   # squash, clean, resolve_repo_root,
+├── refs/      # merge-from-target, conflict-resolution, commit, params, …
+└── scripts/   # squash, clean, resolve_repo_root, resolve_parent_branch,
                # finish_commit_preflight, resolve_version_conflicts
 ```

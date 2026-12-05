@@ -28,7 +28,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Task, AskUserQuestion, TodoW
 |------|-------------|
 | Cascade planning (exec-summary → PRD) | **rr-planner** |
 | PR/MR create, pipeline debug, forge POST (incl. mid-slice **ship** handoff target) | **s-ci** |
-| Local git only (rebase, worktree, squash) | **s-git** (not plan-stage / feature|adhoc-mode branch ensure) |
+| Local git only (merge/catch-up, rebase, worktree, squash, fix conflicts) | **s-git** (not plan-stage / feature|adhoc-mode branch ensure) |
 | Docs humanization | **s-humanize** |
 
 See [refs/anti-overlap.md](refs/anti-overlap.md).
@@ -69,7 +69,7 @@ Lane → path mapping SoT: [refs/routing.md](refs/routing.md) **Handoff load tab
 
 **Path pattern:** `skills/s-<lane>/SKILL.md` (e.g. `skills/s-coder/SKILL.md`).
 
-All `s-*` skills set `disable-model-invocation: true` (manual user invoke or explicit parent `Read` only).
+All `s-*` skills except **s-git** set `disable-model-invocation: true` (manual user invoke or explicit parent `Read` only). **s-git** is model-invocable for local merge/catch-up, conflict fix, and clean-merged-locals work.
 
 ## Shared refs
 

@@ -9,6 +9,11 @@ Bash/Python helpers for local squash, merged-branch cleanup, repo-root resolve, 
 python3 skills/s-git/scripts/resolve_repo_root.py
 python3 skills/s-git/scripts/resolve_repo_root.py --candidate <path>
 
+# Merge parent / target resolve
+python3 skills/s-git/scripts/resolve_parent_branch.py
+python3 skills/s-git/scripts/resolve_parent_branch.py --target <ref>
+python3 skills/s-git/scripts/resolve_parent_branch.py --repo <path>
+
 # Finish-commit preflight (merge/rebase)
 python3 skills/s-git/scripts/finish_commit_preflight.py
 python3 skills/s-git/scripts/finish_commit_preflight.py --repo <path>
@@ -27,7 +32,7 @@ python3 skills/s-git/scripts/resolve_version_conflicts.py --plan
 python3 skills/s-git/scripts/resolve_version_conflicts.py --apply
 ```
 
-Policy gates and when-to-run: [refs/squash-before-merge.md](../refs/squash-before-merge.md), [refs/clean-local-branches.md](../refs/clean-local-branches.md), [refs/conflict-resolution.md](../refs/conflict-resolution.md), [refs/repo-root.md](../refs/repo-root.md), [refs/safety.md](../refs/safety.md).
+Policy gates and when-to-run: [refs/merge-from-target.md](../refs/merge-from-target.md), [refs/squash-before-merge.md](../refs/squash-before-merge.md), [refs/clean-local-branches.md](../refs/clean-local-branches.md), [refs/conflict-resolution.md](../refs/conflict-resolution.md), [refs/repo-root.md](../refs/repo-root.md), [refs/safety.md](../refs/safety.md).
 
 ## resolve_repo_root.py
 
@@ -37,6 +42,18 @@ Policy gates and when-to-run: [refs/squash-before-merge.md](../refs/squash-befor
 | `--candidate <path>` | Validate user-supplied path is the work-tree root |
 
 **Stdout:** `status=ok|error`, `repo_root` (ok), or `error`/`message`/`remediation`. **Exit:** `0` ok; `1` error.
+
+## resolve_parent_branch.py
+
+| Flag | Meaning |
+|------|---------|
+| (none) | Implicit parent from `HEAD` upstream, else default-base (`master` then `main`) |
+| `--target <ref>` | Explicit merge source short name or ref |
+| `--repo <path>` | Git repo root (default: cwd) |
+
+**Stdout:** `status=ok|error`, `head`, `parent` (short name), `target` (ref to merge), `source=explicit|upstream|default-base`, `target_kind=upstream|origin|local`. **Exit:** `0` ok; `1` error.
+
+Picks the newest tip among upstream → `origin/<name>` → local `refs/heads/<name>` for the resolved parent short name.
 
 ## finish_commit_preflight.py
 

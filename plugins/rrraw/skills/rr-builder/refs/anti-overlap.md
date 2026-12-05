@@ -32,7 +32,7 @@
 
 ## s-git
 
-**Owns:** Local git safety, worktrees, squash, conflict resolution, merged branch cleanup, **commit/push/hook-fix** — [`skills/s-git/refs/commit.md`](../s-git/refs/commit.md).
+**Owns:** Local git safety, worktrees, **merge-from-target** (parent/`--target`), **`--fix-conflicts`** (no merge), squash, conflict resolution, merged branch cleanup (`--clean`), **commit/push/hook-fix** — [`skills/s-git/refs/commit.md`](../s-git/refs/commit.md), [`skills/s-git/refs/merge-from-target.md`](../s-git/refs/merge-from-target.md).
 
 **rr-builder owns (narrow):** (1) **`--feature` / `--adhoc`** task-branch ensure per [feature.md](feature.md) (`feat/{NNNN}-{short-desc}` + origin AskQuestion). (2) At orchestrate **plan** start, **ensure** the task-step feature branch per [feature-branch.md](feature-branch.md) (`feat/{NNNN}-{step}-{short-desc}`). Both are create/checkout (+ optional rename/origin after AskQuestion) only — not squash/worktree/prune.
 **rr-builder may Read** `skills/s-git/refs/safety.md` when the feature-branch probe chooses rename/`-D`, or worktree refs during review `--fix`. It does **not** replace **s-git** for squash, worktrees, prune, or standalone git tasks.
