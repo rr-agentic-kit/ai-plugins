@@ -62,7 +62,7 @@ Required context:
 7. Set `parent:` to the immediate parent only. ES roots: `—`.
 8. Fill the **level’s** priority method on ranked leaves. Required **prose** sections stay unnumbered. Never emit `_rationale_: —`. Ranked leaves: write `_rationale_: r-NNN` from `level_facts`.
 9. **PRD only:** write shape/overview prose from the posture legend. Do not assume Must = MVP. Do not invent sprint/release-plan sections.
-10. **Mechanism / AC placement (PRD):** product WWAS AC stays on PRD. Standing invariants and feature mechanism are skill-owned (`architecture.md` / `deltas/`) — compose does **not** mint those files and does **not** route Plan AC into root `tech.md`. Discover parking in `tech.md` is out of compose scope.
+10. **Mechanism / AC placement (PRD):** product WWAS AC stays on PRD. Standing invariants and feature mechanism are skill-owned (`architecture.md` / `deltas/`) — compose does **not** mint those files and does **not** route Plan AC into root `tech.md`. Discover parking in `tech.md` is out of compose scope. PRD prose names properties, not technologies (secure, not SSL/SSH; private, not mode 0600): no protocols, algorithms, file modes, env or field names, ports or library names unless an external source fixes them.
 11. **Status / priority:** default new items `spec: idea`. Set `draft` when specifying. Never auto-promote to `ready`. On PRD requirement leaves emit `_priority_: P1|P2|P3` when ranked; optional `_status_:` from the closed enum. Selecting never deletes siblings.
 12. **Render order** (`refs/planning/doc-standards/dual-audience.md`): after H1 → **Human brief** (first body section) → remaining required prose → ranked items (heading + `_key_:` + plain body) → **Item index**. Write or refresh Human brief from locked facts last (or outline first then refresh after mint) — no invented claims. Frontmatter: `doc_type`, `track`, `doc_rev` (`?` until freeze), `pins`, `created`; when caller `action` is `from-code`, also `maturity: code-extraction`. Always write markdown.
 13. **Persist draft** to `payload.output_dir` before returning (`ok` and `partial` only; skip on `failed`):
@@ -71,6 +71,8 @@ Required context:
     - Frozen re-compose with `id_remap`: rewrite child docs + `items.json` as in step 6.
     - Do not humanize. Do not write `business-case.yaml`, `session-state.json`, ledger, or `status.yaml`.
 14. For each required section with insufficient facts: do not invent; add `ClarificationItem`. Persist draft anyway.
+    - **Discover holds (`executive-summary` \| `mrd` \| `brd`):** leaf bodies, holds lists, and Human brief carry **business-level** holds only (why, what, who decides, gates, Musts). Delivery-level holds (thresholds, timeouts, TTLs, retention, certificates, infra prerequisites, cutover mechanics) are not rendered — the skill parks them in `docs/rr/{track}/plan/prd.notes.yaml` (`skills/rr-discovery/refs/note-sessions.md`); render one pointer line instead. A delivery-level hold still in `level_facts` → omit it from the doc (it stays in session state for the skill to park); never raise it as a `ClarificationItem`.
+    - A hold owned by another team → named-dependency hold (team + what they must decide), not an owner `ClarificationItem`.
 15. Set `sections_completed` and `sections_incomplete` explicitly.
 
 Static vs judgment: `refs/planning/success-criteria.md`. Compose must write parseable `_key_:` headers and plain bodies (never `>`).

@@ -102,6 +102,7 @@ Follow `skills/rr-planner/refs/plan-interview.md`: objective → capability → 
 - [ ] Product overview links to executive-summary vision
 - [ ] Every BRD objective has at least one product goal
 - [ ] User stories are outcome-oriented (fail: implementation detail)
+- [ ] Leaves and AC name properties, not technologies (“secure”, not “SSL” or “SSH”; no file modes, env names, algorithms, ports) unless an external source fixes the technology; mechanism sits in the delta or ADR ([req-smell.md](../req-smell.md) Altitude rule)
 - [ ] Features have RICE factors (or explicit `—` while `idea`/`draft`) with Effort only after architecture pass that cites Effort drivers (UX cost drivers when UI-facing)
 - [ ] Requirement leaves have P1–P3; selection via `_status_` without shrinking the set
 - [ ] WWAS AC smell-clean (or holds) before slice freeze

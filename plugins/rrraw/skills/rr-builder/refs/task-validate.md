@@ -4,7 +4,7 @@
 
 ## Persist paths (canonical)
 
-Resolve under **`artifact_root`** when `payload.feature.artifact_root` is set; otherwise `docs/rr/tasks/{slice_id}/` ([slice-pipeline.md](slice-pipeline.md) Artifact root).
+Resolve under **`artifact_root`** when `payload.adhoc.artifact_root` is set; otherwise `docs/rr/tasks/{slice_id}/` ([slice-pipeline.md](slice-pipeline.md) Artifact root).
 
 | Scope | Path |
 |-------|------|
@@ -105,14 +105,14 @@ Validate writes the report **after** the forge-miss → **ship** → re-validate
 
 | Situation | Required action before advancing `step_index` / next task / declaring `scope: step\|task` complete |
 |-----------|-----------------------------------------------------------|
-| Open PR/MR whose head matches tip resolution above | Hand off **s-ci** update/push so the validate sidecar(s) written this stage, flipped Verify checkboxes, and cursor frontmatter are on that tip. **Final task-step / task-validate:** tip **must** receive **both** `{NNNN}-{step}.validate.md` (last step) **and** `{NNNN}.task-validate.md` (+ cursor) before scope stop — push in one s-ci handoff when both are dirty. |
+| Open PR/MR whose head matches tip resolution above | Hand off **s-ci** update/push so the validate sidecar(s) written this stage, flipped Verify checkboxes, and cursor frontmatter are on that tip. **Final task-step / task-validate:** tip **must** receive **both** `{NNNN}-{step}.validate.md` (last step) **and** `{NNNN}.task-validate.md` (+ cursor) before scope stop — push in one s-ci handoff when both are dirty. **This push is itself a new commit** — on repos where CI listens to `synchronize`, it can start a new run. A sidecar-only landing push follows the **Closing commit** rule in [pr-validate.md](pr-validate.md) (skip token when its safety probe passes; otherwise the run it starts must reach PASS before the scope boundary is declared closed). |
 | No open PR (e.g. already merged) and those paths are dirty/uncommitted | **Carry-to-next:** leave them dirty (or note them); next [feature-branch.md](feature-branch.md) ensure **must** carry them onto the new `feat/…` branch; next **ship** **must** include them in the s-ci commit set. Do **not** invent a dedicated PR solely for validate docs |
 
-**Probe (done-when):** tip contains the required sidecar(s) for this stage **or** carry-to-next was applied and announced. For last-step / task close under `scope: step` or `task`: tip (or carry set) includes `{NNNN}.task-validate.md` **and** the final `{NNNN}-{step}.validate.md`.
+**Probe (done-when):** tip contains the required sidecar(s) for this stage **or** carry-to-next was applied and announced, **and** the CI run triggered by that sidecar-landing push (if any) reached a terminal PASS. For last-step / task close under `scope: step` or `task`: tip (or carry set) includes `{NNNN}.task-validate.md` **and** the final `{NNNN}-{step}.validate.md`.
 
-**Stop-rule:** Do **not** treat shippable step/task-validate as closed (do **not** advance cursor / stop `--step`/`--task`) while the validate sidecar(s) (+ matching Verify checkbox flips) are uncommitted **and** absent from the open PR tip **and** carry-to-next was not applied.
+**Stop-rule:** Do **not** treat shippable step/task-validate as closed (do **not** advance cursor / stop `--step`/`--task`) while the validate sidecar(s) (+ matching Verify checkbox flips) are uncommitted **and** absent from the open PR tip **and** carry-to-next was not applied. Also do **not** close while a CI run triggered by the sidecar-landing push itself (no skip token) is still pending or unresolved — re-check `pre-merge-status` (or the forge run list) against the **current** HEAD SHA before declaring PASS-complete; a poll taken before that push is not evidence for the tip that now exists.
 
-**Anti-trigger:** Do **not** claim PASS-complete from chat alone when forge tip lacks the validate sidecar. Do **not** skip task-validate forge landing because no step had `ship_after: task_validate` — use tip resolution above.
+**Anti-trigger:** Do **not** claim PASS-complete from chat alone when forge tip lacks the validate sidecar. Do **not** skip task-validate forge landing because no step had `ship_after: task_validate` — use tip resolution above. Do **not** treat a cached/stale merge-state field (e.g. `gh pr view --json mergeable`) as proof the sidecar-landing push's own CI run is clean — confirm via `pre-merge-status`.
 
 Chat: announce the persisted path (`…validate.md` or `…task-validate.md`) **and** whether landing was **pushed** or **carry-to-next**.
 

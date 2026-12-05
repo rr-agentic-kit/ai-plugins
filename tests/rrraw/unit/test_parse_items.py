@@ -41,15 +41,20 @@ _parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active 
     assert leaf.status == "delivered"
 
 
-def test_pipe_in_meta_value_does_not_split_keys():
-    text = """\
+_PIPE_STATUS_META = """\
 ## PRD-1.1: Guest checkout
 _parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: 5 | _status_: in_progress | shipped
 """
-    items, issues = vp.parse_markdown(text, "prd.md")
+
+
+def test_pipe_in_meta_value_is_preserved_in_last_value():
+    items, issues = vp.parse_markdown(_PIPE_STATUS_META, "prd.md")
     assert "MALFORMED_META" not in error_codes(issues)
-    leaf = items[0]
-    assert leaf.status == "in_progress | shipped"
+    assert items[0].status == "in_progress | shipped"
+
+
+def test_pipe_in_meta_value_fails_status_enum():
+    _, issues = vp.parse_markdown(_PIPE_STATUS_META, "prd.md")
     assert "INVALID_VALUE" in error_codes(issues)
 
 
@@ -62,23 +67,23 @@ _parent_: — | _kind_: leaf | _spec_: idea | _moscow_: — | _foo_: bar
     assert "UNKNOWN_KEY" in error_codes(issues)
 
 
-def test_priority_on_es_unknown_value_or_scope():
+def test_priority_unknown_value_is_invalid_value():
     text = """\
 ## ES-1: Vision
 _parent_: — | _kind_: leaf | _spec_: idea | _moscow_: Must | _priority_: P0
 """
-    items, issues = vp.parse_markdown(text, "executive-summary.md")
+    _, issues = vp.parse_markdown(text, "executive-summary.md")
     assert "INVALID_VALUE" in error_codes(issues)
-    scope = vp.check_required_fields(items)
-    # P0 fails enum before scope; valid P1 on ES still fails scope
-    text_p1 = """\
+
+
+def test_priority_valid_value_on_es_is_out_of_scope():
+    text = """\
 ## ES-1: Vision
 _parent_: — | _kind_: leaf | _spec_: idea | _moscow_: Must | _priority_: P1
 """
-    items_p1, parse_issues = vp.parse_markdown(text_p1, "executive-summary.md")
+    items, parse_issues = vp.parse_markdown(text, "executive-summary.md")
     assert not error_codes(parse_issues)
-    assert "PRIORITY_SCOPE" in error_codes(vp.check_required_fields(items_p1))
-    _ = scope
+    assert "PRIORITY_SCOPE" in error_codes(vp.check_required_fields(items))
 
 
 def test_missing_required_key():

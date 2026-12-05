@@ -60,9 +60,8 @@ _MINIMAL_SKILL = (
 )
 
 
-def test_detect_acronyms_and_glossary():
-    assert m.detect_type(Path("ACRONYMS.md")) == "acronyms"
-    assert m.detect_type(Path("GLOSSARY.md")) == "glossary"
+def test_detect_nested_acronyms_companion():
+    # Root-level ACRONYMS.md/GLOSSARY.md are covered by test_detect_type.py.
     assert m.detect_type(Path("skills/x/ACRONYMS.md")) == "acronyms"
 
 

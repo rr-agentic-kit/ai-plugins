@@ -105,33 +105,69 @@ def test_ensure_doc_frontmatter_ok_when_unchanged() -> None:
     assert new_text == text
 
 
-def test_maturity_preserved_and_freeze_blocked() -> None:
+def test_ensure_doc_frontmatter_preserves_status_maturity() -> None:
     status = ws.default_unfrozen_status(1, stems=("executive-summary",))
     status["levels"]["executive-summary"]["maturity"] = "code-extraction"
     text, outcome = ws.ensure_doc_frontmatter("# Body\n", "executive-summary", status)
-    assert "maturity: code-extraction" in text
-    assert outcome in {"created", "fixed", "ok"}
+    assert outcome == "created"
+    assert "maturity: code-extraction\n" in text
+
+
+def test_check_maturity_consistent_open_doc_has_no_issues() -> None:
     issues = ws._check_maturity(
         "executive-summary",
-        status["levels"],
+        {"executive-summary": {"maturity": "code-extraction"}},
         {"executive-summary": {"maturity": "code-extraction", "doc_rev": "?"}},
         "?",
     )
     assert issues == []
-    frozen = ws._check_maturity(
+
+
+def test_check_maturity_blocks_frozen_status_rev_while_code_extraction() -> None:
+    issues = ws._check_maturity(
         "executive-summary",
         {"executive-summary": {"maturity": "code-extraction", "rev": 1}},
         {"executive-summary": {"maturity": "code-extraction"}},
         1,
     )
-    assert any(i.code == "CODE_EXTRACTION_FROZEN" for i in frozen)
-    bad = ws._check_maturity(
+    assert [(i.code, i.item_id) for i in issues] == [
+        ("CODE_EXTRACTION_FROZEN", "executive-summary")
+    ]
+    assert issues[0].message == (
+        "executive-summary maturity is code-extraction — freeze/rev mint blocked"
+    )
+
+
+def test_check_maturity_blocks_frozen_frontmatter_doc_rev() -> None:
+    issues = ws._check_maturity(
+        "executive-summary",
+        {"executive-summary": {"maturity": "code-extraction"}},
+        {"executive-summary": {"maturity": "code-extraction", "doc_rev": 1}},
+        "?",
+    )
+    assert [(i.code, i.item_id) for i in issues] == [
+        ("CODE_EXTRACTION_FROZEN", "executive-summary")
+    ]
+    assert issues[0].message == (
+        "executive-summary frontmatter doc_rev frozen while maturity is "
+        "code-extraction"
+    )
+
+
+def test_check_maturity_rejects_unknown_status_maturity() -> None:
+    issues = ws._check_maturity(
         "executive-summary",
         {"executive-summary": {"maturity": "ready"}},
         {},
         "?",
     )
-    assert any(i.code == "INVALID_MATURITY" for i in bad)
+    assert [(i.code, i.item_id) for i in issues] == [
+        ("INVALID_MATURITY", "executive-summary")
+    ]
+    assert issues[0].message == (
+        "executive-summary status maturity 'ready' not in "
+        "['code-extraction', 'draft']"
+    )
 
 
 def test_frontmatter_pins_from_frozen_parent() -> None:
@@ -168,23 +204,46 @@ def test_load_frozen_levels_invalid_json(tmp_path: Path) -> None:
     assert ws._load_frozen_levels(tmp_path) is None
 
 
-def test_docs_root_and_rrr_status(tmp_path: Path) -> None:
-    docs = ws.docs_root(tmp_path)
-    assert docs == tmp_path / "docs"
-    assert ws.find_rrr_status_path(docs) is None
-    docs.mkdir()
-    path = docs / "rrr-status.yaml"
-    path.write_text("track: '0.1'\n", encoding="utf-8")
-    assert ws.find_rrr_status_path(docs) == path
-    rr = docs / "rr"
-    rr.mkdir()
-    modern = rr / "rrr-status.yaml"
-    modern.write_text("track: '0.2'\n", encoding="utf-8")
-    assert ws.find_rrr_status_path(docs) == modern
+def test_docs_root_defaults_to_docs_under_repo(tmp_path: Path) -> None:
+    assert ws.docs_root(tmp_path) == tmp_path / "docs"
+
+
+def test_docs_root_override_inside_repo(tmp_path: Path) -> None:
+    override = tmp_path / "custom-docs"
+    assert ws.docs_root(tmp_path, override=override) == override
+
+
+def test_docs_root_override_outside_repo_rejected(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    with pytest.raises(ValueError, match="outside repo root"):
+        ws.docs_root(repo, override=tmp_path / "elsewhere")
+
+
+def test_current_track_reads_rr_status(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    (docs / "rr").mkdir(parents=True)
+    (docs / "rr" / "rrr-status.yaml").write_text("track: '0.2'\n", encoding="utf-8")
     assert ws.current_track(docs) == "0.2"
-    summary = ws.default_rrr_status(1)
-    assert summary["phase"] == "discovery"
-    assert "levels" not in summary
+
+
+def test_current_track_defaults_without_status(tmp_path: Path) -> None:
+    assert ws.current_track(tmp_path / "docs") == "0.1"
+
+
+def test_default_rrr_status_summary_payload() -> None:
+    assert ws.default_rrr_status(7) == {
+        "claude_config_version": 7,
+        "track": "0.1",
+        "phase": "discovery",
+        "product": "0.1.0?",
+        "docs": "0.1.0?",
+        "discovery_complete": False,
+        "docs_shipped": False,
+        "product_status": "?",
+        "next": None,
+        "summary": "Discovering — not started",
+    }
 
 
 def test_discovery_dir_for_version_first(tmp_path: Path) -> None:

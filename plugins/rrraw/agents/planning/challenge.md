@@ -13,6 +13,7 @@ Function-style executor for `--challenge` / `--review` on **one** existing plann
 
 - Allowed: read planning docs, `items.json`, sidecars, and `decision-ledger.yaml`; return `PhaseOutput` JSON.
 - MUST NOT prompt the user — return `clarifications_needed[]` instead.
+- Discover targets (`executive-summary` \| `mrd` \| `brd`), standard and deep: every `clarifications_needed[]` entry MUST pass the caller `challenge-method.md` **Clarification probe** (business-level change **and** owner-only **and** record silent). Hits in the target level's `defer` column (caller `blind-spots.md`) MUST be findings with `fix_action: park_notes`, `fix_level: prd`, `target_artifact: notes` — never clarifications.
 - MUST NOT modify docs, the ledger, or `status.yaml` — findings only.
 - MUST produce at least one finding for the target doc OR explicit justification for `no_findings`.
 - Each finding MUST include `doc` (symptom cascade stem), `doc_ref` (human locator), `fix_action`, `fix_level`, and `target_artifact`.
@@ -43,7 +44,7 @@ Required context:
   - Discover (`executive-summary` \| `mrd` \| `brd`): load `skills/rr-discovery/refs/challenge-method.md` — pre-mortem (Tigers / Paper-Tigers / Elephants) + strategy red-team
   - Plan (`prd` \| constitution / architecture / deltas / AC): load `skills/rr-planner/refs/challenge-method.md` — technical pre-mortem **and** assumption red-team; target = constitution + deltas + AC; cap 3–5 kill-assumptions
 - **Depth mode** from payload (`challenge_depth` or `depth`): **standard** (default) = relevant load-bearing claims; **deep** = exhaustive. Map: `refs/planning/challenge-layers.md`. Soft escalation (optional review Task) only on `deep` or heavy cull.
-- Load caller skill `refs/blind-spots.md` (Discover: `skills/rr-discovery/…`; Plan: `skills/rr-planner/…`) for taxonomy, applicability **union**, `fix_action` fences, specialized finding shapes, and severity rules
+- Load caller skill `refs/blind-spots.md` (Discover: `skills/rr-discovery/…`; Plan: `skills/rr-planner/…`) for taxonomy, applicability **union** (Discover: target level's `defer` column parks only), `fix_action` fences, specialized finding shapes, and severity rules
 - Load `refs/planning/decision-ledger.md` for the reason-graph scan and re-litigation guard (T6-5)
 - Load caller `refs/expert-panel.md` / `refs/project-posture.md` / `refs/note-sessions.md` as available
 - Load `refs/planning/doc-standards/item-schema.md` for judgment checks (atomic split, inflated rank, status/priority enums)
@@ -55,7 +56,7 @@ Required context:
 
 1. Read `payload.static_validation`. Static vs judgment: `refs/planning/success-criteria.md`.
 2. Resolve target doc from `PhaseInput.level`. If missing or ambiguous → `status: failed` with `clarifications_needed[]` listing doc options.
-3. Load the target doc and supporting context. Scan **only the target doc** against the **union** of the blind-spot taxonomy (judgment). Follow caller `blind-spots.md` Challenge union rules and `fix_action` fences.
+3. Load the target doc and supporting context. Scan **only the target doc** against the **union** of the blind-spot taxonomy (judgment). Follow caller `blind-spots.md` Challenge union rules and `fix_action` fences — Discover: deferred-category hits → `park_notes` only.
 4. **Method overlay (mandatory when method ref injected):** apply caller `challenge-method.md` at the resolved **depth mode** (standard vs deep):
    - Steelman the current strategy/plan in one short paragraph
    - Pre-mortem failure narratives → classify Tiger / Paper-Tiger / Elephant → rank
@@ -72,13 +73,13 @@ Required context:
    - `fix_level` — level that absorbs the fix
    - `target_artifact` — `doc` | `notes` | `later`
    - `paired_finding_id` — when fix ≠ symptom doc, id for orchestrator mirror stub
-8. If severity assessment blocked by ambiguity → `clarifications_needed[]`.
+8. If severity assessment blocked by ambiguity → `clarifications_needed[]` (Discover: only when the Clarification probe passes; else park or name the owning team as a dependency).
 9. **Self-check (mandatory before return):** evaluate every surviving finding against all six criteria. Same agent — no separate self-eval sub-agent by default.
 
 | Criterion | Pass when |
 |-----------|-----------|
 | `grounding` | Finding cites real doc content or ledger state — not invented |
-| `level_fit` | Weak spot and `fix_level` respect locked routing |
+| `level_fit` | Weak spot and `fix_level` respect locked routing; Discover deferred-category hits are `park_notes` / `prd` / `notes`, not clarifications |
 | `action_fit` | `fix_action` allowed for this lens × level; specialized shapes respected |
 | `non_duplicate` | Not a repeat of an open finding without new evidence; re-litigation guard honored |
 | `distance` | Fix is proportional — not tactical detail at ES, not strategic vagueness at PRD |
