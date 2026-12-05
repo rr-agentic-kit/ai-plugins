@@ -42,7 +42,7 @@ Every invocation follows this loop. Compress steps only when the user message al
             Done when: matching post-*-routing gate or Next Up emitted
 ```
 
-**Intent seeding:** User states an action ("audit this", "fix the skill", "learn from this miss", `--learn` / `--learn --auto` / `--auto-learn`, `--improve` / `--improve --auto` / "improve this `<path>`") → skip step 3, go to step 5. Resolve **effective `auto`** per `refs/params.md`. `--improve` / improve-this still requires a declared path. `--learn --auto` ≡ `--auto-learn` is fully autonomous: silent learn (no AskQuestion; bind defaults when signals present), then absorb the handover via fix/redesign in `auto` mode (write gate auto-approves on PASS), delete the handover after successful write gates, and end on **Next Up** — no approve / keep / rollback question. Skip **post-learn-routing**. Zero gaps → **Next Up** only (do not invent absorb).
+**Intent seeding:** User states an action ("audit this", "fix the skill", "learn from this miss", `--learn` / `--learn --auto` / `--auto-learn`, `--improve` / `--optimize` / `--improve --auto` / `--optimize --auto` / "improve this `<path>`") → skip step 3, go to step 5. Resolve **effective `auto`** per `refs/params.md`. `--optimize` ≡ `--improve` (same action; declared path still required). `--learn --auto` ≡ `--auto-learn` is fully autonomous: silent learn (no AskQuestion; bind defaults when signals present), then absorb the handover via fix/redesign in `auto` mode (write gate auto-approves on PASS), delete the handover after successful write gates, and end on **Next Up** — no approve / keep / rollback question. Skip **post-learn-routing**. Zero gaps → **Next Up** only (do not invent absorb).
 
 **No deferral:** After step 6, if the user picks a follow-on, re-enter at step 5—do not tell them to type a command.
 
@@ -102,7 +102,7 @@ Load these only when the active action Ref index names them (create/design/extra
 | extract | Draft + provenance from context | `refs/actions/extract.md` |
 | audit | Static + rubric report (no edits) | `refs/actions/audit.md` |
 | audit-redesign | Ranked improvement opportunities (no edits) | `refs/actions/audit-redesign.md` |
-| improve | Parallel audits → merge → fix then redesign under write gates | `refs/actions/improve.md` |
+| improve | Parallel audits → merge → fix then redesign under write gates; `--optimize` ≡ `--improve` | `refs/actions/improve.md` |
 | fix | Edits for existing intent + whole-artifact opportunity-clean | `refs/actions/fix.md` |
 | redesign | Change outcome/scope + write gates | `refs/actions/redesign.md` |
 | learn | Gap package from a live run miss—patch or friction; `--learn` interactive; `--learn --auto` ≡ `--auto-learn` = silent learn + autonomous absorb on plugin source (write gate auto-approves on PASS) | `refs/actions/learn.md` |
