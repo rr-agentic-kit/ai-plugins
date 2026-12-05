@@ -55,7 +55,9 @@ Parse user tokens into the `effective.*` / `task` / `stop` envelope ([refs/input
 | `--repo <path>` | Git repo root for `repo_root` + `no_conflicts` preflight (default: cwd) |
 | `--skip-conflict-check` | Skip empty-unmerged check for `--fix-conflicts` |
 
-**Stdout:** `status=ok|error`, `task`, `stop` (empty or `CONFLICTING_FLAGS` / `new_branch_requires_commit` / `no_conflicts`), `target`, `repo_root`, `effective_auto|commit|push|new_branch|fix|skip_hooks|dry_run=yes|no`, optional `unknown`. **Exit:** `0` ok (including non-empty `stop` — agent must halt); `1` parse/repo error.
+**Stdout:** `status=ok|error`, `task`, `stop` (empty or `CONFLICTING_FLAGS` / `new_branch_requires_commit` / `no_conflicts`), `target`, `repo_root`, `effective_auto|commit|push|new_branch|fix|skip_hooks|dry_run=yes|no`, optional `unknown`. Bare NL `commit` / `push` (and glue `and` / `then`) set the matching poles and are **not** left in `unknown`. **Exit:** `0` ok (including non-empty `stop` — agent must halt); `1` parse/repo error.
+
+Smoke: `bash skills/s-git/scripts/tests/test_resolve_input.sh`.
 
 ## resolve_repo_root.py
 
