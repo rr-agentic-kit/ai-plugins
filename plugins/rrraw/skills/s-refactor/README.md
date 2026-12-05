@@ -78,7 +78,7 @@ Convergence status + lean note/summary; parent sets **`step_refactor_done: true`
 - `disable-model-invocation: true` — manual `@s-*` / slash invoke; parent may `Read` by path.
 - Default scope: **Current MR**; `--scope all` / `--scope full` for full repo; positional paths narrow scope.
 - **`Task`** collector only when scope splits by module (**>50** files).
-- Epoch cap default **5** (`--epoch-cap`).
+- Epoch cap default **5** (`--max-epochs`; `--epoch-cap` alias).
 - Phase apply order **1→8** per **`refs/fix-disposition.md`**.
 - Missing required ref → stop: `missing ref: <path>`.
 - **`report.md` under `.ai/refactor/` is never a done-when.**

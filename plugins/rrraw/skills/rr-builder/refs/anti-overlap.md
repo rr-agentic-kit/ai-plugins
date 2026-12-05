@@ -26,9 +26,13 @@
 
 **Forge-open invariant SoT:** the two s-ci bullets above ("When builder hands off" + "does not open MR/PR except by handing off"). Other refs (ship.md, task-validate.md, slice-pipeline.md, routing.md, SKILL.md) carry pointers only.
 
+## Shared parameters
+
+**Owns:** Flag meanings + autonomy model — [`refs/shared/params.md`](../../refs/shared/params.md), [`refs/shared/auto-policy.md`](../../refs/shared/auto-policy.md). Each skill declares **Declared defaults** in its own `refs/params.md` or `refs/input-resolution.md`.
+
 ## s-git
 
-**Owns:** Local git safety, worktrees, squash, conflict resolution, merged branch cleanup.
+**Owns:** Local git safety, worktrees, squash, conflict resolution, merged branch cleanup, **commit/push/hook-fix** — [`skills/s-git/refs/commit.md`](../s-git/refs/commit.md).
 
 **rr-builder owns (narrow):** (1) **`--feature` / `--adhoc`** task-branch ensure per [feature.md](feature.md) (`feat/{NNNN}-{short-desc}` + origin AskQuestion). (2) At orchestrate **plan** start, **ensure** the task-step feature branch per [feature-branch.md](feature-branch.md) (`feat/{NNNN}-{step}-{short-desc}`). Both are create/checkout (+ optional rename/origin after AskQuestion) only — not squash/worktree/prune.
 **rr-builder may Read** `skills/s-git/refs/safety.md` when the feature-branch probe chooses rename/`-D`, or worktree refs during review `--fix`. It does **not** replace **s-git** for squash, worktrees, prune, or standalone git tasks.

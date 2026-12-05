@@ -6,6 +6,8 @@ Orchestrate **compliance audit** + **audit-redesign** in parallel, merge an appl
 
 ## Apply policy
 
+**`--improve --auto`:** effective `auto: true` — skip **approve-apply-plan** and **post-improve-routing** when merge + write gates PASS; still run shared write gates in `auto` mode (`shared-write-gates.md`). Never `git commit`.
+
 Merge from the **persisted** markdown reports only (rendered from lean JSON—no full-report paste into chat). Template SoT: `templates/audit-output.template.md` (Verdict / Findings FAIL ids) and `templates/audit-redesign-output.template.md` (Ranked **Absorb** column + apply-consumer field contract). Lean JSON contracts: `templates/reports/<kind>.schema.json` (index: `templates/ce-report-lean.schema.md`).
 
 Under write gates:

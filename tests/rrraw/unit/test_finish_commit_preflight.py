@@ -45,6 +45,20 @@ def test_hooks_likely_detects_husky(tmp_path: Path) -> None:
     assert finish_commit_preflight._hooks_likely(tmp_path) is True
 
 
+def test_hooks_likely_detects_lefthook(tmp_path: Path) -> None:
+    _git_init(tmp_path)
+    (tmp_path / "lefthook.yml").write_text(
+        "pre-commit:\n  commands: {}\n", encoding="utf-8"
+    )
+    assert finish_commit_preflight._hooks_likely(tmp_path) is True
+
+
+def test_hooks_likely_detects_pre_commit_config(tmp_path: Path) -> None:
+    _git_init(tmp_path)
+    (tmp_path / ".pre-commit-config.yaml").write_text("repos: []\n", encoding="utf-8")
+    assert finish_commit_preflight._hooks_likely(tmp_path) is True
+
+
 def test_main_warn_when_many_staged_with_hooks(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

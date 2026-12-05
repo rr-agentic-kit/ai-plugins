@@ -38,6 +38,8 @@ Versioning (track / docs patch / product patch / pins) is owned by the Discoverâ
 
 No slash commands. Invoke skills with flags or clear natural language; details live in each skill README.
 
+**Shared flags** (`--auto`, `--commit`, `--max-epochs`, â€¦): meanings in [`refs/shared/params.md`](refs/shared/params.md); autonomy in [`refs/shared/auto-policy.md`](refs/shared/auto-policy.md); commits via [`skills/s-git/refs/commit.md`](skills/s-git/refs/commit.md).
+
 ## Quick start
 
 ```

@@ -73,7 +73,7 @@ Read user message and editor context; route plain requests to classified action 
 
 ### Clarify
 
-AskQuestion (or text-mode same options) on path/action/type/invoke/skill-UX; create/design: **skill-ux-delivery** after invoke — SoT `refs/questioning.md`. Learn: no topics approve gate; `--learn --auto` / `--auto-learn` skips confirms and the absorb write-gate question (auto-approve on PASS).
+AskQuestion (or text-mode same options) on path/action/type/invoke/skill-UX; create/design: **skill-ux-delivery** after invoke — SoT `refs/questioning.md`. Shared flags + defaults: `refs/params.md`; autonomy: `refs/auto-policy.md`. Learn: no topics approve gate; `--learn --auto` / `--auto-learn` skips confirms and the absorb write-gate question (auto-approve on PASS). `--improve --auto` skips approve-apply-plan and post-improve-routing on PASS paths. Bare `--auto` on fix/redesign skips post-action routing.
 
 ### Output
 

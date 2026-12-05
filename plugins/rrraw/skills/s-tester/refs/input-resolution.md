@@ -2,6 +2,35 @@
 
 **Owner:** Normalize raw flags and natural-language intent into a canonical payload before any agent invocation.
 
+Shared: [`../../../refs/shared/params.md`](../../../refs/shared/params.md) · [`../../../refs/shared/auto-policy.md`](../../../refs/shared/auto-policy.md).
+
+## Declared defaults
+
+```yaml
+defaults:
+  auto: false
+  commit: false
+  push: false
+  fix: false        # action flags own apply (--fix-broken-tests, etc.)
+  skip_hooks: false
+  dry_run: false
+  max_epochs: 3     # multi-pass chains only
+```
+
+**Never** invent `--init` answers under **effective `auto`** — stop or escalate.
+
+## Safe defaults (effective `auto`)
+
+| Situation | Resolve to |
+|-----------|------------|
+| `target: auto` | Stack detection at assess/write time |
+| `output: report` | Normalize to `md` |
+| Single clear NL intent | Map per table below |
+
+## Manual ask posture
+
+AskQuestion on `AMBIGUOUS_ACTION`; `--init` exclusivity violations stop with error.
+
 ## Responsibilities
 
 - Recognize primary action flags (exactly one per invocation, except `--init` exclusivity).

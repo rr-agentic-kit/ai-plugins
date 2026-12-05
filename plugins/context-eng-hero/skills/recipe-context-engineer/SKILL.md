@@ -42,7 +42,7 @@ Every invocation follows this loop. Compress steps only when the user message al
             Done when: matching post-*-routing gate or Next Up emitted
 ```
 
-**Intent seeding:** User states an action ("audit this", "fix the skill", "learn from this miss", `--learn` / `--learn --auto` / `--auto-learn`, `--improve` / "improve this `<path>`") → skip step 3, go to step 5. `--improve` / improve-this still requires a declared path. `--learn --auto` ≡ `--auto-learn` is fully autonomous: silent learn (no AskQuestion; bind defaults when signals present), then absorb the handover via fix/redesign in `auto` mode (write gate auto-approves on PASS), delete the handover after successful write gates, and end on **Next Up** — no approve / keep / rollback question. Skip **post-learn-routing**. Zero gaps → **Next Up** only (do not invent absorb).
+**Intent seeding:** User states an action ("audit this", "fix the skill", "learn from this miss", `--learn` / `--learn --auto` / `--auto-learn`, `--improve` / `--improve --auto` / "improve this `<path>`") → skip step 3, go to step 5. Resolve **effective `auto`** per `refs/params.md`. `--improve` / improve-this still requires a declared path. `--learn --auto` ≡ `--auto-learn` is fully autonomous: silent learn (no AskQuestion; bind defaults when signals present), then absorb the handover via fix/redesign in `auto` mode (write gate auto-approves on PASS), delete the handover after successful write gates, and end on **Next Up** — no approve / keep / rollback question. Skip **post-learn-routing**. Zero gaps → **Next Up** only (do not invent absorb).
 
 **No deferral:** After step 6, if the user picks a follow-on, re-enter at step 5—do not tell them to type a command.
 
@@ -54,6 +54,8 @@ Draft/gates/probes/templates/rubrics load only from the **action** Ref index (`r
 
 | Ref | Read when |
 |-----|-----------|
+| `refs/params.md` | Shared flags + declared defaults |
+| `refs/auto-policy.md` | `--auto` / `--manual` autonomy |
 | `refs/classify.md` | Step 2; action classify steps |
 | `refs/disambiguation.md` | Step 1 |
 | `refs/questioning.md` | Intake gaps; clarify steps (incl. skill-UX gate); **Delivery channels** |
