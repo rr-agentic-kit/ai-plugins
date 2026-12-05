@@ -18,8 +18,9 @@
 
 3. If `status=error` → stop; report `error` / `message` / `remediation`.
 4. If `stop` is non-empty → stop with that code (`CONFLICTING_FLAGS` | `new_branch_requires_commit` | `no_conflicts`); do not load-ref / execute.
-5. If `task=other` (no task flag) → classify remaining NL intent → load-ref row in [SKILL.md](../SKILL.md).
-6. Confirm `repo_root` via [repo-root.md](repo-root.md) when resolve-root still needs a candidate (script may already emit cwd toplevel).
+5. Trust the envelope poles: bare NL `commit` / `push` (and glue `and` / `then` between them) are mapped by `resolve_input.py` into `effective_commit` / `effective_push` — do **not** leave `push=no` when stdout already set `effective_push=yes`, and do **not** invent push when the script left it `no` **unless** remaining `unknown=` still clearly means push after re-read (rare). `force` / `force-push` stay unknown (escalate via [safety.md](safety.md)).
+6. If `task=other` (no task flag) → classify **remaining** NL intent (`unknown=` after commit/push consume) → load-ref row in [SKILL.md](../SKILL.md). Commit/push-only invokes (`commit and push`) stay `task=other` and load [commit.md](commit.md) when effective commit/push is on.
+7. Confirm `repo_root` via [repo-root.md](repo-root.md) when resolve-root still needs a candidate (script may already emit cwd toplevel).
 
 ## Output envelope
 

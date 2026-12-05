@@ -71,6 +71,51 @@ def _consume_value(flags: list[str], i: int, flag: str) -> tuple[str, int]:
     return flags[i + 1], i + 1
 
 
+# Bare NL words that map into effective poles (not force-push — leave those unknown).
+_NL_COMMIT = frozenset({"commit", "commits", "committing"})
+_NL_PUSH = frozenset({"push", "pushes", "pushing"})
+_NL_GLUE = frozenset({"and", "then", "&", "+"})
+
+
+def _apply_nl_commit_push(
+    effective: dict[str, bool], unknown: list[str]
+) -> list[str]:
+    """Map bare NL commit/push words into effective poles; return remaining unknown.
+
+    Consumes glue words (`and` / `then` / `&` / `+`) only when they sit between
+    commit/push tokens so \"commit and push\" does not linger as unknown noise.
+    Does **not** treat `force` / `force-push` as push (safety stays escalate).
+    """
+    remaining: list[str] = []
+    saw_commit = False
+    saw_push = False
+    pending_glue: list[str] = []
+
+    for tok in unknown:
+        lower = tok.lower()
+        if lower in _NL_COMMIT:
+            effective["commit"] = True
+            saw_commit = True
+            pending_glue.clear()
+            continue
+        if lower in _NL_PUSH:
+            effective["push"] = True
+            # Shared composition: push implies commit when work may remain.
+            effective["commit"] = True
+            saw_push = True
+            pending_glue.clear()
+            continue
+        if lower in _NL_GLUE and (saw_commit or saw_push):
+            pending_glue.append(tok)
+            continue
+        remaining.extend(pending_glue)
+        pending_glue.clear()
+        remaining.append(tok)
+
+    remaining.extend(pending_glue)
+    return remaining
+
+
 def parse_tokens(flags: list[str]) -> dict[str, object]:
     """Parse skill argv into effective poles, task, target, and stop."""
     effective = dict(DEFAULTS)
@@ -149,6 +194,8 @@ def parse_tokens(flags: list[str]) -> dict[str, object]:
             else:
                 unknown.append(tok)
         i += 1
+
+    unknown = _apply_nl_commit_push(effective, unknown)
 
     stop: str | None = None
     if len(hit_families) > 1:

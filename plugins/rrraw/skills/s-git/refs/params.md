@@ -29,6 +29,7 @@ defaults:
 | `--clean` | `task: clean-branches` → [clean-local-branches.md](clean-local-branches.md) |
 | `--update` / `--bump` / `--update-branches` / `--bump-branches` | `task: update-branches` → [update-local-branches.md](update-local-branches.md) |
 | NL branch name | Parsed as `--target` when merge intent is clear |
+| NL `commit` / `push` | Bare words (plus glue `and` / `then`) map to **effective `commit` / `push`** in `resolve_input.py` — same poles as `--commit` / `--push`. `force-push` is **not** mapped |
 
 ## Shared flags
 
