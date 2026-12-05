@@ -53,7 +53,7 @@ Under **Isolated step run** ([slice-pipeline.md](slice-pipeline.md)): **ship sta
 - Do **not** ship when `ship_after: never`.
 - Do **not** treat slice **delivered** as the only ship path — mid-slice ship is first-class when planned.
 - Do **not** require validate PASS before ship when the forge gate is what blocks PASS.
-- **Authorization (`drive: auto`):** the `--auto` invocation is the ask. When `ship_after` ≠ `never` and validate hit a forge miss, push `Ship.branch` and upsert the draft PR/MR via **s-ci** with no AskQuestion, and do not defer to a user-global "never push unless asked". Still forbidden without an explicit ask: force-push, push to the default branch, merge, ready↔draft flip, history rewrite. `drive: manual` confirms before ship.
+- **Authorization (`drive: auto`):** the `--auto` invocation is the ask. When `ship_after` ≠ `never` and validate hit a forge miss, push `Ship.branch` and upsert the draft PR/MR via **s-ci** with no AskQuestion, and do not defer to a user-global "never push unless asked". Still forbidden without an explicit ask: force-push, push to the default branch, **merge**, ready↔draft flip, history rewrite. **`--merge`** on the orchestrate invocation is the explicit ask for post–pr-validate undraft+merge ([pr-validate.md](pr-validate.md) **Merge (opt-in)**) — **ship** never merges. `drive: manual` confirms before ship.
 
 ## Non-goals
 

@@ -12,6 +12,8 @@ gh label list --search 'v::' --limit 20
 gh pr edit --title "..." --body-file .ai/ci/pr-mr-body.md
 gh pr edit --base BASE
 gh pr edit --add-label v::patch
+gh pr ready [<number> | <url> | <branch>]
+gh pr merge [<number> | <url> | <branch>]
 gh pr checks
 gh pr review --approve
 gh pr review --request-changes --body "..."
@@ -26,6 +28,8 @@ gh issue create --title "..." --body-file body.md
 Default ship create always includes `--draft` and `--base` from `mr-add-preflight` `result.base_branch`. When the repo has `v::patch` / `v::minor` / `v::major` / `v::skip` labels, include **one** `--label` on `gh pr create` (pick per `refs/ci/version-labels.md`) — not a separate edit after create. Prefer `gh` over raw `curl` to `api.github.com` when `gh` is authenticated. JSON: `gh … --json fields`. Use `--repo OWNER/REPO` when forge target ≠ cwd origin.
 
 `gh run watch RUN_ID --exit-status` blocks until a run finishes and exits non-zero on failure — the sanctioned wait for a run in progress ([pr-validate.md](../../rr-builder/refs/pr-validate.md) Wait). Prefer it over a manual sleep/re-poll loop.
+
+**Merge-after-green** (parent **rr-builder** pr-validate when `payload.merge`): after `pre-merge-status` verdict is ready, if the PR is still draft run `gh pr ready <PR#>` then `gh pr merge <PR#>` — use the repository default merge method (omit `--squash`, `--rebase`, and `--merge` strategy flags unless the user or ship handoff names one). Stop on blocked merge (required checks, protection, conflicts) — no `--admin` unless the user explicitly asked.
 
 ## Open review threads (`scripts/open-review-threads.sh`)
 
