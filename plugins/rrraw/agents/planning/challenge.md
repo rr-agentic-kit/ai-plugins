@@ -41,6 +41,7 @@ Required context:
 - `decision-ledger.yaml` if present (read-only)
 - `payload.static_validation` — script result from the skill (`passed` / `failed` / `skipped`) plus error list
 - **Caller method ref** (orchestrator injects path): Discover → `skills/rr-discovery/refs/challenge-method.md`; Plan → `skills/rr-planner/refs/challenge-method.md`
+- **Re-attest payload** (`mode: reattest`): `prior_findings[]` and `changed_ranges[]` pinned by the skill; apply verify mode per injected `challenge-method.md` Re-attest. Return `prior_status[]` and `carried[]`; do not sweep untouched text
 - **Depth mode** from payload (`challenge_depth` or `depth`): **standard** (default) vs **deep** — map: `refs/planning/challenge-layers.md`
 - Load caller skill `refs/blind-spots.md` for taxonomy, union/defer, `fix_action` fences, specialized shapes, severity, **self-check criteria**, and dual-stub field rules
 - Load `refs/planning/decision-ledger.md` for reason-graph scan and re-litigation guard (T6-5)
