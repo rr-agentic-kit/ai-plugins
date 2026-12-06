@@ -36,3 +36,5 @@
 | TBD | To Be Defined | Reserved for unspecified future builder stages — **refactor** is implemented via **s-refactor** |
 | Sonar | SonarQube / SonarCloud analysis | s-ci `--fix --sonar` + `sonar-list-issues` |
 | DRY | Don't Repeat Yourself | Residual probe / consolidation scan (s-review endless) |
+| MSW | Mock Service Worker | Frontend HTTP mocking in React/Vue test refs (s-tester) |
+| E2E | End-to-End | Full-stack / browser path tests (s-tester playwright / test-types) |

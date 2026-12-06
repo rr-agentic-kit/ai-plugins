@@ -45,15 +45,16 @@ Discover existing exclusion config during init and write. Prefer updating a shar
 After config edit in write `exclude` track:
 
 1. Rerun the project's primary coverage command (from CLAUDE.md § Run command or discovered CI).
-2. Assert each excluded production path is **absent** from lcov/html report file list (or Sonar shows exclusion effective).
-3. Populate `coverage_verify` on write output:
+2. Run `python3 skills/s-tester/scripts/coverage_verify.py --excluded <csv> [--lcov <path>] [--html-dir <dir>]` — do **not** dump lcov/html listings into context for manual filter.
+3. Copy helper stdout into `coverage_verify` on write output:
    - `passed: true` + `paths_confirmed[]` when all paths verified
    - `passed: false` + `failures[]` with path and reason when any path still appears in coverage
+   - When neither `--lcov` nor `--html-dir` is available: helper emits `skipped: true` / `passed: null`
 
 ### When no coverage tooling
 
 - Apply config-only changes (shared list + CLAUDE.md documentation).
-- Set `validation_pipeline.coverage_verify.skipped: true` with note `"no coverage runner configured"`.
+- Set `validation_pipeline.coverage_verify.skipped: true` with note `"no coverage runner configured"` (or use helper with no report args).
 - `coverage_verify.passed` may be `null`; status `excluded` still requires config written and documented.
 
 ## Tooling targets field

@@ -8,7 +8,7 @@ Test assess/write/fix/migrate/flaky work needs deterministic routing to `refs/ex
 
 ## What
 
-Normalizes test flags into a canonical payload, delegates to one phase agent or chain, and formats output. Skill owns routing and epoch loops; agents execute one phase each.
+Normalizes test flags into a canonical payload (via `scripts/resolve_input.py`), delegates to one phase agent or chain, and formats output (`scripts/render_tester_report.py` for md). Skill owns routing and epoch loops; agents execute one phase each. Deterministic helpers: `scripts/README.md`.
 
 **Out of scope:** production design (**s-coder**); OWASP (**s-security**); review orchestration (**s-review**).
 
@@ -44,11 +44,11 @@ Flag parse → canonical payload per `refs/input-resolution.md` (conflict matrix
 
 ### Clarify
 
-Ambiguous primary action or conflicting flags → stop or AskQuestion once; do not invent a second primary.
+Ambiguous primary action or conflicting flags → stop or AskQuestion once (text-mode same options); do not invent a second primary.
 
 ### Output
 
-Structured assess/write/fix/migrate/flaky results via `refs/output-formats.md`.
+Structured assess/write/fix/migrate/flaky results via `refs/output-formats.md` (md = lean JSON → render script).
 
 ### Close
 
@@ -63,4 +63,4 @@ Determinism hooks block completion on verify/oracle failure; epoch residuals sur
 
 ## Notes
 
-Language refs load on demand: `refs/java-test.md`, `python-test.md`, `react-test.md`, `vue-test.md`, `playwright.md`.
+Language refs load on demand: `refs/java-test.md`, `python-test.md`, `react-test.md`, `vue-test.md`, `playwright.md`. Fidelity/guard probes: `refs/production-fidelity.md`, `refs/guard-predicates.md` (on-demand). Helpers under `skills/s-tester/scripts/`.

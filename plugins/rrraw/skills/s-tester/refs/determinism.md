@@ -6,10 +6,10 @@
 
 Before assess, identify-missing, or plan:
 
-1. Normalize scope per [input-resolution.md](input-resolution.md).
-2. Expand `diff` / `uncommitted` / `repo` to concrete file lists via repo tools.
-3. Sort files lexicographically by path.
-4. Sort symbols within a file alphabetically when enumerating test targets.
+1. Normalize scope per [input-resolution.md](input-resolution.md) / `resolve_input.py`.
+2. Expand `diff` / `uncommitted` / `repo` / `paths` via `python3 skills/s-tester/scripts/expand_scope.py --root <REPO> --scope <kind> […]` — parse stdout `production_files` / `test_files` / `all_files` (already lexicographically sorted). Do not invent multi-step path walks in chat.
+3. Use helper `all_files` as the ordered work list for enumeration.
+4. Sort symbols within a file alphabetically when enumerating test targets (phase agent; not in the CLI).
 
 Same inputs → same ordered work list.
 

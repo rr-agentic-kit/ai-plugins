@@ -6,7 +6,7 @@
 
 | Mode | Flag | Behavior |
 |------|------|----------|
-| `md` | default (`--output md`) | Structured markdown tables with status column via [report-template.md](report-template.md) |
+| `md` | default (`--output md`) | Lean findings JSON → `scripts/render_tester_report.py` (schema + layout notes in [report-template.md](report-template.md)) |
 | `text` | `--output text` | Concise plain-text summary for chat |
 | `json` | `--output json` | Full structured payload |
 | `report` | `--output report` | **Alias for `md`** — normalize to `md` before formatting |
@@ -58,20 +58,24 @@ Include `resolution_trace` from input-resolution in root payload. When `final_st
 
 ## Mapping: chain → md
 
-Primary user-facing artifact. Apply [report-template.md](report-template.md).
+Primary user-facing artifact. **Do not** invent findings tables, finding IDs, or status-merge math in chat.
 
-### Status merge rules
+1. Build a lean envelope matching [templates/reports/tester-report.schema.json](templates/reports/tester-report.schema.json) from PhaseOutput / chain results (status merge rules below → `findings[].status` / `residuals`).
+2. Run `python3 skills/s-tester/scripts/render_tester_report.py --in <lean.json> --out <report.md>`. Exit **2** → fix JSON and re-run; do not Write full markdown by hand.
+3. Layout notes only: [report-template.md](report-template.md). Never Read `*.md.j2`.
 
-1. Build findings rows from assess `signals`, `redundant_tests`, `overtest_tests`, identify-missing `items`, plan steps.
+### Status merge rules (populate lean `findings[]` / `residuals[]`)
+
+1. Build findings objects from assess `signals`, `redundant_tests`, `overtest_tests`, identify-missing `items`, plan steps.
 2. Initial status: `flagged` for all new findings ([determinism.md](determinism.md) § Finding status lifecycle).
 3. After write/fix/migrate: matching paths → `solved`.
 4. After verify + reassess (or oracle pass for standalone write): matching paths → `fixed`.
 5. Write exclude track + `coverage_verify.passed` → `excluded`.
 6. User `wontfix` from plan `constraints_applied` (source: `user`) → `wontfix`.
 7. Epoch carry-over: persist `flagged` from prior epoch; retain `fixed` for audit.
-8. At chain end: any remaining `flagged` (not `wontfix`) → emit Residuals section; `final_status: partial` when `exit_reason: epoch_budget_exhausted`.
+8. At chain end: any remaining `flagged` (not `wontfix`) → `residuals[]`; `final_status: partial` when `exit_reason: epoch_budget_exhausted`.
 
-### Row construction by phase
+### Row construction by phase (lean `findings[].id` / `kind`)
 
 | Source | ID prefix | Kind column |
 |--------|-----------|-------------|

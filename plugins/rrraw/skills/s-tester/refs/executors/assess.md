@@ -8,15 +8,16 @@ Function-style executor for `--assess` and `--identify-redundant-tests`. No plan
 
 Required context:
 - `payload.scope`, `payload.target`
-- Load [shared-heuristics.md](../shared-heuristics.md) for verdict, calibration, redundancy, overtest, exhaustive enumeration, **Production fidelity and predicate isolation**, and **Guard-predicate coverage**
+- Load [shared-heuristics.md](../shared-heuristics.md) for verdict, calibration, redundancy, overtest, exhaustive enumeration
 - Load [coverage-exclusions.md](../coverage-exclusions.md) for non-testable taxonomy
-- Apply scope ordering from [determinism.md](../determinism.md)
-- When brief or production surface includes extract/install/package/refuse/replace/env-detection gates: in **one parallel Read turn**, also load the in-scope CI artifact builder (if present) together with extract/install tests under review — do not Write assess output before that batch completes
+- Scope lists from parent `expand_scope.py` stdout (or re-run per [determinism.md](../determinism.md)) — do not invent path walks
+- **On-demand only:** when brief/production surface includes extract/install/package/refuse/replace/env-detection gates → also Load [production-fidelity.md](../production-fidelity.md) and, in **one parallel Read turn**, the in-scope CI artifact builder + extract/install tests under review
+- **On-demand only:** when diff adds/changes a guard predicate (or brief names one) → Load [guard-predicates.md](../guard-predicates.md)
 
 ## Execution
 
 1. Resolve `target: auto` from detected stack (frontend/backend/devops/scripts).
-2. Build `scope_manifest` from expanded scope list (determinism ordering):
+2. Build `scope_manifest` from `expand_scope.py` lists:
    - Populate `production_files` and `test_files` with every file in normalized scope.
    - `unassessed` must be empty when scoring completes.
 3. Score **every** manifest entry — bidirectional scoring per scope path:
@@ -28,12 +29,8 @@ Required context:
    - **Test smells:** set optional `smell_id` when mapping to testsmells.org (e.g. `SensitiveEquality` for deep-equal DTO)
    - **Classify non-testable first:** per coverage-exclusions taxonomy → `non_testable` signal with `non_testable_reason` in evidence (do not emit `missing_test`)
    - **Missing test:** testable production file with no paired test → `missing_test` signal (required per shared-heuristics § Exhaustive enumeration)
-   - **Fidelity / isolation** (when acceptance signals or production surface include extract, install, package, refuse, replace, or shared env-detection helpers) — apply shared-heuristics § Production fidelity and predicate isolation:
-     - Soft extract fixture ≠ in-scope CI artifact builder → `missing_coverage`
-     - Refusal via composite classifier without isolated predicate / exact reason → `weak_assertion` or `mutation_gap`
-     - Writability/replace strategy or shared-helper subset untested → `missing_coverage`
-     - **Stop-rule:** do not assign scope `pass` for those gates when any probe fails
-   - **Guard predicates** (diff adds or changes a `disabled` / early-return / status guard) — apply shared-heuristics § Guard-predicate coverage: each side incl. pre-state tested, else `missing_coverage` or `mutation_gap`; **stop-rule:** no scope `pass` while a side survives the neutralize probe
+   - **Fidelity / isolation** (when those signals are present) — apply [production-fidelity.md](../production-fidelity.md) stop-rules
+   - **Guard predicates** (when a changed guard is in scope) — apply [guard-predicates.md](../guard-predicates.md) neutralize probe / stop-rules
 4. Assign scope `verdict`: worst of signal severities and gap risk per shared-heuristics; widespread high-severity `over_assertion` or `ai_artifact` prevents scope `pass`; fidelity/isolation failures on acceptance-signal gates also prevent scope `pass`.
 5. For `identify-redundant` action, emphasize `redundant_tests[]`; still emit full assess schema including `overtest_tests[]`.
 6. Set `counts.overtest` = length of `overtest_tests[]`; aggregate `counts.pass` / `warn` / `fail` / `redundant` per scope verdicts.
