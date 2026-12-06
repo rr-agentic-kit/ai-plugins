@@ -94,7 +94,13 @@ def write_manifest_version(path: Path, version: str) -> None:
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+_UV_ARG_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+
+
 def run_uv(args: list[str], *, cwd: Path) -> None:
+    for arg in args:
+        if not _UV_ARG_RE.fullmatch(arg):
+            raise SystemExit(f"invalid uv argument: {arg!r}")
     cmd = ["uv", *args]
     try:
         proc = subprocess.run(
