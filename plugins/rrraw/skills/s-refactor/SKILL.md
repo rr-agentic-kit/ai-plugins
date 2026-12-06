@@ -1,6 +1,6 @@
 ---
 name: s-refactor
-description: /s-refactor — fixed-point behavior-invariant coder-rule refactoring for a scoped path set.
+description: Fixed-point behavior-invariant coder-rule refactor when rr-builder --refactor, s-ci Sonar CODE_SMELL edit, or orchestrate refactor stage.
 disable-model-invocation: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Task, AskUserQuestion, TodoWrite
 ---
@@ -48,7 +48,7 @@ Mint **`runId`** and create **`REFACTOR_DIR`** via **`refs/artifacts.md`** § Ru
 
 Resolve production-source candidates per **`refs/params.md`**. Empty MR diff → **AskQuestion** once (path or `all`). When scope exceeds 50 files, split by module per **`refs/artifacts.md`** § Module split. Write **`scope.json`** per **`refs/artifacts.md`**.
 
-Tool seed (once): Checkstyle/Biome/Spotless on scoped files → phase buckets per `skills/s-refactor/refs/packs/pack-tool-map.md`. Re-run on **touched** files after structural edits within an epoch.
+Tool seed (once): Run configured Checkstyle/Biome/Spotless, then **`python3 skills/s-refactor/scripts/tool_seed.py …`** per **`scripts/README.md`** / **`refs/packs/tools.md`** → seed findings JSON (phase buckets). Re-run on **touched** files after structural edits within an epoch. Do **not** hand-parse raw XML/JSON into fingerprints.
 
 ### 4. epoch-loop
 
@@ -62,13 +62,11 @@ For `epoch = 1..epoch_cap`, execute:
 | **verify** | orchestrator session | Tests + lint/static on touched files; manifest `verified` or rollback |
 | **expand-scope** | orchestrator session | Update **`scope.json`** **`expanded_files`** when execute ran |
 
-Substep contracts: **`refs/leaf-contract.md`**, **`refs/artifacts.md`**. **Collect default:** command session **`Read`**s collector spec (**inline-spec**). **`Task`** collector **only** when >50 files / multi-module — one Task per module (`ASSESS_MODE: full`, `BAND: all`).
+Substep contracts: **`refs/leaf-contract.md`**, **`refs/artifacts.md`**. **Collect default:** command session **`Read`**s collector spec (**inline-spec**). **`Task`** collector **only** when >50 files / multi-module — one Task per module (`ASSESS_MODE: full`, `BAND: all`). After module Tasks, merge with **`python3 skills/s-refactor/scripts/merge_assess.py --refactor-dir … --epoch N`** (epoch-scoped partials only).
 
-With `sonar_seed`: merge its rows into the **epoch-1** manifest as `fix` items (**`refs/fix-disposition.md`** § Sonar seed rows) before collector items.
+With `sonar_seed`: map seed rows to finding shape and merge into the **epoch-1** assess + manifest as `fix` items (**`refs/fix-disposition.md`** § Sonar seed rows) before collector items — seed rows count toward **`remaining_fix`**.
 
-Write **`state.json`** after every assess. Do not mark phases or an epoch complete without its assess, manifest, and state artifacts.
-
-After each assess, increment `consecutive_zero_fix_assessments` when `remaining_fix: 0`; otherwise reset it to `0`. Reset `consecutive_zero_fix_assessments` to `0` whenever verified edits change `expanded_files`; the next assessment may start a new clean sequence.
+Write **`state.json`** after every assess via **`python3 skills/s-refactor/scripts/update_state.py … --write`** (pass `--scope-changed yes` when verified edits changed **`expanded_files`**). Do not mark phases or an epoch complete without its assess, manifest, and state artifacts. Counter / terminal semantics: **`refs/artifacts.md`** § Terminal convergence — do not recompute by hand.
 
 ### 5. close
 
@@ -81,9 +79,7 @@ Terminal convergence from **`state.json`** (and optional scratch under **`REFACT
 
 ## Convergence
 
-Terminal **`status`**, **`terminal_reason`**, **`remaining_fix`**, and **`no_progress`** semantics: **`refs/artifacts.md`** § Terminal convergence (`state.json`) + param default **`epoch_cap: 5`**.
-
-**Gates (summary):** **`complete`** only when expanded scope is **stable** and **two consecutive** full-scope assessments report **`remaining_fix: 0`** (tests alone insufficient). **`partial`** / **`stopped`** — per artifacts ref.
+Terminal **`status`**, **`terminal_reason`**, **`remaining_fix`**, and **`no_progress`** semantics: **`refs/artifacts.md`** § Terminal convergence (`state.json`) + param default **`epoch_cap: 5`**. SKILL does not restate reset/complete predicates — follow that SoT.
 
 ## Phase apply order (within execute)
 
@@ -115,6 +111,7 @@ Apply fixes in phase order **1→8** per **`refs/fix-disposition.md`**. Mandator
 | **`refs/params.md`** | Parse + scope (steps 1–3) |
 | **`refs/input-resolution.md`** | Parent handoff normalization |
 | **`refs/artifacts.md`** | Id mint, disk layout, merge, module split, terminal semantics |
+| **`scripts/README.md`** | Tool seed / merge_assess / update_state invoke lines |
 
 **Assess bundle (epoch assess substep):** load before first collector inline-spec or **`Task`**.
 
@@ -130,10 +127,10 @@ Apply fixes in phase order **1→8** per **`refs/fix-disposition.md`**. Mandator
 
 | Ref | When |
 |-----|------|
-| **`refs/executors/fix.md`** | Before inline execute (not a **`Task`**) |
+| **`refs/executors/fix.md`** | Before inline execute (not a **`Task`**) — stack Loads + invariance stops |
 | **`refs/fix-disposition.md`**, **`refs/inline-fix.md`** | Before inline execute |
 
-**Dispatch:** **`refs/agent-index.md`** — when building collector **`Task`** prompts only.
+**Dispatch:** **`refs/agent-index.md`** — catalog path map only; spawn envelope SoT is **`refs/leaf-contract.md`**.
 
 If a required definition or ref is missing or unreadable, stop: `missing ref: <path>`.
 
