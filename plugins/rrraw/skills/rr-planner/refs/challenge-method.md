@@ -65,6 +65,16 @@ Standard may stop after relevant load-bearing claims. Deep continues until exhau
 | Nature expectations | **Missed nature expectations** — reflection owed vs what landed ([nature-expectation-packs.md](nature-expectation-packs.md)); not “table row unchecked.” Elicit gaps or kill-assumption |
 | Context budget | Fat always-load files; research/challenge corpus dumps ignoring scoped load ([context-budget.md](context-budget.md)) |
 
+## Re-attest (verify mode)
+
+A re-attest follows an absorb batch on a stem that already has a challenge report. It is **verification, not a fresh sweep**:
+
+1. Input is pinned by the skill, never freehand: `mode: reattest`, `prior_findings[]` (id, claim, severity, `doc_ref`), `changed_ranges[]` (lines edited since `scanned_digest`, from `git diff`), and the named contradiction peers.
+2. Return `prior_status[]` per prior id: `resolved` | `partial` | `open`, each with one line of evidence.
+3. Scan only `changed_ranges[]` plus their named peers for **regressions** (new text contradicting a peer). Do not re-scan untouched text.
+4. A finding in untouched, previously scanned text goes to `carried[]` and never blocks, unless severity is `high` or `critical`.
+5. Stamp `clean-shallow` when no `prior_status` is `partial`/`open` at medium+ and no new medium+ regression exists. Round cap and parked lows: `refs/planning/challenge-layers.md` Convergence.
+
 ## Parent summary contract
 
 Challenge agent returns full findings + report body for skill persist. Parent retains only:
@@ -86,4 +96,5 @@ Do not paste the full report into the fused sitting chat.
 - Happy-Path Effort, missing cost-relevant states, and altitude misfile checked when applicable
 - Grant/access-axis conflation and missed nature expectations (reflection owed vs landed) probed when nature surfaces apply
 - ≤5 kill-assumptions with cheapest probes
+- Re-attest runs in verify mode (pinned input, `prior_status[]`, `carried[]`), not a fresh sweep
 - `parent_summary` compact; full report on disk
