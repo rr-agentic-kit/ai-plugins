@@ -6,7 +6,7 @@
 
 **Why:** Nested **`Task`** is unavailable in many hosts. The **command** owns the loop and invokes **`Task`** only for **leaf** agents: **`test-endless-assess`**, **`test-endless-plan`** (no **`EVAL`**; assessment path list), **`test-endless-fix`** (**`plan_path`**), and **`test-endless-toolchain`**.
 
-**Orchestrator role (shared):** Do **not** edit application or test code yourself — only **`Task`** to leaf agents above, plus **Read** refs, **optional** **`Write`** under **`REVIEW_DIR/test/state/`** (not execution queue state). **Dispatch and progress** live on **plan markdown**; merge assessment markdown (**`COUNTS:`** + tables) in the command session.
+**Orchestrator role (shared):** Do **not** edit application or test code yourself — only **`Task`** to leaf agents above, plus **Read** refs, **optional** **`Write`** under **`REVIEW_DIR/test/state/`** (not execution queue state). **Dispatch and progress** live on **plan markdown**; combine assessment **`COUNTS:`** + tables via **`aggregate-counts`** helper only (never invent/parse COUNTS by hand).
 
 ---
 
@@ -53,10 +53,15 @@ Run from **`REPO_ROOT`** (use **Shell** / **Glob** as needed).
 **Assessor (`test-endless-assess`, `STAGE=assess`, `EVAL=test` or bundled list)** — orchestrator mode:
 
 1. Subagent’s **final chat line(s)** are **file reference(s)** only: one **`Report written: <path>`** per assess artifact (repo-relative or absolute under **`REPO_ROOT`**; must be under **`REVIEW_DIR`**). When the parent bundled multiple lanes on one chunk, expect **multiple** lines in **`EVAL`** list order.
-2. **Read** each path; each **file body** is **markdown** per **`assess-output.md`** (test) or the lane’s output ref. **Do not** `JSON.parse` assessment files.
-3. **Parse** the **`COUNTS:`** line for **`MISSING`**, **`NON-COMPLIANT`**, **`OVER-TESTED`**, **`UNCLEAR`**, **`ADEQUATE`** integers. Extract **markdown table** body rows for planner input / logging.
-4. On missing **`COUNTS:`** or unparseable counts → **one** retry of the assess **`Task`** with instruction: required **`COUNTS:`** line + markdown table per **`assess-output.md`**.
-5. Second failure → **hard stop** for that chunk → **Report**.
+2. Collect every announced path. Run **`aggregate-counts`** from **`PLUGIN_ROOT`** on **all** paths (**including a single file**):
+
+   ```bash
+   python3 scripts/endless_test_helpers/cli.py aggregate-counts --assess <path1> [<path2> ...]
+   ```
+
+   Stdout is the **combined assess model** (**`COUNTS:`** + merged defect rows) — see **`assess-output.md`**. **Do not** hand-parse **`COUNTS:`** or invent multi-chunk merges.
+3. On helper **non-zero** (missing **`COUNTS:`**, unparseable body, I/O): **one** retry of the assess **`Task`**(s) with instruction: required **`COUNTS:`** line + markdown table per **`assess-output.md`**, then re-run **`aggregate-counts`**.
+4. Second helper failure → **hard stop** → **Report** (reason **`task_fail`** / policy). **No** manual aggregate fallback.
 
 **Planner (`test-endless-plan`, `STAGE=plan`)**:
 

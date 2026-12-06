@@ -16,7 +16,7 @@ After each assessor returns, **Read** the assessment file.
 python3 scripts/endless_test_helpers/cli.py aggregate-counts --assess <path1> [<path2> ...]
 ```
 
-Stdout: combined **`COUNTS:`** line + merged defect rows (see **`assess-output.md`**). On non-zero exit, **Read** each file and aggregate manually per **`assess-output.md`** § Multi-chunk runs.
+Stdout: combined **`COUNTS:`** line + merged defect rows (see **`assess-output.md`**). Use for **one or more** assess paths. On non-zero exit → retry assess once per **`orchestration-core.md`** Assessor contract, then re-run helper; second failure → **hard stop** — **do not** invent a manual aggregate.
 
 **Checkpoint (`assessment_paths_by_chunk`):** When **`Start: fresh`** and §1 ran this iteration, after **all** assessor **`Task`**s succeed, **`Write`**/**merge** checkpoint per **`artifacts.md`** with **`assessment_paths_by_chunk`**.
 
