@@ -128,7 +128,5 @@ pre-commit:
         - "pyproject.toml"
       run: >
         uv run pytest tests/ -q
-        --cov=plugins/context-eng-hero/scripts
-        --cov=plugins/rrraw/scripts
-        --cov=scripts
+        --cov
         --cov-report=xml

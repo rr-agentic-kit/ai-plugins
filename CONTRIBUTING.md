@@ -61,16 +61,16 @@ uv run pytest tests/context-eng-hero/ -v
 uv run pytest tests/rrraw/ -v
 ```
 
-Coverage (matches CI + SonarCloud):
+Coverage (matches CI + SonarCloud; measured set is `[tool.coverage.run]` in `pyproject.toml` — plugin scripts, skill scripts, and repo `scripts/`). `patch = ["subprocess"]` is required so CLI unit tests that spawn `python script.py` still contribute hits:
 
 ```bash
 uv run pytest tests/ -v \
-  --cov=plugins/context-eng-hero/scripts \
-  --cov=plugins/rrraw/scripts \
-  --cov=scripts \
+  --cov \
   --cov-report=term-missing \
   --cov-report=xml
 ```
+
+SonarCloud currently analyzes `plugins/*/scripts` + repo `scripts/` only; skill-script hits still land in `coverage.xml` for CI, but stay outside `sonar.sources` until their new-code coverage can clear the 80% gate.
 
 ## CI
 
