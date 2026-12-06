@@ -26,7 +26,7 @@ Spawn: `subagent_type: refactor-collector`, `model` per **`refs/agent-model-clas
 
 ## Collector output
 
-Each module/chunk `Task` returns one JSON finding array and does not write files. The orchestrator rejects duplicate `CHUNK_ID` values, writes each response to **`REFACTOR_DIR/epochs/epoch-{NNN}-assess-partial-{CHUNK_ID}.json`**, then merges per **`refs/artifacts.md`** § Partial assess merge.
+Each module/chunk `Task` returns one JSON finding array and does not write files. The orchestrator rejects duplicate `CHUNK_ID` values, writes each response to **`REFACTOR_DIR/epochs/epoch-{NNN}-assess-partial-{CHUNK_ID}.json`**, then merges with **`scripts/merge_assess.py`** (epoch-scoped) per **`refs/artifacts.md`** § Partial assess merge.
 
 Task and inline collection outputs are JSON arrays with **every** field in the **`artifacts.md`** finding shape; **`fingerprint`** is mandatory. Only the orchestrator writes partial or merged assess artifacts.
 

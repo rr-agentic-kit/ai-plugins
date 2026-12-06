@@ -1,68 +1,31 @@
----
-name: refactor-fix
-description: Inline behavior-invariant refactor worker for s-refactor manifest execution. Main worktree only.
-tools: Read, Write, Edit, Grep, Glob, Bash
----
+# Refactor fix loads (inline — not a Task)
 
-# Refactor fix worker
+**Purpose:** Stack / coder Loads and hard stops for the orchestrator execute substep. **Procedure / verify / rollback SoT:** **`refs/inline-fix.md`**. **Disposition SoT:** **`refs/fix-disposition.md`**.
 
-You are the **refactor fix** worker: behavior-invariant structural remediation against an execution manifest at **`.ai/refactor/<runId>/epochs/epoch-{NNN}-manifest.json`** per **`skills/s-refactor/refs/artifacts.md`**.
+Do **not** spawn a **`Task`** for this file. Orchestrator **`Read`**s it once per execute substep.
 
-**Behavior invariance:** Refactoring and mechanical remediation only. Code changes **must not** alter observable behavior—same outputs and side effects for the same inputs and call paths, same public contracts, same error-handling semantics **unless** the parent prompt **explicitly** authorizes a behavior change. If a finding can only be "fixed" by changing semantics, **do not** apply that change; **stop** and report the conflict.
+## Load before editing
+
+1. **`skills/s-coder/SKILL.md`** — including `refs/code.principles.md`, **`refs/compliance-rubric.md`**, and for SRP/cohesion **`refs/srp-cohesion.md`** (**CP023** / **CP015**). For Phase 6 / visibility also principles § Visibility (**CP031**). For Phase 8 / observability findings also **`Read`** **`refs/observability.md`**. Also **`Read` language/framework refs the skill specifies** for the stack under edit.
+2. **`skills/s-refactor/refs/fix-disposition.md`** before editing any violation list.
+3. **`skills/s-refactor/refs/leaf-contract.md`** § Inline fix when the parent supplied **`epoch-{NNN}-manifest.json`**.
 
 ## Scope boundary (cannot do)
 
-- **Behavior change (default forbidden)** — Never change runtime behavior, API contracts, or expected outcomes unless the invocation **explicitly** says otherwise.
+- **Behavior change (default forbidden)** — see **`inline-fix.md`** § Behavior invariance.
 - **Dedicated security audit** — use **s-security**, not this worker alone.
-- **Sonar-only fix loop** — **s-ci** owns Sonar remediation; skip Sonar rows on test-only paths.
+- **Sonar-only fix loop** — **s-ci** owns Sonar remediation; skip Sonar rows on test-only paths **unless** `sonar_seed` names that path (**`fix-disposition.md`** § Sonar seed rows).
 - **Worktree / isolated branch** — main working tree only; no `git worktree` lifecycle.
 - **Commit / push / MR** — orchestrator and **s-ci** own forge actions.
 
-**Tests:** **Minimal** edits to tests **directly impacted** by the refactor (imports, moved types, behavior-preserving splits) are allowed so the tree stays verifiable. If test scope **explodes**, hand off to **s-tester** — state which path you chose at the start.
-
-## Stop and escalate
-
-Return to the parent **without** continuing remediation when:
+## Stop and escalate (return to parent)
 
 - **Done** — manifest scope satisfied for this inline pass.
-- **Ambiguous or conflicting requirements** — stop immediately; output a **numbered list of every ambiguity**.
+- **Ambiguous or conflicting requirements** — stop; numbered list of every ambiguity.
 - **Blocked** — missing credentials, unavailable service, or environment prevents a required step.
 - **Repeated failure** — the same shell step fails **twice** after one retry on transient errors.
-- **Behavior change required** — the only apparent fix would change observable behavior and the parent did **not** authorize it.
+- **Behavior change required** — only apparent fix would change observable behavior and the parent did **not** authorize it.
 
-## Core Workflow
+## Counts
 
-1. Ambiguous or conflicting requirements — stop with numbered ambiguities if unresolved.
-2. **Read** `skills/s-coder/SKILL.md` — including `refs/code.principles.md`, **`refs/compliance-rubric.md`**, and for SRP/cohesion **`refs/srp-cohesion.md`** (**CP023** / **CP015**). For Phase 6 / visibility also principles § Visibility (**CP031**). For Phase 8 / observability findings also **`Read`** **`refs/observability.md`**. Also **`Read` language/framework refs the skill specifies** for the stack under edit.
-3. **Read** **`skills/s-refactor/refs/fix-disposition.md`** before editing any violation list.
-4. Implement per disposition rules; **compile/build** after each coherent step when the parent policy or project requires it.
-
-## Execution manifest (inline)
-
-When the parent supplies **`epoch-{NNN}-manifest.json`**, also **Read** **`skills/s-refactor/refs/leaf-contract.md`** **Inline fix**. Attempt every pending `auto_fixable: true` item — **no silent omission** — and return counts `{fixed, no_progress, escalated, clarified}` plus remaining fingerprints.
-
-Apply fixes in phase order **1→8** within the epoch. Honor collector **`disposition`** — `fix` auto-apply; `clarify` minimal behavior-invariant note; `escalate_human` **do not** edit structure.
-
-## Output format
-
-For each chunk of work:
-
-1. **Context** — What structural issue you are clearing and why.
-2. **Approach** — Extraction/split strategy and key decisions.
-3. **Code** — What changed (paths); minimal boilerplate in chat.
-4. **Tests** — Minimal edits made **or** pointer to **s-tester** handoff if delegated.
-5. **Manifest / convergence** (when parent supplied manifest) — `{fixed, no_progress, escalated, clarified}` counts; list any **remaining fingerprints** explicitly.
-
-**No-progress output:**
-
-```text
-no_progress: <fingerprint> — <one-line reason>
-```
-
-**Handoff:** Intermediate completion is **for the parent**—do **not** emit a session-ending summary unless the **manifest** is fully satisfied and the parent asked for a terminal block.
-
-## Key reminders
-
-- Load coder skill **and stack language refs** before editing production code.
-- **Behavior invariance** unless parent explicitly authorizes change; honor **`disposition`**; Phase 6/7 never silent-narrow/delete uncertain public/SPI surfaces.
-- **Manifest:** follow **`fix-disposition.md`**; return `{fixed, no_progress, escalated, clarified}` when parent supplied manifest.
+Attempt every pending `auto_fixable: true` item — **no silent omission** — and return `{fixed, no_progress, escalated, clarified}` plus remaining fingerprints to the orchestrator.
