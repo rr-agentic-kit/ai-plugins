@@ -2,7 +2,7 @@
 
 **Load path:** `PLUGIN_ROOT/skills/s-test-endless/refs/toolchain-coverage-gateway-prompt.md`
 
-**Use:** **`rr-builder --add-endless-test`** — the **orchestrator** **`Read`**s this file, substitutes **`REPO_ROOT`** in the block below, and passes the result as the **`prompt`** argument with **`subagent_type`:** **`test-endless-toolchain`**, **`description`:** **`Toolchain gateway: build + test:coverage`** (or equivalent).
+**Use:** **`rr-builder --add-endless-test`** — the **orchestrator** **`Read`**s this file, substitutes **`REPO_ROOT`** in the block below, and passes the result as the **`prompt`** argument with **`subagent_type`:** **`test-endless-toolchain`**, **`model`** per **`refs/agent-model-classes.md`** (`tool`), **`description`:** **`Toolchain gateway: build + test:coverage`** (or equivalent).
 
 **Also used inside** **`orchestration.md`** **§0** when **`n > 1`** (repeat coverage before the next assess cycle).
 

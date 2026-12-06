@@ -1,6 +1,8 @@
 # Work-pack sizing (plan-agent-owned)
 
-**Audience:** **`test-endless-plan`** (`STAGE=plan`) — **Load first** per agent file. You **pack** designed steps into **one or more** plan markdown files (**work-packs**) under **`REVIEW_DIR/plans/`** before the fix-flow runner dispatches worker **`Task`**s. The **orchestrator** does **not** re-score steps, re-split packs, or merge batches; it only **reads** your artifacts and **dispatches** fixers per pack frontmatter + step status.
+**Audience:** **`test-endless-plan`** (`STAGE=plan`) — **Load first** per agent file. You design lean steps, invoke **`skills/s-test-endless/scripts/pack_work_packs.py`** once, then **Write** plan markdown under **`REVIEW_DIR/plans/`**. The **orchestrator** does **not** re-score steps, re-split packs, or merge batches; it only **reads** your artifacts and **dispatches** workers per pack frontmatter + step status.
+
+**Algorithm ownership:** Collision graph, bin-pack, re-bin, and oversize exception logic live in **`pack_work_packs.py`**. Do **not** re-implement packing math in prose. This ref is **constants + YAML/schema + completeness gates** only.
 
 **Optional (orchestrator):** One-line sanity check only — if a plan file is missing `pack_sequence` when siblings exist, or `sequential_after` references an unknown path, **stop** and **Report**; do not “fix” packing in the runner.
 
@@ -8,117 +10,72 @@
 
 ## Goals
 
-- Each **work-pack** (default: **one** **`REVIEW_DIR/plans/trp-*.md`** file) maps to **one** fix **`Task`** with **all steps in that file** executed **in list order**, staying **≤ `HARD_MAX`** abstract **context units** (rubric below).
-- **Pack purpose:** Bound **one worker `Task`** subagent context. Fill each pack toward **`HARD_MAX`** with steps that **must** serialize (file collision).
-- **Determinism:** Same assessment + same rubric + same packing rules → same file boundaries and frontmatter fields (stable **`pack_sequence`**, explicit edges).
+- Each **work-pack** (default: **one** **`REVIEW_DIR/plans/trp-*.md`** file) maps to **one** fix **`Task`** with **all steps in that file** executed **in list order**, staying **≤ `HARD_MAX`** abstract **context units**.
+- **Pack purpose:** Bound **one worker `Task`** subagent context.
+- **Determinism:** Same assessment + same rubric + same helper → same file boundaries and frontmatter fields.
 - **Mixed kinds:** A pack may contain **code**, **test**, and **security** steps — packs are **not** “a code pack and a test pack.”
 
 ---
 
-## Product principles (packing)
+## Product principles (contracts — helper enforces)
 
 | Principle | Rule |
 |-----------|------|
-| **Collision → same pack** | Steps sharing any **`target_file`** or **mutex** requiring non-interleaved edits on the same file **belong in the same pack**, executed sequentially in step order. |
-| **Move to next pack — only reason** | A step moves to the **next pack-stage** iff it **does not fit** `HARD_MAX` in the current pack **and** its file set is **disjoint** from the current pack’s file set. |
-| **Collision + overflow** | If a step **collides** with the current pack but **does not fit**: **re-bin** — move a **larger disjoint chunk** out of the current pack to make room; **do not** push the colliding step to a later pack. |
-| **Oversize single step** | If **one step alone** exceeds **`HARD_MAX`** → dedicated pack with **`packing_exception: oversize_step`**; **`HARD_MAX` is waived** for that pack (only allowed exception). |
-| **Mixed fill** | A pack may contain one **large** step plus **smaller disjoint steps** in the **remaining** rubric headroom. |
-| **Parallelism** | Packs in the same ready layer with **pairwise disjoint** file sets run in parallel, capped by orchestrator **`--max-parallel`**. |
+| **Collision → same pack** | Steps sharing any **`target_file`** or **mutex** requiring non-interleaved edits stay in the same pack. |
+| **Move to next pack — only reason** | A step moves to the next pack-stage iff it does not fit `HARD_MAX` **and** its file set is disjoint from the current pack. |
+| **Collision + overflow** | Colliding overflow → **re-bin** (helper); never push a colliding step alone to a later pack. |
+| **Oversize single step** | One step alone > **`HARD_MAX`** → dedicated pack with **`packing_exception: oversize_step`**. |
+| **Parallelism** | Packs with pairwise disjoint file sets may share a ready layer, capped by **`--max-parallel`**. |
 
 ---
 
 ## Work-pack = plan file (default)
 
-- **One plan file** = **one work-pack** = **one** worker **`Task`**, **`## Steps`** section = ordered step list for that **`Task`**.
-- **Multiple files** = multiple **`plan_path`** values; the runner builds its queue **only** from your YAML frontmatter (**no** runner-side greedy batching).
+- **One plan file** = **one work-pack** = **one** worker **`Task`**, **`## Steps`** = ordered list for that **`Task`**.
+- **Multiple files** = multiple **`plan_path`** values; the runner builds its queue **only** from YAML frontmatter.
 - **Anti-pattern:** Do **not** emit many tiny plan files when **one** merged file would stay **≤ `HARD_MAX`** with collision rules preserved.
 
 ---
 
-## Context unit rubric (deterministic)
+## Context unit rubric (constants — mirrored in helper)
 
-Values are **not** tokenizer counts; they are **planner scores** for **sizing and splitting**. **Sum** scores of **steps you place in a candidate file**; then add **deduplicated path overhead** for that file.
+Values are **planner scores** for sizing (not tokenizer counts). The helper scores steps from lean JSON; keep field names aligned with **`scripts/pack_work_packs.py`** / **`scripts/README.md`**.
 
-### 1) Steps to score
-
-Treat each planned **step** (checkbox line + continuations) with:
+### Step fields
 
 - **action** (`create` / `update` / `delete` / `refactor` / `harden`)
-- **kind** (`code` / `test` / `security`) — from assessment lane; default **code** when absent
-- **test_type** (unit, component, integration, contract, e2e — **test** steps only; normalize lowercase; unknown → **integration**)
-- **target_file** (backtick path on the step line)
-- **mutex** label if present
-- **risk** from continuations: `risk:\s*(low|medium|high)`; default **medium** if absent
+- **kind** (`code` / `test` / `security`) — default **code** when absent
+- **test_type** (unit, component, integration, contract, e2e — **test** steps only; unknown → **integration**)
+- **target_file**, optional **mutex**, **risk** (`low`/`medium`/`high`; default **medium**)
 
-### 2) Per-step base score (sum into file total)
+### Units
 
-| Action | Add (units) |
-|--------|-------------|
-| `create` | 12,000 |
-| `update` | 9,000 |
-| `delete` | 7,000 |
-| `refactor` | 11,000 |
-| `harden` | 10,000 |
+| Action | Units | Kind | Units | Test type | Units | Risk | Units |
+|--------|-------|------|-------|-----------|-------|------|-------|
+| `create` | 12,000 | `code` | 8,000 | `unit` | 5,000 | `low` | 6,000 |
+| `update` | 9,000 | `test` | 5,000 (+ test_type) | `component` | 8,000 | `medium` | 10,000 |
+| `delete` | 7,000 | `security` | 12,000 | `integration` | 15,000 | `high` | 18,000 |
+| `refactor` | 11,000 | | | `contract` | 16,000 | | |
+| `harden` | 10,000 | | | `e2e` | 22,000 | | |
+| | | | | (unknown) | 12,000 | | |
 
-| Kind | Add (units) |
-|------|-------------|
-| `code` | 8,000 |
-| `test` | 5,000 (base; add test_type when present) |
-| `security` | 12,000 |
+**Path overhead:** **8,000** per unique path in a pack. **`SOFT_MIN`** = 80,000 (lint only). **`HARD_MAX`** = 120,000 (waived only for **`packing_exception: oversize_step`**).
 
-| Test type (normalized; **test** kind only) | Add (units) |
-|--------------------------------------------|-------------|
-| `unit` | 5,000 |
-| `component` | 8,000 |
-| `integration` | 15,000 |
-| `contract` | 16,000 |
-| `e2e` | 22,000 |
-| (unknown) | 12,000 |
+**Invoke (from plugin root):**
 
-| Risk | Add (units) |
-|------|-------------|
-| `low` | 6,000 |
-| `medium` | 10,000 |
-| `high` | 18,000 |
+```bash
+python3 skills/s-test-endless/scripts/pack_work_packs.py --input <steps.json>
+```
 
-**Step total** = action + kind + (test_type when kind=test) + risk.
-
-### 3) Deduplicate paths inside one **file**
-
-- Collect **target_file** from every step in that file; optionally add path-like tokens from **`Traces:`** (repo-relative paths with `/` and plausible extensions).
-- **Per unique** path in that file, add **8,000** units once.
-
-**File score** = (sum of step totals in file) + (8,000 × unique paths). Echo as YAML **`estimated_context_units: <int>`** — **recommended** on every file.
-
-**Constants**
-
-- **`SOFT_MIN`** = 80,000 — **lint only** (orchestrator may warn on under-filled packs); **not** a packing target.
-- **`HARD_MAX`** = 120,000 — **no** delivered plan file’s rubric total may exceed **`HARD_MAX`** except **`packing_exception: oversize_step`** (single step > **`HARD_MAX`**).
-
----
-
-## Packing algorithm (canonical — numbered)
-
-1. **Collision graph:** Connect steps sharing any **`target_file`** (create/update/delete) or **mutex** requiring non-interleaved edits on the same file. Each connected component is an **ordered sequence** — **never** split colliding steps across packs.
-
-2. **Bin-pack within a component:** Walk ordered steps; add to current pack while `rubric_sum ≤ HARD_MAX`. After placing a large step, add any **later** steps whose file sets are disjoint-within-pack and still fit (**mixed fill**).
-
-3. **Overflow — disjoint:** Current pack full; next step’s files ∩ current pack files = ∅ → **new pack-stage**.
-
-4. **Overflow — colliding:** Next step must stay with colliding peers but does not fit → **re-bin**: identify the **largest disjoint subsequence** (or single large step) in the current pack that can move to a new pack without breaking collision rules; retry placement. **Never** satisfy overflow by moving a colliding step to a later pack.
-
-5. **Oversize step:** If one step’s rubric **`> HARD_MAX`** and cannot be decomposed → one pack, that step only, **`estimated_context_units`** = actual score, **`packing_exception: oversize_step`**.
-
-6. **Cross-pack parallelism:** After all packs emitted, packs whose **full file sets** (all **`target_file`** + relevant **`Traces:`** paths) are **pairwise disjoint** may share a **parallel layer**. Set matching **`parallel_group`** on siblings; orchestrator **verifies** disjointness.
+Stdout JSON partitions + frontmatter fields. Exit `0` ok; `2` bad input. On **`PACKING_RETRY:`** / **`PARALLEL_RETRY:`**, revise step list or re-invoke once — do not invent packing math.
 
 ---
 
 ## Mutex / order
 
-- Steps sharing a **mutex** label must **not** be edited in an interleaved way across **concurrent** workers — same pack **or** **`sequential_after`** so only one runs at a time.
-- **Never** reorder steps vs your design: preserve assessment-derived step order across **`sequential_after`** chains.
-- **Cross-file:** use **`sequential_after`** (repo-relative paths to **other** plan files) so the runner never guesses order.
+- Steps sharing a **mutex** label must **not** be interleaved across concurrent workers — same pack **or** **`sequential_after`**.
+- Preserve assessment-derived step order across **`sequential_after`** chains.
+- Cross-file order: **`sequential_after`** (repo-relative paths to **other** plan files).
 
 ---
 
@@ -147,13 +104,11 @@ Omit **`parallel_group`** on single-file output; omit **`packing_exception`** un
 
 ### Multi-file requirements (N > 1)
 
-When this invocation emits **more than one** plan file:
+- Every file includes all **Base keys**; **`pack_sequence`** and **`sequential_after`** required (empty list only when no predecessors).
+- **`parallel_group`:** same non-empty value only on siblings with pairwise disjoint file sets.
+- **`packing_exception`:** set when helper applies **`oversize_step`** / **`natural_tail`**; otherwise omit.
 
-- **Every** file includes all **Base keys** above; **`pack_sequence`** and **`sequential_after`** are **required** on each file (empty **`sequential_after`** only when that file has no intra-chunk predecessors).
-- **`parallel_group`:** set the same non-empty value only on siblings in the same ready layer with **pairwise disjoint** file sets (orchestrator verifies; subject to **`--max-parallel`**).
-- **`packing_exception`:** set **`oversize_step`** or **`natural_tail`** when § Packing algorithm applies; otherwise omit.
-
-**Single-file output:** **`pack_sequence: 1`**, **`sequential_after: []`**.
+**Single-file:** **`pack_sequence: 1`**, **`sequential_after: []`**.
 
 ### Execution state (optional YAML — not packing)
 
@@ -163,7 +118,7 @@ When this invocation emits **more than one** plan file:
 | **`execution_status`** | string | **`pending`**, **`in_progress`**, or **`done`**. |
 | **`last_updated`** | string (ISO-8601) | Optional. |
 
-**Step line progress** (`- [executed]` / `- [verified]`) in **`## Steps`** is the **authoritative** progress signal — see **`skills/s-test-endless/refs/orchestration.md`** §5.
+**Step line progress** (`- [executed]` / `- [verified]`) in **`## Steps`** is the **authoritative** progress signal — see **`orchestration.md`** §5.
 
 ---
 
@@ -189,24 +144,20 @@ Steps execute **in list order** in one worker **`Task`**. Mutex labels separate 
 …
 ```
 
-**Step status (SoT for resume):**
-
-- `- [ ]` — pending (fixer may claim this pack’s next pending step)
-- `- [executed]` — change applied; verify not done (resume starts at verify)
-- `- [verified]` — oracle / scoped tests / toolchain for that step passed (terminal)
+**Step status:** `- [ ]` pending · `- [executed]` applied, verify pending · `- [verified]` terminal.
 
 ---
 
 ## Completeness (planner gates)
 
-- **Every** kept finding (all lanes) is covered across **all** pack files (steps or **Excluded**).
-- **No** pack file exceeds **`HARD_MAX`** except **`oversize_step`**.
-- **Collision:** No colliding steps split across packs.
+- **Every** kept finding is covered across **all** pack files (steps or **Excluded**).
+- **No** pack exceeds **`HARD_MAX`** except **`oversize_step`**.
+- **Collision:** No colliding steps split across packs (helper-enforced).
 - **`sequential_after`** references only paths you wrote in this invocation.
 - Final chat lists **all** paths per **`orchestration-core.md`** § Callback contracts (Planner).
 
 ## See also
 
-- **`agents/test-endless/plan.md`** — workflow phases; **`PACKING_RETRY:`** / **`PARALLEL_RETRY:`** from **`orchestration.md`** §3a.
-- **`skills/s-test-endless/refs/orchestration.md`** / **`orchestration.md`** §4 — queue from planner artifacts; **`--max-parallel`**.
-- work-pack sizing in this ref — Plan spec (canonical).
+- **`agents/test-endless/test-endless-plan.md`** — workflow; **`PACKING_RETRY:`** / **`PARALLEL_RETRY:`**.
+- **`skills/s-test-endless/scripts/README.md`** — helper invoke + stdout contract.
+- **`skills/s-test-endless/refs/orchestration.md`** §4 — queue from planner artifacts; **`--max-parallel`**.

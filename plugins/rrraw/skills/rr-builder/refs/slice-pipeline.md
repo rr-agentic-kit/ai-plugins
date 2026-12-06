@@ -350,7 +350,7 @@ Executor may return `needs_ship` after writing/committing a forge-miss step-vali
 
 ### Nested-skill leaf Tasks
 
-CE parent-only executors normally forbid nested Task. Contract here: the step executor **is** the parent session for nested lane skills — leaf Tasks those skills already document (`refactor-collector`, tester agents, etc.) stay allowed. Executor MUST NOT re-invoke **rr-builder**, MUST NOT spawn sibling step Tasks, MUST NOT run `--add-endless-test`.
+CE parent-only executors normally forbid nested Task. Contract here: the step executor **is** the parent session for nested lane skills — leaf Tasks those skills already document (`refactor-collector`, s-tester `generalPurpose` executors, test-endless catalog leaves, etc.) stay allowed. Executor MUST NOT re-invoke **rr-builder**, MUST NOT spawn sibling step Tasks, MUST NOT run `--add-endless-test`.
 
 ## Orchestrate run loop (drive × scope)
 

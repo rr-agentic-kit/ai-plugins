@@ -98,10 +98,12 @@ No matching technique ref → stop + AskQuestion; do not invent procedure.
 
 ## Agent delegation
 
-| Agent | Path | Contract |
-|-------|------|----------|
-| compose | `agents/planning/compose.md` | `refs/planning/contracts.md` — allowlist `prd` |
-| research | `agents/planning/research.md` | `refs/planning/contracts.md` |
-| challenge | `agents/planning/challenge.md` | `refs/planning/contracts.md` + Plan [challenge-method.md](refs/challenge-method.md) inject; compact `parent_summary` |
+Set `model` per `refs/agent-model-classes.md` at plugin root when spawning `Task`.
+
+| Agent | Path | Model class | Contract |
+|-------|------|-------------|----------|
+| compose | `agents/planning/compose.md` | `author` | `refs/planning/contracts.md` — allowlist `prd` |
+| research | `agents/planning/research.md` | `judge` | `refs/planning/contracts.md` |
+| challenge | `agents/planning/challenge.md` | `judge` | `refs/planning/contracts.md` + Plan [challenge-method.md](refs/challenge-method.md) inject; compact `parent_summary` |
 
 Compose does **not** own humanize — skill runs `skills/rr-discovery/refs/compose-prose.md` after draft receipt.

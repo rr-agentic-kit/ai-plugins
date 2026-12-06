@@ -6,7 +6,7 @@
 
 **Why:** Nested **`Task`** is unavailable in many hosts. The **command** owns the loop and invokes **`Task`** only for **leaf** agents: **`test-endless-assess`**, **`test-endless-plan`** (no **`EVAL`**; assessment path list), **`test-endless-fix`** (**`plan_path`**), and **`test-endless-toolchain`**.
 
-**Orchestrator role (shared):** Do **not** edit application or test code yourself — only **`Task`** to leaf agents above, plus **Read** refs, **optional** **`Write`** under **`REVIEW_DIR/test/state/`** (not execution queue state). **Dispatch and progress** live on **plan markdown**; merge assessment markdown (**`COUNTS:`** + tables) in the command session.
+**Orchestrator role (shared):** Do **not** edit application or test code yourself — only **`Task`** to leaf agents above, plus **Read** refs, **optional** **`Write`** under **`REVIEW_DIR/test/state/`** (not execution queue state). **Dispatch and progress** live on **plan markdown**; combine assessment **`COUNTS:`** + tables via **`aggregate-counts`** helper only (never invent/parse COUNTS by hand).
 
 ---
 
@@ -38,7 +38,7 @@ Run from **`REPO_ROOT`** (use **Shell** / **Glob** as needed).
 
 1. **`<base>` (integration branch — never trunk):**
    - **Compute:** **`git branch --show-current`** at pre-flight → that local branch name is **`<base>`** for the whole loop (passed to every worker **`Task`** as **“Base branch: `<base>`”**). **No** **`$ARGUMENTS`** override unless a lane command explicitly documents one.
-   - **If `<base>` is `main` or `master` (ASCII case-insensitive):** **hard stop** — emit **Stopped:** **`policy`** per **`terminal-report.md`** / **`exit-conditions.md`**: operator must **`git checkout <integration-branch>`** first, then re-run. The worker **refuses** **`master`**/**`main`** as **`<base>`** (see **`agents/test-endless/fix.md`** **Base policy gate**).
+   - **If `<base>` is `main` or `master` (ASCII case-insensitive):** **hard stop** — emit **Stopped:** **`policy`** per **`terminal-report.md`** / **`exit-conditions.md`**: operator must **`git checkout <integration-branch>`** first, then re-run. The worker **refuses** **`master`**/**`main`** as **`<base>`** (see **`agents/test-endless/test-endless-fix.md`** **Base policy gate**).
    - **If not on trunk:** **`<base>`** = that branch. Optional disposable branch for **your** working checkout only: create it **from `<base>`** if you need isolation, but **`<base>`** passed to workers **remains** the integration branch — **never** `main`/`master`.
 2. **Project detection:** Per **`skills/s-test-endless/refs/project-detection.md`**. If **no test framework** → hard stop.
 3. **Chunk list:** Build **`chunk_id`** list per **`skills/s-review/refs/chunking.md`** for this scope. Same repo snapshot → same chunks (deterministic). **Skip when `Start: execute`** and checkpoint provides **`assessment_paths_by_chunk`** (§4 queues from **`Glob`**; no assess runs) — do not **Read** `chunking.md` for that run.
@@ -53,10 +53,15 @@ Run from **`REPO_ROOT`** (use **Shell** / **Glob** as needed).
 **Assessor (`test-endless-assess`, `STAGE=assess`, `EVAL=test` or bundled list)** — orchestrator mode:
 
 1. Subagent’s **final chat line(s)** are **file reference(s)** only: one **`Report written: <path>`** per assess artifact (repo-relative or absolute under **`REPO_ROOT`**; must be under **`REVIEW_DIR`**). When the parent bundled multiple lanes on one chunk, expect **multiple** lines in **`EVAL`** list order.
-2. **Read** each path; each **file body** is **markdown** per **`assess-output.md`** (test) or the lane’s output ref. **Do not** `JSON.parse` assessment files.
-3. **Parse** the **`COUNTS:`** line for **`MISSING`**, **`NON-COMPLIANT`**, **`OVER-TESTED`**, **`UNCLEAR`**, **`ADEQUATE`** integers. Extract **markdown table** body rows for planner input / logging.
-4. On missing **`COUNTS:`** or unparseable counts → **one** retry of the assess **`Task`** with instruction: required **`COUNTS:`** line + markdown table per **`assess-output.md`**.
-5. Second failure → **hard stop** for that chunk → **Report**.
+2. Collect every announced path. Run **`aggregate-counts`** from **`PLUGIN_ROOT`** on **all** paths (**including a single file**):
+
+   ```bash
+   python3 scripts/endless_test_helpers/cli.py aggregate-counts --assess <path1> [<path2> ...]
+   ```
+
+   Stdout is the **combined assess model** (**`COUNTS:`** + merged defect rows) — see **`assess-output.md`**. **Do not** hand-parse **`COUNTS:`** or invent multi-chunk merges.
+3. On helper **non-zero** (missing **`COUNTS:`**, unparseable body, I/O): **one** retry of the assess **`Task`**(s) with instruction: required **`COUNTS:`** line + markdown table per **`assess-output.md`**, then re-run **`aggregate-counts`**.
+4. Second helper failure → **hard stop** → **Report** (reason **`task_fail`** / policy). **No** manual aggregate fallback.
 
 **Planner (`test-endless-plan`, `STAGE=plan`)**:
 

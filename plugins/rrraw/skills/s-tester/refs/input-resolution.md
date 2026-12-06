@@ -2,7 +2,9 @@
 
 **Owner:** Normalize raw flags and natural-language intent into a canonical payload before any agent invocation.
 
-Shared: [`../../../refs/shared/params.md`](../../../refs/shared/params.md) · [`../../../refs/shared/auto-policy.md`](../../../refs/shared/auto-policy.md).
+Shared poles: `refs/shared/params.md` (plugin root) · `refs/shared/auto-policy.md` (plugin root).
+
+**CLI:** Prefer `python3 skills/s-tester/scripts/resolve_input.py` (see `scripts/README.md`) — agent parses stdout JSON; does not re-invent conflict matrix / chain expansion. This ref is the human/contract SoT the CLI mirrors.
 
 ## Declared defaults
 
@@ -29,7 +31,7 @@ defaults:
 
 ## Manual ask posture
 
-AskQuestion on `AMBIGUOUS_ACTION`; `--init` exclusivity violations stop with error.
+AskQuestion on `AMBIGUOUS_ACTION`; `--init` exclusivity violations stop with error. **Delivery channels:** Prefer AskQuestion for enumerable options; text-mode same options as short prose — do not stall waiting for a widget.
 
 ## Responsibilities
 

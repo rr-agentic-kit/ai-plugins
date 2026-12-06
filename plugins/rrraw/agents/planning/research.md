@@ -1,6 +1,7 @@
 ---
 name: research
 description: Post-composition market evaluation with cited findings. Use when rr-planner Tasks research on existing cascade docs.
+readonly: true
 ---
 
 # research
@@ -50,7 +51,7 @@ Required context:
 
 ## Outputs
 
-Schema: `skills/rr-planner/refs/contracts.md` § research. Finding ids use `rf-` (not `r-`).
+Schema: `refs/planning/contracts.md` § research. Finding ids use `rf-` (not `r-`).
 
 ## Orchestration
 

@@ -1,6 +1,6 @@
 # Endless review: exit conditions
 
-**Audience:** **s-review** when `endless: true` — always when `outcome: fix` (orchestrate review **and** handoff `--fix`; `--endless` alone still requires / forces fix). Shape mirrors s-test-endless exit caps without coverage heuristics.
+**Audience:** **s-review** when `endless: true` — always when `outcome: fix` (orchestrate review **and** handoff `--fix`; `--endless` alone **forces** `outcome: fix`). Shape mirrors s-test-endless exit caps without coverage heuristics.
 
 **Default `--max-epochs`:** **5**.
 
