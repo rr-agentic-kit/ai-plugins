@@ -35,3 +35,4 @@
 | NL | Natural Language | Parent/user invoke without an explicit path or flag |
 | TBD | To Be Defined | Reserved for unspecified future builder stages — **refactor** is implemented via **s-refactor** |
 | Sonar | SonarQube / SonarCloud analysis | s-ci `--fix --sonar` + `sonar-list-issues` |
+| DRY | Don't Repeat Yourself | Residual probe / consolidation scan (s-review endless) |

@@ -48,6 +48,8 @@ Top-level `--code` / `--test` / `--all` / `--fix` / `--ci` **without** `--review
 
 Confirm before `--commit`; ambiguous scope paths; incompatible flag pairs (stop with one-line error).
 
+**Delivery channels:** Prefer AskQuestion for empty allowlist and ambiguous scope paths. Text-mode: same options as short prose; do not stall waiting for a widget.
+
 ## Lanes
 
 | Flag | Param |
@@ -87,7 +89,7 @@ Security + `--fix`: assess only (no security apply).
 | Pair | Action |
 |------|--------|
 | `--endless` + `--ci` | stop: `incompatible flags: --endless and --ci` |
-| `--endless` without `--fix` (handoff) | stop or force `outcome: fix` (which also forces `endless: true`) |
+| `--endless` without `--fix` (handoff) | **force** `outcome: fix` (which also forces `endless: true`) — hard rule, no abort fork |
 
 Report-only (`outcome: report`) stays single-shot. Fix mode always endless until clear / warnings / epoch cap — [endless.md](endless.md).
 
