@@ -1,6 +1,7 @@
 ---
 name: research
 description: Post-composition market evaluation with cited findings. Use when rr-planner Tasks research on existing cascade docs.
+readonly: true
 ---
 
 # research

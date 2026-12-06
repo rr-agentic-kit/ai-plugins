@@ -124,7 +124,7 @@ Flag when typical LLM failure modes appear:
 | Verbose boilerplate with no distinct cases | `ai_artifact` | medium |
 | Copy-paste cases with renamed strings only | `redundancy` + `ai_artifact` | medium |
 
-Write phase must run validation pipeline (compile → run → oracle → optional mutation spot-check) per `agents/test/write.md`.
+Write phase must run validation pipeline (compile → run → oracle → optional mutation spot-check) per `skills/s-tester/refs/executors/write.md`.
 
 ## Mutation gap heuristic
 

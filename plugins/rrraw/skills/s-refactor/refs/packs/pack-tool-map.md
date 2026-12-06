@@ -4,7 +4,7 @@
 
 ## Load
 
-1. Read `agents/refactor/refs/tools.md` (Checkstyle / Biome / Spotless → phase tables)
+1. Read `skills/s-refactor/refs/packs/tools.md` (Checkstyle / Biome / Spotless → phase tables)
 2. Run configured tools once per setup (or re-run after structural phases 1–5 before 6–8)
 3. Bucket hits by `phase`; emit seed findings — do **not** invent cohesion / visibility / stack rows from tools
 

@@ -10,7 +10,7 @@
 
 ## Procedure
 
-1. **`Read`** **`agents/refactor/fix.md`** once per execute substep (or keep warm from epoch start).
+1. **`Read`** **`skills/s-refactor/refs/executors/fix.md`** once per execute substep (or keep warm from epoch start).
 2. **`Read`** **`refs/fix-disposition.md`** if not already loaded.
 3. Group pending `auto_fixable: true` items by **`phase`** ascending (**1→8**). Within a phase, process high-priority structural types first (same order as collector).
 4. For each phase group:

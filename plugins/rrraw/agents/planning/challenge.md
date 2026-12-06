@@ -1,6 +1,7 @@
 ---
 name: challenge
 description: Devil's-advocate review of one planning doc. Use when rr-discovery or rr-planner Tasks challenge; caller injects method ref.
+readonly: true
 ---
 
 # challenge

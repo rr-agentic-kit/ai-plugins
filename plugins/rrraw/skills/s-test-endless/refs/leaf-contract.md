@@ -24,12 +24,14 @@ Optional: **`CHUNK_SCOPE`** / **`chunk_id`**, **`BRIEF_PATH`**, **`MERGE_BASE`**
 
 ## Agent ↔ stage
 
-| `STAGE` | `subagent_type` | Agent file |
-|---------|-----------------|------------|
-| `assess` | `test-endless-assess` | `agents/test-endless/assess.md` |
-| `plan` | `test-endless-plan` | `agents/test-endless/plan.md` |
-| `fix` | `test-endless-fix` | `agents/test-endless/fix.md` |
-| `toolchain` | `test-endless-toolchain` | `agents/test-endless/toolchain.md` |
+Set `model` per **`refs/agent-model-classes.md`** (plugin root). Full map: **`refs/agent-index.md`**.
+
+| `STAGE` | `subagent_type` | Model class | Agent file |
+|---------|-----------------|-------------|------------|
+| `assess` | `test-endless-assess` | `judge` | `agents/test-endless/assess.md` |
+| `plan` | `test-endless-plan` | `judge` | `agents/test-endless/plan.md` |
+| `fix` | `test-endless-fix` | `author` | `agents/test-endless/fix.md` |
+| `toolchain` | `test-endless-toolchain` | `tool` | `agents/test-endless/toolchain.md` |
 
 **`STAGE` mismatch** → **stop:** `STAGE mismatch`.
 

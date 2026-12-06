@@ -37,7 +37,7 @@ TodoWrite **`merge: false`** after **`Scope:`** / **`Start:`** resolve (stable i
 
 1. **resolve** — Read [refs/input-resolution.md](refs/input-resolution.md) (parent should have normalized `payload.endless_test`). Mint **`runId`** per [refs/artifacts.md](refs/artifacts.md). Set **`REVIEW_ID`**, **`REVIEW_DIR`**, **`Scope:`**, **`Start:`**, **`--max-epochs`**, **`--max-parallel`**. Done: envelope ready or **Stopped:**.
 
-2. **gateway** — **Before** first full **Read** of `orchestration.md` when iteration **`n === 1`**: **`Task`** **`test-endless-toolchain`** with prompt from [refs/toolchain-coverage-gateway-prompt.md](refs/toolchain-coverage-gateway-prompt.md) (`build` + `test:coverage`). Hard fail → **Report** **`Stopped:`**. Done: gateway pass or usable coverage per that ref.
+2. **gateway** — **Before** first full **Read** of `orchestration.md` when iteration **`n === 1`**: **`Task`** **`test-endless-toolchain`**, `model` per [refs/agent-model-classes.md](../../refs/agent-model-classes.md) (`tool`), prompt from [refs/toolchain-coverage-gateway-prompt.md](refs/toolchain-coverage-gateway-prompt.md) (`build` + `test:coverage`). Hard fail → **Report** **`Stopped:`**. Done: gateway pass or usable coverage per that ref.
 
 3. **orchestrate** — **`Read`** [refs/orchestration-core.md](refs/orchestration-core.md) then [refs/orchestration.md](refs/orchestration.md). Execute loop honoring **`Start:`** entry slice. **Task** for every leaf step — no Shell-only pipeline substitute. §3b manifest = markdown in **main chat**. Done: terminal block per [refs/terminal-report.md](refs/terminal-report.md).
 
@@ -59,6 +59,7 @@ Delegation, terminal shapes, and forbidden nested orchestrator rules live in **`
 | [refs/phases/execute.md](refs/phases/execute.md) | §4 queue, §5 progress, §6 dispatch |
 | [refs/phases/verify.md](refs/phases/verify.md) | §7 verify, §9 budget exit |
 | [refs/agent-index.md](refs/agent-index.md) | Task dispatch |
+| [refs/agent-model-classes.md](../../refs/agent-model-classes.md) | Task `model` by class |
 | [refs/artifacts.md](refs/artifacts.md) | Paths + checkpoint schema SoT |
 | [refs/leaf-contract.md](refs/leaf-contract.md) | Task envelopes |
 | [refs/prompts.md](refs/prompts.md) | Assess / plan / execute bodies |

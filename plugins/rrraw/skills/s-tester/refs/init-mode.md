@@ -6,7 +6,7 @@ Routing for `--init` is exclusive: see [input-resolution.md](input-resolution.md
 
 ## Agent
 
-Delegate to `agents/test/init-discovery.md`. No other agents in init flow.
+Delegate to `skills/s-tester/refs/executors/init-discovery.md` via `generalPurpose` Task per `refs/agent-index.md`. No other executors in init flow.
 
 ## Discovery depth checklist
 

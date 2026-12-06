@@ -48,7 +48,7 @@ Mint **`runId`** and create **`REFACTOR_DIR`** via **`refs/artifacts.md`** § Ru
 
 Resolve production-source candidates per **`refs/params.md`**. Empty MR diff → **AskQuestion** once (path or `all`). When scope exceeds 50 files, split by module per **`refs/artifacts.md`** § Module split. Write **`scope.json`** per **`refs/artifacts.md`**.
 
-Tool seed (once): Checkstyle/Biome/Spotless on scoped files → phase buckets per `pack-tool-map.md`. Re-run on **touched** files after structural edits within an epoch.
+Tool seed (once): Checkstyle/Biome/Spotless on scoped files → phase buckets per `skills/s-refactor/refs/packs/pack-tool-map.md`. Re-run on **touched** files after structural edits within an epoch.
 
 ### 4. epoch-loop
 
@@ -121,7 +121,7 @@ Apply fixes in phase order **1→8** per **`refs/fix-disposition.md`**. Mandator
 | Ref | When |
 |-----|------|
 | **`refs/leaf-contract.md`** | Collector Task envelope + partial merge |
-| **`agents/refactor/collector.md`** + **`agents/refactor/refs/pack-tool-map.md`** | Before assess |
+| **`refs/agent-model-classes.md`** (plugin root) + **`agents/refactor/collector.md`** + **`refs/packs/pack-tool-map.md`** | Before assess / collector `Task` (`model`: `judge`) |
 | **`skills/s-coder/SKILL.md`** + **`refs/code.principles.md`** | Before assess |
 | Stack detect → language refs + **`skills/s-coder/refs/observability.md`** | Before assess on scoped stack |
 | **`srp-cohesion.md`**, **`testability.md`**, **`compliance-rubric.md`** | Before assess phases 4+ |
@@ -130,7 +130,7 @@ Apply fixes in phase order **1→8** per **`refs/fix-disposition.md`**. Mandator
 
 | Ref | When |
 |-----|------|
-| **`agents/refactor/fix.md`** | Before inline execute (not a **`Task`**) |
+| **`refs/executors/fix.md`** | Before inline execute (not a **`Task`**) |
 | **`refs/fix-disposition.md`**, **`refs/inline-fix.md`** | Before inline execute |
 
 **Dispatch:** **`refs/agent-index.md`** — when building collector **`Task`** prompts only.

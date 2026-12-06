@@ -69,7 +69,7 @@ Convergence status + lean note/summary; parent sets **`step_refactor_done: true`
 
 ## Design notes
 
-- **Thin parent → this skill** — same pattern as **s-test-endless**; collector/fix agent bodies live under **`agents/refactor/`**, not duplicated in README.
+- **Thin parent → this skill** — same pattern as **s-test-endless**; catalog collector under **`agents/refactor/`**; packs + inline fix under **`refs/packs/`** / **`refs/executors/`**.
 - **MR scope:** inline git per **s-review** params (no `scripts/scope/*`).
 - **Schemas and terminal semantics** live in **`refs/artifacts.md`** — SKILL Convergence is summary + link only.
 

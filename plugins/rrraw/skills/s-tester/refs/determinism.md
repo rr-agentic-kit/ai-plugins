@@ -78,7 +78,7 @@ Skill blocks completion declaration if verify fails, even when agent returns `st
 
 ## Oracle validation (write phase)
 
-Chain exit requires `oracle_check.passed: true`. Gate definition lives here; tactics live in `agents/test/write.md`.
+Chain exit requires `oracle_check.passed: true`. Gate definition lives here; tactics live in `skills/s-tester/refs/executors/write.md`.
 
 ## Finding status lifecycle (markdown output)
 

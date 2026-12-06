@@ -6,7 +6,7 @@
 
 If **`Start: plan`** or **`Start: execute`**, **skip §1** entirely.
 
-Otherwise, for each **`chunk_id`** in order, **invoke `Task`** with **`subagent_type`:** **`test-endless-assess`**, **`prompt`** per **`prompts.md`** / **`leaf-contract.md`**.
+Otherwise, for each **`chunk_id`** in order, **invoke `Task`** with **`subagent_type`:** **`test-endless-assess`**, **`model`** per **`refs/agent-model-classes.md`** (`judge`), **`prompt`** per **`prompts.md`** / **`leaf-contract.md`**.
 
 After each assessor returns, **Read** the assessment file.
 

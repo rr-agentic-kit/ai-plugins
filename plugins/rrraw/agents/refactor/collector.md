@@ -1,6 +1,6 @@
 ---
 name: refactor-collector
-description: Scan scoped files for coder violations; JSON only. Inline-spec default; Task when >50 files split by module.
+description: Scan scoped files for coder violations; JSON only. Inline-spec default; Task when >50 files split by module. Model class judge per refs/agent-model-classes.md.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -45,12 +45,12 @@ Do **not** re-read the entire coder SKILL matrix every call. Load **one pack** (
 
 | Request | Pack |
 |---------|------|
-| Setup / tool seed / `band: tool_seed` | `agents/refactor/refs/pack-tool-map.md` (+ `tools.md` tables) |
-| Phase 1, 2, 3, or 5 LLM residual | `…/pack-local-struct.md` |
-| Phase 4 / `band: cohesion` | `…/pack-cohesion.md` |
-| Phase 6 / `band: visibility` | `…/pack-visibility.md` |
-| Phase 7 residual / polish residual | `…/pack-dead-docs.md` |
-| Phase 8 / polish stack | `…/pack-stack-obs.md` |
+| Setup / tool seed / `band: tool_seed` | `skills/s-refactor/refs/packs/pack-tool-map.md` (+ `tools.md` tables) |
+| Phase 1, 2, 3, or 5 LLM residual | `skills/s-refactor/refs/packs/pack-local-struct.md` |
+| Phase 4 / `band: cohesion` | `skills/s-refactor/refs/packs/pack-cohesion.md` |
+| Phase 6 / `band: visibility` | `skills/s-refactor/refs/packs/pack-visibility.md` |
+| Phase 7 residual / polish residual | `skills/s-refactor/refs/packs/pack-dead-docs.md` |
+| Phase 8 / polish stack | `skills/s-refactor/refs/packs/pack-stack-obs.md` |
 | `band: all` or `band: polish` | Load packs for each phase in the band (still no full matrix dump) |
 
 **Orchestrator setup (once, outside this agent when `inline-spec`):** project-detection + stack detect + Read language refs + `observability.md` needed for this repo. Collector assumes those are warm when Phase 8 / modifier vocabulary is needed; in **`task`** mode, load detected stack refs once at Task start before Phase 8 / 6.

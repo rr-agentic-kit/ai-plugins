@@ -106,7 +106,7 @@ For each chunk × lane, **`Read`** nested skill and produce assess artifact unde
 
 **Test lane (stop-rule + batch):** Before writing `test-assess*.md`:
 
-1. **`Read`** `agents/test/assess.md` — **required**. Skimming `shared-heuristics` / report-template alone is insufficient.
+1. **`Read`** `skills/s-tester/refs/executors/assess.md` — **required**. Skimming `shared-heuristics` / report-template alone is insufficient.
 2. In the **same parallel turn**, Read co-named peers the assess agent indexes: `skills/s-tester/refs/shared-heuristics.md` (including **Production fidelity and predicate isolation** and **Guard-predicate coverage**) and `skills/s-tester/refs/severity-triage.md`. When brief acceptance signals include extract/install/package, also Read the in-scope CI artifact builder + extract/install tests under review in that same turn.
 3. Prefer **`Task`** to the assess agent per `skills/s-tester/refs/agent-index.md` when the parent would otherwise invent ADEQUATE / `pass` without those Loads.
 4. **Stop:** do not emit ADEQUATE / `pass` for extract / refuse / install / replace gates covered only by soft fixtures (Hard MISSING anti-trigger in s-tester severity-triage).

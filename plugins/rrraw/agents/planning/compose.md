@@ -1,6 +1,7 @@
 ---
 name: compose
-description: Renders one cascade planning doc from accumulated facts and persists it with items.json. Use when rr-discovery or rr-planner Tasks compose for a cascade level.
+description: Renders one cascade planning doc from accumulated facts and persists it with items.json. Use when rr-discovery or rr-planner Tasks compose for a cascade level. Model class author per refs/agent-model-classes.md.
+tools: Read, Write, Edit, Grep, Glob
 ---
 
 # compose

@@ -1,6 +1,6 @@
 # Refactor fix disposition (inline execute)
 
-**Purpose:** Phase-specific fix rules when executing violation lists (manifest or parent prompt). **Audience:** inline fix per `agents/refactor/fix.md`; not the collector.
+**Purpose:** Phase-specific fix rules when executing violation lists (manifest or parent prompt). **Audience:** inline fix per `skills/s-refactor/refs/executors/fix.md`; not the collector.
 
 Honor collector **`disposition`** on every item. Complete one full pass over all listed items of the **current** violation type before moving to the next. If validation or toolchain fails **twice** for the same edit attempt, mark **`no_progress`** and report.
 

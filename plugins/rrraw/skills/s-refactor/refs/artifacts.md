@@ -227,7 +227,7 @@ If written for debug: header **Scope**, **Run id**, **Epochs**, **Status**, **Re
 
 ## Task prompt fields
 
-Pass the envelope in **`refs/leaf-contract.md`** on every collector **`Task`**. Chat terminal: announce lean task note path (orchestrate) or paste lean summary (handoff).
+Pass the envelope in **`refs/leaf-contract.md`** on every collector **`Task`**. Set `subagent_type: refactor-collector`, `model` per **`refs/agent-model-classes.md`** (`judge`), Caller Load from **`agents/refactor/collector.md`**. Chat terminal: announce lean task note path (orchestrate) or paste lean summary (handoff).
 
 ## `.gitignore` (consumer repos)
 

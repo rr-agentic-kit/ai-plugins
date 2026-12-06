@@ -4,7 +4,7 @@ Flag-driven test excellence lane for **rr-builder**.
 
 ## Why
 
-Test assess/write/fix/migrate/flaky work needs deterministic routing to `agents/test/*` with exhaustive per-epoch scope coverage. Done when status + findings match the action contract and verify/oracle gates pass.
+Test assess/write/fix/migrate/flaky work needs deterministic routing to `refs/executors/*` with exhaustive per-epoch scope coverage. Done when status + findings match the action contract and verify/oracle gates pass.
 
 ## What
 
@@ -58,7 +58,7 @@ Determinism hooks block completion on verify/oracle failure; epoch residuals sur
 
 - Exactly one primary action (or `--init` exclusivity)
 - Defaults: `--scope diff`, `--target auto`, `--output md`, `--max-epochs 3`
-- Agent paths: `agents/test/*` relative to plugin root (`refs/agent-index.md`)
+- Executor paths: `skills/s-tester/refs/executors/*`; spawn via `generalPurpose` + `refs/agent-index.md`
 - `disable-model-invocation: true`
 
 ## Notes

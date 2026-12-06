@@ -21,7 +21,7 @@ Required:
 
 ## Output
 
-`PhaseOutput` with `data` per [contracts.md](../../skills/s-tester/refs/contracts.md) § debug.
+`PhaseOutput` with `data` per [contracts.md](../contracts.md) § debug.
 
 ## Constraints
 

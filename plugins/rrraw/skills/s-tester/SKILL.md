@@ -1,6 +1,6 @@
 ---
 name: s-tester
-description: /s-tester — flag-driven test excellence via agents/test/*; also via rr-builder --tester or review test lane.
+description: /s-tester — flag-driven test excellence via refs/executors/*; also via rr-builder --tester or review test lane.
 disable-model-invocation: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Task, AskUserQuestion, TodoWrite
 ---
@@ -11,7 +11,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Task, AskUserQuestion, TodoW
 
 ## Purpose
 
-Normalize test flags into a canonical payload, delegate to one `agents/test/*` agent or deterministic phase chain, and emit structured output. Skill owns routing, epoch loops, and exhaustiveness gates — agents execute one phase each.
+Normalize test flags into a canonical payload, delegate to one phase executor or deterministic phase chain, and emit structured output. Skill owns routing, epoch loops, and exhaustiveness gates — executors run one phase each.
 
 ## When to use
 
@@ -33,11 +33,11 @@ TodoWrite `merge: false` with ids `resolve`, `load`, `route`, `determinism`, `fo
 
 1. **resolve** — Read [refs/input-resolution.md](refs/input-resolution.md); normalize flags and prompt into canonical payload. Done: payload with exactly one primary action (or `--init` exclusivity satisfied).
 2. **load** — Read refs from **Shared refs** table below as each phase requires; do not preload all refs. Done: phase-required refs Read.
-3. **route** — Map action to agent or chain (see **Action routing**); invoke via `Task` with `PhaseInput` per [refs/contracts.md](refs/contracts.md). Done: Task invoked with PhaseInput per contracts.md.
+3. **route** — Map action to executor or chain (see **Action routing**); invoke via `Task` with `subagent_type: generalPurpose`, `model` per [refs/agent-model-classes.md](../../refs/agent-model-classes.md) and [refs/agent-index.md](refs/agent-index.md), Caller Load from `skills/s-tester/refs/executors/<phase>.md`, and `PhaseInput` per [refs/contracts.md](refs/contracts.md). Done: Task invoked per agent-index.
 4. **determinism** — After each agent, apply hooks in [refs/determinism.md](refs/determinism.md); block completion when verify or oracle gates fail.
 5. **format** — Adapt output via [refs/output-formats.md](refs/output-formats.md) for `--output` mode. Done: status + findings per contract.
 
-Agents under `agents/test/*` are function-style executors: they receive normalized payload, return typed output, and do not own routing or continuation. Path fallback: [refs/agent-index.md](refs/agent-index.md).
+Executors under `refs/executors/` are function-style: they receive normalized payload, return typed output, and do not own routing or continuation. Spawn table: [refs/agent-index.md](refs/agent-index.md).
 
 ## Exhaustiveness doctrine
 
@@ -71,4 +71,4 @@ Multi-phase chain exit rules and orchestration gates: [refs/determinism.md](refs
 | [playwright.md](refs/playwright.md) | E2E Playwright |
 | [severity-triage.md](refs/severity-triage.md) | Review lane Challenge binding |
 
-Phase-specific tactics stay in `agents/test/*` — skill does not duplicate agent execution steps.
+Phase-specific tactics stay in `refs/executors/*` — skill does not duplicate executor steps.
