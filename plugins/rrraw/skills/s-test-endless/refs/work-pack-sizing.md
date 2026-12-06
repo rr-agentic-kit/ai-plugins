@@ -207,6 +207,6 @@ Steps execute **in list order** in one worker **`Task`**. Mutex labels separate 
 
 ## See also
 
-- **`agents/test-endless/plan.md`** — workflow phases; **`PACKING_RETRY:`** / **`PARALLEL_RETRY:`** from **`orchestration.md`** §3a.
+- **`agents/test-endless/test-endless-plan.md`** — workflow phases; **`PACKING_RETRY:`** / **`PARALLEL_RETRY:`** from **`orchestration.md`** §3a.
 - **`skills/s-test-endless/refs/orchestration.md`** / **`orchestration.md`** §4 — queue from planner artifacts; **`--max-parallel`**.
 - work-pack sizing in this ref — Plan spec (canonical).

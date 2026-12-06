@@ -17,14 +17,18 @@ From **`REPO_ROOT`**, emit a collision-safe id and directory — do not invent i
 ```bash
 RUN_ID="$(date +%m-%d-%H-%M-%S)"
 BASE=".ai/refactor/${RUN_ID}"
-SUFFIX=""
-while [ -e "${BASE}${SUFFIX}" ]; do SUFFIX="-$(( ${SUFFIX:-0} + 1 ))"; done
-REFACTOR_DIR="${BASE}${SUFFIX}"
+REFACTOR_DIR="${BASE}"
+if [ -e "${REFACTOR_DIR}" ]; then
+  n=2
+  while [ -e "${BASE}-${n}" ]; do n=$((n + 1)); done
+  REFACTOR_DIR="${BASE}-${n}"
+fi
 mkdir -p "${REFACTOR_DIR}/epochs"
-printf '%s\n' "${REFACTOR_DIR#*/}"  # runId stem for REFACTOR_ID
+REFACTOR_ID="${REFACTOR_DIR##*/}"
+printf 'REFACTOR_ID=%s\nREFACTOR_DIR=%s\n' "${REFACTOR_ID}" "${REFACTOR_DIR}"
 ```
 
-Set **`REFACTOR_ID`** to the printed stem; **`REFACTOR_DIR`** to the repo-relative path.
+Set **`REFACTOR_ID`** from **`##*/`** (stem only, e.g. `08-14-15-20-03` or `08-14-15-20-03-2`); **`REFACTOR_DIR`** is the repo-relative path. First collision appends **`-2`**, then **`-3`**, …
 
 ## Module split (>50 files)
 
@@ -94,7 +98,19 @@ Every finding **must** include:
 | `disposition` | phase-dependent | `fix` \| `clarify` \| `escalate_human` per collector rules |
 | `auto_fixable` | yes | `true` iff the explicit or type-default disposition is `fix`; always `false` for `clarify` / `escalate_human` |
 
-**Auto-fixable closure:** `remaining_fix` = count of findings where `auto_fixable: true` in the latest full-scope assess.
+**Type-default disposition** (when collector omits `disposition`):
+
+| `type` | Default |
+|--------|---------|
+| `magic_number`, `nesting`, `god_method`, `god_class`, `dry`, `format`, `language_ref` (Prefer/Avoid hygiene) | `fix` |
+| `dead_code` (unused import/local/clearly-private), `stale_comment` (unambiguous) | `fix` |
+| `naming` | `fix` (optional polish — still auto_fixable when listed) |
+| `mixed_responsibility` | `clarify` unless pack marks collapse/extract as `fix` |
+| `visibility` | `fix` only for single-step visibility downgrade; else `escalate_human` |
+| `dead_code` / `stale_doc` on public/SPI/reflective surfaces; `observability` missing meters/spans | `escalate_human` |
+| `sonar_seed` | `fix` (test paths included) |
+
+**Auto-fixable closure:** `remaining_fix` = count of findings where `auto_fixable: true` in the latest full-scope assess (includes mapped **`sonar_seed`** rows injected into that assess).
 
 ## epoch-{NNN}-assess.json
 
@@ -123,18 +139,15 @@ Every finding **must** include:
 When multi-module **`Task`** collectors return partial JSON arrays, the orchestrator:
 
 1. Writes each response to **`epochs/epoch-{NNN}-assess-partial-{CHUNK_ID}.json`**.
-2. Merges all expected chunks deterministically:
+2. Merges **current-epoch** partials only and writes full assess + summary via helper (do not hand-count or glob other epochs):
 
 ```bash
-# From REFACTOR_DIR — jq merges finding arrays, sorts by fingerprint, dedupes
-jq -s '
-  [.[].findings[]?]
-  | sort_by(.fingerprint)
-  | unique_by(.fingerprint)
-' epochs/epoch-*-assess-partial-*.json
+# From REPO_ROOT — epoch-scoped glob inside the helper
+python3 "${PLUGIN_ROOT}/skills/s-refactor/scripts/merge_assess.py" \
+  --refactor-dir "${REFACTOR_DIR}" --epoch N
 ```
 
-3. Builds full **`epoch-{NNN}-assess.json`** with merged **`findings`** and recomputed **`summary.remaining_fix`**.
+3. Helper builds **`epoch-{NNN}-assess.json`** with merged **`findings`** and recomputed **`summary`** (`remaining_fix` included).
 
 ## epoch-{NNN}-manifest.json
 
@@ -178,6 +191,17 @@ Manifest items carry the complete finding shape plus `status`, `attempts`, and `
   "terminal_reason": null
 }
 ```
+
+After every assess, update counters with the helper (do not invent arithmetic in chat):
+
+```bash
+python3 "${PLUGIN_ROOT}/skills/s-refactor/scripts/update_state.py" \
+  --refactor-dir "${REFACTOR_DIR}" \
+  --assess "${REFACTOR_DIR}/epochs/epoch-{NNN}-assess.json" \
+  --epoch N --scope-changed no|yes --write
+```
+
+Pass **`--scope-changed yes`** when verified edits changed **`expanded_files`** (resets the clean streak).
 
 ## Terminal convergence (SoT)
 
@@ -227,7 +251,7 @@ If written for debug: header **Scope**, **Run id**, **Epochs**, **Status**, **Re
 
 ## Task prompt fields
 
-Pass the envelope in **`refs/leaf-contract.md`** on every collector **`Task`**. Set `subagent_type: refactor-collector`, `model` per **`refs/agent-model-classes.md`** (`judge`), Caller Load from **`agents/refactor/collector.md`**. Chat terminal: announce lean task note path (orchestrate) or paste lean summary (handoff).
+Pass the envelope in **`refs/leaf-contract.md`** on every collector **`Task`**. Set `subagent_type: refactor-collector`, `model` per **`refs/agent-model-classes.md`** (`judge`), Caller Load from **`agents/refactor/refactor-collector.md`**. Chat terminal: announce lean task note path (orchestrate) or paste lean summary (handoff).
 
 ## `.gitignore` (consumer repos)
 

@@ -28,10 +28,10 @@ Set `model` per **`refs/agent-model-classes.md`** (plugin root). Full map: **`re
 
 | `STAGE` | `subagent_type` | Model class | Agent file |
 |---------|-----------------|-------------|------------|
-| `assess` | `test-endless-assess` | `judge` | `agents/test-endless/assess.md` |
-| `plan` | `test-endless-plan` | `judge` | `agents/test-endless/plan.md` |
-| `fix` | `test-endless-fix` | `author` | `agents/test-endless/fix.md` |
-| `toolchain` | `test-endless-toolchain` | `tool` | `agents/test-endless/toolchain.md` |
+| `assess` | `test-endless-assess` | `judge` | `agents/test-endless/test-endless-assess.md` |
+| `plan` | `test-endless-plan` | `judge` | `agents/test-endless/test-endless-plan.md` |
+| `fix` | `test-endless-fix` | `author` | `agents/test-endless/test-endless-fix.md` |
+| `toolchain` | `test-endless-toolchain` | `tool` | `agents/test-endless/test-endless-toolchain.md` |
 
 **`STAGE` mismatch** → **stop:** `STAGE mismatch`.
 
@@ -49,7 +49,7 @@ Set `model` per **`refs/agent-model-classes.md`** (plugin root). Full map: **`re
 
 **Worker:** entire final message = JSON only: `{ "success": true }` or `{ "success": false, "error": "..." }`.
 
-**Toolchain:** structured summary per `agents/test-endless/toolchain.md` — build/test phase pass or fail.
+**Toolchain:** structured summary per `agents/test-endless/test-endless-toolchain.md` — build/test phase pass or fail.
 
 ## Stop conditions
 

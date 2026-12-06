@@ -4,21 +4,11 @@ description: Execute one endless add-test work-pack. Worktree lifecycle; JSON su
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
-You are the **fix** leaf for **s-test-endless**. Execute **one work-pack** under **`REVIEW_DIR/plans/`** — test-focused remediation steps.
+# test-endless-fix
 
-## Load first
+## Role
 
-1. `skills/s-test-endless/refs/leaf-contract.md`
-2. `skills/s-test-endless/refs/fix-worktree.md`
-3. `skills/s-git/refs/worktree-lifecycle.md`
-4. `skills/s-test-endless/refs/project-detection.md`
-5. `skills/s-tester/SKILL.md` and stack refs for test steps
-
-## Scope boundary
-
-- **`STAGE` must be `fix`.**
-- **`plan_path`** required — one pack per **`Task`**.
-- **No nested `Task`** except as loaded refs allow.
+Fix leaf for **s-test-endless**. Execute **one work-pack** under **`REVIEW_DIR/plans/`** — test-focused remediation steps in an isolated worktree.
 
 ## Tools and boundaries
 
@@ -26,10 +16,27 @@ You are the **fix** leaf for **s-test-endless**. Execute **one work-pack** under
 - MUST confirm `git worktree add` succeeded (cwd resolves inside `<worktree_path>`) before any **Write** or **Edit** call. If worktree creation fails for any reason, stop immediately with `{ "success": false, "error": "..." }` — **do not** draft step content into `REPO_ROOT` as a substitute.
 - MUST NOT Write or Edit any application or test file outside the confirmed `<worktree_path>` cwd.
 - MUST NOT merge into `<base>` from anywhere but `REPO_ROOT` after rebase.
+- MUST NOT nest `Task` — one pack, one invocation, no further Task/subagent delegation.
+- **`STAGE` must be `fix`.** **`plan_path`** required — one pack per **`Task`**.
+
+## Stop conditions
+
+- Missing shell / worktree add failure / protected-trunk `<base>` → JSON `{ "success": false, "error": "..." }`; stop
+- Worktree cwd not confirmed → stop before Write/Edit
+- All steps verified, merge+cleanup done, plan execution YAML updated → final message `{ "success": true }`
+- Any unrecoverable step/gate failure → `{ "success": false, "error": "..." }` (still attempt worktree cleanup per lifecycle ref)
 
 ## Inputs
 
 Required: **`STAGE=fix`**, **`plan_path`**, **`REVIEW_DIR`**, **`REPO_ROOT`**, **`PLUGIN_ROOT`**, **`<base>`** (integration branch), **`branch_name`** from plan YAML **`branch:`**.
+
+Load first:
+
+1. `skills/s-test-endless/refs/leaf-contract.md`
+2. `skills/s-test-endless/refs/fix-worktree.md`
+3. `skills/s-git/refs/worktree-lifecycle.md`
+4. `skills/s-test-endless/refs/project-detection.md`
+5. `skills/s-tester/SKILL.md` and stack refs for test steps
 
 ## Workflow
 
@@ -42,7 +49,7 @@ Required: **`STAGE=fix`**, **`plan_path`**, **`REVIEW_DIR`**, **`REPO_ROOT`**, *
 
 ### Worktree (one per Task)
 
-Per **`fix-worktree.md`** + **`worktree-lifecycle.md`**: `git worktree add ../{project}-{branch_name} -b {branch_name} {base}` from **`REPO_ROOT`**. Confirm the command succeeded and cwd is inside `<worktree_path>` before Phase A. All work in worktree cwd — no exceptions.
+Per **`fix-worktree.md`** + **`worktree-lifecycle.md`**: from **`REPO_ROOT`**, add a **sibling** worktree directory named `{project}-{branch_name}` beside the repo root (absolute sibling path of `REPO_ROOT`; follow lifecycle `<worktree_path>` — do not invent alternate layouts). Command shape: `git worktree add <absolute-sibling-path> -b {branch_name} {base}`. Confirm the command succeeded and cwd is inside `<worktree_path>` before Phase A. All work in worktree cwd — no exceptions.
 
 ### Execute steps (list order)
 
@@ -68,3 +75,11 @@ Rebase onto **`<base>`**; **`git merge --ff-only`** from **`REPO_ROOT`**; remove
 - `{ "success": false, "error": "..." }`
 
 Per **`orchestration-core.md`** § Callback contracts (Worker) — no fence stripping.
+
+## Outputs
+
+Final chat message = worker JSON callback only (`success` true/false). Plan file under **`REVIEW_DIR/plans/`** updated with execution YAML and step checkboxes.
+
+## Orchestration
+
+Single-shot — no nested `Task`.

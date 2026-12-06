@@ -97,7 +97,7 @@ REVIEW_DIR=.ai/review/<reviewId>
 ASSESSMENT_PATHS:
 <one path per line — all assess artifacts this round>
 
-Plan remediation from kept findings only. Assessment-bound planning per agents/test-endless/plan.md and work-pack-sizing.md.
+Plan remediation from kept findings only. Assessment-bound planning per agents/test-endless/test-endless-plan.md and work-pack-sizing.md.
 
 Produce one or more markdown plans under REVIEW_DIR/plans/ (mkdir -p; Write each file; packing and YAML per skills/s-test-endless/refs/work-pack-sizing.md).
 
@@ -131,7 +131,7 @@ PLUGIN_ROOT: <absolute path>
 plan_path: <path under REVIEW_DIR/plans/trp-*.md>
 branch_name: <YAML branch: from plan frontmatter>
 
-Follow agents/test-endless/fix.md (EVAL=test workflow) in full — test-trim invariant, scoped Phase A per stack refs, Phase B gate timeout per project-detection.md § Worker final gate timeout.
+Follow agents/test-endless/test-endless-fix.md (EVAL=test workflow) in full — test-trim invariant, scoped Phase A per stack refs, Phase B gate timeout per project-detection.md § Worker final gate timeout.
 
 Callback per orchestration-core.md § Callback contracts (Worker).
 ```

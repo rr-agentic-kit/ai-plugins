@@ -87,7 +87,7 @@ Terminal **`status`**, **`terminal_reason`**, **`remaining_fix`**, and **`no_pro
 
 ## Phase apply order (within execute)
 
-Apply fixes in phase order **1→8** per **`refs/fix-disposition.md`**. Mandatory assess packs when tool seeds are empty: **4**, **6**, **7** residual, **8** — **`agents/refactor/collector.md`**.
+Apply fixes in phase order **1→8** per **`refs/fix-disposition.md`**. Mandatory assess packs when tool seeds are empty: **4**, **6**, **7** residual, **8** — **`agents/refactor/refactor-collector.md`**.
 
 ## Task agents
 
@@ -121,7 +121,7 @@ Apply fixes in phase order **1→8** per **`refs/fix-disposition.md`**. Mandator
 | Ref | When |
 |-----|------|
 | **`refs/leaf-contract.md`** | Collector Task envelope + partial merge |
-| **`refs/agent-model-classes.md`** (plugin root) + **`agents/refactor/collector.md`** + **`refs/packs/pack-tool-map.md`** | Before assess / collector `Task` (`model`: `judge`) |
+| **`refs/agent-model-classes.md`** (plugin root) + **`agents/refactor/refactor-collector.md`** + **`refs/packs/pack-tool-map.md`** | Before assess / collector `Task` (`model`: `judge`) |
 | **`skills/s-coder/SKILL.md`** + **`refs/code.principles.md`** | Before assess |
 | Stack detect → language refs + **`skills/s-coder/refs/observability.md`** | Before assess on scoped stack |
 | **`srp-cohesion.md`**, **`testability.md`**, **`compliance-rubric.md`** | Before assess phases 4+ |
