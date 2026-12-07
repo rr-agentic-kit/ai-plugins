@@ -13,7 +13,7 @@ Apply edits so the artifact matches **existing** intent **and** leaves no ranked
 | `ui-brand.md` | `fix-1-read` (banner) |
 | `frontmatter-schemas.md` | `fix-3-apply` |
 | `design/design-core.md` | `fix-2-plan` |
-| `design/skill.md` | `fix-3-apply` (skills) |
+| `design/skill-design.md` | `fix-3-apply` (skills) |
 | `design/command.md` | `fix-3-apply` (commands) |
 | `design/agent.md` | `fix-3-apply` (agents) |
 | `design/inline-executor.md` | `fix-2-plan`, `fix-3-apply` (`refs/executors/*.md`, `skill.orchestration.agent-inject` FAIL, or Task spawn touch) |

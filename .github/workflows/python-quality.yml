@@ -30,8 +30,14 @@ jobs:
       - name: Install just
         uses: extractions/setup-just@v4
 
+      - name: Install mise tools
+        uses: jdx/mise-action@v5
+
       - name: Validate plugin versions
         run: uv run python scripts/validate_plugin_versions.py
+
+      - name: Validate plugins (Claude CLI + Cursor manifests)
+        run: just validate-plugins
 
       - name: Ruff
         run: just ruff

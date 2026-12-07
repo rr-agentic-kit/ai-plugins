@@ -57,7 +57,7 @@ When authoring a skill and mode is unclear:
   - **question:** "How should this skill be invoked?"
   - **header:** "Invoke mode"
   - **options:** Auto-invoke (ambient match) | Slash-or-parent (self-invoke) | Background (agent auto-pull, hide / on Claude)
-- Route per `design/skill.md`; draft `description` and flags only after selection.
+- Route per `design/skill-design.md`; draft `description` and flags only after selection.
 
 ## Missing skill UX (input + delivery)
 

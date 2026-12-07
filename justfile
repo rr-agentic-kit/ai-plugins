@@ -36,3 +36,14 @@ ci-release *ARGS:
 
 test-scripts *ARGS:
     uv run pytest tests/scripts/ {{ARGS}}
+
+validate-plugins:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mise exec -- claude --version
+    mise exec -- cursor-agent --version
+    mise exec -- claude plugin validate .
+    for d in plugins/*/; do
+      mise exec -- claude plugin validate "./${d%/}"
+    done
+    uv run python scripts/validate_cursor_plugins.py

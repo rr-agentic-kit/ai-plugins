@@ -25,10 +25,10 @@ uv run pytest tests/ -v --cov --cov-report=term-missing --cov-report=xml
 just ruff
 just black --check
 uv run python scripts/validate_plugin_versions.py
+mise install   # claude-code + cursor-agent (see mise.toml)
+just validate-plugins   # Claude CLI validate + validate_cursor_plugins.py
 uv run python scripts/install_claude_local.py
 uv run python scripts/bump_plugins_version.py {major|minor|patch|rc}  # rc also runs install_claude_local
-claude plugin validate .
-claude plugin validate ./plugins/context-eng-hero
 ```
 
 Full quality matrix (Black, Mypy, Bandit, pip-audit, coverage, Sonar): see `CONTRIBUTING.md`.
