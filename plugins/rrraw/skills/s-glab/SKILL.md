@@ -37,6 +37,7 @@ Parent **s-ci** already selected GitLab. Do not load for GitHub remotes.
 | **MR ship** | `mr-add-preflight` then **Default MR ship** below |
 | Inline MR threads | `mr-ci-review-preflight` then optional `mr-inline-anchors`, then [refs/inline-comments.md](refs/inline-comments.md) |
 | Thread disposition / reply | Parent `refs/review-comment-triage.md` (Read from s-ci root; do not invent path) |
+| **Merge / pull** (`--merge` \| `--smerge` \| `--pull` \| `--merge-pull` \| `--smerge-pull`; optional `--fix`) | [refs/merge.md](refs/merge.md) + [refs/cli.md](refs/cli.md); parent payload from [refs/input-resolution.md](../s-ci/refs/input-resolution.md) |
 | Resolve open MR | [refs/mr-resolve.md](refs/mr-resolve.md) |
 | Failed pipeline | `debug-pipeline` `[MR_IID]` — branch on `result.status`, `result.error_lines`, `result.failed_job_id` |
 | CI code-quality | `code-quality-reports` — `result.reports.count`, `result.reports.nodes` |

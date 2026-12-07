@@ -14,6 +14,7 @@ gh pr edit --base BASE
 gh pr edit --add-label v::patch
 gh pr ready [<number> | <url> | <branch>]
 gh pr merge [<number> | <url> | <branch>]
+gh pr merge [<number> | <url> | <branch>] --squash
 gh pr checks
 gh pr review --approve
 gh pr review --request-changes --body "..."
@@ -29,7 +30,17 @@ Default ship create always includes `--draft` and `--base` from `mr-add-prefligh
 
 `gh run watch RUN_ID --exit-status` blocks until a run finishes and exits non-zero on failure — the sanctioned wait for a run in progress ([pr-validate.md](../../rr-builder/refs/pr-validate.md) Wait). Prefer it over a manual sleep/re-poll loop.
 
-**Merge-after-green** (parent **rr-builder** pr-validate when `payload.merge`): after `pre-merge-status` verdict is ready, if the PR is still draft run `gh pr ready <PR#>` then `gh pr merge <PR#>` — use the repository default merge method (omit `--squash`, `--rebase`, and `--merge` strategy flags unless the user or ship handoff names one). Stop on blocked merge (required checks, protection, conflicts) — no `--admin` unless the user explicitly asked.
+**Merge / pull** (parent **s-ci** `--merge` \| `--smerge` \| `--pull` \| `--merge-pull` \| `--smerge-pull`; **rr-builder** hands off `*-pull` compounds only): full procedure [merge.md](merge.md). Summary:
+
+| Flag | Merge | Squash | Wait CI on base | Local pull base |
+|------|-------|--------|-----------------|-----------------|
+| `--pull` | — | — | — | yes |
+| `--merge` | `gh pr merge <PR#>` | — | — | — |
+| `--smerge` | — | `gh pr merge <PR#> --squash` | — | — |
+| `--merge-pull` | default merge | — | `gh run watch` on base | yes |
+| `--smerge-pull` | — | `--squash` | `gh run watch` on base | yes |
+
+Undraft when needed: `gh pr ready <PR#>`. Base branch from PR metadata — never hardcode `main`/`master`. Not **`--pull-dependabot`** ([../../s-ci/refs/pull-dependabot.md](../../s-ci/refs/pull-dependabot.md)).
 
 ## Open review threads (`scripts/open-review-threads.sh`)
 
