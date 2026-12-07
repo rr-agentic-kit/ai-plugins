@@ -1,17 +1,16 @@
-# Local git hooks. Install: `lefthook install`
-# Mirrors .github/workflows/python-quality.yml plus GitHub config checks.
-# Tool versions via `uv run` / uv.lock (same as CI).
-# Version bumps are manual / release-control — not this hook.
+# Local git hooks. Install: `mise run hooks:install` (pins lefthook in mise.toml)
+# Budget: pre-commit ≤30s wall; pre-push ≤3m wall.
+# Scope: {staged_files}/{push_files} for linters; tight globs skip doc-only/skill-md commits.
+# Tests: glob = product+test Python only; test-unit scopes to touched tests when test-only.
 
-# doublestar: ** matches any depth including zero (scripts/*.py, not only nested).
 glob_matcher: doublestar
 
-# Keep signal without flooding: summary timings + failures only.
-# Avoid follow+parallel (lefthook docs: messy/hang-prone).
 output:
   - meta
   - summary
+  - success
   - failure
+  - execution_out
   - execution_info
   - skips
 
@@ -19,53 +18,73 @@ pre-commit:
   parallel: true
   jobs:
     - name: whitespace
-      timeout: 3m
-      # --no-pager: under a TTY lefthook, bare `git diff` waits on less forever.
+      timeout: 30s
       run: git --no-pager diff --cached --check
+
+    - name: check-yaml
+      timeout: 30s
+      glob: "*.{yml,yaml}"
+      run: just check-yaml {staged_files}
+
+    - name: check-json
+      timeout: 30s
+      glob: ".github/**/*.json"
+      run: just check-json {staged_files}
+
+    - name: actionlint
+      timeout: 30s
+      glob: ".github/workflows/*.{yml,yaml}"
+      run: actionlint {staged_files}
+
+    - name: ruff-fix
+      timeout: 30s
+      glob: &python_code_glob
+        - "tests/**/*.py"
+        - "plugins/*/scripts/**/*.py"
+        - "plugins/*/skills/*/scripts/**/*.py"
+        - "scripts/**/*.py"
+        - "pyproject.toml"
+      run: just ruff --fix {staged_files}
+      stage_fixed: true
+
+    - name: black
+      timeout: 30s
+      glob: *python_code_glob
+      run: just black {staged_files}
+      stage_fixed: true
+
+    - name: test-unit
+      timeout: 30s
+      glob: &python_test_glob
+        - "tests/**/*.py"
+        - "plugins/*/scripts/**/*.py"
+        - "plugins/*/skills/*/scripts/**/*.py"
+        - "scripts/**/*.py"
+        - "pyproject.toml"
+        - "uv.lock"
+      run: just test-unit {staged_files}
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: validate-plugin-versions
+      timeout: 3m
+      run: just validate-versions
 
     - name: check-yaml
       timeout: 3m
       glob: "*.{yml,yaml}"
-      run: |
-        uv run python -c '
-        import sys
-        from pathlib import Path
-        import yaml
-        e = 0
-        for p in sys.argv[1:]:
-            try:
-                yaml.safe_load(Path(p).read_text(encoding="utf-8"))
-            except Exception as exc:
-                print(f"{p}: {exc}")
-                e = 1
-        raise SystemExit(e)
-        ' {staged_files}
+      run: just check-yaml {push_files}
 
     - name: check-json
       timeout: 3m
       glob: ".github/**/*.json"
-      run: |
-        uv run python -c '
-        import json, sys
-        from pathlib import Path
-        e = 0
-        for p in sys.argv[1:]:
-            try:
-                json.loads(Path(p).read_text(encoding="utf-8"))
-            except Exception as exc:
-                print(f"{p}: {exc}")
-                e = 1
-        raise SystemExit(e)
-        ' {staged_files}
+      run: just check-json {push_files}
 
     - name: actionlint
       timeout: 3m
       glob: ".github/workflows/*.{yml,yaml}"
-      run: actionlint {staged_files}
-
-    - name: validate-plugin-versions
-      timeout: 3m
-      run: uv run python scripts/validate_plugin_versions.py
+      run: actionlint {push_files}
 
     - name: validate-plugins
       timeout: 3m
@@ -81,52 +100,36 @@ pre-commit:
         - "mise.lock"
       run: just validate-plugins
 
-    # py-only: markdown/skill edits under plugins/ must not trip the Python suite.
     - name: ruff
       timeout: 3m
-      glob:
-        - "**/*.py"
-        - "pyproject.toml"
-      run: just ruff
+      glob: *python_code_glob
+      run: just ruff {push_files}
 
     - name: black
       timeout: 3m
-      glob:
-        - "**/*.py"
-        - "pyproject.toml"
-      run: just black --check
+      glob: *python_code_glob
+      run: just black --check {push_files}
 
     - name: mypy
       timeout: 3m
       glob:
         - "plugins/*/scripts/**/*.py"
         - "pyproject.toml"
-      run: uv run mypy
+      run: just mypy
 
     - name: bandit
       timeout: 3m
       glob: "plugins/*/scripts/**/*.py"
-      run: >
-        uv run bandit -q -r
-        plugins/context-eng-hero/scripts
-        plugins/rrraw/scripts
-        -c pyproject.toml
+      run: just bandit {push_files}
 
     - name: pip-audit
       timeout: 3m
       glob:
         - "pyproject.toml"
         - "uv.lock"
-      run: >
-        bash -c 'uv export --frozen --format requirements.txt -o /tmp/requirements.txt >/dev/null
-        && uv run pip-audit -r /tmp/requirements.txt'
+      run: just pip-audit
 
-    - name: pytest
+    - name: test
       timeout: 3m
-      glob:
-        - "**/*.py"
-        - "pyproject.toml"
-      run: >
-        uv run pytest tests/ -q
-        --cov
-        --cov-report=xml
+      glob: *python_test_glob
+      run: just test {push_files}
