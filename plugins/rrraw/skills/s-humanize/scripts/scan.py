@@ -60,7 +60,7 @@ def _match_entries(
 def _sentence_stats(text: str) -> dict[str, Any]:
     sentences = [s.strip() for s in _SENTENCE_SPLIT.split(text.strip()) if s.strip()]
     lengths = [len(s.split()) for s in sentences]
-    em_dash_count = text.count("—") + text.count("–")
+    em_dash_count = text.count("\u2014") + text.count("\u2013")
     avg = round(sum(lengths) / len(lengths), 1) if lengths else 0.0
     return {
         "sentence_count": len(sentences),
@@ -123,13 +123,22 @@ def scan_text(text: str) -> dict[str, Any]:
     patterns = load_patterns()
     hits_by_category: dict[str, list[dict[str, Any]]] = {}
 
-    for category in ("filler", "chatbot", "copula_avoidance", "banned_word", "not_x_but_y"):
+    for category in (
+        "filler",
+        "chatbot",
+        "copula_avoidance",
+        "banned_word",
+        "not_x_but_y",
+    ):
         entries = patterns.get(category, [])
         if entries:
             hits_by_category[category] = _match_entries(text, category, entries)
 
     transition_hits = _match_entries(
-        text, "transition_openers", patterns.get("transition_openers", []), output_category="banned_word"
+        text,
+        "transition_openers",
+        patterns.get("transition_openers", []),
+        output_category="banned_word",
     )
     if transition_hits:
         hits_by_category.setdefault("banned_word", []).extend(transition_hits)

@@ -12,7 +12,7 @@ Conditional procedure when skill **Classify** + **Clarify** ends with writing a 
 | `advisory.md` | `design-2-clarify` |
 | `frontmatter-schemas.md` | `design-3-draft` |
 | `design/design-core.md` | `design-3-draft` |
-| `design/skill.md` | `design-2-clarify`, `design-3-draft` (skills) |
+| `design/skill-design.md` | `design-2-clarify`, `design-3-draft` (skills) |
 | `design/command.md` | `design-3-draft` (commands) |
 | `design/agent.md` | `design-3-draft` (agents) |
 | `design/inline-executor.md` | `design-3-draft` (`refs/executors/*.md` or orchestrator gaining Task spawn) |

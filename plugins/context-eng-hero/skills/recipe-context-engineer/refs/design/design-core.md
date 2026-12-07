@@ -1,6 +1,6 @@
 # Design core (shared principles)
 
-Shared judgment for **skills**, **commands**, and **agents**. Type-specific files: `design/skill.md`, `design/command.md`, `design/agent.md`. Field tables: `frontmatter-schemas.md` (mechanical SoT). Do not restate schema tables here.
+Shared judgment for **skills**, **commands**, and **agents**. Type-specific files: `design/skill-design.md`, `design/command.md`, `design/agent.md`. Field tables: `frontmatter-schemas.md` (mechanical SoT). Do not restate schema tables here.
 
 Read at draft/plan steps with `design/<type>.md` + `frontmatter-schemas.md`. One hop: type files do **not** chain to each other.
 
@@ -35,7 +35,7 @@ Link the canonical ref once; do not duplicate policy in three places.
 
 ## Shared knowledge layout
 
-Picker for where judgment/templates live when a parent skill Tasks agents (or multiple skills share a pack). Type files (`design/agent.md`, `design/skill.md`) point here once—do not restate the table.
+Picker for where judgment/templates live when a parent skill Tasks agents (or multiple skills share a pack). Type files (`design/agent.md`, `design/skill-design.md`) point here once—do not restate the table.
 
 | Need | Pick |
 |------|------|
@@ -73,7 +73,7 @@ See `helper-cli.md` when the skill folder includes `scripts/` (including **Lean 
 
 | Need | Pick |
 |------|------|
-| Judgment + progressive disclosure | Skill (+ refs) — `design/skill.md` |
+| Judgment + progressive disclosure | Skill (+ refs) — `design/skill-design.md` |
 | User slash; no `refs/` leak | Command → skill Action — `design/command.md` |
 | Isolated fences + typed I/O + hard stops | Agent — `design/agent.md` |
 | Multi-step owners | Workflow (not this pack; use workflow template/rubric) |

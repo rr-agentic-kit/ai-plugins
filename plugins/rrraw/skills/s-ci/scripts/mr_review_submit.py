@@ -56,7 +56,9 @@ def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) 
         help="Review decision to submit (default: none = reviewer only)",
     )
     parser.add_argument(
-        "--dry-run", action="store_true", help="Print intended actions without API calls"
+        "--dry-run",
+        action="store_true",
+        help="Print intended actions without API calls",
     )
     parser.set_defaults(handler=_handler)
 

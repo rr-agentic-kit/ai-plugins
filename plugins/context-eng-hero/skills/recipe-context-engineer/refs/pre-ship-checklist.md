@@ -22,7 +22,7 @@ For each item: **PASS** or **FAIL** with one line of evidence (quote or line ref
 | # | Check |
 |---|--------|
 | 2.1 | Folder/file naming matches conventions (skill folder = `name`, command stem = `name`, etc.) |
-| 2.2 | Skill `description` matches invoke mode (`design/skill.md`); no ambient action verbs when `disable-model-invocation: true` |
+| 2.2 | Skill `description` matches invoke mode (`design/skill-design.md`); no ambient action verbs when `disable-model-invocation: true` |
 | 2.3 | Paths in doc are relative; no `..` |
 | 2.4 | Skill README (if folder ships): has **Why**, **What**, **When** with `### Use when` and `### Avoid when`; orchestrator README has **Actions** table; no anti-trigger duplication across **What** and **Avoid when**; does not restate **Procedure** (`readme-spec.md`) |
 | 2.5 | `ACRONYMS.md` at resolved path (plugin root or skill sibling): exists; H1 + table with **Acronym** + **Expansion** columns (`lexicon-spec.md`) |

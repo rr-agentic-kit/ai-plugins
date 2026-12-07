@@ -151,11 +151,9 @@ def main() -> int:
         naming = "*_test.go"
 
     # typescript from package when js present
-    if "javascript" in languages:
-        # check for tsconfig
-        if (root / "tsconfig.json").is_file():
-            languages.add("typescript")
-            evidence.append("tsconfig.json")
+    if "javascript" in languages and (root / "tsconfig.json").is_file():
+        languages.add("typescript")
+        evidence.append("tsconfig.json")
 
     payload = {
         "stack": {

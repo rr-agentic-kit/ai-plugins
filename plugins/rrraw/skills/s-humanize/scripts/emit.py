@@ -23,11 +23,15 @@ def write(
     sys.stdout.flush()
 
 
-def succeed(command: str, result: dict[str, Any] | None = None, *, exit_code: int = 0) -> int:
+def succeed(
+    command: str, result: dict[str, Any] | None = None, *, exit_code: int = 0
+) -> int:
     write(command, ok=True, result=result)
     return exit_code
 
 
-def fail(command: str, code: str, message: str, *, result: dict[str, Any] | None = None) -> int:
+def fail(
+    command: str, code: str, message: str, *, result: dict[str, Any] | None = None
+) -> int:
     write(command, ok=False, result=result, error={"code": code, "message": message})
     return 1

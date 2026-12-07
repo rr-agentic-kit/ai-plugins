@@ -42,6 +42,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/rrraw/**" = ["E501"]
+# Skill CLI usage lines / help strings often exceed 88 intentionally.
+"plugins/*/skills/*/scripts/**" = ["E501"]
 
 [tool.black]
 line-length = 88

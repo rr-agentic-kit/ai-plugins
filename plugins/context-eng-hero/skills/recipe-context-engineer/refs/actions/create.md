@@ -11,7 +11,7 @@
 | `ui-brand.md` | `create-1-classify` (banner) |
 | `frontmatter-schemas.md` | `create-3-draft` |
 | `design/design-core.md` | `create-3-draft` |
-| `design/skill.md` | `create-2-clarify`, `create-3-draft` (skills) |
+| `design/skill-design.md` | `create-2-clarify`, `create-3-draft` (skills) |
 | `design/command.md` | `create-3-draft` (commands) |
 | `design/agent.md` | `create-3-draft` (agents) |
 | `design/inline-executor.md` | `create-3-draft` (`refs/executors/*.md` or orchestrator gaining Task spawn) |
@@ -43,7 +43,7 @@
 ### Step 2: `create-2-clarify`
 
 - **Outcome:** Outcome, audience, failure mode, and (for skills) **invoke mode** + **skill UX (input/delivery)** are resolved (or explicitly deferred with open questions listed).
-- **Done when:** Clarify fields answered per `questioning.md` (one question at a time); skills: invoke mode per `design/skill.md` **and** skill UX resolved via **skill-ux-delivery** (`gate-prompts.md`) or deferred as an open question; no REQUIRED hard-stop at intake.
+- **Done when:** Clarify fields answered per `questioning.md` (one question at a time); skills: invoke mode per `design/skill-design.md` **and** skill UX resolved via **skill-ux-delivery** (`gate-prompts.md`) or deferred as an open question; no REQUIRED hard-stop at intake.
 - **FAIL-scoped:** If user supplied test FAIL or audit FAIL, bound the **change set** to those ids—do not invent unrelated capabilities; still draft to author-to-bar.
 
 ### Step 3: `create-3-draft`

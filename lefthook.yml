@@ -67,34 +67,34 @@ pre-commit:
       timeout: 3m
       run: uv run python scripts/validate_plugin_versions.py
 
+    - name: validate-plugins
+      timeout: 3m
+      glob:
+        - "plugins/**"
+        - ".cursor-plugin/**"
+        - ".claude-plugin/**"
+        - "**/SKILL.md"
+        - "**/skill.md"
+        - "scripts/validate_cursor_plugins.py"
+        - "scripts/schemas/cursor/**"
+        - "mise.toml"
+        - "mise.lock"
+      run: just validate-plugins
+
     # py-only: markdown/skill edits under plugins/ must not trip the Python suite.
     - name: ruff
       timeout: 3m
       glob:
         - "**/*.py"
         - "pyproject.toml"
-      run: >
-        uv run ruff check
-        plugins/context-eng-hero/scripts
-        plugins/rrraw/scripts
-        scripts
-        tests/context-eng-hero
-        tests/rrraw
-        tests/scripts
+      run: just ruff
 
     - name: black
       timeout: 3m
       glob:
         - "**/*.py"
         - "pyproject.toml"
-      run: >
-        uv run black --check
-        plugins/context-eng-hero/scripts
-        plugins/rrraw/scripts
-        scripts
-        tests/context-eng-hero
-        tests/rrraw
-        tests/scripts
+      run: just black --check
 
     - name: mypy
       timeout: 3m

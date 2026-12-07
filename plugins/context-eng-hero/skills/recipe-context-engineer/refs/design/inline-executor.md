@@ -16,7 +16,7 @@ Judgment for **parent-only Task executors** under `skills/<name>/refs/executors/
 |------|------|-----|
 | Discoverable Task / `@`-mention role (any skill or user may invoke) | Plugin **`agents/`** | `design/agent.md` |
 | Parent-only executor (one owning skill; must not ambient-discover) | **`refs/executors/<role>.md`** | This file |
-| Parent chat does the work inline (no isolated context) | Parent-inline in action Procedure | `design/skill.md` |
+| Parent chat does the work inline (no isolated context) | Parent-inline in action Procedure | `design/skill-design.md` |
 | Reusable orchestrated procedure with own routing/TodoWrite | Internal sub-skill | `design/design-core.md` picker |
 
 Type picker table only: `design/design-core.md` **Shared knowledge layout** — do not duplicate here.

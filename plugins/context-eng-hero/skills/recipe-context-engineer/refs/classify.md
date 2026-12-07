@@ -24,6 +24,8 @@ Do not merge types. A folder with SKILL.md + `refs/` is **Skill+Ref**, not plain
 | `skills/<name>/SKILL.md` only | Skill |
 | `skills/<name>/SKILL.md` + `refs/` or `references/` | Skill+Ref |
 | `skills/<name>/refs/<topic>.md` (no SKILL edit) | Ref file |
+
+Never name a ref file `skill.md` (any casing): on case-insensitive filesystems Claude Code treats it as a nested skill entry point and install fails without YAML frontmatter.
 | `skills/<name>/refs/executors/<role>.md` | Inline executor |
 | `commands/<name>.md` | Command |
 | `agents/<name>.md` or `agents/<group>/<name>.md` | Agent |
