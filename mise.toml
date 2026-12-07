@@ -24,7 +24,7 @@ set -euo pipefail
 if scripts/hooks/lint_has_path_args.sh "$@"; then
   exec uv run ruff check "$@"
 fi
-exec uv run ruff check \
+exec uv run ruff check "$@" \
   plugins/context-eng-hero/scripts \
   plugins/rrraw/scripts \
   plugins/*/skills/*/scripts \
@@ -42,7 +42,7 @@ set -euo pipefail
 if scripts/hooks/lint_has_path_args.sh "$@"; then
   exec scripts/hooks/black_path_args.sh "$@"
 fi
-exec uv run black \
+exec uv run black "$@" \
   plugins/context-eng-hero/scripts \
   plugins/rrraw/scripts \
   plugins/*/skills/*/scripts \
@@ -63,7 +63,7 @@ set -euo pipefail
 if scripts/hooks/lint_has_path_args.sh "$@"; then
   exec uv run bandit -q "$@" -c pyproject.toml
 fi
-exec uv run bandit -q -r plugins/context-eng-hero/scripts plugins/rrraw/scripts -c pyproject.toml
+exec uv run bandit -q "$@" -r plugins/context-eng-hero/scripts plugins/rrraw/scripts -c pyproject.toml
 '''
 
 [tasks."audit:pip"]

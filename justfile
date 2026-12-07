@@ -1,7 +1,4 @@
 # Hook/CI façade: recipes delegate to mise tasks (mise owns command bodies).
-# Legacy python_lint_paths kept for release/branch helpers that still call uv directly.
-
-python_lint_paths := "plugins/context-eng-hero/scripts plugins/rrraw/scripts plugins/*/skills/*/scripts scripts tests/context-eng-hero tests/rrraw tests/scripts"
 
 ruff *args:
     mise run ruff -- {{args}}
