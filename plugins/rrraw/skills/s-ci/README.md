@@ -8,7 +8,7 @@ One forge-agnostic ship path: detect GitHub vs GitLab, author PR/MR title/descri
 
 ## What
 
-Owns detect-remote, PR/MR templates, issue draft→approve→create routing, pipeline/review CLI helpers, **`--fix --sonar`** (scripted Sonar issue list + agent remediations; **PR-scoped** commit/push + wait until CI clean), **`--pull-dependabot`** (batch-merge `origin/dependabot/**` with verify), and routing into nested forge / publish / deployment skills. Ship path may commit/push when creating or updating a PR/MR (and for PR-scoped Sonar landings). Forge **target** may differ from cwd origin when the user names `owner/repo`.
+Owns detect-remote, PR/MR templates, issue draft→approve→create routing, pipeline/review CLI helpers, **`--merge` / `--smerge` / `--pull` / `--merge-pull` / `--smerge-pull`** (nested forge merge SoT — distinct from **`--pull-dependabot`**), **`--fix --sonar`** (scripted Sonar issue list + agent remediations; **PR-scoped** commit/push + wait until CI clean), **`--pull-dependabot`** (batch-merge `origin/dependabot/**` with verify), and routing into nested forge / publish / deployment skills. Ship path may commit/push when creating or updating a PR/MR (and for PR-scoped Sonar landings). Forge **target** may differ from cwd origin when the user names `owner/repo`.
 
 **Out of scope:** see **Avoid when**; also Renovate onboarding CLI, inventing unlisted `gh`/`glab` flags, treating `--create-*` / `--update-*` / `--add-*` as JSON-CLI subcommands (those are skill invoke routes only), inventing `dependabot.yml` directory rewrites.
 
@@ -21,7 +21,8 @@ Owns detect-remote, PR/MR templates, issue draft→approve→create routing, pip
 - Drafting or creating a GitHub/GitLab issue (same or other `owner/repo`)
 - Pipeline / Actions failure, CI reports, review submit, pending reviews
 - `--fix --sonar` to remediate open SonarQube issues on a PR/branch or the whole project (`--sonar overall|new-code`, or a pasted Sonar issues URL); `CODE_SMELL` edits are handed to **s-refactor** automatically (no human issue dump; PR-scoped closes only on clean CI)
-- `--pull-dependabot` to merge `origin/dependabot/**` into the current branch with a verify command (GitHub only)
+- `--merge`, `--smerge`, `--pull`, `--merge-pull`, or `--smerge-pull` to merge an open PR/MR and/or pull the PR/MR base/target branch locally (forge-owned procedure)
+- `--pull-dependabot` to merge `origin/dependabot/**` into the current branch with a verify command (GitHub only; not `--pull`)
 - Publishing artifacts or deploying via Helm/K8s/GitOps
 
 ### Avoid when
@@ -36,12 +37,13 @@ Owns detect-remote, PR/MR templates, issue draft→approve→create routing, pip
 - Forge-only facts live in nested skills — root stays agnostic
 - Named ship routes are invoke/task-shape aliases for one upsert path — not invent JSON-CLI commands
 - Happy-path upsert stays turn-cheap (batch loads; conditional safety)
+- Hooks-on commit when shipping: `skills/s-git/refs/commit.md`
 
 ## UX
 
 ### Invoke
 
-Slash `/s-ci` with `--create-pr` / `--create-mr` / `--update-pr` / `--update-mr` / `--add-pr` / `--add-mr` (or `-pr-mr` aliases) — same upsert ship; optional skill `--draft` writes `.ai/ci/pr-mr-title.txt` + `.ai/ci/pr-mr-body.md` and AskQuestions next steps. Forge create is always draft into `result.base_branch` from preflight. `--fix --sonar` remediates Sonar issues (default: open PR/MR for current branch; optional `--pr`/`--branch`; PR-scoped: commit/push + wait CI + re-enter until clean). `--pull-dependabot` batch-merges Dependabot remotes (`--verify-cmd` required unless `--dry-run`). Nested forge skills are path-loaded only.
+Slash `/s-ci` with `--create-pr` / `--create-mr` / `--update-pr` / `--update-mr` / `--add-pr` / `--add-mr` (or `-pr-mr` aliases) — same upsert ship; optional skill `--draft` writes `.ai/ci/pr-mr-title.txt` + `.ai/ci/pr-mr-body.md` and AskQuestions next steps. Forge create is always draft into `result.base_branch` from preflight. Merge/pull: `--merge` \| `--smerge` \| `--pull` \| `--merge-pull` \| `--smerge-pull` (optional `--fix`). `--fix --sonar` remediates Sonar issues (default: open PR/MR for current branch; optional `--pr`/`--branch`; PR-scoped: commit/push + wait CI + re-enter until clean). `--pull-dependabot` batch-merges Dependabot remotes (`--verify-cmd` required unless `--dry-run`; not `--pull`). Nested forge skills are path-loaded only.
 
 ### Intake
 

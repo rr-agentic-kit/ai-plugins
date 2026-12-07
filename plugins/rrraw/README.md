@@ -38,6 +38,8 @@ Versioning (track / docs patch / product patch / pins) is owned by the Discover�
 
 No slash commands. Invoke skills with flags or clear natural language; details live in each skill README.
 
+**Shared flags** (`--auto`, `--commit`, `--max-epochs`, …): meanings in [`refs/shared/params.md`](refs/shared/params.md); autonomy in [`refs/shared/auto-policy.md`](refs/shared/auto-policy.md); commits via [`skills/s-git/refs/commit.md`](skills/s-git/refs/commit.md).
+
 ## Quick start
 
 ```
@@ -69,9 +71,10 @@ Flags, actions, and gates → each skill’s [README](skills/rr-main/README.md).
 |------|------|------|
 | Skills | `skills/rr-main/`, `skills/rr-discovery/`, `skills/rr-planner/`, `skills/rr-builder/`, `skills/s-*` | Public flag-driven APIs (+ ops/lanes) |
 | Planning agents | `agents/planning/` | Compose, research, challenge Task agents |
-| Test agents | `agents/test/` | Assess, gaps, write, fix, flaky, … |
+| Test executors | `skills/s-tester/refs/executors/` | Assess, gaps, write, fix, flaky, … (`generalPurpose` Tasks) |
 | Validate | `scripts/validate_planning*` | Planning artifact shape / ledger checks (plugin-runtime; not host CI) |
 | Shared refs | `refs/planning/` | Ledger, baselines, contracts (flow skills only for versioning) |
+| Model classes | `refs/agent-model-classes.md` | Task `model` by judge / author / tool |
 
 `skills/s-humanize/` is listed for cascade humanize gate — no version mint.
 

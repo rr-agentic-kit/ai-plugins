@@ -2,7 +2,7 @@
 
 **Load path:** `PLUGIN_ROOT/skills/s-test-endless/refs/toolchain-gateway-prompt.md`
 
-**Use:** **`s-test-endless`** orchestration **§7 verify** — **`Task`** **`test-endless-toolchain`** with **`build`** + **`test`** only. **`Read`** this file, substitute **`REPO_ROOT`** in the block below, and pass the result as the **`prompt`** argument with **`subagent_type`:** **`test-endless-toolchain`**, **`description`:** **`Toolchain gateway: build + test`**.
+**Use:** **`s-test-endless`** orchestration **§7 verify** — **`Task`** **`test-endless-toolchain`** with **`build`** + **`test`** only. **`Read`** this file, substitute **`REPO_ROOT`** in the block below, and pass the result as the **`prompt`** argument with **`subagent_type`:** **`test-endless-toolchain`**, **`model`** per **`refs/agent-model-classes.md`** (`tool`), **`description`:** **`Toolchain gateway: build + test`**.
 
 **Substitute:** Replace the literal token **`REPO_ROOT`** below with the absolute repository root (open project under review).
 

@@ -91,9 +91,11 @@ Shared planning package: plugin `refs/planning/` (link there directly — no ski
 
 ## Agent delegation
 
-| Agent | Path | Contract |
-|-------|------|----------|
-| compose | `agents/planning/compose.md` | `refs/planning/contracts.md` § compose — allowlist `executive-summary`\|`mrd`\|`brd` |
-| challenge | `agents/planning/challenge.md` | `refs/planning/contracts.md` § challenge + [challenge-method.md](refs/challenge-method.md) |
+Set `model` per `refs/agent-model-classes.md` at plugin root when spawning `Task`.
+
+| Agent | Path | Model class | Contract |
+|-------|------|-------------|----------|
+| compose | `agents/planning/compose.md` | `author` | `refs/planning/contracts.md` § compose — allowlist `executive-summary`\|`mrd`\|`brd` |
+| challenge | `agents/planning/challenge.md` | `judge` | `refs/planning/contracts.md` § challenge + [challenge-method.md](refs/challenge-method.md) |
 
 Compose does **not** own humanize — skill runs [compose-prose.md](refs/compose-prose.md) after draft receipt.

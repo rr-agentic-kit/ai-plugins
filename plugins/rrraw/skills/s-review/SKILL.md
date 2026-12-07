@@ -1,6 +1,6 @@
 ---
 name: s-review
-description: /s-review — multi-lane review under .ai/review/<runId>/ with --code|--test|--security|--fix|--ci|--endless.
+description: Multi-lane code/test/security review when rr-builder --review, orchestrate review stage, or multi-lane PR review intent.
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## Purpose
 
-Orchestrate multi-lane code / test / security review in the **parent session**. Scratch (brief/assess/challenge) lives under **`.ai/review/<runId>/`**. **Orchestrate** with task/step cursor: terminal report → `docs/rr/tasks/{slice_id}/{NNNN}-{step}.review.md`. **Handoff `--review`** without cursor: terminal stays `REVIEW_DIR/report.md`. Lane rubrics live in **s-coder**, **s-tester**, **s-security**. **`--fix` always implies endless** (assess→Challenge→residual probe→fix→re-assess until clear or epoch cap); bare `--endless` still requires / forces fix. Report-only omits `--fix`.
+Orchestrate multi-lane code / test / security review in the **parent session**. Scratch (brief/assess/challenge) lives under **`.ai/review/<runId>/`**. **Orchestrate** with task/step cursor: terminal report → `docs/rr/tasks/{slice_id}/{NNNN}-{step}.review.md`. **Handoff `--review`** without cursor: terminal stays `REVIEW_DIR/report.md`. Lane rubrics live in **s-coder**, **s-tester**, **s-security**. **`--fix` always implies endless** (assess→Challenge→residual probe→fix→re-assess until clear or epoch cap); bare `--endless` still forces fix. Report-only omits `--fix`.
 
 ## When to use
 
@@ -30,22 +30,28 @@ Existing **unresolved PR/MR review threads** on the current branch (triage, impl
 | Ref | When |
 |-----|------|
 | [refs/params.md](refs/params.md) | Parse flags |
-| [refs/artifacts.md](refs/artifacts.md) | Mint run id, paths |
+| `skills/s-git/refs/commit.md` | When **effective `--commit`** after remediation |
+| [refs/artifacts.md](refs/artifacts.md) | Mint run id, paths, lean report emit |
 | [refs/brief-sources.md](refs/brief-sources.md) | Brief discovery |
 | [refs/brief-output.md](refs/brief-output.md) | Brief schema |
-| [refs/chunking.md](refs/chunking.md) | Large scope |
+| [refs/chunking.md](refs/chunking.md) | Large scope — invoke `scripts/chunk_scope.py` |
 | [refs/severity-triage.md](refs/severity-triage.md) | Challenge step |
 | [refs/fix-routing.md](refs/fix-routing.md) | `--fix` |
 | [refs/endless.md](refs/endless.md) | When `endless: true` |
 | [refs/maintenance-hunk-exclusion.md](refs/maintenance-hunk-exclusion.md) | Challenge sweep |
+| [refs/test-lane-assess.md](refs/test-lane-assess.md) | When `test` ∈ lanes (assess) |
+
+**Missing-ref fallback:** If a required Load path above is missing or unreadable → **stop:** `missing ref: <path>`. Do not invent procedure from memory.
 
 ## Procedure
 
 TodoWrite `merge: false` with ids matching steps below when the run spans 3+ steps. When `endless`, use `merge: true` per epoch after the first; exactly one `in_progress`.
 
+**Delivery channels:** Prefer AskQuestion for empty allowlist and ambiguous scope. Text-mode: same options as short prose; do not stall waiting for a widget.
+
 ### 1. parse
 
-Confirm param block from [refs/params.md](refs/params.md). Default lanes: `[code, test, security]` (also when `--fix` or report-only omits lane flags). **`outcome: fix` → force `endless: true`** (handoff `--fix` without `--endless` still loops). **Abort:** `--fix` + `--ci`; `--endless` + `--ci`; `--endless` without `--fix` (unless forced to fix); unknown flag.
+Confirm param block from [refs/params.md](refs/params.md). Default lanes: `[code, test, security]` (also when `--fix` or report-only omits lane flags). **`outcome: fix` → force `endless: true`** (handoff `--fix` without `--endless` still loops). **`--endless` without `--fix` → force `outcome: fix`** (hard rule). **Abort:** `--fix` + `--ci`; `--endless` + `--ci`; unknown flag.
 
 ### 2. id
 
@@ -58,7 +64,7 @@ Mint **`runId`** via the stdout→value helper in [refs/artifacts.md](refs/artif
 | `ci` | **Read** `skills/s-ci/SKILL.md` → nested forge skill → run MR/PR preflight; set **`MERGE_BASE`**, **`ALLOWLIST`**, **`READ_REF`**, diff refs; **Write** `REVIEW_DIR/scope-preflight.json` |
 | `report` / `fix` | Local branch: merge-base → `HEAD` file list; workspace **Read** on working tree |
 
-Empty allowlist → ask once or stop.
+Empty allowlist → AskQuestion once (path | stop) or stop. Honor Delivery channels above.
 
 ### 3a. resolve-mr
 
@@ -73,7 +79,7 @@ Build brief per [refs/brief-sources.md](refs/brief-sources.md) and [refs/brief-o
 
 ### 4. chunk
 
-Large scope → [refs/chunking.md](refs/chunking.md). Each chunk: **`CHUNK n/m`**, disjoint **`FILES`**.
+Large scope → [refs/chunking.md](refs/chunking.md): run `python3 skills/s-review/scripts/chunk_scope.py` once; parse stdout JSON. Each chunk: **`CHUNK n/m`**, disjoint **`FILES`**. Do not invent chunk lists in chat.
 
 ### 5. select
 
@@ -89,26 +95,13 @@ Per chunk, ordered lane list:
 
 When **`endless: false`**: run steps 6–9 once (below).
 
-When **`endless: true`** (always for `--fix`): for `epoch = 1..max_epochs`:
-
-1. **assess** (step 6) with epoch-stamped stems (`code-assess-e{n}.md` — [refs/artifacts.md](refs/artifacts.md)).
-2. **Challenge** (step 7).
-3. If zero code+test `keep`: run **residual probe** per [refs/endless.md](refs/endless.md); new keeps → not clear.
-4. Evaluate [refs/endless.md](refs/endless.md) exit rules **before** burning a fix epoch when already clear.
-5. If not clear and epoch allows: **fix** (step 8) per [refs/fix-routing.md](refs/fix-routing.md), then continue.
-6. **merge** (step 9) — overwrite `report.md` each epoch; orchestrate also writes task `{NNNN}-{step}.review.md`.
-7. On clear / warnings-security-only (probe clean) → exit success. On cap without clear → stop per [refs/endless.md](refs/endless.md) (orchestrate leaves `step_review_done` unset). Orchestrate must not set `step_review_done` without the task sidecar on disk.
+When **`endless: true`** (always for `--fix`): follow [refs/endless.md](refs/endless.md) **Loop shape** + **Residual probe** + **Exit rules** — assess (step 6) with epoch-stamped stems, Challenge (step 7), residual probe when zero code+test `keep`, fix (step 8) when not clear, merge (step 9) each epoch. Orchestrate must not set `step_review_done` without the task sidecar on disk.
 
 #### 6. assess
 
 For each chunk × lane, **`Read`** nested skill and produce assess artifact under `REVIEW_DIR` (see [refs/artifacts.md](refs/artifacts.md)). Forward **`BRIEF_PATH`**; when `outcome: ci`, use **`READ_REF`** via `git show` for context reads.
 
-**Test lane (stop-rule + batch):** Before writing `test-assess*.md`:
-
-1. **`Read`** `agents/test/assess.md` — **required**. Skimming `shared-heuristics` / report-template alone is insufficient.
-2. In the **same parallel turn**, Read co-named peers the assess agent indexes: `skills/s-tester/refs/shared-heuristics.md` (including **Production fidelity and predicate isolation** and **Guard-predicate coverage**) and `skills/s-tester/refs/severity-triage.md`. When brief acceptance signals include extract/install/package, also Read the in-scope CI artifact builder + extract/install tests under review in that same turn.
-3. Prefer **`Task`** to the assess agent per `skills/s-tester/refs/agent-index.md` when the parent would otherwise invent ADEQUATE / `pass` without those Loads.
-4. **Stop:** do not emit ADEQUATE / `pass` for extract / refuse / install / replace gates covered only by soft fixtures (Hard MISSING anti-trigger in s-tester severity-triage).
+When **`test` ∈ lanes:** **Read** [refs/test-lane-assess.md](refs/test-lane-assess.md) and obey its Loads + Hard stop before writing `test-assess*.md`.
 
 #### 7. Challenge
 
@@ -124,14 +117,15 @@ Parent session. **`Read`** [refs/severity-triage.md](refs/severity-triage.md) + 
 
 #### 9. merge
 
-1. Write **`REVIEW_DIR/report.md`** (scratch) per body skeleton in [refs/artifacts.md](refs/artifacts.md) — sections per lane; header: Scope, Mode, Run id, Brief path, Goal source, Review decision. Overwrite each endless epoch.
+1. Emit lean findings JSON per [refs/artifacts.md](refs/artifacts.md) lean emit contract → run `python3 skills/s-review/scripts/render_review_report.py --in … --out REVIEW_DIR/report.md` (overwrite each endless epoch). Exit 2 → fix JSON, re-run; do not paste the skeleton.
 2. **Terminal path:**
-   - Parent supplies `slice_id` + `{NNNN}` + step (orchestrate review) → also **Write** `docs/rr/tasks/{slice_id}/{NNNN}-{step}.review.md` (same skeleton; optional Steps pointer `→ review: \`…\``). Chat: that task path.
+   - Parent supplies `slice_id` + `{NNNN}` + step (orchestrate review) → also render/Write `docs/rr/tasks/{slice_id}/{NNNN}-{step}.review.md` (same lean→render). Chat: that task path.
    - Else (handoff `--review` without cursor) → chat: `Report written: .ai/review/<runId>/report.md`.
 
 ## Stop conditions
 
 - Incompatible flags
+- Missing required Load ref (`missing ref: <path>`)
 - `outcome: ci` + no open PR/MR
 - Assess failed for lane needed by `--fix` → skip lane fix; note in report
 - `--ci` + unchallenged blocker-tier rows → refuse POST

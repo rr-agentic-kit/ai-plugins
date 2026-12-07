@@ -2,6 +2,23 @@
 
 **Audience:** **s-review** via **rr-builder**. Parse flags into this block before running review steps.
 
+Shared flags: [`../../../refs/shared/params.md`](../../../refs/shared/params.md) · [`../../../refs/shared/auto-policy.md`](../../../refs/shared/auto-policy.md).
+
+## Declared defaults
+
+```yaml
+defaults:
+  auto: false
+  commit: false     # opt-in --commit on clear remediation set
+  push: false
+  fix: false        # report-only; --fix forces endless apply
+  skip_hooks: false
+  dry_run: false
+  max_epochs: 5     # when endless
+```
+
+When **effective `commit`**: **Read** `skills/s-git/refs/commit.md` before commit.
+
 ## Invoke context
 
 | Context | How flags arrive |
@@ -15,8 +32,23 @@ Top-level `--code` / `--test` / `--all` / `--fix` / `--ci` **without** `--review
 
 ```
 # Under rr-builder --review:
-[--code] [--test] [--security] [--all] [--fix | --ci] [--endless] [--max-epochs <n>] [--scope MR|PR|all|full] [paths…]
+[--code] [--test] [--security] [--all] [--fix | --ci] [--endless] [--max-epochs <n>]
+[--commit] [--auto|--manual] [--scope MR|PR|all|full] [paths…]
 ```
+
+## Safe defaults (effective `auto`)
+
+| Situation | Resolve to |
+|-----------|------------|
+| No lane flags | `lanes: [code, test, security]` |
+| `--fix` handoff | `outcome: fix`, `endless: true` |
+| Security lane + fix | Assess only (no security apply) |
+
+## Manual ask posture
+
+Confirm before `--commit`; ambiguous scope paths; incompatible flag pairs (stop with one-line error).
+
+**Delivery channels:** Prefer AskQuestion for empty allowlist and ambiguous scope paths. Text-mode: same options as short prose; do not stall waiting for a widget.
 
 ## Lanes
 
@@ -57,7 +89,7 @@ Security + `--fix`: assess only (no security apply).
 | Pair | Action |
 |------|--------|
 | `--endless` + `--ci` | stop: `incompatible flags: --endless and --ci` |
-| `--endless` without `--fix` (handoff) | stop or force `outcome: fix` (which also forces `endless: true`) |
+| `--endless` without `--fix` (handoff) | **force** `outcome: fix` (which also forces `endless: true`) — hard rule, no abort fork |
 
 Report-only (`outcome: report`) stays single-shot. Fix mode always endless until clear / warnings / epoch cap — [endless.md](endless.md).
 

@@ -2,6 +2,37 @@
 
 **Owner:** Normalize raw flags and natural-language intent into a canonical payload before any agent invocation.
 
+Shared poles: `refs/shared/params.md` (plugin root) · `refs/shared/auto-policy.md` (plugin root).
+
+**CLI:** Prefer `python3 skills/s-tester/scripts/resolve_input.py` (see `scripts/README.md`) — agent parses stdout JSON; does not re-invent conflict matrix / chain expansion. This ref is the human/contract SoT the CLI mirrors.
+
+## Declared defaults
+
+```yaml
+defaults:
+  auto: false
+  commit: false
+  push: false
+  fix: false        # action flags own apply (--fix-broken-tests, etc.)
+  skip_hooks: false
+  dry_run: false
+  max_epochs: 3     # multi-pass chains only
+```
+
+**Never** invent `--init` answers under **effective `auto`** — stop or escalate.
+
+## Safe defaults (effective `auto`)
+
+| Situation | Resolve to |
+|-----------|------------|
+| `target: auto` | Stack detection at assess/write time |
+| `output: report` | Normalize to `md` |
+| Single clear NL intent | Map per table below |
+
+## Manual ask posture
+
+AskQuestion on `AMBIGUOUS_ACTION`; `--init` exclusivity violations stop with error. **Delivery channels:** Prefer AskQuestion for enumerable options; text-mode same options as short prose — do not stall waiting for a widget.
+
 ## Responsibilities
 
 - Recognize primary action flags (exactly one per invocation, except `--init` exclusivity).

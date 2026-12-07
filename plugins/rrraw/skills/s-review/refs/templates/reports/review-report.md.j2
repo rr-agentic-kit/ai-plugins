@@ -1,0 +1,23 @@
+# Review report
+
+- **Scope:** {{ scope }}
+- **Mode:** {{ mode }}
+- **Run id:** {{ run_id }}
+{% if epoch is not none %}- **Epoch:** {{ epoch }} of {{ max_epochs or "?" }}
+{% endif %}- **Brief path:** {{ brief_path or "REVIEW_DIR/brief.md" }}
+- **Goal source:** {{ goal_source or "unresolved" }}
+- **Review decision:** {{ decision }}
+{% if scratch %}- **Scratch:** `{{ scratch }}`
+{% endif %}
+## Code
+{{ lanes.code }}
+
+## Test
+{{ lanes.test }}
+
+## Security
+{{ lanes.security }}
+{% if fix_plan %}
+## Fix plan
+{{ fix_plan }}
+{% endif %}

@@ -69,7 +69,7 @@ Convergence status + lean note/summary; parent sets **`step_refactor_done: true`
 
 ## Design notes
 
-- **Thin parent → this skill** — same pattern as **s-test-endless**; collector/fix agent bodies live under **`agents/refactor/`**, not duplicated in README.
+- **Thin parent → this skill** — same pattern as **s-test-endless**; catalog collector under **`agents/refactor/`**; packs + inline fix under **`refs/packs/`** / **`refs/executors/`**.
 - **MR scope:** inline git per **s-review** params (no `scripts/scope/*`).
 - **Schemas and terminal semantics** live in **`refs/artifacts.md`** — SKILL Convergence is summary + link only.
 
@@ -78,7 +78,7 @@ Convergence status + lean note/summary; parent sets **`step_refactor_done: true`
 - `disable-model-invocation: true` — manual `@s-*` / slash invoke; parent may `Read` by path.
 - Default scope: **Current MR**; `--scope all` / `--scope full` for full repo; positional paths narrow scope.
 - **`Task`** collector only when scope splits by module (**>50** files).
-- Epoch cap default **5** (`--epoch-cap`).
+- Epoch cap default **5** (`--max-epochs`; `--epoch-cap` alias).
 - Phase apply order **1→8** per **`refs/fix-disposition.md`**.
 - Missing required ref → stop: `missing ref: <path>`.
 - **`report.md` under `.ai/refactor/` is never a done-when.**

@@ -1,6 +1,6 @@
 [project]
 name = "ai-plugins-dev"
-version = "0.1.0"
+version = "0.2.0-rc-11"
 description = "Development and test tooling for the ai-plugins marketplace repository"
 requires-python = ">=3.14"
 dependencies = [
@@ -61,13 +61,25 @@ module = "tests.*"
 disallow_untyped_defs = false
 
 [tool.coverage.run]
-source = [
-    "plugins/context-eng-hero/scripts",
-    "plugins/rrraw/scripts",
-    "scripts",
-]
+# Project-root-relative paths (needed for Sonar + unique skill script names).
+# Use `pytest --cov` (no path args); include patterns own the measured set.
+# patch=subprocess: many skill CLI unit tests spawn `python script.py` children
+# (pytest-cov 7 no longer auto-measures those; see coverage subprocess docs).
 relative_files = true
-omit = ["*/__main__.py"]
+patch = ["subprocess"]
+include = [
+    "plugins/*/scripts/*",
+    "plugins/*/scripts/**/*",
+    "plugins/*/skills/*/scripts/*",
+    "plugins/*/skills/*/scripts/**/*",
+    "scripts/*",
+    "scripts/**/*",
+]
+omit = [
+    "*/__main__.py",
+    "*/.venv/*",
+    "*/scripts/tests/*",
+]
 
 [tool.coverage.report]
 exclude_lines = [

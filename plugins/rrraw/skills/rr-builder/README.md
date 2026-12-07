@@ -25,12 +25,13 @@ Owns flag/NL normalization, **orchestrate vs intake vs feature vs adhoc vs hando
 | `step` | Current task-step through step-validate PASS + forge landing + pr-validate when tip pushed; final step ≡ `--task` (both validate reports land on tip) — boundary SoT: `refs/slice-pipeline.md` Scope stop boundaries | `--step` / “one step” / “continue step” |
 | `task` | Active task through task-validate PASS + forge landing + pr-validate when tip pushed | `--task` / “finish this task” |
 | `slice` | Remaining stages until **delivered** | `--slice` / “finish the slice” (replaces retired `--full`) |
+| `merge` (flag) | After pr-validate PASS: **s-ci** `--merge-pull` or `--smerge-pull` (wait base CI + pull target) | `--merge` / `--smerge` / NL “merge when green” |
 | `prepare` | Tech plan + task WBS via s-prepare | `--prepare` / prepare-slice NL |
 | `coder` | Production implement/refactor via s-coder | `--coder` / implement-only NL |
 | `tester` | Test excellence via s-tester | `--tester` / test-primary flags |
 | `security` | OWASP audit via s-security | `--security` without `--review` |
 | `review` | Multi-lane assess → report/fix/endless/ci via s-review | `--review` (+ nested review flags) |
-| `refactor` | Fixed-point behavior-invariant coder-rule refactor via s-refactor | `--refactor` (+ optional `--scope`, `--epoch-cap`, paths) |
+| `refactor` | Fixed-point behavior-invariant coder-rule refactor via s-refactor | `--refactor` (+ optional `--scope`, `--max-epochs`, paths; `--epoch-cap` aliases `--max-epochs`) |
 | `add_endless_test` | Coverage-first multi-epoch test loop via s-test-endless | `--add-endless-test` |
 
 Defaults: orchestrate without drive/scope → `auto` × `step`. `--feature`/`--adhoc` → `auto` × forced `task` (allow `--manual`). Lone `--manual` → `scope=step`. Lone `--next` → `drive=manual`. Lone `--step`/`--task`/`--slice` → `drive=auto`. Explicit lane flags ignore drive/scope. `--intake`/`--feature`/`--adhoc` mutually exclusive; incompatible with lane flags and with `--slice`/`--next`/`--step`. Reject `--full` → use `--slice`.
@@ -69,7 +70,7 @@ Defaults: orchestrate without drive/scope → `auto` × `step`. `--feature`/`--a
 - **Refactor before review** — clean build-touched scope first; orchestrate review is `--fix --all --endless`
 - **One nested skill (or stage knowledge set) per stage turn** — never preload all lane skills
 - **Plan ≠ build** — plan stage loads knowledge only; no application source edits; plan lands in `{NNNN}-{step}.plan.md` with **Verify hooks** as `- [ ]` checkboxes so build loads one step’s plan, not a bloated task body
-- **`--auto` owns ship** — the planned push and draft-PR upsert run without a confirm, and pr-validate fix-pushes stay on the PR branch; force-push, merge and undraft stay out; `--manual` still gates
+- **`--auto` owns ship** — the planned push and draft-PR upsert run without a confirm, and pr-validate fix-pushes stay on the PR branch; force-push and undraft stay out unless **`--merge`** / **`--smerge`** (post–pr-validate PASS handoff to **s-ci** `*-pull`); merge never runs from **ship** or without merge flags; `--manual` still gates ship and confirms merge when `payload.merge` is set
 - **Feature branch at plan start** — on `main`/`master`, create `feat/{NNNN}-{step}-{short-desc}` before writing the plan; under `drive: auto`, when HEAD is already `feat/{NNNN}-*` for the same task, create the next step `TARGET` from that tip **without** AskQuestion and default `Ship.base: prior_open_pr`; otherwise AskQuestion (stay / new from base / rename / abort) — never invent alternate names or defer to post-build; `--feature`/`--adhoc` settle `feat/{NNNN}-{short-desc}` first (origin AskQuestion)
 - **Ship is planned** — each step plan’s **Ship** sets `branch`, `ship_after`, `base`; `never` = non-shippable (no Forge/PR gate); shippable validate requires an open PR; forge open is **s-ci** via **ship** before that validate can PASS; `prior_open_pr` stacks onto the latest still-open PR in the `pr_group` chain (auto tip-chain default when branching from a prior same-task tip)
 - **Refactor lean note** — orchestrate writes `{NNNN}-{step}.refactor.md`; `.ai/refactor/` is scratch only (no required `report.md`)

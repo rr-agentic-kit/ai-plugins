@@ -9,7 +9,11 @@ Grammar and validation: **`refs/params.md`** (canonical scope rules — do not d
 | Flag | Field | Default |
 |------|-------|---------|
 | `--scope MR\|PR\|all\|full` | `scope` | `MR` |
-| `--epoch-cap N` | `epoch_cap` | **5** |
+| `--max-epochs N` | `max_epochs` | **5** |
+| `--epoch-cap N` | `max_epochs` | **5** (alias) |
+| `--commit` | `effective.commit` | **false** |
+| `--push` | `effective.push` | **false** (implies commit if dirty) |
+| `--auto` / `--manual` | `effective.auto` | **false** |
 | `--sonar-seed PATH` | `sonar_seed` | `null` (set by **s-ci** `--fix --sonar`, not by rr-builder) |
 | repo-relative paths | `paths` | `[]` (after scope resolution) |
 
@@ -19,7 +23,7 @@ Grammar and validation: **`refs/params.md`** (canonical scope rules — do not d
 |--------------|-------------------|
 | `payload.refactor.scope` | `scope` |
 | `payload.refactor.paths` | `paths` |
-| `payload.refactor.epoch_cap` | `epoch_cap` |
+| `payload.refactor.max_epochs` | `max_epochs` |
 | `payload.refactor.sonar_seed` | `sonar_seed` |
 
 Scope resolution (MR merge-base recipe, production-source filter, positional narrowers, empty-diff clarify): **`refs/params.md`** § Scope.
@@ -37,7 +41,7 @@ When builder runs **refactor** stage (not handoff), parent pre-resolves scope:
 
 | Condition | Result |
 |-----------|--------|
-| Invalid `--epoch-cap` | **Stopped:** `invalid --epoch-cap` |
+| Invalid `--max-epochs` / `--epoch-cap` | **Stopped:** `invalid --max-epochs` |
 | Invalid `--sonar-seed` | **Stopped:** `invalid --sonar-seed` |
 | Unknown flag | **Stopped:** one-line error |
 | Conflicting scope selectors | **Stopped:** `conflicting scope selectors` |
@@ -50,8 +54,14 @@ When builder runs **refactor** stage (not handoff), parent pre-resolves scope:
 refactor:
   scope: MR | all
   paths: []
-  epoch_cap: 5
+  max_epochs: 5
   sonar_seed: null
+  effective:
+    auto: false
+    commit: false
+    push: false
+    fix: true
+    skip_hooks: false
 ```
 
 Parent sets `payload.lane: refactor` and ignores `drive` / `scope` orchestrate axes.
