@@ -9,7 +9,7 @@ Parent session applies fixes.
 | `lanes` includes | After assess + Challenge | **Read** next |
 |------------------|--------------------------|---------------|
 | `code` | yes | **s-coder** — apply CP findings inline; re-read principles as needed |
-| `test` | yes | **s-tester** — use `agents/test/*` Task agents for write/fix when plan requires |
+| `test` | yes | **s-tester** — `generalPurpose` Tasks + `refs/executors/*` for write/fix when plan requires |
 | `security` | — | report/ci only — no fix |
 
 Multi-lane `--fix`: typically code then test unless user requests test-only.

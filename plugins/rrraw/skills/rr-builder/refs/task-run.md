@@ -104,7 +104,7 @@ Executor may return `needs_ship` after writing/committing a forge-miss task-vali
 
 ### Nested-skill leaf Tasks
 
-The phase executor **is** the parent session for nested lane skills. Leaf Tasks those skills document (`refactor-collector`, tester agents, etc.) stay allowed. Executor MUST NOT re-invoke **rr-builder**, MUST NOT spawn sibling phase Tasks for a different phase, MUST NOT run `--add-endless-test`.
+The phase executor **is** the parent session for nested lane skills. Leaf Tasks those skills document (`refactor-collector`, s-tester `generalPurpose` executors, etc.) stay allowed. Executor MUST NOT re-invoke **rr-builder**, MUST NOT spawn sibling phase Tasks for a different phase, MUST NOT run `--add-endless-test`.
 
 ## Plan sizing
 

@@ -226,6 +226,8 @@ Execution (posture required, notes ingest, sidecar prune): `skills/rr-planner/re
 | `findings[].legal_risk_tier` | Optional. `green` \| `yellow` \| `gray` \| `red` — T6-1 shape under `assumption_debt`/`economic`. |
 | `findings[].litigation_cost_benefit` | Optional. T6-1 litigation cost/benefit note, independent of legal merit. |
 | `comparison_tables` | When single-option decisions lack alternatives analysis |
+| `prior_status` | Re-attest only: `[{id, status: resolved\|partial\|open, evidence}]` per prior finding id |
+| `carried` | Re-attest only: findings in untouched, previously scanned text; non-blocking below `high` |
 | `clarifications_needed` | Questions that block severity assessment. Discover stems: only questions passing the Clarification probe ([challenge-method.md](../../skills/rr-discovery/refs/challenge-method.md)) |
 | `docs_reviewed` | Target doc scanned this invocation (`.md` filename) |
 | `self_check_meta` | Counts from mandatory pre-return self-check (`grounding` · `level_fit` · `action_fit` · `non_duplicate` · `distance` · `candor`). Failures dropped or downgraded before persist. |

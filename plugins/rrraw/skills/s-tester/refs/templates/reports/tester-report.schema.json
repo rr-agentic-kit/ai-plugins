@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tester-report.schema.json",
+  "title": "s-tester lean chain/phase report envelope",
+  "type": "object",
+  "required": ["action", "scope", "final_status", "findings"],
+  "additionalProperties": true,
+  "properties": {
+    "action": { "type": "string", "minLength": 1 },
+    "scope": { "type": "string", "minLength": 1 },
+    "verdict": { "type": ["string", "null"] },
+    "epoch": { "type": ["integer", "null"] },
+    "max_epochs": { "type": ["integer", "null"] },
+    "final_status": {
+      "type": "string",
+      "enum": ["ok", "partial", "failed"]
+    },
+    "residual_count": { "type": "integer", "minimum": 0 },
+    "summary": { "type": "string" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "path", "kind", "severity", "status"],
+        "additionalProperties": true,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "minLength": 1 },
+          "severity": {
+            "type": "string",
+            "enum": ["low", "medium", "high"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["flagged", "solved", "fixed", "excluded", "wontfix"]
+          },
+          "evidence": { "type": "string" },
+          "action": { "type": "string" }
+        }
+      }
+    },
+    "residuals": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": true }
+    }
+  }
+}

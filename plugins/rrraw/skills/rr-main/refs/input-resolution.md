@@ -2,6 +2,32 @@
 
 **Audience:** Every `rr-main` invocation. Normalize bare / NL / flags into one action payload before load/answer/handoff.
 
+Shared: [`../../refs/shared/params.md`](../../refs/shared/params.md) · [`../../refs/shared/auto-policy.md`](../../refs/shared/auto-policy.md).
+
+## Declared defaults
+
+```yaml
+defaults:
+  auto: false
+  commit: false
+  push: false
+  fix: false
+  skip_hooks: false
+  dry_run: false
+  max_epochs: null
+```
+
+## Safe defaults (effective `auto`)
+
+| Situation | Resolve to |
+|-----------|------------|
+| Handoff with skill+purpose already named | Skip handoff confirm |
+| NL maps cleanly to one catalog peer | `handoff` offer → execute when `execute_intent` |
+
+## Manual ask posture
+
+Confirm before peer **handoff** execute; AskQuestion when two primary actions tie.
+
 ## Primary actions
 
 | Signal | `payload.action` |

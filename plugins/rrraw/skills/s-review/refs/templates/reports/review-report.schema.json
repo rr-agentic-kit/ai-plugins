@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "review-report.schema.json",
+  "title": "s-review lean report envelope",
+  "type": "object",
+  "required": ["scope", "mode", "run_id", "decision", "lanes"],
+  "additionalProperties": true,
+  "properties": {
+    "scope": { "type": "string", "minLength": 1 },
+    "mode": {
+      "type": "string",
+      "enum": ["report", "fix", "ci", "endless-fix"]
+    },
+    "run_id": { "type": "string", "minLength": 1 },
+    "epoch": { "type": ["integer", "null"] },
+    "max_epochs": { "type": ["integer", "null"] },
+    "brief_path": { "type": "string" },
+    "goal_source": { "type": "string" },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "warnings",
+        "blocked",
+        "fix-applied",
+        "ci-handed-off",
+        "max-epochs"
+      ]
+    },
+    "scratch": { "type": "string" },
+    "lanes": {
+      "type": "object",
+      "required": ["code", "test", "security"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "type": "string" },
+        "test": { "type": "string" },
+        "security": { "type": "string" }
+      }
+    },
+    "fix_plan": { "type": ["string", "null"] }
+  }
+}

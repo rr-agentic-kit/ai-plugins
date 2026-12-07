@@ -167,7 +167,7 @@ Four-state per stem. Absent row = never scanned = `dirty`. `dirty-accepted` = **
 | `status` | Meaning |
 |----------|---------|
 | `dirty` | Never scanned, digest moved, or last scan had findings — not accepted |
-| `clean-shallow` | Last **standard** challenge (`depth: shallow` legacy name) had zero open findings for this doc **and** `scanned_digest == levels.<doc>.digest` |
+| `clean-shallow` | Last **standard** challenge (`depth: shallow` legacy name) had zero open **medium-or-higher** findings for this doc (parked `low` and `carried` do not count; [challenge-layers.md](challenge-layers.md) Convergence) **and** `scanned_digest == levels.<doc>.digest` |
 | `clean-deep` | Last **deep** challenge had zero open findings for this doc **and** `scanned_digest == levels.<doc>.digest` |
 | `dirty-accepted` | User completed **risk-accept** AskQuestion for this snapshot without a `clean-*` scan |
 

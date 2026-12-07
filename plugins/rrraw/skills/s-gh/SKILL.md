@@ -40,6 +40,7 @@ Parent **s-ci** already selected GitHub. Do not load for GitLab remotes.
 | **Reply to thread** | `scripts/open-review-threads.sh --reply <thread_id> --body "…"` (or `--body-file`); use `id` from list output — not a discussion URL |
 | **Fix current-PR threads** | Read parent `refs/review-comment-triage.md`; triage each thread; edit this branch when implement; reply with `--reply` + thread `id`; do **not** resolve on false positives (`mr-skip-threads` is skip-only, not reply) |
 | Thread disposition (triage rules) | Parent `refs/review-comment-triage.md` (Read from s-ci root; do not invent path) |
+| **Merge / pull** (`--merge` \| `--smerge` \| `--pull` \| `--merge-pull` \| `--smerge-pull`; optional `--fix`) | [refs/merge.md](refs/merge.md) + [refs/cli.md](refs/cli.md); parent payload from [refs/input-resolution.md](../s-ci/refs/input-resolution.md) |
 | **Fix PR CI** (`--fix --pr` or prose fix/unblock open PR checks) | Parent [refs/task-shapes.md](../s-ci/refs/task-shapes.md) **`--fix --pr`** + [refs/pipeline-fix-rules.md](../s-ci/refs/pipeline-fix-rules.md); `pre-merge-status`; per failing check: job log + live PR state (`gh pr view`, `gh pr checks`) before push or rerun |
 | Failed Actions run | `debug-pipeline` `[PR_NUMBER]` — `result.status`, `result.error_lines`, `result.failed_job_id` (check-run / job id); **not** a substitute for **`--fix --pr`** classify step when log and live PR state disagree |
 | Code scanning / quality | `code-quality-reports` |

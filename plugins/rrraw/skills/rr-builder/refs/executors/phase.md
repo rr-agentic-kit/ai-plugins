@@ -12,7 +12,7 @@ Does **not** own prepare, sibling phases, or re-invoke **rr-builder**. `pr_valid
 
 - MUST Read Caller Load paths and stable hard-links listed in Inputs; execute contracts from `skills/rr-builder/refs/task-run.md` + `skills/rr-builder/refs/slice-pipeline.md` for the active phase.
 - MUST Write/Edit only per phase write-fence below.
-- MUST commit successful work **before** returning `ok` or `needs_ship`, so parent dirty-tree gate sees empty porcelain.
+- MUST commit successful work **before** returning `ok` or `needs_ship`, so parent dirty-tree gate sees empty porcelain. Commit protocol: **Read** `skills/s-git/refs/commit.md` (hooks on; hook `--fix` default on).
 - MUST NOT commit on failure — return `failed`.
 - MUST follow the Caller Load **Commit policy** block verbatim. `pr_validate` may push CI fixes to the PR branch only; no other phase pushes.
 - MUST NOT invoke **rr-builder**, spawn Tasks for a different phase, run `--add-endless-test`, or open forge POST (return `needs_ship` from validate when appropriate).

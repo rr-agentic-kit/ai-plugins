@@ -4,12 +4,30 @@
 
 **Audience:** **s-refactor** via **rr-builder** handoff or orchestrate refactor stage. Parse flags into this block **before** `Read`ing the refactor orchestrator skill. Unknown flags → **stop** with one-line error.
 
+Shared flags: [`../../../refs/shared/params.md`](../../../refs/shared/params.md) · [`../../../refs/shared/auto-policy.md`](../../../refs/shared/auto-policy.md).
+
 Paths in this doc are relative to **`PLUGIN_ROOT`** unless noted.
+
+## Declared defaults
+
+```yaml
+defaults:
+  auto: false
+  commit: false     # opt-in --commit
+  push: false       # opt-in --push (implies commit if dirty)
+  fix: true         # skill always remediates inline
+  skip_hooks: false
+  dry_run: false
+  max_epochs: 5
+```
+
+**Commit / push:** when **effective `commit`** or **effective `push`**, **Read** `skills/s-git/refs/commit.md` before `git commit` / push.
 
 ## Grammar
 
 ```text
-[--scope MR|PR|all|full] [--epoch-cap N] [--sonar-seed PATH] [paths…]
+[--scope MR|PR|all|full] [--max-epochs N] [--epoch-cap N] [--commit] [--push]
+[--auto|--manual] [--sonar-seed PATH] [paths…]
 ```
 
 Tokens are case-sensitive. Positional `paths…` narrow scope after flag parsing (directories, files, globs as today).
@@ -44,9 +62,22 @@ Empty branch diff → clarify once (path or `all`). Empty resolved path/all scop
 
 | Flag | Param | Meaning |
 |------|-------|---------|
-| `--epoch-cap N` | `epoch_cap: N` | Max full-scope assessment epochs (default **5**) |
+| `--max-epochs N` | `max_epochs: N` | Max full-scope assessment epochs (default **5**) |
+| `--epoch-cap N` | `max_epochs: N` | **Alias** of `--max-epochs` (s-refactor only) |
 
-**INVALID:** `N < 1` or non-integer → stop: `invalid --epoch-cap`.
+**INVALID:** `N < 1` or non-integer → stop: `invalid --max-epochs`.
+
+## Safe defaults (effective `auto`)
+
+| Situation | Resolve to |
+|-----------|------------|
+| Empty MR diff after one clarify declined | Stop `No files to refactor` |
+| Single module split when scope > 50 files | Split per artifacts.md |
+| Sonar seed row disposition | fix-disposition.md § Sonar seed |
+
+## Manual ask posture
+
+AskQuestion once on empty MR diff (path or `all`); confirm before `--push`; material scope conflicts.
 
 ## Sonar seed
 
@@ -65,6 +96,12 @@ Inline fixes use the **main working tree** only — no isolated worktree.
 ```yaml
 scope: MR | all
 paths: []          # optional narrowers after scope resolution
-epoch_cap: 5
+max_epochs: 5
 sonar_seed: null  # path to s-ci seed JSON, else null
+effective:
+  auto: false
+  commit: false
+  push: false
+  fix: true
+  skip_hooks: false
 ```

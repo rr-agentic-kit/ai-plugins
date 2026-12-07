@@ -514,6 +514,16 @@ def test_run_uv_success_passes_argv_and_cwd_through(
     assert kwargs["text"] is True
 
 
+def test_run_uv_rejects_unsafe_argument(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _stub_subprocess(monkeypatch, _Completed(returncode=0))
+    with pytest.raises(SystemExit) as exc:
+        bump.run_uv(["version", "--bump", "patch;rm -rf /", "--frozen"], cwd=tmp_path)
+    assert "invalid uv argument" in str(exc.value)
+    assert calls == []
+
+
 def test_run_uv_missing_binary_exits_with_message(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):

@@ -58,7 +58,7 @@ Phrases: `refs/planning/progress.md` on every invocation.
 
 4. **Plan body** — Load [cascade.md](refs/cascade.md) Happy path / Side paths; for `prd` / `change` / `freeze-slice` run phases in that order (truncated per Side paths). Before marking any phase todo `completed`, run [goal-anchor.md](refs/goal-anchor.md) **Standing self-challenge** (auto-reflection — `refs/planning/challenge-layers.md`). Invariants only: dual-lens same sitting; humanize-before-select order per cascade; scoped load per [context-budget.md](refs/context-budget.md); freeze bar per [execute-handoff.md](refs/execute-handoff.md). Done: cascade Advancing vs stopping or pause checkpoint.
 
-5. **research / challenge** — Load `refs/planning/contracts.md`. Pre-Task: context-budget detect per [context-budget.md](refs/context-budget.md). Research: obey [research-method.md](refs/research-method.md). Challenge: obey Plan [challenge-method.md](refs/challenge-method.md) + [blind-spots.md](refs/blind-spots.md) + `refs/planning/decision-ledger.md` + `refs/planning/challenge-layers.md` (inject challenge-method into challenge `Task`; Discover stems → Discover challenge-method). **Before founder-facing post-report / cheaper-first clarifications:** Read probe `docs/GLOSSARY.md` (+ `docs/ACRONYMS.md` when present) per `refs/planning/project-lexicon.md`. **Dogfood:** classify forks demo-blocking vs volume/edge per challenge-layers § Dogfood scope filter — auto-defer non-demo-blocking with report note; do not queue. **Delivery:** honor **effective** `payload.question_mode` on post-report, cheaper-first, and risk-accept paths (`ask` → `AskQuestion`; `text` → inline; `auto` → per-question heuristic in [goal-anchor.md](refs/goal-anchor.md)). Record `delivery` on each clarification. Completes `write`.
+5. **research / challenge** — Load `refs/planning/contracts.md`. Pre-Task: context-budget detect per [context-budget.md](refs/context-budget.md). Research: obey [research-method.md](refs/research-method.md). Challenge: obey Plan [challenge-method.md](refs/challenge-method.md) + [blind-spots.md](refs/blind-spots.md) + `refs/planning/decision-ledger.md` + `refs/planning/challenge-layers.md` (inject challenge-method into challenge `Task`; Discover stems → Discover challenge-method). **Before founder-facing post-report / cheaper-first clarifications:** Read probe `docs/GLOSSARY.md` (+ `docs/ACRONYMS.md` when present) per `refs/planning/project-lexicon.md`. **Dogfood:** classify forks demo-blocking vs volume/edge per challenge-layers § Dogfood scope filter — auto-defer non-demo-blocking with report note; do not queue. **Delivery:** honor **effective** `payload.question_mode` on post-report, cheaper-first, and risk-accept paths (`ask` → `AskQuestion`; `text` → inline; `adaptive` → per-question heuristic in [goal-anchor.md](refs/goal-anchor.md)). Record `delivery` on each clarification. Completes `write`.
 
 5b. **optimize** — Load [context-budget.md](refs/context-budget.md) `--optimize` procedure. Completes `write`.
 
@@ -98,10 +98,12 @@ No matching technique ref → stop + AskQuestion; do not invent procedure.
 
 ## Agent delegation
 
-| Agent | Path | Contract |
-|-------|------|----------|
-| compose | `agents/planning/compose.md` | `refs/planning/contracts.md` — allowlist `prd` |
-| research | `agents/planning/research.md` | `refs/planning/contracts.md` |
-| challenge | `agents/planning/challenge.md` | `refs/planning/contracts.md` + Plan [challenge-method.md](refs/challenge-method.md) inject; compact `parent_summary` |
+Set `model` per `refs/agent-model-classes.md` at plugin root when spawning `Task`.
+
+| Agent | Path | Model class | Contract |
+|-------|------|-------------|----------|
+| compose | `agents/planning/compose.md` | `author` | `refs/planning/contracts.md` — allowlist `prd` |
+| research | `agents/planning/research.md` | `judge` | `refs/planning/contracts.md` |
+| challenge | `agents/planning/challenge.md` | `judge` | `refs/planning/contracts.md` + Plan [challenge-method.md](refs/challenge-method.md) inject; compact `parent_summary` |
 
 Compose does **not** own humanize — skill runs `skills/rr-discovery/refs/compose-prose.md` after draft receipt.

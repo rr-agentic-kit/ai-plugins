@@ -80,6 +80,12 @@ Before spawning a challenge `Task`, drain the open set in this order:
 
 Before challenge `Task`: open founder questions = 0 **and** remediation batch applied **and** `status.yaml` digests + (when present) `slice.requirement_ids` match live files / `execute-slice.yaml` pins ([baselines.md](baselines.md) pre-challenge sync)? If no → do not spawn challenge; Next Up = drain Qs / remediations / sync ([progress.md](progress.md)).
 
+## Convergence (re-attest rules)
+
+- **Blocking = medium or above.** `low` findings are parked in the report under **Parked (low)** and never block `clean-shallow`. Do not edit normative text to absorb a low finding unless the edit is a pure deletion or typo; absorb edits for lows are what seed regressions.
+- **Absorb-regression probe (ladder step 5):** before persisting an absorb edit, check the new sentence against the contradiction peers the finding named (and any sibling clause that states the same rule). A conflict means rewrite the edit or raise a founder question; do not persist it.
+- **Round cap:** after 2 re-attests on one stem, if only `carried` or medium findings remain that no founder fork resolves, stop re-attesting and surface risk-accept (delivery per effective `question_mode`) naming the open items. Never start a third pass by default.
+
 ## Freeze suggest (skill policy)
 
 **Mint freeze** mechanical gates stay in [baselines.md](baselines.md) (independent of attestation for CI).
@@ -133,3 +139,4 @@ When the current level cannot support the real goal given parents, challenge **u
 - Dogfood: volume/edge forks auto-deferred with report note — not queued
 - Pre-challenge: digests + slice `requirement_ids` synced to live files
 - QPC never treated as challenge cadence
+- Re-attest is verify-mode; lows parked; absorb-regression probe run; round cap honored

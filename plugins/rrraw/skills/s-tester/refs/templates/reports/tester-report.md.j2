@@ -1,0 +1,26 @@
+# rr-test Report
+
+**Action:** {{ action }} | **Scope:** {{ scope }} | **Verdict:** {{ verdict or "—" }} | **Epoch:** {% if epoch is defined and epoch is not none %}{{ epoch }}/{{ max_epochs or "?" }}{% else %}—{% endif %}{{ "\n" -}}
+**Status:** {{ final_status }} | **Residuals:** {{ residual_count | default(0) }}
+{% if summary %}
+
+{{ summary }}
+{% endif %}
+
+## Findings
+
+| ID | Path | Kind | Severity | Status | Evidence | Action |
+|----|------|------|----------|--------|----------|--------|
+{% for f in findings %}
+| {{ f.id }} | {{ f.path }} | {{ f.kind }} | {{ f.severity }} | {{ f.status }} | {{ f.evidence or "" }} | {{ f.action or "" }} |
+{% endfor %}
+{% if residuals %}
+
+## Residuals
+
+| ID | Path | Kind | Severity | Status | Evidence |
+|----|------|------|----------|--------|----------|
+{% for r in residuals %}
+| {{ r.id or "" }} | {{ r.path or "" }} | {{ r.kind or "" }} | {{ r.severity or "" }} | {{ r.status or "flagged" }} | {{ r.evidence or "" }} |
+{% endfor %}
+{% endif %}

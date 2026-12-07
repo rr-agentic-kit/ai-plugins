@@ -102,4 +102,4 @@ Review orchestration (brief, chunk, Challenge, merge report) stays in **s-review
 
 ### Nested Task (isolation cell)
 
-Under Isolated step run, the **step executor** is the parent session for nested lane skills. Leaf Tasks those skills already document (`refactor-collector`, tester agents, s-test-endless leaves, etc.) stay allowed. Forbidden from the step executor: re-invoke **rr-builder**; spawn sibling step Tasks; run `--add-endless-test`.
+Under Isolated step run, the **step executor** is the parent session for nested lane skills. Leaf Tasks those skills already document (`refactor-collector`, s-tester `generalPurpose` executors, s-test-endless catalog leaves, etc.) stay allowed. Forbidden from the step executor: re-invoke **rr-builder**; spawn sibling step Tasks; run `--add-endless-test`.

@@ -152,7 +152,7 @@ Do not copy `flips_when`, evidence claims, or graveyard snapshots into this log.
 | Free-text follow-up | `AskQuestion` with Other | "Or describe in your own words:" | Long prompt or multi-paragraph fork → inline text always |
 | Challenge remediation fork | `AskQuestion` when effective `ask` | Full A\|B\|C context inline when effective `text` | Multi-paragraph post-report fork → **text** always ([challenge-layers.md](../../../refs/planning/challenge-layers.md)) |
 
-**Auto heuristic (canonical):** when effective mode is `auto`, choose `delivery` per clarification:
+**Adaptive heuristic (canonical):** when effective mode is `adaptive`, choose `delivery` per clarification:
 
 | Signal | Deliver as |
 |--------|------------|

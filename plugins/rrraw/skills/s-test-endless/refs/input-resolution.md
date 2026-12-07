@@ -2,6 +2,35 @@
 
 **Audience:** Parent **rr-builder** when `lane: add_endless_test`. Normalize flags into `payload.endless_test`.
 
+Shared: [`../../../refs/shared/params.md`](../../../refs/shared/params.md) · [`../../../refs/shared/auto-policy.md`](../../../refs/shared/auto-policy.md).
+
+## Declared defaults
+
+```yaml
+defaults:
+  auto: false
+  commit: true      # local / worktree after successful fix epochs
+  push: false
+  fix: true         # loop remediates
+  skip_hooks: false
+  dry_run: false
+  max_epochs: 5
+```
+
+Commits: **Read** `skills/s-git/refs/commit.md` when **effective `commit`** after successful loop segments.
+
+## Safe defaults (effective `auto`)
+
+| Situation | Resolve to |
+|-----------|------------|
+| No scope paths | `kind: repo` |
+| No assess/plan artifacts | `start: fresh` |
+| Trunk guard hard-stop | Stop (cannot waive) |
+
+## Manual ask posture
+
+AskQuestion when start probe finds artifacts; scope text vs paths conflict once.
+
 ## Flags (from parent `--add-endless-test`)
 
 | Flag | Field | Default |

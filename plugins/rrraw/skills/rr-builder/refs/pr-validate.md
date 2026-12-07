@@ -81,7 +81,31 @@ Short report only: wait outcome, fix epochs used, final PASS/FAIL. Resolve under
 …
 
 pr-validate: PASS | FAIL
+
+## Merge (opt-in)
+- requested: true | false
+- outcome: n/a | merged | undrafted-only | fail
+- pr/mr: <#> (when requested)
+- handoff: --merge-pull | --smerge-pull
+- method: default | squash (from payload.merge.method)
+- note: <one line on failure or skip>
 ```
+
+## Merge (opt-in)
+
+Runs **only** when `payload.merge` is set (from `--merge` / `--smerge` or NL in [input-resolution.md](input-resolution.md)). **Never** when this stage was **skipped** (`ship_after: never`, carry-to-next, no open PR). **Never** on pending CI or overall pr-validate **FAIL** — merge is strictly **after** wait/fix loop PASS and the **closing commit** rule is satisfied.
+
+1. Confirm wait verdict is **PASS** for the **current** tip SHA — same anti-trigger as [Anti-trigger: report-push retrigger](#anti-trigger-report-push-retrigger).
+2. **`drive: manual`** — one AskQuestion: run merge+wait+pull on open tip \| skip merge (record `outcome: n/a`) \| abort (hard-stop).
+3. **`drive: auto`** + `payload.merge` — no second confirm (`--merge` / `--smerge` is the explicit ask).
+4. **Handoff** — invoke **`/s-ci`** with converted flags only (builder **never** runs forge merge CLI):
+   - `method: default` → **`--merge-pull`**
+   - `method: squash` → **`--smerge-pull`**
+   Forge procedure: nested **s-gh** / **s-glab** [refs/merge.md](../../s-gh/refs/merge.md) (GitLab: [../../s-glab/refs/merge.md](../../s-glab/refs/merge.md)).
+5. **Stacked tips (`prior_open_pr`):** merge **this** open tip when **this** pr-validate clears — no deferral; base may be a prior feature branch.
+6. **Report** — record forge return in **Merge (opt-in)** (`outcome: merged` \| `fail` \| `n/a`). On merge failure → overall `pr-validate: FAIL` — do not advance cursor.
+
+**Authorization:** `--merge` / `--smerge` lift the builder ban on undraft+merge ([ship.md](ship.md)); execution stays **s-ci** → forge only.
 
 ## Cursor
 
@@ -95,10 +119,11 @@ Mid-flight cursors without `pr_validate` / missing `step_pr_validate_done`: trea
 
 ## Done-when
 
-- Report written with overall **PASS**.
+- Report written with overall **PASS** (or **FAIL** when `payload.merge` was set and merge/pull handoff failed).
 - Tip still includes prior validate sidecars (re-push after fixes if dirty).
 - The **closing commit** (report + cursor) was pushed to the open tip, and either it carried the skip token (probe passed — the report names the code-bearing SHA that is the evidence) or the run it triggered reached a terminal **PASS**. A poll taken *before* the closing commit was pushed is not evidence for a tip that has a new run.
-- `step_pr_validate_done: true` when step-scoped.
+- When `payload.merge` is set and pr-validate CI path **PASS**: **Merge (opt-in)** completed (`outcome: merged`) **or** engineer chose skip in manual AskQuestion (`outcome: n/a`). Forge merge/pull error → **FAIL** — do not set `step_pr_validate_done` or advance cursor.
+- `step_pr_validate_done: true` when step-scoped and overall PASS per above.
 
 ## Anti-trigger: report-push retrigger
 
@@ -110,6 +135,8 @@ Do **not** treat `gh pr view --json mergeable` (or any other cached merge-state 
 - Epoch cap (`5`) without PASS
 - Wait wall timeout (~30 min default)
 - Engineer decline (manual)
+- `payload.merge` set and s-ci merge/pull handoff fails after CI PASS
+- Attempting merge while CI wait/fix path is not **PASS**, or inventing `gh`/`glab` merge/ready flags in builder (forbidden — use s-ci handoff only)
 
 ## Isolation-cell ownership
 

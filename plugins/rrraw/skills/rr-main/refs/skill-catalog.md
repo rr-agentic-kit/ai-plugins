@@ -17,7 +17,7 @@
 |-------|-----------|----------|------|
 | `s-prepare` | Decompose pin-complete execute-slice into `docs/rr/tasks/` | Product Plan / implement | `skills/s-prepare/SKILL.md` |
 | `s-coder` | Production implement/refactor standards for scoped change | Test-primary / multi-lane review / CI ship | `skills/s-coder/SKILL.md` |
-| `s-tester` | Flag-driven test excellence via `agents/test/*` | Planning docs / version mint | `skills/s-tester/SKILL.md` |
+| `s-tester` | Flag-driven test excellence via `refs/executors/*` | Planning docs / version mint | `skills/s-tester/SKILL.md` |
 | `s-security` | OWASP audit with confidence gating (report-only) | Auto-fix security findings | `skills/s-security/SKILL.md` |
 | `s-review` | Multi-lane review under `.ai/review/<runId>/` | Discover `--challenge`; local git only | `skills/s-review/SKILL.md` |
 | `s-refactor` | Fixed-point behavior-invariant coder-rule refactor | Casual cleanup without scoped path set | `skills/s-refactor/SKILL.md` |

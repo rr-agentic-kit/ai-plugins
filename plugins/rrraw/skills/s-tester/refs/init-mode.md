@@ -6,17 +6,17 @@ Routing for `--init` is exclusive: see [input-resolution.md](input-resolution.md
 
 ## Agent
 
-Delegate to `agents/test/init-discovery.md`. No other agents in init flow.
+Delegate to `skills/s-tester/refs/executors/init-discovery.md` via `generalPurpose` Task per `refs/agent-index.md`. No other executors in init flow.
 
 ## Discovery depth checklist
 
-Agent must inspect (when present):
+Prefer `python3 skills/s-tester/scripts/discover_stack.py --root <REPO>` for items 1–3 and coverage tooling hints. Agent supplements:
 
-1. Build files (`pom.xml`, `build.gradle`, `package.json`, `Cargo.toml`, etc.)
-2. Test runner config (JUnit, Vitest, pytest, etc.)
-3. Existing test directory layout and naming
+1. Build files / runners / languages — helper `stack` + `evidence` (fallback: manual inspect when helper empty)
+2. Test runner config not captured by helper
+3. Existing test directory layout and naming — helper `conventions`
 4. CI test commands
-5. Coverage tooling if configured — existing exclusions + recommended shared list location (see [coverage-exclusions.md](coverage-exclusions.md))
+5. Coverage tooling if configured — helper `coverage_tooling` + existing exclusions + recommended shared list location (see [coverage-exclusions.md](coverage-exclusions.md))
 6. `CLAUDE.md` / `AGENTS.md` for existing testing notes
 
 ## Question protocol

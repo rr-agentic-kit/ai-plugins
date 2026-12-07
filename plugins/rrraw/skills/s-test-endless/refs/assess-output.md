@@ -1,8 +1,8 @@
 # Assess mode output format (exhaustive)
 
-Use when **`Mode: assess`**. Emit assessment as **markdown only**: a **compact summary block** plus **one defect table** (mode-dependent). Default for review assess Tasks: **`REVIEW_DIR/test/assess/`** per **`review-assess-agent.md`**.
+Use when **`Mode: assess`**. Emit assessment as **markdown only**: a **compact summary block** plus **one defect table** (mode-dependent). Default path: **`REVIEW_DIR/test/assess/`** per **`agents/test-endless/test-endless-assess.md`**.
 
-**No JSON output mode.** Downstream (fix orchestration, planners) **Read** the file, parse the **`COUNTS:`** line for exit conditions, and pass **table rows** to the planner.
+**No JSON output mode.** Downstream (**s-test-endless** orchestrator, planners) consume **`COUNTS:`** + tables via **`aggregate-counts`** (not hand-parse).
 
 ---
 
@@ -150,9 +150,9 @@ Orchestrators may store the prior assessment **file path** for diffing; no JSON 
 
 ## Downstream parsing (orchestrators)
 
-1. **Read** assessment file as markdown.
-2. **Match** `COUNTS: ...` — extract integers for **MISSING**, **NON-COMPLIANT**, **OVER-TESTED**, **UNCLEAR**, **ADEQUATE**.
-3. **Parse** markdown table rows (skip header row; ignore separator rows).
+1. Collect every assess **`Report written:`** path (one or many).
+2. Run **`python3 scripts/endless_test_helpers/cli.py aggregate-counts --assess <path>...`** from **`PLUGIN_ROOT`** — stdout is the combined **`COUNTS:`** + merged table for exit checks and planner input.
+3. On helper failure → Assessor retry / hard-stop per **`orchestration-core.md`** (no manual COUNTS invent).
 4. **Exit conditions** — see **`skills/s-test-endless/refs/exit-conditions.md`**.
 
-**Multi-chunk runs:** Merge **COUNTS** by summing each verdict column across chunk files; concatenate tables (or merge rows by target key) for planner input.
+**Multi-chunk runs:** Always use **`aggregate-counts`** (sums verdict columns; merges defect rows). Do not hand-merge.

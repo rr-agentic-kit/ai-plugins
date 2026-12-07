@@ -36,6 +36,7 @@ Platform: commands cannot execute other commands (`chat-orchestration.md`).
 | extract (chat-only) | Provenance + optional **Next Up**; no write gates |
 | learn | **post-learn-routing** unless `--learn --auto` / `--auto-learn` → auto-incorporate (fix/redesign, `auto` mode; write gate auto-approves on PASS) → delete handover → **Next Up**; verb-only: Incorporate with this handover |
 | audit, audit-redesign, improve, test, diff | Matching `post-*-routing` or **Next Up** only |
+| improve + effective `auto` (`--improve --auto` / `--optimize --auto`) | **Next Up** only — skip **post-improve-routing** |
 | design | Shared write gates; **Next Up** if no post-design gate |
 
 After close: if the user picks a follow-on, re-enter **Act**—do not defer to slash copy-paste.

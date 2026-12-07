@@ -61,7 +61,11 @@ Record after feature-branch ensure. Do **not** invent a second branch naming sch
 
 **Auto tip-chain default:** When `drive: auto` and [feature-branch.md](feature-branch.md) just created `TARGET` from a prior same-task `feat/{NNNN}-*` tip (not from `main`/`master`), set `base: prior_open_pr` unless the engineer already recorded `default` or `ship_after: never`. First step branched from `main`/`master` keeps `base: default`.
 
-**Ship-intent review (plan stage):** `never` is valid when this step will not open a PR. If Goal/Approach/pr_group clearly imply a forge open this step, AskQuestion once: keep `never` \| set `step_validate` or `task_validate` \| abort — do not silently coerce.
+**Deferred-ship stop-rule:** If Goal / Approach / Risks / Non-goals name shipping later (`ship at task_validate`, `ship later`, `open PR at task-validate`, or equivalent) while `ship_after: never`, the Ship block is **incomplete** — set `ship_after: task_validate` (or AskQuestion once under `drive: manual`: keep `never` \| set `task_validate` \| abort). Do **not** park deferred-ship prose under `never` and hope task-validate catches it.
+
+**Last-step shippable default (`drive: auto`):** On the **final** task-step, when no earlier same-task plan has `ship_after: step_validate` or `task_validate`, default this step’s `ship_after` to `task_validate` (not `never`) unless the engineer explicitly confirmed non-shippable (`never` with no deferred-ship prose and no `pr_group` / product forge intent). Mid-task scaffolding steps may still use `never` when they truly will not open a PR **and** do not claim deferred ship.
+
+**Ship-intent review (plan stage):** `never` is valid when this step will not open a PR **and** does not claim deferred ship. If Goal/Approach/pr_group clearly imply a forge open **this** step, or deferred-ship stop-rule fires: under `drive: auto` apply the coerce above (no AskQuestion); under `drive: manual` AskQuestion once: keep `never` \| set `step_validate` or `task_validate` \| abort — do not silently coerce under manual.
 
 ## Task plan variant
 
@@ -104,4 +108,6 @@ Path: `{artifact_root}/{NNNN}.plan.md` (no `{step}`). Frontmatter: `task_id`, `s
 - Omitting **Ship** (or leaving `branch` / `ship_after` / `base` blank)
 - Setting `Ship.branch` to something other than the settled feature-branch name
 - Using `ship_after: never` for a step that is intended to open a PR this step (wrong non-shippable label)
+- Writing “ship later / at task_validate” (or equivalent) in Goal/Approach/Risks/Non-goals while leaving `ship_after: never` (deferred-ship stop-rule)
+- Ending a multi-step task under `drive: auto` with every step `never` when the tip carries product forge work and no step owns `task_validate` / `step_validate`
 - Requiring an open PR when `ship_after: never` was confirmed (inventing a forge gate for non-shippable work)

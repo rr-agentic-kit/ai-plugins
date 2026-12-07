@@ -21,6 +21,7 @@ Dual-runtime plugin marketplace (Cursor + Claude Code). Plugins live under `plug
 uv sync --all-groups
 uv run pytest tests/ -v
 uv run pytest tests/context-eng-hero/ -v   # or tests/rrraw/, tests/scripts/
+uv run pytest tests/ -v --cov --cov-report=term-missing --cov-report=xml
 uv run ruff check plugins/context-eng-hero/scripts plugins/rrraw/scripts scripts tests/context-eng-hero tests/rrraw tests/scripts
 uv run python scripts/validate_plugin_versions.py
 uv run python scripts/install_claude_local.py

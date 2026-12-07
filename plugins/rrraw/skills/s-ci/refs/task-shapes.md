@@ -54,6 +54,37 @@ Merge-ready / fix failing checks on the **open PR for the current branch** (pros
 
 TodoWrite ids: `root`, `forge`, `load`, `execute` (skip `title`).
 
+## `--merge` | `--smerge` | `--pull` | `--merge-pull` | `--smerge-pull`
+
+Open PR/MR merge and/or checkout **base/target** + `git pull`. Skip root `title`. Forge bind required. Procedure SoT: nested forge [skills/s-gh/refs/merge.md](../../s-gh/refs/merge.md) or [skills/s-glab/refs/merge.md](../../s-glab/refs/merge.md) — s-ci only classifies and passthroughs.
+
+| Flag | Merge | `wait_base_ci` | Local `pull` on base/target |
+|------|-------|----------------|-----------------------------|
+| `--pull` | no | no | yes |
+| `--merge` | default method | no | no |
+| `--smerge` | squash | no | no |
+| `--merge-pull` | default | yes | yes |
+| `--smerge-pull` | squash | yes | yes |
+
+`--merge` and `--smerge` are mutually exclusive; same for `--merge-pull` / `--smerge-pull`. Parsed payload:
+
+```yaml
+merge:
+  method: default | squash    # absent on `--pull`-only
+  pull: bool
+  wait_base_ci: bool          # true only for *-pull compounds
+```
+
+1. Resolve flags per [input-resolution.md](input-resolution.md).
+2. After forge bind, **Read** nested forge skill + `refs/merge.md` + `refs/cli.md`.
+3. **Execute** forge merge ref. With **`--fix`**, compose per forge **With `--fix`** section (`epoch_cap: 5`).
+
+**rr-builder** pr-validate: after CI PASS, hand off **`--merge-pull`** or **`--smerge-pull`** only (builder converts bare `--merge` / `--smerge` — never passthrough bare merge without wait+pull).
+
+Not **`--pull-dependabot`** — different shape ([pull-dependabot.md](pull-dependabot.md)).
+
+TodoWrite ids: `root`, `forge`, `load`, `execute` (skip `title`).
+
 ## CI / review / publish / deploy
 
 Steps `root` → `forge`, then matching Shared-refs load row (no invent). No `title` unless the ask also ships a PR/MR. Prose PR CI fix without `--fix --pr` → same shape as **`--fix --pr`** above.

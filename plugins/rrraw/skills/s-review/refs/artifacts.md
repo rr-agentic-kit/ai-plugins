@@ -77,32 +77,15 @@ Endless examples: `code-assess-e2.md` + `code-assess-e2-challenge.md`; multi-chu
 
 ## Body skeletons
 
-### `report.md` / `{NNNN}-{step}.review.md`
+### `report.md` / `{NNNN}-{step}.review.md` — lean emit + render
 
-```markdown
-# Review report
+Do **not** paste the markdown skeleton by hand each epoch. Emit lean JSON matching [templates/reports/review-report.schema.json](templates/reports/review-report.schema.json) (Read schema only; never Read `*.md.j2`), then:
 
-- **Scope:** <paths / MR|PR / branch>
-- **Mode:** report | fix | ci | endless-fix
-- **Run id:** <yyyymmdd-NN>
-- **Epoch:** <n of max_epochs when endless; else omit>
-- **Brief path:** REVIEW_DIR/brief.md
-- **Goal source:** <brief GOAL or unresolved>
-- **Review decision:** <pass | warnings | blocked | fix-applied | ci-handed-off | max-epochs>
-- **Scratch:** `.ai/review/<runId>/` (optional pointer)
-
-## Code
-<summary or link to code-assess*.md; keep rows only>
-
-## Test
-<summary or link to test-assess*.md; keep rows only>
-
-## Security
-<summary or link to security-audit*.md; keep rows only>
-
-## Fix plan
-<link to fixing-plan.md when written; else omit>
+```bash
+python3 skills/s-review/scripts/render_review_report.py --in <findings.json> --out <report.md>
 ```
+
+Exit **2** → fix lean JSON from stderr; re-run. Fill `lanes.code|test|security` with keep-row summaries or links to assess stems; set `fix_plan` only when `fixing-plan.md` exists.
 
 ### `code-assess.md`
 

@@ -6,6 +6,21 @@
 
 Shared schemas and freeze rules: `refs/planning/contracts.md`, `refs/planning/baselines.md`, `refs/planning/output-formats.md`, `refs/planning/setup.md`. Load the shared package directly.
 
+Skill autonomy (not question delivery): [`../../../refs/shared/params.md`](../../../refs/shared/params.md) · [`../../../refs/shared/auto-policy.md`](../../../refs/shared/auto-policy.md).
+
+## Declared defaults
+
+```yaml
+defaults:
+  auto: false       # --auto skips pure confirms only; never invent founder facts
+  commit: false
+  push: false
+  fix: false
+  skip_hooks: false
+  dry_run: false
+  max_epochs: null
+```
+
 ## Responsibilities
 
 - Recognize primary action flags (exactly one per invocation).
@@ -75,18 +90,18 @@ Allowed JSON on disk (not selected by `--format`): `items.json` and `session-sta
 
 | Layer | Field | Values |
 |-------|-------|--------|
-| Persisted config | `preferences.question_mode` | `ask` (default) \| `text` \| `auto` |
-| Payload | `question_mode` | Resolved from preferences; `--text-mode` overrides to `text` for this invocation only |
-| Per-question (when effective = `auto`) | `delivery` | `ask` \| `text` — chosen per clarification at surface time |
+| Persisted config | `preferences.question_mode` | `ask` (default) \| `text` \| `adaptive` |
+| Payload | `question_mode` | Resolved from preferences; legacy persisted `auto` → normalize to `adaptive` on read |
+| Per-question (when effective = `adaptive`) | `delivery` | `ask` \| `text` — chosen per clarification at surface time |
 
 | Flag / signal | `question_mode` |
 |---------------|-----------------|
 | _(default)_ | `ask` — structured `AskQuestion` |
 | `--text-mode` | `text` — questions inline in chat (this invocation only) |
-| NL during resolve (“use auto question mode”, “auto question mode”) | `auto` — confirm-once persist to `preferences.question_mode` |
+| NL during resolve (“adaptive question mode”, “auto question mode”) | `adaptive` — confirm-once persist to `preferences.question_mode` (**not** skill `--auto`) |
 | Resume | Read stored `preferences.question_mode`; default `ask` when absent |
 
-**Effective mode:** `payload.question_mode` after `--text-mode` override. All Q&A surfaces honor **effective** delivery: `text` → inline chat; `ask` → `AskQuestion`; `auto` → per-question heuristic ([goal-anchor.md](goal-anchor.md) § Question patterns). Record chosen `delivery` on each raw-history turn and in `pending_clarifications[]`.
+**Effective mode:** `payload.question_mode` after `--text-mode` override. All Q&A surfaces honor **effective** delivery: `text` → inline chat; `ask` → `AskQuestion`; `adaptive` → per-question heuristic ([goal-anchor.md](goal-anchor.md) § Question patterns). Record chosen `delivery` on each raw-history turn and in `pending_clarifications[]`.
 
 ### Questions per cycle
 

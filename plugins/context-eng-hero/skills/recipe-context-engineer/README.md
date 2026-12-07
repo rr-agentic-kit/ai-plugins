@@ -26,7 +26,7 @@ Mechanical static audit; judgment type rubrics; prompt-based behavior probes.
 | extract | Draft + provenance from context | `SKILL.md` exists; user wants README or spec from definition |
 | audit | Static + rubric report (no edits) | Check compliance quality without changing files |
 | audit-redesign | Ranked Keep/Improve/Restructure opportunities (no edits) | Improvement diagnosis only; no auto-apply |
-| improve | Parallel compliance + opportunity audits, then absorb under write gates | Declared path; want diagnose-and-apply (`--improve`) |
+| improve | Parallel compliance + opportunity audits, then absorb under write gates; `--optimize` ≡ `--improve` | Declared path; want diagnose-and-apply (`--improve` / `--optimize`) |
 | fix | Edits for existing intent + whole-artifact opportunity-clean | Audit or test FAIL; same outcome and scope |
 | redesign | Change outcome/scope + write gates | Wrong capability, audience, or outcome |
 | learn | Gap package from a live run miss—patch or friction; `--learn` interactive; `--learn --auto` ≡ `--auto-learn` = silent learn → absorb → gates with no approval stops (write gate auto-approves on PASS) | Live run miss (patch or friction); fold learning back via fix/redesign |
@@ -73,7 +73,7 @@ Read user message and editor context; route plain requests to classified action 
 
 ### Clarify
 
-AskQuestion (or text-mode same options) on path/action/type/invoke/skill-UX; create/design: **skill-ux-delivery** after invoke — SoT `refs/questioning.md`. Learn: no topics approve gate; `--learn --auto` / `--auto-learn` skips confirms and the absorb write-gate question (auto-approve on PASS).
+AskQuestion (or text-mode same options) on path/action/type/invoke/skill-UX; create/design: **skill-ux-delivery** after invoke — SoT `refs/questioning.md`. Shared flags + defaults: `refs/params.md`; autonomy: `refs/auto-policy.md`. Learn: no topics approve gate; `--learn --auto` / `--auto-learn` skips confirms and the absorb write-gate question (auto-approve on PASS). `--improve --auto` / `--optimize --auto` (`--optimize` ≡ `--improve`) skips approve-apply-plan and post-improve-routing on PASS paths. Bare `--auto` on fix/redesign skips post-action routing.
 
 ### Output
 

@@ -47,7 +47,7 @@ Harvest **cross-skill overloaded nouns** only — terms that would mislead if re
 
 **Out (owning skill/ref is SoT — do not add these rows):**
 
-- CLI flags / skill parameters (`--manual`, `--auto`, `--next`, `--full`, `--from-code`, `--improve` as flag spelling)
+- CLI flags / skill parameters (`--manual`, `--auto`, `--next`, `--full`, `--from-code`, `--improve` / `--optimize` as flag spelling)
 - Path/name templates (`feat/{NNNN}-{step}-{short-desc}`)
 - Skill-owned schema, booleans, dir tokens, file stems (`builder_stage`, `step_*_done`, `REVIEW_DIR`, `task-summary`, `runId`)
 - Skill-private rubric/stage names that only that pack loads (`task-validate`, `slice validate`, `refactor (builder)`)
