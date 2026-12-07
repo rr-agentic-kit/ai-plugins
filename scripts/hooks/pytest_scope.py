@@ -12,23 +12,11 @@ import sys
 from pathlib import Path
 
 CONFIG_NAMES = frozenset({"pyproject.toml", "uv.lock"})
+EXIT_USAGE = 2
 UNIT_BASE = ["tests/", "-q", "-n", "auto"]
-FULL_BASE = [
-    "tests/",
-    "-q",
-    "-n",
-    "auto",
-    "--cov",
-    "--cov-fail-under=80",
-]
-COVERAGE_EXPORT = [
-    "tests/",
-    "-q",
-    "-n",
-    "auto",
-    "--cov",
-    "--cov-report=xml",
-]
+COV_BASE = [*UNIT_BASE, "--cov"]
+FULL_BASE = [*COV_BASE, "--cov-fail-under=80"]
+COVERAGE_EXPORT = [*COV_BASE, "--cov-report=xml"]
 
 
 def _norm(path: str) -> str:
@@ -81,7 +69,7 @@ def run_pytest(argv: list[str]) -> int:
 def main() -> int:
     if len(sys.argv) < 2:
         print("usage: pytest_scope.py <unit|full|coverage> [paths...]", file=sys.stderr)
-        return 2
+        return EXIT_USAGE
     mode = sys.argv[1]
     paths = [p for p in sys.argv[2:] if p]
     if mode == "unit":
@@ -91,7 +79,7 @@ def main() -> int:
     if mode == "coverage":
         return run_pytest(resolve_full_argv(paths, coverage_export=True))
     print(f"unknown mode: {mode}", file=sys.stderr)
-    return 2
+    return EXIT_USAGE
 
 
 if __name__ == "__main__":
