@@ -1,12 +1,15 @@
 import importlib.util
+import sys
 from pathlib import Path
 
 
 def _mod():
     root = Path(__file__).resolve().parents[3]
+    sys.path.insert(0, str(root / "scripts/hooks"))
     path = root / "scripts/hooks/pytest_scope.py"
     spec = importlib.util.spec_from_file_location("pytest_scope", path)
-    assert spec and spec.loader
+    assert spec
+    assert spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -50,3 +53,11 @@ def test_full_always_entire_suite() -> None:
     argv = m.resolve_full_argv(["tests/scripts/unit/test_foo.py"])
     assert argv[0] == "tests/"
     assert "--cov-fail-under=80" in argv
+
+
+def test_main_rejects_option_like_and_escaping_paths(monkeypatch, capsys) -> None:
+    m = _mod()
+    for bad in ("--rootdir=/", "../outside_test.py"):
+        monkeypatch.setattr(m.sys, "argv", ["pytest_scope.py", "unit", bad])
+        assert m.main() == m.EXIT_USAGE
+    assert capsys.readouterr().err

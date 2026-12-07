@@ -7,15 +7,17 @@ import json
 import sys
 from pathlib import Path
 
+from hook_paths import relative_to_cwd
+
 
 def main(argv: list[str]) -> int:
     errors = 0
     for path_str in argv[1:]:
-        path = Path(path_str)
         try:
+            path = Path(relative_to_cwd(path_str))
             json.loads(path.read_text(encoding="utf-8"))
         except Exception as exc:
-            print(f"{path}: {exc}")
+            print(f"{path_str}: {exc}")
             errors += 1
     return 1 if errors else 0
 

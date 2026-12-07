@@ -11,6 +11,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from hook_paths import relative_to_cwd
+
 CONFIG_NAMES = frozenset({"pyproject.toml", "uv.lock"})
 EXIT_USAGE = 2
 UNIT_BASE = ["tests/", "-q", "-n", "auto"]
@@ -71,7 +73,11 @@ def main() -> int:
         print("usage: pytest_scope.py <unit|full|coverage> [paths...]", file=sys.stderr)
         return EXIT_USAGE
     mode = sys.argv[1]
-    paths = [p for p in sys.argv[2:] if p]
+    try:
+        paths = [relative_to_cwd(p) for p in sys.argv[2:] if p]
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return EXIT_USAGE
     if mode == "unit":
         return run_pytest(resolve_unit_argv(paths))
     if mode == "full":
