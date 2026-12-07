@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Expand s-tester scope to sorted production/test file lists (stdout JSON).
 
-Implements refs/determinism.md § Stable scope ordering steps 2–4 (file sort;
+Implements refs/determinism.md § Stable scope ordering steps 2-4 (file sort;
 symbol sort is left to phase agents when enumerating within a file).
 
   python3 skills/s-tester/scripts/expand_scope.py --root . --scope diff

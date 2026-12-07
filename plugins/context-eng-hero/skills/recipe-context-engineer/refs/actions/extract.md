@@ -10,7 +10,7 @@
 | `classify.md` | `extract-2-classify` |
 | `frontmatter-schemas.md` | `extract-3-draft` |
 | `design/design-core.md` | `extract-3-draft` |
-| `design/skill.md` | `extract-3-draft` (skills) |
+| `design/skill-design.md` | `extract-3-draft` (skills) |
 | `design/command.md` | `extract-3-draft` (commands) |
 | `design/agent.md` | `extract-3-draft` (agents) |
 | `readme-spec.md` | `extract-3-draft` (skill folders) |

@@ -77,7 +77,7 @@ Check before authoring. Surface gaps the user did not mention; do not re-ask wha
 - **Stop points** — Each orchestration step has a done-when; no infinite loops
 - **Progressive disclosure** — Body ≤ ~200 lines or refs plan declared; heavy detail in `refs/`; **one hop** from SKILL (no ref→ref chains)
 - **Audience boundary** — Human vs agent vs both explicit; not "everyone"
-- **Invoke mode** — Auto / Slash-or-parent / Background chosen before drafting `description` and flags (`design/skill.md`)
+- **Invoke mode** — Auto / Slash-or-parent / Background chosen before drafting `description` and flags (`design/skill-design.md`)
 - **Scripts folder** — If `scripts/` exists: agent **runs** helpers via shell; do not paste script bodies into SKILL (`refs/helper-cli.md`). **Deterministic fetch/filter/id-keyed write** (agent reinvents the chain or dumps raw API output) → script before prose, even when `scripts/` is absent yet — token cost and stable exits beat another allowlisted one-liner.
 - **README** — Sibling spec with Why/What/When; does not restate Procedure (`refs/readme-spec.md`)
 - **ACRONYMS + GLOSSARY** — Both companions at resolved path; table shape; harvest overloaded plugin-wide senses, not flags/templates (`refs/lexicon-spec.md`)
@@ -159,7 +159,7 @@ Call out before writing (do not silently author past these):
 | Audience = "everyone" or unspecified | Require narrowing before proceeding |
 | No failure mode for agent/workflow | Flag as **critical** gap |
 | Body > 200 lines without refs plan | Flag as **NOISE** risk; propose ref extraction |
-| `user-invocable: false` as sole control on internal skill | Flag **wrong lever** — auto-trigger may still run; see `design/skill.md` |
+| `user-invocable: false` as sole control on internal skill | Flag **wrong lever** — auto-trigger may still run; see `design/skill-design.md` |
 | Skill `description` >160 chars without justification | Flag **discovery bloat** — rewrite to one sentence ≤160 before gates |
 | Self-invoke skill with audit/fix/redesign verbs in `description` | Flag **invoke-fit** — outcome-first; no ambient trigger stuffing |
 | Plugin agent sets `permissionMode` / `hooks` / `mcpServers` | Flag **false security** — ignored when loaded from plugin; remove |

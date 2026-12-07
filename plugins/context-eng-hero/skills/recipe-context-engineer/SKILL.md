@@ -72,7 +72,7 @@ Load these only when the active action Ref index names them (create/design/extra
 |-----|-----------|
 | `refs/chat-orchestration.md` | Authoring workflows/commands |
 | `refs/design/design-core.md` | Draft/plan: shared principles + type picker |
-| `refs/design/skill.md` | Authoring skills (invoke + allowed-tools) |
+| `refs/design/skill-design.md` | Authoring skills (invoke + allowed-tools) |
 | `refs/design/command.md` | Authoring commands |
 | `refs/design/agent.md` | Authoring plugin agents |
 | `refs/design/inline-executor.md` | Authoring parent-only Task executors (`refs/executors/`) |

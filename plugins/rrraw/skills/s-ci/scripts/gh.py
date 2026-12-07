@@ -53,7 +53,9 @@ class GhClient:
             env=self._env,
         )
         if result.returncode != 0:
-            raise GhError(f"gh api failed: {path}", stderr=_sanitize_stderr(result.stderr))
+            raise GhError(
+                f"gh api failed: {path}", stderr=_sanitize_stderr(result.stderr)
+            )
         if not result.stdout.strip():
             return None
         return json.loads(result.stdout)

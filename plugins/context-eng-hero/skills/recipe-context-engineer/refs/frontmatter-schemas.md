@@ -12,7 +12,7 @@ Columns: **Field | Required | Portable | Cursor | Claude | Notes**.
 |-------|----------|----------|--------|--------|-------|
 | Frontmatter (`---` YAML) | yes | yes | yes | yes | Must parse |
 | `name` | yes | yes | yes | yes | **Must equal** parent folder `<name>`; `[a-z0-9-]{1,64}` |
-| `description` | yes | yes | yes | yes | Max **1024**; **recommended ≤160**; shape per invoke mode in `design/skill.md` |
+| `description` | yes | yes | yes | yes | Max **1024**; **recommended ≤160**; shape per invoke mode in `design/skill-design.md` |
 | `disable-model-invocation` | no | yes | yes | yes | `true` = self-invoke (slash / parent Read); no ambient auto-trigger |
 | `user-invocable` | no | partial | **ignored** | yes | Claude: `false` hides `/` menu; never sole control for internals |
 | `allowed-tools` | no | no | no | yes | Turn-scoped **permission grant**, not a hard exclusive allowlist |
@@ -22,7 +22,7 @@ Columns: **Field | Required | Portable | Cursor | Claude | Notes**.
 | `metadata` | no | yes | optional | optional | agentskills.io optional |
 | Path | yes | yes | yes | yes | `skills/<name>/SKILL.md` |
 
-Invoke modes and description rules: `design/skill.md`. Sub-skills: `disable-model-invocation: true`; optional `user-invocable: false` on Claude Code.
+Invoke modes and description rules: `design/skill-design.md`. Sub-skills: `disable-model-invocation: true`; optional `user-invocable: false` on Claude Code.
 
 ## Command (`commands/<name>.md`)
 

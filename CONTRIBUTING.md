@@ -6,8 +6,10 @@ Development tooling applies to the **monorepo checkout** only. Installed plugins
 
 - [uv](https://docs.astral.sh/uv/)
 - **Python 3.14**
+- [just](https://github.com/casey/just) (e.g. `brew install just`) — `ruff` / `black` path SoT in [`justfile`](justfile)
 - [lefthook](https://lefthook.dev/) (e.g. `brew install lefthook`)
 - [actionlint](https://github.com/rhysd/actionlint) (e.g. `brew install actionlint`) — runs when staging `.github/workflows/*`
+- [mise](https://mise.jdx.dev/) — pins `claude-code` and `cursor-agent` for plugin manifest validation (`mise.toml` / `mise.lock`)
 
 ## Setup
 
@@ -15,6 +17,7 @@ From the repository root:
 
 ```bash
 uv sync --all-groups
+mise install
 lefthook install
 ```
 
@@ -28,11 +31,11 @@ lefthook run pre-commit --all-files
 
 ## Quality checks (local)
 
-Same commands as [`.github/workflows/python-quality.yml`](.github/workflows/python-quality.yml):
+Same entrypoints as [`.github/workflows/python-quality.yml`](.github/workflows/python-quality.yml) (path list lives once in [`justfile`](justfile)):
 
 ```bash
-uv run ruff check plugins/context-eng-hero/scripts plugins/rrraw/scripts scripts tests/context-eng-hero tests/rrraw tests/scripts
-uv run black --check plugins/context-eng-hero/scripts plugins/rrraw/scripts scripts tests/context-eng-hero tests/rrraw tests/scripts
+just ruff
+just black --check
 uv run mypy
 uv run bandit -r plugins/context-eng-hero/scripts plugins/rrraw/scripts -c pyproject.toml
 uv export --frozen --format requirements.txt -o /tmp/requirements.txt
@@ -42,8 +45,8 @@ uv run pip-audit -r /tmp/requirements.txt
 Format/fix locally:
 
 ```bash
-uv run ruff check --fix plugins/context-eng-hero/scripts plugins/rrraw/scripts scripts tests/context-eng-hero tests/rrraw tests/scripts
-uv run black plugins/context-eng-hero/scripts plugins/rrraw/scripts scripts tests/context-eng-hero tests/rrraw tests/scripts
+just ruff --fix
+just black
 ```
 
 ## Tests
@@ -114,11 +117,14 @@ uv run python scripts/bump_plugins_version.py {major|minor|patch|rc}
 
 ## Plugin validation
 
-From repo root:
+From repo root (`just validate-plugins`):
+
+- `claude plugin validate` on the repo root and each `plugins/*/` (via mise)
+- `scripts/validate_cursor_plugins.py` — Cursor has no CLI `plugin validate`; this mirrors [cursor/plugins `validate-plugins.mjs`](https://github.com/cursor/plugins/blob/main/scripts/validate-plugins.mjs) (JSON Schema + name/source/version parity + `refs/**/skill.md` case-fold guard)
 
 ```bash
-claude plugin validate .
-claude plugin validate ./plugins/context-eng-hero
+mise install
+just validate-plugins
 ```
 
 ## Fork notes
