@@ -1,0 +1,107 @@
+# mise (`mise.toml` / `mise.lock`)
+
+**When to load:** **effective `tools`** includes `mise`.
+
+**Cross-read:** Two-target testing, parallelism, Sonar export → [testing-ci.md](testing-ci.md). Stack tasks → [stacks/detection.md](stacks/detection.md).
+
+**Target files:** Repository root `mise.toml` and committed `mise.lock` when tools are pinned or lock is required by CI.
+
+## Role
+
+- **mise** = env/tool **SoT** (pinned CLIs + `[tasks]` bodies).
+- **just** = preferred human/hook façade when present (`just test` → `mise run test`).
+- Application deps stay on the project PM (`uv` + `pyproject.toml` here) — mise wraps execution, not duplicate lockfiles.
+
+Pin in `[tools]` anything automation invokes: `uv`, `node`, `bun`, `go`, `rust`, `java`, `maven`, `gradle`, `just`, `lefthook`, linters, agent CLIs (`claude-code`, `cursor-agent`). **`[tasks]` bodies use `mise exec -- <cli>`** for those tools (`mise exec -- go`, `mise exec -- cargo`, `mise exec -- gradle`, `mise exec -- npm`, `mise exec -- uv run …` for Python, etc.) — not system PATH, not `./gradlew` / `./mvnw`.
+
+## Task naming convention
+
+| Task | Role |
+|------|------|
+| `test:unit` | Smoke / pre-commit; parallel; **no** coverage |
+| `test` | Full unit; may `--cov-fail-under` / thresholds; **no** XML/LCOV export |
+| `test:coverage` | **Only** task that exports Sonar/CI artifacts (`coverage.xml`, etc.) |
+| `test:e2e` | Separate markers; pre-push or CI-only |
+| `lint:*`, `typecheck`, `audit:*`, `validate:*` | Lint, types, security, manifest checks |
+| `ci:sync` | `mise install --locked` + `uv sync` when CI mirrors local |
+
+**Never** alias `test` and `test:coverage` to the same body when export is required.
+
+## Invariants / best practices
+
+1. **Commit** `mise.toml` and `mise.lock` when CI uses `mise install --locked`.
+2. **Pin** tools that change observable behavior; lock captures resolved versions after `mise install`.
+3. **`[tasks]`** — one body per check; lefthook/just/CI call `mise run <task>` (or `just` → mise).
+4. **Path-arg filters** — when hooks pass config triggers (`pyproject.toml`) alongside sources, formatter tasks keep flags + `*.py` only (exit 0 if none); do not feed TOML/lock to Black.
+5. **`[env]`** — document env vars tasks need; hooks use `mise run` / `just`, not ad-hoc shell activation.
+6. **Do not** use mise as the app dependency manager when the repo already standardized on `uv`/npm/etc.
+
+## Annotated example
+
+ai-plugins style: pinned `uv`, tasks for test tiers and checks, `just` as hook surface.
+
+```toml
+[tools]
+uv = "0.9"
+
+[tasks."test:unit"]
+description = "Fast unit smoke (pre-commit); parallel; no coverage"
+run = "uv run pytest tests/ -q -n auto"
+
+[tasks.test]
+description = "Full unit + fail-under; no coverage.xml export"
+run = "uv run pytest tests/ -q -n auto --cov --cov-fail-under=80"
+
+[tasks."test:coverage"]
+description = "Export coverage.xml for Sonar (CI sonarcloud job only)"
+run = "uv run pytest tests/ -q -n auto --cov --cov-report=xml"
+
+[tasks.mypy]
+run = "uv run mypy"
+
+[tasks."ci:sync"]
+description = "Match CI tool install"
+run = "mise install --locked && uv sync --all-groups"
+```
+
+**CI snippet** (GitHub Actions):
+
+```yaml
+- uses: jdx/mise-action@v2
+  with:
+    install_args: --locked
+```
+
+## Anti-patterns
+
+- **`mi-no-duplicate-uv-in-hooks`:** same `uv run` duplicated in lefthook YAML instead of a task
+- `test` and `test:coverage` with identical bodies including `--cov-report=xml`
+- `mise.toml` without lock in a reproducible CI repo
+- Pinning everything `latest` with no lockfile
+
+## Validate checklist
+
+| Id | Check |
+|----|--------|
+| mi-exists | `mise.toml` when docs/CI reference mise |
+| mi-lock | `mise.lock` committed if CI uses `--locked` |
+| mi-ci | Workflow or CONTRIBUTING documents `mise install` / mise-action |
+| mi-pin | Build-critical tools pinned or lock-resolved (`uv`, etc.) |
+| mi-tasks | lefthook/CI checks exposed as `[tasks]` |
+| mi-wraps-uv | Python checks run via `uv run` **inside** tasks, not hook YAML |
+| mi-two-test-targets | Distinct `test` and `test:coverage` when export required |
+| mi-coverage-exports | Only `test:coverage` adds `--cov-report=xml` (or stack equivalent) |
+| mi-dup | No duplicate shell in lefthook, just, mise without reason |
+| mi-env | Tasks needing env document `[env]` or project loader |
+
+## Setup defaults
+
+When **action: setup**:
+
+1. Add `[tools].uv` (and agent CLIs if validating plugins).
+2. Add `test:unit`, `test`, `test:coverage` per stack ref; add lint/audit tasks hooks need.
+3. Point `justfile` recipes at `mise run …` only for the public check API.
+4. Run `mise install`; commit updated `mise.lock`.
+5. Link CONTRIBUTING prerequisites for mise.
+
+**dry_run:** List would-add tools/tasks and lock action only.
