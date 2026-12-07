@@ -75,7 +75,7 @@ pre-push:
       run: just ruff {push_files}
 ```
 
-Mise tasks should accept path args when non-empty and fall back to the CI path set when hooks/CI call with no files (`just ruff` in workflow).
+Mise tasks should accept path args when non-empty and fall back to the CI path set when hooks/CI call with no files (`just ruff` in workflow). Forward flags (`"$@"`) in both branches — see [mise.md](mise.md) invariant 5.
 
 ## Glob-first consequences
 

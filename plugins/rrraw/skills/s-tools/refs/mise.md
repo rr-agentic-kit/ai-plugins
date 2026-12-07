@@ -33,8 +33,13 @@ Pin in `[tools]` anything automation invokes: `uv`, `node`, `bun`, `go`, `rust`,
 2. **Pin** tools that change observable behavior; lock captures resolved versions after `mise install`.
 3. **`[tasks]`** — one body per check; lefthook/just/CI call `mise run <task>` (or `just` → mise).
 4. **Path-arg filters** — when hooks pass config triggers (`pyproject.toml`) alongside sources, formatter tasks keep flags + `*.py` only (exit 0 if none); do not feed TOML/lock to Black.
-5. **`[env]`** — document env vars tasks need; hooks use `mise run` / `just`, not ad-hoc shell activation.
-6. **Do not** use mise as the app dependency manager when the repo already standardized on `uv`/npm/etc.
+5. **Dual-mode tasks forward flags in both branches** — a task that takes hook path args *or* falls back to a default path set must pass `"$@"` in **both** branches. Dropping it in the default branch makes `just black --check` (no paths, CI) run as a plain format and never fail.
+   ```bash
+   if has_path_args "$@"; then exec uv run ruff check "$@"; fi
+   exec uv run ruff check "$@" <default paths>   # flags survive when no paths
+   ```
+6. **`[env]`** — document env vars tasks need; hooks use `mise run` / `just`, not ad-hoc shell activation.
+7. **Do not** use mise as the app dependency manager when the repo already standardized on `uv`/npm/etc.
 
 ## Annotated example
 
@@ -76,6 +81,7 @@ run = "mise install --locked && uv sync --all-groups"
 
 - **`mi-no-duplicate-uv-in-hooks`:** same `uv run` duplicated in lefthook YAML instead of a task
 - `test` and `test:coverage` with identical bodies including `--cov-report=xml`
+- **`mi-flags-dropped`:** default-path branch of a dual-mode task omits `"$@"` (CI `--check` / `--fix` silently ignored)
 - `mise.toml` without lock in a reproducible CI repo
 - Pinning everything `latest` with no lockfile
 
@@ -92,6 +98,7 @@ run = "mise install --locked && uv sync --all-groups"
 | mi-two-test-targets | Distinct `test` and `test:coverage` when export required |
 | mi-coverage-exports | Only `test:coverage` adds `--cov-report=xml` (or stack equivalent) |
 | mi-dup | No duplicate shell in lefthook, just, mise without reason |
+| mi-flags-forwarded | With no path args, `just <tool> --check` / `--fix` still applies the flag (default branch passes `"$@"`) |
 | mi-env | Tasks needing env document `[env]` or project loader |
 
 ## Setup defaults
