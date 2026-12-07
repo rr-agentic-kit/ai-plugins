@@ -77,6 +77,8 @@ pre-push:
 
 Mise tasks should accept path args when non-empty and fall back to the CI path set when hooks/CI call with no files (`just ruff` in workflow). Forward flags (`"$@"`) in both branches — see [mise.md](mise.md) invariant 5.
 
+**just façade:** recipes take `*args` and call `mise run <task> -- {{args}}` (the `--` keeps flags like `--check` from being parsed by mise). Full hop table: [mise.md](mise.md) § Argument survival.
+
 ## Glob-first consequences
 
 **Principle:** each job’s `glob` is the narrowest set that still catches real regressions. Doc-only, skill-markdown-only, or README-only changes should **not** match Python lint/test globs — those jobs **skip** without running.

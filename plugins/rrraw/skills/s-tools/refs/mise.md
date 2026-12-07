@@ -41,6 +41,18 @@ Pin in `[tools]` anything automation invokes: `uv`, `node`, `bun`, `go`, `rust`,
 6. **`[env]`** — document env vars tasks need; hooks use `mise run` / `just`, not ad-hoc shell activation.
 7. **Do not** use mise as the app dependency manager when the repo already standardized on `uv`/npm/etc.
 
+## Argument survival
+
+Caller args (`just X --check`, hook `{staged_files}`) must reach the real tool. Check each hop:
+
+| Hop | Rule |
+|-----|------|
+| `just` recipe | Declare `*args` / `*FILES` and call `mise run <task> -- {{args}}`. Without `--`, mise parses `--check` / `--fix` as its own options |
+| Single-command `run = "…"` | mise appends args to the **end** — fine when the tool is last |
+| Compound `run` (`&&`, `;`, pipes) | Args attach to the **last** command only (`a && b` → `b ARG`). Use the script form and place `"$@"` on the intended command |
+| Script `run = '''#!/usr/bin/env bash …'''` | Args arrive as `"$@"`; forward in **every** branch (invariant 5) |
+| Hook `{staged_files}` / `{push_files}` | Task may ignore paths on purpose (`test` runs the full suite) — say so in the task `description` |
+
 ## Annotated example
 
 ai-plugins style: pinned `uv`, tasks for test tiers and checks, `just` as hook surface.
@@ -99,6 +111,7 @@ run = "mise install --locked && uv sync --all-groups"
 | mi-coverage-exports | Only `test:coverage` adds `--cov-report=xml` (or stack equivalent) |
 | mi-dup | No duplicate shell in lefthook, just, mise without reason |
 | mi-flags-forwarded | With no path args, `just <tool> --check` / `--fix` still applies the flag (default branch passes `"$@"`) |
+| mi-args-hop | Each just→mise→tool hop in the table above forwards args; compound `run` strings use script form |
 | mi-env | Tasks needing env document `[env]` or project loader |
 
 ## Setup defaults

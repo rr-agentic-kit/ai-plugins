@@ -26,6 +26,18 @@ run = "mise exec -- go test ./... -count=1 -parallel 8"
 run = "mise exec -- go test ./... -count=1 -coverprofile=coverage.out && mise exec -- go tool cover -func=coverage.out"
 ```
 
+**Compound task caveat:** with `&&`, caller args land on `go tool cover`, not `go test`. Use script form when args must reach the test run:
+
+```toml
+[tasks."test:coverage"]
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+mise exec -- go test ./... -count=1 -coverprofile=coverage.out "$@"
+mise exec -- go tool cover -func=coverage.out
+'''
+```
+
 Add `-race` on pre-push or CI-only (slower) — document in CONTRIBUTING.
 
 ## Hook tiers

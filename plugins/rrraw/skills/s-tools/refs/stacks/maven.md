@@ -28,6 +28,8 @@ run = "mise exec -- mvn -q --batch-mode test -DskipITs"
 run = "mise exec -- mvn -q --batch-mode verify -DskipITs"
 ```
 
+**Args / paths:** trailing task args append after `-DskipITs`. Hooks cannot pass `{staged_files}` to Maven — map classes to `-Dtest=<Class>` in a script task, otherwise run the full suite and state that in the task `description`.
+
 **Surefire** = unit; **Failsafe** = integration (`test:e2e` / IT profile). Parallel: `-T 1C` when modules allow. Thresholds vs export: [testing-ci.md](../testing-ci.md).
 
 ## Hook tiers

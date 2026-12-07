@@ -27,6 +27,8 @@ run = "mise exec -- gradle -q --console=plain test jacocoTestCoverageVerificatio
 run = "mise exec -- gradle -q --console=plain test jacocoTestReport -x integrationTest"
 ```
 
+**Args / paths:** trailing args append after `-x integrationTest`; scope with `--tests <Class>` in a script task. Hook `{staged_files}` has no direct mapping — default is the full suite.
+
 Use `integrationTest` (or separate source set) for e2e; `-x integrationTest` on fast tasks. Thresholds vs export: [testing-ci.md](../testing-ci.md).
 
 ## Hook tiers

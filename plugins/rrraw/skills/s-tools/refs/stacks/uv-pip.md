@@ -28,6 +28,8 @@ run = "mise exec -- uv run pytest tests/ -q -n auto --cov --cov-report=xml"
 run = "mise install --locked && mise exec -- uv sync --all-groups"
 ```
 
+`ci:sync` is compound and takes no caller args by design. Hook-scoped pytest args go through `pytest_scope.py`, not the task string.
+
 Add `pytest-xdist` to dev deps. Coverage include/omit lives in `pyproject.toml` `[tool.coverage.run]` — use bare `pytest --cov` (no path args).
 
 ## Hook tier placement

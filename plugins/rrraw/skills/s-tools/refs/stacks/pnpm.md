@@ -21,6 +21,8 @@ run = "mise exec -- pnpm run test --reporter=silent"
 run = "mise exec -- pnpm run test:coverage --reporter=silent"
 ```
 
+Extra args: `pnpm run <script> --flag` forwards without `--` (unlike npm). Full hop rules: [mise.md](../mise.md) § Argument survival.
+
 CI/hooks: `mise exec -- pnpm install --frozen-lockfile`.
 
 ## Anti-patterns

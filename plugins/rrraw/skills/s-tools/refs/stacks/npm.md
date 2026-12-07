@@ -25,6 +25,8 @@ run = "mise exec -- npm run test --silent"
 run = "mise exec -- npm run test:coverage --silent"
 ```
 
+**Extra args:** `npm run <script>` needs `--` before forwarded flags (`mise exec -- npm run test -- --changed`); without it npm consumes them. pnpm and bun forward without `--`. Hook `{staged_files}` → test selection is optional; default is full suite.
+
 **package.json** scripts should call Vitest/Jest with `CI=true`. Thresholds in `vitest.config` `coverage.thresholds` for `test`; `coverage.reporter` including `lcov`/`json` only on `test:coverage`. Install in CI: `mise exec -- npm ci`.
 
 ## Hook tier placement
