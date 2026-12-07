@@ -7,39 +7,42 @@ Development tooling applies to the **monorepo checkout** only. Installed plugins
 - [uv](https://docs.astral.sh/uv/)
 - **Python 3.14**
 - [just](https://github.com/casey/just) (e.g. `brew install just`) — `ruff` / `black` path SoT in [`justfile`](justfile)
-- [lefthook](https://lefthook.dev/) (e.g. `brew install lefthook`)
+- [lefthook](https://lefthook.dev/) — pinned in `mise.toml` (with `uv`, agent CLIs)
 - [actionlint](https://github.com/rhysd/actionlint) (e.g. `brew install actionlint`) — runs when staging `.github/workflows/*`
-- [mise](https://mise.jdx.dev/) — pins `claude-code` and `cursor-agent` for plugin manifest validation (`mise.toml` / `mise.lock`)
+- [mise](https://mise.jdx.dev/) — pins `uv`, agent CLIs, and **task bodies** (`mise.toml` / `mise.lock`); hooks/CI call `just …` → `mise run …`
 
 ## Setup
 
 From the repository root:
 
 ```bash
-uv sync --all-groups
-mise install
-lefthook install
+mise run ci:sync
+mise run hooks:install
 ```
 
-Pre-commit runs the quality jobs in [`lefthook.yml`](lefthook.yml) (3m timeout per job). It does **not** bump versions — that is manual or [release-control](.github/workflows/release-control.yml). Skip with `LEFTHOOK=0` or `git commit --no-verify`.
+**Hook time budgets:** **pre-commit ≤ 30s** wall clock (parallel jobs); **pre-push ≤ 3m**. Exceeding that means shrink `test:unit`, tighten globs, or document a worthwhile-wait exception in [`lefthook.yml`](lefthook.yml) (see s-tools lefthook ref).
 
-First-time baseline (optional, matches CI lint/format/type/security hooks):
+**pre-commit:** whitespace; YAML/JSON/actionlint on **`{staged_files}`**; **`just ruff --fix`** + **`just black`** (write, not `--check`) on staged Python with **`stage_fixed: true`** so fixes are re-staged automatically; `just test-unit {staged_files}` when product/test Python or `pyproject.toml` / `uv.lock` is in the commit (**doc-only** skips the suite). **pre-push:** verify-only Ruff/Black (`--check`) on **`{push_files}`**; full `just test` when the push includes product/test Python (doc-only push skips it).
+
+Hooks do **not** bump versions — manual or [release-control](.github/workflows/release-control.yml). Skip with `LEFTHOOK=0`, `git commit --no-verify`, or `LEFTHOOK=0 git push --no-verify`.
+
+Baselines (optional):
 
 ```bash
 lefthook run pre-commit --all-files
+lefthook run pre-push --all-files
 ```
 
 ## Quality checks (local)
 
-Same entrypoints as [`.github/workflows/python-quality.yml`](.github/workflows/python-quality.yml) (path list lives once in [`justfile`](justfile)):
+Same entrypoints as [`.github/workflows/python-quality.yml`](.github/workflows/python-quality.yml) (`just` → `mise run` in [`mise.toml`](mise.toml)):
 
 ```bash
 just ruff
 just black --check
-uv run mypy
-uv run bandit -r plugins/context-eng-hero/scripts plugins/rrraw/scripts -c pyproject.toml
-uv export --frozen --format requirements.txt -o /tmp/requirements.txt
-uv run pip-audit -r /tmp/requirements.txt
+just mypy
+just bandit
+just pip-audit
 ```
 
 Format/fix locally:
@@ -51,33 +54,34 @@ just black
 
 ## Tests
 
-Full suite (all plugins):
+| Target | Command | When |
+|--------|---------|------|
+| Smoke (pre-commit) | `just test-unit` | Fast; parallel; no coverage |
+| Full + threshold (pre-push / CI quality) | `just test` | `--cov-fail-under=80`; no XML export |
+| Sonar export (CI sonarcloud only) | `just test-coverage` | Writes `coverage.xml` at repo root |
 
-```bash
-uv run pytest tests/ -v
-```
-
-Single plugin:
+Ad-hoc / plugin-scoped (dev only — not hook surface):
 
 ```bash
 uv run pytest tests/context-eng-hero/ -v
 uv run pytest tests/rrraw/ -v
 ```
 
-Coverage (matches CI + SonarCloud; measured set is `[tool.coverage.run]` in `pyproject.toml` — plugin scripts, skill scripts, and repo `scripts/`). `patch = ["subprocess"]` is required so CLI unit tests that spawn `python script.py` still contribute hits:
+Measured set is `[tool.coverage.run]` in `pyproject.toml` — plugin scripts, skill scripts, and repo `scripts/`. `patch = ["subprocess"]` is required so CLI unit tests that spawn `python script.py` still contribute hits.
 
-```bash
-uv run pytest tests/ -v \
-  --cov \
-  --cov-report=term-missing \
-  --cov-report=xml
-```
-
-SonarCloud currently analyzes `plugins/*/scripts` + repo `scripts/` only; skill-script hits still land in `coverage.xml` for CI, but stay outside `sonar.sources` until their new-code coverage can clear the 80% gate.
+SonarCloud analyzes `plugins/*/scripts` + repo `scripts/` only; skill-script hits still land in `coverage.xml` for CI, but stay outside `sonar.sources` until their new-code coverage can clear the 80% gate.
 
 ## CI
 
-[`.github/workflows/python-quality.yml`](.github/workflows/python-quality.yml) runs Ruff, Black, Mypy, Bandit, pip-audit, pytest with `coverage.xml`, and SonarCloud on pull requests and pushes to `master`.
+[`.github/workflows/python-quality.yml`](.github/workflows/python-quality.yml): **quality** job mirrors pre-push (`just test` with threshold, not XML). **sonarcloud** job alone runs `just test-coverage` then Sonar upload.
+
+| Step | Local hook | Local manual | CI-only |
+|------|------------|--------------|---------|
+| Ruff / Black | pre-commit fix+re-stage; pre-push `--check` | `just …` | quality job (`--check`) |
+| mypy / bandit / pip-audit | pre-push | `just …` | quality job |
+| `just test` | pre-push | `just test` | quality job |
+| `just test-coverage` + Sonar scan | — | `just test-coverage` | sonarcloud job |
+| Sonar GitHub App upload | — | — | needs `SONAR_TOKEN` |
 
 ### SonarCloud (one-time setup)
 
@@ -101,10 +105,10 @@ End users and agents inside the **installed plugin** use plugin-only bootstrap �
 
 ## Version alignment
 
-`pyproject.toml` `[project].version` and each plugin’s `.cursor-plugin/plugin.json` and `.claude-plugin/plugin.json` `version` fields must match. CI and lefthook run:
+`pyproject.toml` `[project].version` and each plugin’s `.cursor-plugin/plugin.json` and `.claude-plugin/plugin.json` `version` fields must match. CI and pre-push run:
 
 ```bash
-uv run python scripts/validate_plugin_versions.py
+just validate-versions
 ```
 
 Lockstep bump (lifts every plugin to the PEP 440 max, then increments):

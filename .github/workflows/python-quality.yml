@@ -16,25 +16,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          version: "latest"
+      - name: Install mise tools
+        uses: jdx/mise-action@v5
 
       - name: Set up Python 3.14
         run: uv python install 3.14
 
       - name: Sync dependencies
-        run: uv sync --all-groups
+        run: mise run ci:sync
 
       - name: Install just
         uses: extractions/setup-just@v4
 
-      - name: Install mise tools
-        uses: jdx/mise-action@v5
-
       - name: Validate plugin versions
-        run: uv run python scripts/validate_plugin_versions.py
+        run: just validate-versions
 
       - name: Validate plugins (Claude CLI + Cursor manifests)
         run: just validate-plugins
@@ -46,23 +41,16 @@ jobs:
         run: just black --check
 
       - name: Mypy
-        run: uv run mypy
+        run: just mypy
 
       - name: Bandit
-        run: uv run bandit -r plugins/context-eng-hero/scripts plugins/rrraw/scripts -c pyproject.toml
-
-      - name: Export requirements for pip-audit
-        run: uv export --frozen --format requirements.txt -o /tmp/requirements.txt
+        run: just bandit
 
       - name: pip-audit
-        run: uv run pip-audit -r /tmp/requirements.txt
+        run: just pip-audit
 
-      - name: Pytest with coverage
-        run: |
-          uv run pytest tests/ -v \
-            --cov \
-            --cov-report=term-missing \
-            --cov-report=xml
+      - name: Pytest (threshold, no XML)
+        run: just test
 
   sonarcloud:
     runs-on: ubuntu-latest
@@ -71,22 +59,20 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          version: "latest"
+      - name: Install mise tools
+        uses: jdx/mise-action@v5
 
       - name: Set up Python 3.14
         run: uv python install 3.14
 
       - name: Sync dependencies
-        run: uv sync --all-groups
+        run: mise run ci:sync
+
+      - name: Install just
+        uses: extractions/setup-just@v4
 
       - name: Pytest with coverage (for Sonar)
-        run: |
-          uv run pytest tests/ -v \
-            --cov \
-            --cov-report=xml
+        run: just test-coverage
 
       - name: SonarCloud Scan
         uses: SonarSource/sonarcloud-github-action@master

@@ -1,17 +1,50 @@
-# Shared Python lint/format roots (Ruff + Black). Shell-expands globs at run time.
-python_lint_paths := "plugins/context-eng-hero/scripts plugins/rrraw/scripts plugins/*/skills/*/scripts scripts tests/context-eng-hero tests/rrraw tests/scripts"
+# Hook/CI façade: recipes delegate to mise tasks (mise owns command bodies).
 
-# Lint. Pass-through args: `just ruff`, `just ruff --fix`
 ruff *args:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    uv run ruff check {{args}} {{python_lint_paths}}
+    mise run ruff -- {{args}}
 
-# Format. Check: `just black --check`. Write: `just black`
 black *args:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    uv run black {{args}} {{python_lint_paths}}
+    mise run black -- {{args}}
+
+test-unit *FILES:
+    mise run test:unit -- {{FILES}}
+
+test *FILES:
+    mise run test -- {{FILES}}
+
+test-coverage:
+    mise run test:coverage
+
+mypy:
+    mise run mypy
+
+bandit *args:
+    mise run bandit -- {{args}}
+
+pip-audit:
+    mise run audit:pip
+
+validate-versions:
+    mise run validate:versions
+
+check-yaml *FILES:
+    mise run check:yaml -- {{FILES}}
+
+check-json *FILES:
+    mise run check:json -- {{FILES}}
+
+# Aliases (staged vs push is lefthook {staged_files} / {push_files} — same validator)
+check-staged-yaml *FILES:
+    just check-yaml {{FILES}}
+
+check-staged-json *FILES:
+    just check-json {{FILES}}
+
+validate-plugins:
+    mise run validate:plugins
+
+hooks-install:
+    mise run hooks:install
 
 release *ARGS:
     uv run python scripts/release.py {{ARGS}}
@@ -21,9 +54,6 @@ branch-new *ARGS:
 
 create-pr *ARGS:
     uv run python scripts/create_pr.py {{ARGS}}
-
-validate-versions:
-    uv run python scripts/validate_plugin_versions.py
 
 bump kind:
     uv run python scripts/bump_plugins_version.py {{kind}}
@@ -36,14 +66,3 @@ ci-release *ARGS:
 
 test-scripts *ARGS:
     uv run pytest tests/scripts/ {{ARGS}}
-
-validate-plugins:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    mise exec -- claude --version
-    mise exec -- cursor-agent --version
-    mise exec -- claude plugin validate .
-    for d in plugins/*/; do
-      mise exec -- claude plugin validate "./${d%/}"
-    done
-    uv run python scripts/validate_cursor_plugins.py
