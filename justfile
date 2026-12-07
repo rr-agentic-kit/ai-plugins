@@ -21,8 +21,8 @@ test-coverage:
 mypy:
     mise run mypy
 
-bandit:
-    mise run bandit
+bandit *args:
+    mise run bandit -- {{args}}
 
 pip-audit:
     mise run audit:pip
