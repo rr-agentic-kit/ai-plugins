@@ -76,13 +76,8 @@ def main() -> int:
     adequately = [
         p for p in production if p not in missing_paths and p not in excluded_paths
     ]
-    uncovered = [
-        p
-        for p in production
-        if p not in missing_paths and p not in excluded_paths and p not in adequately
-    ]
     # adequately already = production - missing - excluded; uncovered should be empty
-    uncovered = []
+    uncovered: list[str] = []
     for p in production:
         in_missing = p in missing_paths
         in_excluded = p in excluded_paths
