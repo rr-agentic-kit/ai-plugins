@@ -73,28 +73,14 @@ pre-commit:
       glob:
         - "**/*.py"
         - "pyproject.toml"
-      run: >
-        uv run ruff check
-        plugins/context-eng-hero/scripts
-        plugins/rrraw/scripts
-        scripts
-        tests/context-eng-hero
-        tests/rrraw
-        tests/scripts
+      run: just ruff
 
     - name: black
       timeout: 3m
       glob:
         - "**/*.py"
         - "pyproject.toml"
-      run: >
-        uv run black --check
-        plugins/context-eng-hero/scripts
-        plugins/rrraw/scripts
-        scripts
-        tests/context-eng-hero
-        tests/rrraw
-        tests/scripts
+      run: just black --check
 
     - name: mypy
       timeout: 3m

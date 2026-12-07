@@ -11,7 +11,9 @@ TERMINAL_PIPELINE_STATUSES = frozenset({"success", "failed", "manual", "canceled
 def bridge_status_csv(bridges: list[dict[str, Any]] | Any) -> tuple[str, bool]:
     if not isinstance(bridges, list):
         return "", False
-    bridge_csv = ",".join(f"{bridge.get('name')}:{bridge.get('status')}" for bridge in bridges)
+    bridge_csv = ",".join(
+        f"{bridge.get('name')}:{bridge.get('status')}" for bridge in bridges
+    )
     has_failed_bridge = any(bridge.get("status") == "failed" for bridge in bridges)
     return bridge_csv, has_failed_bridge
 

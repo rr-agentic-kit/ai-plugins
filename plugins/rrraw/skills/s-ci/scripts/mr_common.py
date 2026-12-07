@@ -43,9 +43,7 @@ def resolve_open_mr(glab: GlabClient, mr_ref: str | None) -> dict[str, Any]:
     state = str(mr.get("state", ""))
     resolved_iid = str(mr.get("iid", iid))
     if state != "opened":
-        raise GlabError(
-            f"merge request !{resolved_iid} is not open (state: {state})"
-        )
+        raise GlabError(f"merge request !{resolved_iid} is not open (state: {state})")
     return cast(dict[str, Any], mr)
 
 

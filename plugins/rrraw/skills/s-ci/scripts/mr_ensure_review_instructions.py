@@ -42,9 +42,7 @@ def _already_present(glab: GlabClient, mr_iid: str, user_id: int) -> bool:
     base_path = f"projects/:fullpath/merge_requests/{mr_iid}/notes"
     page = GLAB_SINGLE_PAGE
     while True:
-        notes = glab.api(
-            f"{base_path}?per_page={GLAB_LIST_PAGE_SIZE}&page={page}"
-        )
+        notes = glab.api(f"{base_path}?per_page={GLAB_LIST_PAGE_SIZE}&page={page}")
         if not isinstance(notes, list):
             raise GlabError("unexpected notes API response (expected JSON array)")
         for note in notes:

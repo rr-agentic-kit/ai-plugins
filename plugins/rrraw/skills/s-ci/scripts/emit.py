@@ -25,9 +25,9 @@ def write(
         "command": command,
         "ok": ok,
         "result": result,
-        "error": None
-        if error is None
-        else {"code": error.code, "message": error.message},
+        "error": (
+            None if error is None else {"code": error.code, "message": error.message}
+        ),
     }
     json.dump(payload, sys.stdout)
     sys.stdout.write("\n")

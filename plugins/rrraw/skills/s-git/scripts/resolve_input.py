@@ -77,9 +77,7 @@ _NL_PUSH = frozenset({"push", "pushes", "pushing"})
 _NL_GLUE = frozenset({"and", "then", "&", "+"})
 
 
-def _apply_nl_commit_push(
-    effective: dict[str, bool], unknown: list[str]
-) -> list[str]:
+def _apply_nl_commit_push(effective: dict[str, bool], unknown: list[str]) -> list[str]:
     """Map bare NL commit/push words into effective poles; return remaining unknown.
 
     Consumes glue words (`and` / `then` / `&` / `+`) only when they sit between

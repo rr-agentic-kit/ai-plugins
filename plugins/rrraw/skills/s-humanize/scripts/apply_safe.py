@@ -15,7 +15,9 @@ _CHATBOT_DROP = re.compile(
 )
 
 
-def _apply_replacements(text: str, entries: list[dict[str, Any]]) -> tuple[str, list[dict[str, str]]]:
+def _apply_replacements(
+    text: str, entries: list[dict[str, Any]]
+) -> tuple[str, list[dict[str, str]]]:
     changes: list[dict[str, str]] = []
     updated = text
     for entry in entries:

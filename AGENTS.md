@@ -22,7 +22,8 @@ uv sync --all-groups
 uv run pytest tests/ -v
 uv run pytest tests/context-eng-hero/ -v   # or tests/rrraw/, tests/scripts/
 uv run pytest tests/ -v --cov --cov-report=term-missing --cov-report=xml
-uv run ruff check plugins/context-eng-hero/scripts plugins/rrraw/scripts scripts tests/context-eng-hero tests/rrraw tests/scripts
+just ruff
+just black --check
 uv run python scripts/validate_plugin_versions.py
 uv run python scripts/install_claude_local.py
 uv run python scripts/bump_plugins_version.py {major|minor|patch|rc}  # rc also runs install_claude_local

@@ -6,6 +6,7 @@ Development tooling applies to the **monorepo checkout** only. Installed plugins
 
 - [uv](https://docs.astral.sh/uv/)
 - **Python 3.14**
+- [just](https://github.com/casey/just) (e.g. `brew install just`) — `ruff` / `black` path SoT in [`justfile`](justfile)
 - [lefthook](https://lefthook.dev/) (e.g. `brew install lefthook`)
 - [actionlint](https://github.com/rhysd/actionlint) (e.g. `brew install actionlint`) — runs when staging `.github/workflows/*`
 
@@ -28,11 +29,11 @@ lefthook run pre-commit --all-files
 
 ## Quality checks (local)
 
-Same commands as [`.github/workflows/python-quality.yml`](.github/workflows/python-quality.yml):
+Same entrypoints as [`.github/workflows/python-quality.yml`](.github/workflows/python-quality.yml) (path list lives once in [`justfile`](justfile)):
 
 ```bash
-uv run ruff check plugins/context-eng-hero/scripts plugins/rrraw/scripts scripts tests/context-eng-hero tests/rrraw tests/scripts
-uv run black --check plugins/context-eng-hero/scripts plugins/rrraw/scripts scripts tests/context-eng-hero tests/rrraw tests/scripts
+just ruff
+just black --check
 uv run mypy
 uv run bandit -r plugins/context-eng-hero/scripts plugins/rrraw/scripts -c pyproject.toml
 uv export --frozen --format requirements.txt -o /tmp/requirements.txt
@@ -42,8 +43,8 @@ uv run pip-audit -r /tmp/requirements.txt
 Format/fix locally:
 
 ```bash
-uv run ruff check --fix plugins/context-eng-hero/scripts plugins/rrraw/scripts scripts tests/context-eng-hero tests/rrraw tests/scripts
-uv run black plugins/context-eng-hero/scripts plugins/rrraw/scripts scripts tests/context-eng-hero tests/rrraw tests/scripts
+just ruff --fix
+just black
 ```
 
 ## Tests
