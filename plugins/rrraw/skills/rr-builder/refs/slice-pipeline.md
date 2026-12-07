@@ -53,7 +53,7 @@ Prepare phases (task-list, task detail) remain **s-prepare**. Orchestrate routes
 | **review** | Full multi-lane review with fix, endless until clear | **s-review** with **`--fix --all --endless`** (forced) | Via review fix path | Endless exit success **and** task sidecar `{NNNN}-{step}.review.md` present; set `step_review_done: true` |
 | **step-validate** / **task-validate** | Rubric + persist report; mark Verify checkboxes on item PASS | [task-validate.md](task-validate.md) | No (assessment) | Report at `{NNNN}-{step}.validate.md` / `{NNNN}.task-validate.md` with plan + per-item PASS/FAIL; forge-miss FAIL → **ship** then re-validate |
 | **ship** | Resolve branch/base; hand off **s-ci**; return to validate | [ship.md](ship.md) then `skills/s-ci/SKILL.md` | Via s-ci only | [ship.md](ship.md) done-when; set `step_ship_done: true` when step-scoped; re-enter validate |
-| **pr-validate** | After forge landing **pushed**: poll CI → PASS or fix → re-push → re-poll; optional post-PASS undraft+merge when `payload.merge` | [pr-validate.md](pr-validate.md) then `skills/s-ci/SKILL.md` | Via s-ci / ad-hoc fix only | Report PASS + `step_pr_validate_done: true` (step); skip when never/carry-to-next; merge failure → FAIL (no advance) |
+| **pr-validate** | After forge landing **pushed**: poll CI → PASS or fix → re-push → re-poll; optional post-PASS s-ci `--merge-pull` / `--smerge-pull` when `payload.merge` | [pr-validate.md](pr-validate.md) then `skills/s-ci/SKILL.md` | Via s-ci / ad-hoc fix only | Report PASS + `step_pr_validate_done: true` (step); skip when never/carry-to-next; merge failure → FAIL (no advance) |
 | **slice validate** | Rubric: did **slice** hit slice goal / AC; persist report | [slice-validate.md](slice-validate.md) | No (assessment) | `docs/rr/tasks/{slice_id}/slice-validate.md` with plan + per-item PASS/FAIL |
 
 ### Stage procedures (orchestrate)
@@ -134,9 +134,9 @@ Prepare phases (task-list, task detail) remain **s-prepare**. Orchestrate routes
 | **Loads** | [pr-validate.md](pr-validate.md) then `skills/s-ci/SKILL.md` |
 | **Inputs** | Open tip after forge landing push; prior validate sidecars on tip |
 | **Durable output** | `{NNNN}-{step}.pr-validate.md` or `{NNNN}.pr-validate.md` |
-| **Done-when** | [pr-validate.md](pr-validate.md); `step_pr_validate_done: true` when step-scoped; **skip** when `ship_after: never` or carry-to-next; when `payload.merge`, undraft+merge after CI PASS or documented manual skip |
-| **Hard-stops** | Epoch cap (5); wait timeout; non-Sonar unrecoverable; engineer decline; merge-after-green forge error when `payload.merge` |
-| **Nested** | **s-ci** (`pre-merge-status`, `debug-pipeline`, `--fix --sonar`; undraft+merge when `payload.merge`) |
+| **Done-when** | [pr-validate.md](pr-validate.md); `step_pr_validate_done: true` when step-scoped; **skip** when `ship_after: never` or carry-to-next; when `payload.merge`, s-ci `*-pull` after CI PASS or documented manual skip |
+| **Hard-stops** | Epoch cap (5); wait timeout; non-Sonar unrecoverable; engineer decline; merge/pull handoff error when `payload.merge` |
+| **Nested** | **s-ci** (`pre-merge-status`, `debug-pipeline`, `--fix --sonar`; `--merge-pull` / `--smerge-pull` when `payload.merge`) |
 
 #### slice validate
 

@@ -12,11 +12,22 @@ glab mr update -t "..." -d "..."
 glab mr update --target-branch BASE
 glab mr update <iid> --ready
 glab mr merge [<iid> | <branch>]
+glab mr merge [<iid> | <branch>] --squash -y
 ```
 
 Default ship create always includes `--draft` and `--target-branch` from `mr-add-preflight` `result.base_branch`.
 
-**Merge-after-green** (parent **rr-builder** pr-validate when `payload.merge`): after `pre-merge-status` verdict is ready, if the MR is still draft run `glab mr update <iid> --ready` then `glab mr merge <iid>` — use project default merge strategy (omit `--squash` and `--rebase` unless the user or ship handoff names one). Stop on blocked merge — no bypass flags unless the user explicitly asked.
+**Merge / pull** (parent **s-ci** `--merge` \| `--smerge` \| `--pull` \| `--merge-pull` \| `--smerge-pull`; **rr-builder** hands off `*-pull` compounds only): full procedure [merge.md](merge.md). Summary:
+
+| Flag | Merge | Squash | Wait pipeline on target | Local pull target |
+|------|-------|--------|-------------------------|-------------------|
+| `--pull` | — | — | — | yes |
+| `--merge` | `glab mr merge <iid> -y` | — | — | — |
+| `--smerge` | — | `glab mr merge <iid> --squash -y` | — | — |
+| `--merge-pull` | default merge | — | `glab ci status` on target | yes |
+| `--smerge-pull` | — | `--squash` | `glab ci status` on target | yes |
+
+Mark ready when needed: `glab mr update <iid> --ready`. Target branch from MR metadata — never hardcode trunk. Not **`--pull-dependabot`** ([../../s-ci/refs/pull-dependabot.md](../../s-ci/refs/pull-dependabot.md)).
 
 ## Issues
 

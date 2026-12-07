@@ -6,7 +6,7 @@ Batch-merge `origin/dependabot/**` into the current branch. **CLI owns the loop;
 
 ## When
 
-Parent task-shape is `--pull-dependabot` / prose “merge Dependabot remotes”. Forge must be **GitHub** (Dependabot remotes). Do not use for Renovate onboarding or general dep edits.
+Parent task-shape is `--pull-dependabot` / prose “merge Dependabot remotes”. Forge must be **GitHub** (Dependabot remotes). Do not use for Renovate onboarding or general dep edits. Not the same as top-level **`--pull`** (checkout PR base + `git pull` — [task-shapes.md](task-shapes.md) merge/pull section).
 
 ## Procedure
 

@@ -8,7 +8,7 @@ Keep GitLab-only `glab`/MCP and `.gitlab-ci.yml` patterns out of the forge-agnos
 
 ## What
 
-Routes MR upsert (create if missing, update if exists), pipeline debug, inline threads, CI quality/security reports, and pre-merge checks through **glab** or GitLab MCP.
+Routes MR upsert (create if missing, update if exists), **merge / target pull** ([refs/merge.md](refs/merge.md)), pipeline debug, inline threads, CI quality/security reports, and pre-merge checks through **glab** or GitLab MCP.
 
 **Out of scope:** GitHub/`gh`, local-only git, publish/deploy mechanics (siblings), inventing `s-ci` subcommands.
 
