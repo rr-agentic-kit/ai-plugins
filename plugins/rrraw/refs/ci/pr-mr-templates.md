@@ -87,13 +87,14 @@ Revisit the below-the-fold section after pushes that change user-visible behavio
 
 ### Summary humanize gate (required)
 
-Before forge create/edit, run the Summary through **s-humanize** — mandatory, not optional when dense.
+Before forge create/edit, run the Summary through **humanizer:humanizer** — mandatory, not optional when dense.
 
 1. **Draft facts** from task + plan + diff (meaning lock — no invented tickets/metrics).
-2. Load `skills/s-humanize/SKILL.md`:
-   - first body → **generate** (`refs/generate.md`)
-   - update/edit existing body → **rewrite** (`refs/rewrite.md`)
-   - always apply `refs/readability.md`
+2. Invoke `humanizer:humanizer` (plugin `humanizer`):
+   - first body → **generate**
+   - update/edit existing body → **rewrite**
+   - always apply its readability rules
+   - If `humanizer:humanizer` is not available, stop and tell the user to install the `humanizer` plugin. Do not skip this gate.
 3. **CLI budget:** generate ≤1 `scan`; rewrite ≤2 (`scan`, optional `apply-safe`).
 4. **Claim check:** every Summary sentence traces to task/plan/diff; changelog bullets stay factual and out of lexicon wipe.
 5. If still dense / AI-tell heavy after one pass → AskQuestion before forge create/edit.

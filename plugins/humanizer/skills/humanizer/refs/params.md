@@ -28,10 +28,10 @@ Parse and validate `--voice` and `--tone`; reject unknown values with a one-line
 
 | Input | Response |
 |-------|----------|
-| `--voice passive` | `humanize: unknown --voice passive` |
-| `--tone neutral` | `humanize: unknown --tone neutral` |
-| `--tone casual` | `humanize: unknown --tone casual` |
-| Unknown flag | `humanize: unknown flag --<name>` |
+| `--voice passive` | `humanizer: unknown --voice passive` |
+| `--tone neutral` | `humanizer: unknown --tone neutral` |
+| `--tone casual` | `humanizer: unknown --tone casual` |
+| Unknown flag | `humanizer: unknown flag --<name>` |
 
 ## Precedence
 

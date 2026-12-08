@@ -1,15 +1,15 @@
-# humanize CLI
+# humanizer CLI
 
 Stdlib-only helper for mechanical detect/replace. **Stdout:** one JSON object per run. Parse JSON only.
 
 ## Invoke
 
-From plugin root (or absolute path):
+`<skill-dir>` is the directory holding `SKILL.md`:
 
 ```bash
-python3 skills/s-humanize/scripts/cli.py scan [path]
-python3 skills/s-humanize/scripts/cli.py apply-safe [--dry-run] [path]
-python3 skills/s-humanize/scripts/cli.py suggest-register [path]
+python3 <skill-dir>/scripts/cli.py scan [path]
+python3 <skill-dir>/scripts/cli.py apply-safe [--dry-run] [path]
+python3 <skill-dir>/scripts/cli.py suggest-register [path]
 ```
 
 Omit `path` to read stdin. Exit `0` on success; `1` on failure; `2` on usage (argparse).
@@ -39,12 +39,4 @@ Mechanical patterns: `patterns.json` (source of truth). Judgment rules: `refs/le
 
 ## Design
 
-Helper CLI rules: [`../../../context/context-engineer/refs/helper-cli.md`](../../../context/context-engineer/refs/helper-cli.md). Shell-call budget: [`../README.md`](../README.md).
-
-## Tests
-
-```bash
-python3 -m unittest discover -s skills/s-humanize/scripts/tests -p 'test_*.py'
-```
-
-From plugin root. Fixtures live under `scripts/tests/fixtures/`.
+Shell-call budget: [`../README.md`](../README.md).

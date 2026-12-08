@@ -19,12 +19,14 @@ ai-plugins/
 ├── sonar-project.properties          # SonarCloud (CI; set org/key + SONAR_TOKEN)
 ├── tests/
 │   ├── context-eng-hero/             # audit_static fixtures, unit, integration
+│   ├── humanizer/                    # humanizer helper CLI unit tests
 │   ├── rrraw/                        # validate_planning / rr-test unit tests
 │   └── scripts/                      # monorepo script unit/integration tests
 ├── plugins/
 │   ├── context-eng-hero/             # Context engineering (dual runtime)
 │   ├── rrraw/                        # Test excellence + planning (dual runtime)
-│   └── jobseeker/                    # Resume / cover-letter coaching (dual runtime)
+│   ├── jobseeker/                    # Resume / cover-letter coaching (dual runtime)
+│   └── humanizer/                    # Human-read prose, no AI tells (dual runtime)
 └── LICENSE                             # Unlicense
 ```
 

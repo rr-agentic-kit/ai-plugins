@@ -1,10 +1,9 @@
 ---
-name: s-humanize
-description: /s-humanize — humanize docs and MR prose; generate/rewrite with AI-tell removal and --voice/--tone.
-disable-model-invocation: true
+name: humanizer
+description: "Use when writing or editing prose that a human will read into a file (README, docs, reports, PR/MR bodies, changelogs, letters). Drafts or rewrites it to remove AI tells. Not for code, code comments, config, machine-readable files, or agent instructions (SKILL.md, AGENTS.md, prompts)."
 ---
 
-# Humanize
+# Humanizer
 
 Route **generate** (draft from brief) and **rewrite** (reshape existing text) through progressive refs and the helper CLI.
 
@@ -41,4 +40,4 @@ Empty rewrite input → ask for text. Empty generate brief → ask what to write
 | [register.md](refs/register.md) | Voice and tone |
 | [params.md](refs/params.md) | Flag enums and errors |
 
-Paths relative to plugin root: `skills/s-humanize/...`
+All `refs/` and `scripts/` paths are relative to this skill's directory (the one holding this file), not the working directory.

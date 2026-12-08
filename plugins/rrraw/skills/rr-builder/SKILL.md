@@ -29,7 +29,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Task, AskUserQuestion, TodoW
 | Cascade planning (exec-summary → PRD) | **rr-planner** |
 | PR/MR create, pipeline debug, forge POST (incl. mid-slice **ship** handoff target) | **s-ci** |
 | Local git only (merge/catch-up, rebase, worktree, squash, fix conflicts) | **s-git** (not plan-stage / feature|adhoc-mode branch ensure) |
-| Docs humanization | **s-humanize** |
+| Docs humanization | **humanizer:humanizer** |
 
 See [refs/anti-overlap.md](refs/anti-overlap.md).
 

@@ -8,7 +8,9 @@ import sys
 import unittest
 from pathlib import Path
 
-SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = (
+    Path(__file__).resolve().parents[3] / "plugins/humanizer/skills/humanizer/scripts"
+)
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CLI = SCRIPTS_DIR / "cli.py"
 

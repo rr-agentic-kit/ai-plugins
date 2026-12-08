@@ -25,7 +25,7 @@ Translate market context into business outcomes the organization must achieve. B
 | **Dependencies** | Internal teams, systems, approvals required | Ranked leaves |
 | **Business risks** | Organizational, financial, reputational risks with mitigations | Prose (unnumbered); impact × likelihood bullets |
 
-Prefix `BRD`. This is the business-negotiation layer — Must/Should/Could/Won’t is how stakeholders cut scope. Mint `BRD-n` for objectives, rules, and dependencies only. Write Human brief last from locked facts (or outline then refresh) — no invented claims. Persist only after `compose-prose` → `s-humanize`.
+Prefix `BRD`. This is the business-negotiation layer — Must/Should/Could/Won’t is how stakeholders cut scope. Mint `BRD-n` for objectives, rules, and dependencies only. Write Human brief last from locked facts (or outline then refresh) — no invented claims. Persist only after `compose-prose` → `humanizer:humanizer`.
 
 ## Extraction method (discovery)
 
@@ -38,7 +38,7 @@ Prefix `BRD`. This is the business-negotiation layer — Must/Should/Could/Won�
 7. Record build / buy / partner for strategic capabilities; founder/team execution risk when venture posture.
 8. Holds: business-level only (why, what, who decides, gates, Musts). Delivery-level holds → parked in `docs/rr/{track}/plan/prd.notes.yaml` (`skills/rr-discovery/refs/note-sessions.md`); the doc carries one pointer line. Holds owned by another team → named-dependency hold (team + what they must decide), not an owner question. Other-team holds land in **Dependencies** with the owning team.
 9. Write or refresh **Human brief** from locked facts last — claim-check; no invented claims (`refs/planning/doc-standards/dual-audience.md`).
-10. Persist cascade `.md` only after skill `compose-prose` → `s-humanize`.
+10. Persist cascade `.md` only after skill `compose-prose` → `humanizer:humanizer`.
 
 ## Traceability
 

@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## Purpose
 
-Prove a product (venture or internal) exists before naming Plan capabilities. Owns discovery Q&A, cascade through BRD, reverse-from-code compose, and the frozen `business-case.yaml` handoff. Compose and challenge run as non-interactive `Task` agents under `agents/planning/*`. Cascade prose persists only after [compose-prose.md](refs/compose-prose.md) → `s-humanize`.
+Prove a product (venture or internal) exists before naming Plan capabilities. Owns discovery Q&A, cascade through BRD, reverse-from-code compose, and the frozen `business-case.yaml` handoff. Compose and challenge run as non-interactive `Task` agents under `agents/planning/*`. Cascade prose persists only after [compose-prose.md](refs/compose-prose.md) → `humanizer:humanizer`.
 
 ## When to use
 

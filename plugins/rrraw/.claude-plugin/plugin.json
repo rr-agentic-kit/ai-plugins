@@ -24,7 +24,9 @@
     "./skills/s-publish/",
     "./skills/s-deploy/",
     "./skills/s-git/",
-    "./skills/s-tools/",
-    "./skills/s-humanize/"
+    "./skills/s-tools/"
+  ],
+  "dependencies": [
+    "humanizer"
   ]
 }

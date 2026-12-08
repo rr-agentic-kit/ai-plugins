@@ -49,6 +49,18 @@
         "senior-engineer",
         "ats"
       ]
+    },
+    {
+      "name": "humanizer",
+      "source": "plugins/humanizer",
+      "description": "Draft or rewrite human-read prose without AI tells.",
+      "category": "developer-tools",
+      "keywords": [
+        "writing",
+        "docs",
+        "prose",
+        "readability"
+      ]
     }
   ]
 }
