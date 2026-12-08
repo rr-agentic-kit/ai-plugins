@@ -30,6 +30,7 @@ exec uv run ruff check "$@" \
   plugins/*/skills/*/scripts \
   scripts \
   tests/context-eng-hero \
+  tests/humanizer \
   tests/rrraw \
   tests/scripts
 '''
@@ -48,6 +49,7 @@ exec uv run black "$@" \
   plugins/*/skills/*/scripts \
   scripts \
   tests/context-eng-hero \
+  tests/humanizer \
   tests/rrraw \
   tests/scripts
 '''

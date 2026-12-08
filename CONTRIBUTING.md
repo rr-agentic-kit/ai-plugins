@@ -65,6 +65,7 @@ Ad-hoc / plugin-scoped (dev only — not hook surface):
 ```bash
 uv run pytest tests/context-eng-hero/ -v
 uv run pytest tests/rrraw/ -v
+uv run pytest tests/humanizer/ -v
 ```
 
 Measured set is `[tool.coverage.run]` in `pyproject.toml` — plugin scripts, skill scripts, and repo `scripts/`. `patch = ["subprocess"]` is required so CLI unit tests that spawn `python script.py` still contribute hits.

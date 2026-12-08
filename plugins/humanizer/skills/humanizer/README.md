@@ -1,8 +1,6 @@
-# s-humanize skill
+# humanizer skill
 
-Isolated experiment: readability and human voice for **generate** and **rewrite** of technical prose. No slash command, no plugin docs wiring.
-
-**Does not** load planning version law (`refs/planning/baselines.md`) — prose pass only; no track/patch/freeze.
+Readability and human voice for **generate** and **rewrite** of prose that people read.
 
 ## Goals
 
@@ -13,21 +11,19 @@ Isolated experiment: readability and human voice for **generate** and **rewrite*
 
 ## Scope / limits
 
-- Skill tree only: `skills/s-humanize/`. No edits to `docs/`, `refs/commands.md`, `COMPONENT-SPECS.md`, `USAGE.md`, plugin README, or `plugin.json`.
 - No detector scores, GPTZero/Turnitin, homoglyphs, disfluency injection, or invented specificity.
-- Atlassia `humanizer` stays Jira-only; this pack is general docs/README/MR prose.
 - Helper CLI: `scan`, `apply-safe`, `suggest-register` only — not full rewrite, generate, or markdown wipe.
 
 ## Audience
 
-- Agents drafting or polishing technical writing (READMEs, MR bodies, internal docs).
-- Not for: code comments, API schemas, Jira ticket shape (use Atlassia humanizer), or creative fiction.
+- Agents writing files that people read (READMEs, docs, reports, PR/MR bodies, changelogs, letters).
+- Not for: code, code comments, config, API schemas, agent instructions, or creative fiction.
 
 ## When to use
 
+- An agent is about to write or edit human-read prose in a file.
 - User asks to humanize, de-AI, or tighten prose.
-- Generate path: load **before** drafting when parent skill or user requests these voice rules.
-- Rewrite path: existing text with optional `--voice` / `--tone` flags.
+- Another skill requires a prose gate (generate on first write, rewrite on edits).
 - Words-only or structure-only sub-requests → progressive load via `scan` (see SKILL.md).
 
 ## Non-obvious choices
@@ -63,12 +59,12 @@ Never a third call in the same action.
 
 ## Invoke (helper CLI)
 
-From plugin root (or absolute path):
+`<skill-dir>` is this directory:
 
 ```bash
-python3 skills/s-humanize/scripts/cli.py scan [path]
-python3 skills/s-humanize/scripts/cli.py apply-safe [--dry-run] [path]
-python3 skills/s-humanize/scripts/cli.py suggest-register [path]
+python3 <skill-dir>/scripts/cli.py scan [path]
+python3 <skill-dir>/scripts/cli.py apply-safe [--dry-run] [path]
+python3 <skill-dir>/scripts/cli.py suggest-register [path]
 ```
 
 Stdin when path omitted. One JSON envelope on stdout — see `scripts/README.md`.
@@ -76,9 +72,9 @@ Stdin when path omitted. One JSON envelope on stdout — see `scripts/README.md`
 ## File structure
 
 ```
-s-humanize/
-  README.md          # this plan spec
+humanizer/
+  README.md          # design notes
   SKILL.md           # router
   refs/              # generate, rewrite, readability, lexicon, register, params
-  scripts/           # cli.py, patterns.json, tests/
+  scripts/           # cli.py, patterns.json
 ```

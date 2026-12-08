@@ -54,7 +54,7 @@ def _cmd_suggest_register(args: argparse.Namespace) -> int:
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="humanize",
+        prog="humanizer",
         description="Humanize helper CLI (JSON envelope on stdout).",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
