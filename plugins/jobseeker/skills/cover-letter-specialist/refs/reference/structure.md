@@ -31,4 +31,4 @@ Two to three sentences total: role + one proof + close. Skip blocks as integrate
 ## Paragraph guidance
 
 - Target **3–6 paragraphs** for full letters (matches `scripts/evaluate_static.py`).
-- **150–300 words** total (this skill's length SoT).
+- Length bands: **`refs/questioning.md` Delivery channels** (SoT).

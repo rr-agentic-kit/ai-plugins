@@ -39,5 +39,5 @@ Resolve each required input (letter, resume, JD):
 
 - Audience: senior+ SWE / AI / ML
 - Language: English
-- Full letter length: 150–300 words (this skill)
+- Length/channel bands: `refs/questioning.md` Delivery channels (SoT)
 - Tone: non-dramatic unless user overrides

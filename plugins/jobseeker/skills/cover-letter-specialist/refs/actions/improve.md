@@ -13,6 +13,7 @@ Evaluate → ranked rewrites → user-approved apply → re-evaluate (max 2 cycl
 | `refs/humanizer.md` | `cl-imp-apply` |
 | `refs/gates.md` | `cl-imp-eval`, `cl-imp-apply`, `cl-imp-reeval` |
 | `refs/rubrics/cover-letter.rubric.md` | via evaluate steps |
+| `refs/templates/reports/cover-eval.schema.json` | via evaluate report lean emit |
 
 ## TodoWrite step ids
 

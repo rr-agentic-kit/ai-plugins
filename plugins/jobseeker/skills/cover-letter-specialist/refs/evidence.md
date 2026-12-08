@@ -32,7 +32,7 @@ For each requirement:
 ## Draft invariants
 
 - **Prose gate:** first draft via humanizer **generate**; post-edit shapes via humanizer **rewrite** (`humanizer.md`). This skill does not publish agent-only prose as the letter.
-- **150–300 words** (full channel); short channel per `questioning.md`.
+- Length/channel bands per `questioning.md` Delivery channels (SoT).
 - **4-block structure** per `reference/structure.md` (encoded in the writing brief).
 - **≥1 verifiable detail** per paragraph.
 - **Complement** resume — no verbatim bullet replay.

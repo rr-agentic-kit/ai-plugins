@@ -16,7 +16,7 @@ If humanizer is not installed → stop (`refs/gates.md` **G-humanizer**); do not
 Humanizer already defines brief + meaning lock (`refs/generate.md`). For cover letters, **add** to the brief (facts still only from resume / `extra_facts` / gap answers / company notes):
 
 1. **Document type** — cover letter or short note; channel FULL \| SHORT.
-2. **Length band** — 150–300 words (full) or 40–100 words / 2–3 sentences (short).
+2. **Length band** — copy from `refs/questioning.md` Delivery channels (SoT) for the chosen FULL \| SHORT channel.
 3. **Shape** — four integrated prose blocks per `refs/reference/structure.md` (no headings/bullets in the letter).
 4. **Proof map** — which JD requirement each proof point supports (no new claims).
 5. **Meaning lock lines** — company, role, metrics, systems, dates the letter must cite (not the whole resume).

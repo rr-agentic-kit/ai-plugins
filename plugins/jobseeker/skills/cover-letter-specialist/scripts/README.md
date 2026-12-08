@@ -35,3 +35,21 @@ JSON object:
 | 2 | Usage / missing input file |
 
 Minor-severity FAILs (paragraph count, markdown structure) still fail verdict when present.
+
+## render_cover_eval.py
+
+Formats evaluate/improve reports from lean JSON (`refs/templates/reports/cover-eval.schema.json`). Agents emit lean JSON only; do not invent report markdown.
+
+### Invoke
+
+```bash
+python3 scripts/render_cover_eval.py --in lean.json --out report.md
+python3 scripts/render_cover_eval.py --in - --out report.md < lean.json
+```
+
+### Exit codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | `wrote <path>` on stdout |
+| 2 | Validation / I/O / JSON error — stderr `path: message`; fix lean JSON and re-run |

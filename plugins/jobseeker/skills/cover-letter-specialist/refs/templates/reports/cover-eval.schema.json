@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cover-eval.schema.json",
+  "title": "Cover letter evaluate lean JSON",
+  "type": "object",
+  "required": ["kind", "verdict", "static", "judgment", "weakest_sentence", "interview_probes"],
+  "additionalProperties": true,
+  "properties": {
+    "kind": { "const": "cover-eval" },
+    "verdict": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "DRAFT-ONLY"]
+    },
+    "static": {
+      "type": "object",
+      "required": ["verdict", "summary"],
+      "additionalProperties": true,
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["PASS", "FAIL", "SKIPPED"]
+        },
+        "failing_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "summary": { "type": "string", "minLength": 1 }
+      }
+    },
+    "judgment": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["id", "score", "evidence"],
+        "additionalProperties": true,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "score": { "type": "integer", "minimum": 0, "maximum": 2 },
+          "evidence": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "weakest_sentence": { "type": "string", "minLength": 1 },
+    "interview_probes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}
