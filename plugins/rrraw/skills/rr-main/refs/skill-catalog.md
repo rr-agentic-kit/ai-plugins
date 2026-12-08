@@ -29,7 +29,7 @@
 | `s-deploy` | Deploy via Helm, Kubernetes, GitOps (Argo CD) | Publish-only artifact push | `skills/s-deploy/SKILL.md` |
 | `s-git` | Local git safety, worktrees, rebase, squash, conflicts | PR/MR ship / pipeline debug | `skills/s-git/SKILL.md` |
 | `s-tools` | Setup/validate lefthook, mise, sonar-project.properties | Sonar issue fix; commit hook repair | `skills/s-tools/SKILL.md` |
-| `s-humanize` | Humanize docs/MR prose; AI-tell removal | Planning freeze / code implement | `skills/s-humanize/SKILL.md` |
+| `humanizer:humanizer` | Humanize docs/MR prose; AI-tell removal | Planning freeze / code implement | skill `humanizer:humanizer` (plugin `humanizer`) |
 
 ## Catalog rules
 

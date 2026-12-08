@@ -33,6 +33,17 @@
       "name": "jobseeker",
       "source": "./plugins/jobseeker",
       "description": "Master and tailor resumes and cover letters for senior+ tech roles with ATS and integrity gates."
+    },
+    {
+      "name": "humanizer",
+      "source": "./plugins/humanizer",
+      "description": "Draft or rewrite human-read prose without AI tells.",
+      "keywords": [
+        "writing",
+        "docs",
+        "prose",
+        "readability"
+      ]
     }
   ]
 }
