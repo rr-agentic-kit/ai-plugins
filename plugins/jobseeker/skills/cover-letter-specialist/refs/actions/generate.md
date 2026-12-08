@@ -2,7 +2,7 @@
 
 Draft a FULL letter, SHORT note, or SKIP recommendation from resume + role materials.
 
-**Compress:** When the user message already supplies resume + JD + channel, merge `cl-gen-extract` + `cl-gen-match` and skip redundant AskQuestion turns (see `SKILL.md` Procedure).
+**Compress:** When the user message already supplies resume + JD + channel, merge `cl-gen-extract` + `cl-gen-match`, skip redundant AskQuestion turns, and apply skip rules below (see `SKILL.md` Procedure).
 
 ## Ref index
 
@@ -33,6 +33,23 @@ cl-gen-factcheck
 cl-gen-write
 ```
 
+**Merge when done-when already satisfied:**
+
+| Steps | Merge / skip when |
+|-------|-------------------|
+| `cl-gen-extract` + `cl-gen-match` | **Merge into one step** when resume + JD are in-session and a requirements→evidence table is already captured (or user supplied it). Still ask ≤5 gap questions if any `partial`/`none` remain and user has not waived. |
+| `cl-gen-intake` / `cl-gen-channel` AskQuestion | Skip redundant turns when action + channel + required fields are already in the user message. |
+
+**Skip when:**
+
+| Step | Skip when | After skip |
+|------|-----------|------------|
+| `cl-gen-critique` | No user quality/critique request, no prior evaluate FAIL in-session, and draft shows no obvious rubric zeros | Proceed `cl-gen-draft` → `cl-gen-voice` |
+
+**Never skip:** `cl-gen-brief`, `cl-gen-draft`, `cl-gen-voice`, `cl-gen-factcheck`, `cl-gen-write` (humanizer + integrity gates).
+
+Mark merged/skipped ids `completed` in TodoWrite with a one-line reason.
+
 ## Steps
 
 ### `cl-gen-intake`
@@ -48,12 +65,12 @@ cl-gen-write
 ### `cl-gen-extract`
 
 - **Outcome:** Top requirements, business problem (inferences marked), posting instructions listed.
-- **Done when:** 5–8 requirements or justified shorter list for thin postings.
+- **Done when:** 5–8 requirements or justified shorter list for thin postings. **Skip/merge:** see TodoWrite table when mapping already exists.
 
 ### `cl-gen-match`
 
 - **Outcome:** Requirement → resume quote → strong/partial/none table; ≤5 gap questions asked.
-- **Done when:** Questions sent and answered, or user waives further gaps.
+- **Done when:** Questions sent and answered, or user waives further gaps. **Skip/merge:** with extract when table already captured.
 
 ### `cl-gen-brief`
 
@@ -68,11 +85,11 @@ cl-gen-write
 ### `cl-gen-critique`
 
 - **Outcome:** One skeptical HM revision using rubric dimensions (notes or direct text edits to draft).
-- **Done when:** Revision intent captured in an updated letter text for humanizer rewrite.
+- **Done when:** Revision intent captured in an updated letter text for humanizer rewrite — **or** step skipped per TodoWrite skip table.
 
 ### `cl-gen-voice`
 
-- **Outcome:** **Humanizer rewrite** on post-critique letter; preserves meaning lock.
+- **Outcome:** **Humanizer rewrite** on post-critique (or post-draft if critique skipped) letter; preserves meaning lock.
 - **Done when:** humanizer rewrite deliver complete; then run `evaluate_static.py` banned-phrase check optional preview.
 
 ### `cl-gen-factcheck`

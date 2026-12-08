@@ -11,8 +11,8 @@ Cover letters still matter when a human reads the packet, but most agent drafts 
 ## What
 
 - **Inputs:** Resume + JD or role description via **path, paste, or URL** (fetch linked postings when needed). Optional `~/career/` archives, `voice_sample`, `extra_facts`, and company notes accelerate drafting when present.
-- **Length SoT (this skill):** **150–300 words** for full letters; short notes use the short band in `refs/questioning.md`. Coach Gate 6 remains 250–350 until a later unification.
-- **Channels:** FULL letter, SHORT note (2–3 sentences), or SKIP when the posting channel does not warrant a letter.
+- **Length / channels SoT:** `refs/questioning.md` Delivery channels (full / short / skip bands + coach Gate 6 divergence note).
+- **Channels:** FULL letter, SHORT note, or SKIP when the posting channel does not warrant a letter.
 - **Actions:** `generate`, `evaluate`, `improve` — see `SKILL.md` and `refs/actions/*.md` for procedure.
 
 ## Actions
@@ -66,7 +66,7 @@ AskQuestion preferred for channel fork and gap questions; text-mode lists the sa
 
 ### Output
 
-Evaluate: Verdict / Static / Judgment / weakest sentence / probes per `refs/gates.md`. Generate/improve: channel decision first, then artifact or skip rationale.
+Evaluate: lean JSON → `scripts/render_cover_eval.py` per `refs/gates.md` + `cover-eval.schema.json`. Generate/improve: channel decision first, then artifact or skip rationale.
 
 ### Close
 

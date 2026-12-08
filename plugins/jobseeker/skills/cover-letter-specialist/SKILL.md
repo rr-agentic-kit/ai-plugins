@@ -1,7 +1,7 @@
 ---
 name: cover-letter-specialist
 description: Draft, evaluate, and improve cover letters for senior SWE/AI/ML roles from resume + JD. Use when writing, critiquing, or fixing a letter or short note.
-allowed-tools: Read, Write, Edit, Grep, Glob, Bash(python3 scripts/evaluate_static.py*), AskQuestion, TodoWrite
+allowed-tools: Read, Write, Edit, Grep, Glob, Bash(python3 scripts/evaluate_static.py*), Bash(python3 scripts/render_cover_eval.py*), AskQuestion, TodoWrite
 ---
 
 # Cover letter specialist
@@ -31,7 +31,7 @@ Hard stops and integrity gates: **`refs/gates.md`** (G-facts, G-gaps, G-fabricat
 | Ref | Use |
 |-----|-----|
 | `refs/disambiguation.md` | Action + input-source routing at intake |
-| `refs/questioning.md` | Delivery channels; required fields |
+| `refs/questioning.md` | Delivery channels; length bands SoT; required fields |
 | `refs/evidence.md` | Mapping, draft invariants, improve rewrites |
 | `refs/gates.md` | Integrity, static/judgment exit contract |
 | `refs/actions/*.md` | Step procedures per action |
@@ -39,6 +39,7 @@ Hard stops and integrity gates: **`refs/gates.md`** (G-facts, G-gaps, G-fabricat
 | `refs/reference/structure.md` | 4-block letter shape |
 | `refs/reference/banned-phrases.md` | Static audit phrase list |
 | `refs/humanizer.md` | **Required** prose gate — humanizer generate/rewrite |
+| `refs/templates/reports/cover-eval.schema.json` | Lean evaluate/improve report contract |
 
 **Dependency:** Install plugin **humanizer** (marketplace). Letter-specific tone/brief: `refs/humanizer.md`; workflows: humanizer `SKILL.md`.
 
@@ -67,11 +68,7 @@ Compress steps when the user message already satisfies them. **Delivery channels
 
 ## Length and channels
 
-- **Full letter:** 150–300 words (this skill's SoT)
-- **Short note:** 2–3 sentences; static band 40–100 words
-- **Skip:** No letter when channel does not warrant one
-
-Coach tailored cover remains **250–350** until unified later.
+Length bands, channel shapes, and coach Gate 6 divergence: **`refs/questioning.md` Delivery channels** (single SoT). Do not restate numbers elsewhere.
 
 ## Static audit
 
@@ -79,20 +76,21 @@ From this skill directory:
 
 ```bash
 python3 scripts/evaluate_static.py --letter <path> [--jd <path>] [--company NAME] [--role TITLE] [--channel full|short]
+python3 scripts/render_cover_eval.py --in <lean.json> --out <report.md>
 ```
 
 `--jd` — optional path recorded only; script does **not** parse JD keywords for mechanical checks today.
 
-Prefer script output for mechanical checks before claiming evaluate PASS or improve done.
+Prefer script output for mechanical checks before claiming evaluate PASS or improve done. Evaluate/improve reports: emit lean JSON per `refs/templates/reports/cover-eval.schema.json`, then render — do not invent the report scaffold. Render exit **2** → fix lean JSON and re-run.
 
 ## Progressive disclosure
 
 | Subtask | Load |
 |---------|------|
 | Intake | `refs/disambiguation.md`, `refs/questioning.md` |
-| Generate | `refs/actions/generate.md`, `refs/humanizer.md`, `refs/evidence.md`, `refs/reference/structure.md` |
-| Evaluate | `refs/actions/evaluate.md`, `refs/rubrics/cover-letter.rubric.md`, `refs/gates.md` |
-| Improve | `refs/actions/improve.md`, `refs/humanizer.md`, `refs/evidence.md` |
+| Generate | `refs/actions/generate.md`, `refs/humanizer.md`, `refs/evidence.md`, `refs/reference/structure.md`, `refs/gates.md`, `refs/rubrics/cover-letter.rubric.md` |
+| Evaluate | `refs/actions/evaluate.md`, `refs/rubrics/cover-letter.rubric.md`, `refs/gates.md`, `refs/templates/reports/cover-eval.schema.json` |
+| Improve | `refs/actions/improve.md`, `refs/actions/evaluate.md`, `refs/humanizer.md`, `refs/evidence.md`, `refs/gates.md`, `refs/rubrics/cover-letter.rubric.md`, `refs/templates/reports/cover-eval.schema.json` |
 | Pre-write file | `refs/gates.md`, `refs/questioning.md` (paths) |
 
 ## Stop rules

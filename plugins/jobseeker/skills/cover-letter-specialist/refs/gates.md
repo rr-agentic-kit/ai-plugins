@@ -52,22 +52,20 @@ Score each rubric dimension **0–2** per `rubrics/cover-letter.rubric.md`.
 
 This skill does **not** run resume-coach **Gate 1–5** or **Gate 6 (250–350)**. When user needs coach-equivalent ship checklist for a full application packet, point to `recipe-resume-coach` after this skill's draft.
 
-## Report template (evaluate / improve)
+## Report contract (evaluate / improve)
 
-Required fields (stable order; one line or short block each):
+Do **not** invent Verdict/Static/Judgment markdown. Emit lean JSON per `refs/templates/reports/cover-eval.schema.json`, then render:
 
-| Field | Required content |
-|-------|------------------|
-| **Verdict** | `PASS` \| `FAIL` \| `DRAFT-ONLY` (PASS only if static PASS + judgment floors) |
-| **Static** | Script verdict + failing check ids, or STATIC SKIPPED reason |
-| **Judgment** | All seven dimension ids with scores 0–2 |
-| **Weakest sentence** | One sentence HM would challenge first |
-| **Interview probes** | At least one interviewer question from the letter |
-
+```bash
+python3 scripts/render_cover_eval.py --in <lean.json> --out <report.md>
 ```
-Verdict: PASS | FAIL | DRAFT-ONLY
-Static: [summary + check ids]
-Judgment: [dimension scores 0–2]
-Weakest sentence: ...
-Interview probes: ...
-```
+
+| Lean field | Required content |
+|------------|------------------|
+| `verdict` | `PASS` \| `FAIL` \| `DRAFT-ONLY` (PASS only if static PASS + judgment floors) |
+| `static` | Script verdict + summary + failing ids, or SKIPPED reason |
+| `judgment` | All seven dimension `{id, score, evidence}` rows |
+| `weakest_sentence` | One sentence HM would challenge first |
+| `interview_probes` | ≥1 interviewer question from the letter |
+
+Render exit **2** → fix lean JSON; do not hand-write the report body.
