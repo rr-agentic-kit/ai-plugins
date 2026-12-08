@@ -120,8 +120,9 @@ def has_uncommitted_changes() -> bool:
     return bool(result.stdout.strip())
 
 
-def resolve_integration_base() -> str:
-    run_git(["fetch", "origin"], check=False)
+def resolve_integration_base(*, fetch: bool = True) -> str:
+    if fetch:
+        run_git(["fetch", "origin"], check=False)
     for candidate in DEFAULT_INTEGRATION_BRANCHES:
         if (
             run_git(["rev-parse", "--verify", "-q", candidate], check=False).returncode
@@ -173,29 +174,28 @@ def _name_rank(short: str) -> int:
     return 2 if short in DEFAULT_LOCAL_BRANCHES else 3
 
 
-def _base_distance(short: str) -> tuple[int, int, int, str] | None:
-    """Sort key for ``origin/<short>`` as base of HEAD; ``None`` if not eligible.
+def _base_distance(short: str, head: str) -> tuple[int, int, int, str] | None:
+    """Sort key for ``origin/<short>`` as base of ``head``; ``None`` if not eligible.
 
-    Eligible: ancestors of HEAD, plus integration branches that have advanced
+    Eligible: ancestors of ``head``, plus integration branches that have advanced
     past the fork point. Other diverged branches are siblings, never bases.
     """
     ref = f"origin/{short}"
-    if run_git(["merge-base", ref, "HEAD"], check=False).returncode != 0:
+    if run_git(["merge-base", ref, head], check=False).returncode != 0:
         return None
-    counts = git_output(["rev-list", "--left-right", "--count", f"{ref}...HEAD"])
+    counts = git_output(["rev-list", "--left-right", "--count", f"{ref}...{head}"])
     behind, ahead = (int(part) for part in counts.split())
     is_ancestor = (
-        run_git(["merge-base", "--is-ancestor", ref, "HEAD"], check=False).returncode
-        == 0
+        run_git(["merge-base", "--is-ancestor", ref, head], check=False).returncode == 0
     )
     if not is_ancestor and not is_integration_branch(short):
         return None
     return ahead, behind, _name_rank(short), short
 
 
-def closest_origin_base(*, exclude_short: str | None) -> str | None:
+def closest_origin_base(*, exclude_short: str | None, head: str = "HEAD") -> str | None:
     keys = (
-        _base_distance(short)
+        _base_distance(short, head)
         for short in _origin_branch_shorts(exclude_short=exclude_short)
     )
     best = min((key for key in keys if key is not None), default=None)

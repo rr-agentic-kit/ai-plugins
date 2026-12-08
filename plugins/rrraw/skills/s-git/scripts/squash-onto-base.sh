@@ -14,7 +14,7 @@
 # <source-branch> defaults to the current branch when omitted.
 #
 # Env (all optional):
-#   BASE_BRANCH     Override base (default: auto-detect master, then main)
+#   BASE_BRANCH     Override base (default: rr-ci resolve-base for the source branch)
 #   OUTPUT_BRANCH   Force-push dest (default: same as source branch)
 #   COMMIT_MSG      Full squash commit message (overrides auto-derived)
 #   COMMIT_SUBJECT  Subject line only; body is still the commit bullet list
@@ -46,7 +46,7 @@ Flags:
   --auto-cleanup  Remove temp clone without Enter prompt
   --no-cleanup    Keep clone for debug
   --integrate     rebase|none (default: none)
-  --base <branch> Override base branch (default: auto-detect master, then main)
+  --base <branch> Override base branch (default: rr-ci resolve-base for the source branch)
 
 Env:
   BASE_BRANCH     Override base (same as --base)
@@ -179,15 +179,20 @@ auto_detect_base() {
   if [[ -n "${BASE_BRANCH:-}" ]]; then
     return 0
   fi
-  if git show-ref --verify --quiet "refs/remotes/origin/master" 2>/dev/null; then
-    BASE_BRANCH="master"
-    return 0
-  fi
-  if git show-ref --verify --quiet "refs/remotes/origin/main" 2>/dev/null; then
-    BASE_BRANCH="main"
-    return 0
-  fi
-  return 1
+  local out parsed
+  out="$(python3 "${RR_CI}" resolve-base --branch "${SOURCE_BRANCH}" --no-fetch)" || true
+  parsed="$(python3 -c '
+import json, sys
+envelope = json.loads(sys.argv[1])
+if envelope["ok"]:
+    print(envelope["result"]["source"], envelope["result"]["base_branch"])
+else:
+    sys.exit(envelope["error"]["message"])
+' "${out}")" || return 1
+  # An integration branch has no safe implicit base for a history rewrite.
+  [[ "${parsed%% *}" != "self" ]] || return 1
+  BASE_BRANCH="${parsed#* }"
+  log "base ${BASE_BRANCH} (resolve-base: ${parsed%% *})"
 }
 
 ensure_refs_current() {
@@ -394,6 +399,8 @@ sync_caller_after_push() {
 }
 
 MODE=""
+RR_CI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../s-ci/scripts/cli.py"
+
 SOURCE_BRANCH=""
 AUTO_CLEANUP="false"
 NO_CLEANUP="false"
@@ -497,7 +504,7 @@ fi
 git fetch origin 2>/dev/null || true
 if ! auto_detect_base; then
   fail_with "error" "no_base_branch" \
-    "Could not auto-detect base branch (no origin/master or origin/main)" \
+    "Could not resolve a base branch for ${SOURCE_BRANCH}" \
     "Pass --base <branch> or set BASE_BRANCH env var."
 fi
 

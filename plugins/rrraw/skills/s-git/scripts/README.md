@@ -73,12 +73,12 @@ Smoke: `bash skills/s-git/scripts/tests/test_resolve_input.sh`.
 
 | Flag | Meaning |
 |------|---------|
-| (none) | Implicit parent from `HEAD` upstream, else default-base (`master` then `main`) |
+| (none) | Implicit parent from a differently named `HEAD` upstream, else `rr-ci resolve-base`; default-base (`master` then `main`) on integration branches or without origin refs |
 | `--target <ref>` | Explicit merge source short name or ref |
 | `--branch <name>` | Resolve parent as if that local branch were HEAD |
 | `--repo <path>` | Git repo root (default: cwd) |
 
-**Stdout:** `status=ok|error`, `head`, `parent` (short name), `target` (ref to merge), `source=explicit|upstream|default-base`, `target_kind=upstream|origin|local`. **Exit:** `0` ok; `1` error.
+**Stdout:** `status=ok|error`, `head`, `parent` (short name), `target` (ref to merge), `source=explicit|upstream|resolve-base|default-base`, `target_kind=upstream|origin|local`. **Exit:** `0` ok; `1` error.
 
 Picks the newest tip among upstream → `origin/<name>` → local `refs/heads/<name>` for the resolved parent short name.
 
@@ -111,7 +111,7 @@ Preflight for **any** effective commit (merge/rebase finish and ordinary commits
 | `--yes` | Skip force-push confirmation |
 | `--auto-cleanup` / `--no-cleanup` | Temp clone cleanup |
 | `--integrate rebase\|none` | Rebase onto origin base before squash (default: none) |
-| `--base <branch>` | Override base (else auto master→main) |
+| `--base <branch>` | Override base (else `rr-ci resolve-base`; required when the source is `main`/`master`/`develop`/`release/*` without an open PR) |
 
 Env: `BASE_BRANCH`, `OUTPUT_BRANCH`, `COMMIT_MSG`, `COMMIT_SUBJECT`.
 

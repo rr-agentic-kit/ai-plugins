@@ -32,6 +32,10 @@ def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) 
         description="Result keys: base_branch, base_ref, merge_base, source",
     )
     parser.add_argument("--base", help="Explicit base branch (wins)")
+    parser.add_argument("--branch", help="Resolve for this local branch, not HEAD")
+    parser.add_argument(
+        "--no-fetch", action="store_true", help="Use origin refs as they are"
+    )
     parser.set_defaults(handler=_handler)
 
 
@@ -60,37 +64,46 @@ def _has_origin_branch(short: str) -> bool:
     return run_git(["rev-parse", "--verify", "-q", ref], check=False).returncode == 0
 
 
-def _resolve(explicit: str | None) -> tuple[str, str]:
+def _checked_out_branch() -> str | None:
+    try:
+        return current_branch()
+    except GitError:
+        return None
+
+
+def _resolve(
+    explicit: str | None, branch: str | None, head: str, *, fetch: bool
+) -> tuple[str, str]:
     """Return ``(short base branch, source)``."""
     if explicit and explicit.strip():
         return short_remote_branch(explicit), "explicit"
-    try:
-        branch: str | None = current_branch()
-    except GitError:
-        branch = None
     if branch:
         target = _open_request_target(branch)
         if target:
             return target, "pr"
         if is_integration_branch(branch) and _has_origin_branch(branch):
             return branch, "self"
-    closest = closest_origin_base(exclude_short=branch)
+    closest = closest_origin_base(exclude_short=branch, head=head)
     if closest:
         return closest, "detected"
-    return short_remote_branch(resolve_integration_base()), "trunk"
+    return short_remote_branch(resolve_integration_base(fetch=fetch)), "trunk"
 
 
 def _run(args: argparse.Namespace) -> int:
     require_worktree()
-    run_git(["fetch", "origin"], check=False)
-    base_branch, source = _resolve(args.base)
+    fetch = not args.no_fetch
+    if fetch:
+        run_git(["fetch", "origin"], check=False)
+    branch = args.branch or _checked_out_branch()
+    head = f"refs/heads/{args.branch}" if args.branch else "HEAD"
+    base_branch, source = _resolve(args.base, branch, head, fetch=fetch)
     base_ref = remote_ref("origin", base_branch)
     return emit.succeed(
         COMMAND,
         {
             "base_branch": base_branch,
             "base_ref": base_ref,
-            "merge_base": merge_base_refs(base_ref, "HEAD"),
+            "merge_base": merge_base_refs(base_ref, head),
             "source": source,
         },
     )

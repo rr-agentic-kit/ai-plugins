@@ -61,10 +61,12 @@ def work(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _resolve(
-    capsys: pytest.CaptureFixture[str], base: str | None = None
+    capsys: pytest.CaptureFixture[str],
+    base: str | None = None,
+    branch: str | None = None,
 ) -> dict[str, object]:
     capsys.readouterr()
-    resolve_base._handler(argparse.Namespace(base=base))
+    resolve_base._handler(argparse.Namespace(base=base, branch=branch, no_fetch=False))
     return json.loads(capsys.readouterr().out)
 
 
@@ -151,7 +153,7 @@ def test_trunk_source_when_no_candidate(
 ) -> None:
     _branch(work, "feature/x", "x1", push=False)
     monkeypatch.setattr(
-        resolve_base, "closest_origin_base", lambda *, exclude_short: None
+        resolve_base, "closest_origin_base", lambda *, exclude_short, head: None
     )
 
     assert _resolve(capsys)["result"]["source"] == "trunk"
@@ -202,3 +204,92 @@ def test_gitlab_target_lookup(
     monkeypatch.setattr(resolve_base, "opened_mrs_for_branch", lambda _c, _b: mrs)
 
     assert resolve_base._open_request_target("feature/x") == expected
+
+
+GIT_SCRIPTS = SCRIPTS.parents[1] / "s-git" / "scripts"
+
+
+def _release_feature(work: Path) -> None:
+    """``feature/x`` (local only) off ``release/1``; HEAD ends on ``main``."""
+    _branch(work, "release/1", "r1")
+    _branch(work, "feature/x", "x1", push=False)
+    _git(work, "checkout", "main")
+
+
+def _parent(work: Path, branch: str) -> dict[str, str]:
+    out = subprocess.run(
+        [
+            sys.executable,
+            str(GIT_SCRIPTS / "resolve_parent_branch.py"),
+            "--branch",
+            branch,
+        ],
+        cwd=work,
+        check=False,
+        capture_output=True,
+        text=True,
+    ).stdout
+    return dict(line.split("=", 1) for line in out.splitlines())
+
+
+def test_branch_flag_resolves_a_branch_that_is_not_checked_out(
+    work: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _release_feature(work)
+
+    result = _resolve(capsys, branch="feature/x")["result"]
+
+    assert result["base_branch"] == "release/1"
+    assert result["merge_base"] == _git(work, "rev-parse", "release/1")
+
+
+def test_merge_parent_follows_the_release_base(work: Path) -> None:
+    _release_feature(work)
+
+    parent = _parent(work, "feature/x")
+
+    assert (parent["parent"], parent["source"]) == ("release/1", "resolve-base")
+
+
+def test_merge_parent_of_release_branch_stays_trunk(work: Path) -> None:
+    _release_feature(work)
+
+    parent = _parent(work, "release/1")
+
+    assert (parent["parent"], parent["source"]) == ("main", "default-base")
+
+
+def _squash(tmp_path: Path, source: str) -> str:
+    """Run squash verify-only against an origin whose URL passes the host gate."""
+    work = tmp_path / "work"
+    hosted = tmp_path / "bitbucket.git"
+    (tmp_path / "remote.git").rename(hosted)
+    _git(work, "remote", "set-url", "origin", str(hosted))
+    result = subprocess.run(
+        [
+            "bash",
+            str(GIT_SCRIPTS / "squash-onto-base.sh"),
+            "--verify-only",
+            "--auto-cleanup",
+            source,
+        ],
+        cwd=work,
+        check=False,
+        capture_output=True,
+        text=True,
+        input="",
+    )
+    return result.stdout + result.stderr
+
+
+def test_squash_uses_the_release_base(work: Path, tmp_path: Path) -> None:
+    _branch(work, "release/1", "r1")
+    _branch(work, "feature/x", "x1")
+
+    assert "base release/1 (resolve-base: detected)" in _squash(tmp_path, "feature/x")
+
+
+def test_squash_of_release_branch_requires_base(work: Path, tmp_path: Path) -> None:
+    _release_feature(work)
+
+    assert "no_base_branch" in _squash(tmp_path, "release/1")
