@@ -51,7 +51,7 @@ Skeptical HM lens — same dimensions as `rubrics/cover-letter.rubric.md` (0–2
 
 Remove or fix **unsupported** and **altered** rows before showing the letter.
 
-## Improve opportunity lens
+## Improve rewrite lens
 
 Rank rewrites by:
 
@@ -61,4 +61,4 @@ Rank rewrites by:
 4. **Length** — band compliance for channel
 5. **Complement-not-rehash** — dedupe resume bullets
 
-Absorb labels: **`fix`** (same channel/intent) vs **`redesign`** (channel, length, or structure change).
+Rewrite tags (letter-local, not CE improve): **`letter-fix`** (same channel/intent) vs **`letter-redesign`** (channel, length, or structure change).

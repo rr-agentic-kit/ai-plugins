@@ -2,7 +2,7 @@
 
 ## evaluate_static.py
 
-Mechanical cover letter checks: word count band, banned phrases, prose structure, optional company/role tokens.
+Mechanical cover letter checks: word count band, banned phrases, prose structure, optional company/role tokens. `--jd` records a path only; JD text is not parsed for keyword checks yet.
 
 ### Invoke
 

@@ -2,19 +2,21 @@
 
 Draft a FULL letter, SHORT note, or SKIP recommendation from resume + role materials.
 
+**Compress:** When the user message already supplies resume + JD + channel, merge `cl-gen-extract` + `cl-gen-match` and skip redundant AskQuestion turns (see `SKILL.md` Procedure).
+
 ## Ref index
 
 | Ref | When |
 |-----|------|
-| `disambiguation.md` | `cl-gen-intake` |
-| `questioning.md` | `cl-gen-intake`, `cl-gen-channel` |
-| `evidence.md` | `cl-gen-extract` through `cl-gen-factcheck` |
-| `reference/structure.md` | `cl-gen-brief` |
-| `humanizer.md` | `cl-gen-brief`, `cl-gen-draft`, `cl-gen-voice` |
-| `rubrics/cover-letter.rubric.md` | `cl-gen-critique` |
-| `gates.md` | `cl-gen-factcheck`, `cl-gen-write` |
+| `refs/disambiguation.md` | `cl-gen-intake` |
+| `refs/questioning.md` | `cl-gen-intake`, `cl-gen-channel` |
+| `refs/evidence.md` | `cl-gen-extract` through `cl-gen-factcheck` |
+| `refs/reference/structure.md` | `cl-gen-brief` |
+| `refs/humanizer.md` | `cl-gen-brief`, `cl-gen-draft`, `cl-gen-voice` |
+| `refs/rubrics/cover-letter.rubric.md` | `cl-gen-critique` |
+| `refs/gates.md` | `cl-gen-factcheck`, `cl-gen-write` |
 
-**External:** humanizer plugin — `skills/humanizer/SKILL.md`, `refs/generate.md`, `refs/rewrite.md`.
+**Prose:** `refs/humanizer.md` → humanizer plugin `SKILL.md` (generate / rewrite workflows).
 
 ## TodoWrite step ids
 
