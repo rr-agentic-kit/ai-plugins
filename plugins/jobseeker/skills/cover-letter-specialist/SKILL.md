@@ -1,6 +1,7 @@
 ---
 name: cover-letter-specialist
-description: Generate, evaluate, and improve tailored cover letters for senior+ SWE/AI/ML roles from resume and job materials. Use when drafting a cover letter or short note, critiquing a letter before send, or iteratively fixing length, specificity, and evidence — with channel routing, humanizer prose gate, and integrity gates.
+description: Draft, evaluate, and improve cover letters for senior SWE/AI/ML roles from resume + JD. Use when writing, critiquing, or fixing a letter or short note.
+allowed-tools: Read, Write, Edit, Grep, Glob, Bash(python3 scripts/evaluate_static.py*), AskQuestion, TodoWrite
 ---
 
 # Cover letter specialist
@@ -23,10 +24,7 @@ Shape **one letter** from resume + role inputs: channel decision (full / short /
 
 ## Integrity contract
 
-1. Facts only from resume, `extra_facts`, company notes, and user answers
-2. ≤5 gap questions before draft; no draft until answered or waived
-3. Every paragraph ≥1 verifiable detail
-4. Refuse fabrication; use honest gap or adjacent experience language
+Hard stops and integrity gates: **`refs/gates.md`** (G-facts, G-gaps, G-fabrication, G-channel). Do not restate gate tables here.
 
 ## Shared refs
 
@@ -34,7 +32,7 @@ Shape **one letter** from resume + role inputs: channel decision (full / short /
 |-----|-----|
 | `refs/disambiguation.md` | Action + input-source routing at intake |
 | `refs/questioning.md` | Delivery channels; required fields |
-| `refs/evidence.md` | Mapping, draft invariants, improve opportunities |
+| `refs/evidence.md` | Mapping, draft invariants, improve rewrites |
 | `refs/gates.md` | Integrity, static/judgment exit contract |
 | `refs/actions/*.md` | Step procedures per action |
 | `refs/rubrics/cover-letter.rubric.md` | Judgment 0–2 scores |
@@ -42,7 +40,7 @@ Shape **one letter** from resume + role inputs: channel decision (full / short /
 | `refs/reference/banned-phrases.md` | Static audit phrase list |
 | `refs/humanizer.md` | **Required** prose gate — humanizer generate/rewrite |
 
-**Dependency:** Install plugin **humanizer** (marketplace). Read `humanizer` `SKILL.md` before writing letter prose.
+**Dependency:** Install plugin **humanizer** (marketplace). Letter-specific tone/brief: `refs/humanizer.md`; workflows: humanizer `SKILL.md`.
 
 ## Action routing
 
@@ -54,12 +52,12 @@ Shape **one letter** from resume + role inputs: channel decision (full / short /
 
 Detect via `refs/disambiguation.md`. Default to **generate** when user applies to a role with resume + JD and no letter yet.
 
-## Orchestration loop
+## Procedure
 
-Compress steps when the user message already satisfies them.
+Compress steps when the user message already satisfies them. **Delivery channels:** Prefer AskQuestion for FULL / SHORT / SKIP; text-mode use the same three options as `refs/questioning.md` (no stall). **Task agents:** N/A — TodoWrite + action refs only. **Ref fallback:** If Shared refs / Progressive disclosure has no row for a subtask, stop and name the gap — do not invent procedure.
 
 ```
-1. Intake [`cl-route`]        — disambiguation + questioning. Done: action + inputs resolved.
+1. Intake [`cl-route`]        — disambiguation + questioning; seed action intent per refs/disambiguation.md. Done: action + inputs resolved.
 2. Act [`cl-act`]             — TodoWrite ids from matching refs/actions/<action>.md. Done: action steps complete.
 3. Gate [`cl-gate`]           — evaluate/improve: static + judgment per gates.md. generate: fact-check + integrity.
 4. Deliver [`cl-deliver`]     — chat and/or confirm-before-write. Done: user has artifact or explicit skip.
@@ -83,17 +81,19 @@ From this skill directory:
 python3 scripts/evaluate_static.py --letter <path> [--jd <path>] [--company NAME] [--role TITLE] [--channel full|short]
 ```
 
+`--jd` — optional path recorded only; script does **not** parse JD keywords for mechanical checks today.
+
 Prefer script output for mechanical checks before claiming evaluate PASS or improve done.
 
 ## Progressive disclosure
 
 | Subtask | Load |
 |---------|------|
-| Intake | `disambiguation.md`, `questioning.md` |
-| Generate | `actions/generate.md`, `humanizer.md`, `evidence.md`, `reference/structure.md` |
-| Evaluate | `actions/evaluate.md`, `rubrics/cover-letter.rubric.md`, `gates.md` |
-| Improve | `actions/improve.md`, `humanizer.md`, `evidence.md` |
-| Pre-write file | `gates.md`, `questioning.md` (paths) |
+| Intake | `refs/disambiguation.md`, `refs/questioning.md` |
+| Generate | `refs/actions/generate.md`, `refs/humanizer.md`, `refs/evidence.md`, `refs/reference/structure.md` |
+| Evaluate | `refs/actions/evaluate.md`, `refs/rubrics/cover-letter.rubric.md`, `refs/gates.md` |
+| Improve | `refs/actions/improve.md`, `refs/humanizer.md`, `refs/evidence.md` |
+| Pre-write file | `refs/gates.md`, `refs/questioning.md` (paths) |
 
 ## Stop rules
 

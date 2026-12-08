@@ -6,11 +6,11 @@ Diagnosis only — static checks + judgment rubric. No edits unless user later r
 
 | Ref | When |
 |-----|------|
-| `disambiguation.md` | `cl-eval-intake` |
-| `questioning.md` | `cl-eval-intake` |
-| `gates.md` | `cl-eval-static`, `cl-eval-report` |
-| `rubrics/cover-letter.rubric.md` | `cl-eval-judgment` |
-| `evidence.md` | `cl-eval-judgment` (fact spot-check) |
+| `refs/disambiguation.md` | `cl-eval-intake` |
+| `refs/questioning.md` | `cl-eval-intake` |
+| `refs/gates.md` | `cl-eval-static`, `cl-eval-report` |
+| `refs/rubrics/cover-letter.rubric.md` | `cl-eval-judgment` |
+| `refs/evidence.md` | `cl-eval-judgment` (fact spot-check) |
 
 ## TodoWrite step ids
 
@@ -38,6 +38,8 @@ cl-eval-report
 ```bash
 python3 scripts/evaluate_static.py --letter <path-or-> [--jd <path>] [--company NAME] [--role TITLE] [--channel full|short]
 ```
+
+`--jd` path is optional and recorded only; static checks do not parse JD content yet.
 
 ### `cl-eval-judgment`
 

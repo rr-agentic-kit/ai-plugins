@@ -1,60 +1,49 @@
-# Humanizer (prose gate)
+# Humanizer (cover-letter usage)
 
-**Cross-plugin dependency.** Final cover letter prose is written and reshaped through the **humanizer** plugin (`skills/humanizer/SKILL.md`), not freeform agent drafting. Install **humanizer** from the same ai-plugins marketplace when missing.
+**SoT:** Prose workflows, CLI, progressive load, and claim-check rules live in the **humanizer** plugin — `plugins/humanizer/skills/humanizer/SKILL.md` (marketplace: `skills/humanizer/SKILL.md`). Execute **generate** and **rewrite** only through that skill and its `refs/`; nothing here replaces those steps.
 
-This skill owns **facts, evidence mapping, channel, length, and structure brief**. Humanizer owns **readable prose** under meaning lock.
+This skill owns **evidence, channel, length, structure brief, and fact-check**. Humanizer owns **readable prose** under meaning lock.
 
-## When to load humanizer
+| Cover-letter step | Humanizer route |
+|-------------------|-----------------|
+| `cl-gen-draft` | **Generate** (no source letter yet) |
+| `cl-gen-voice`, `cl-imp-apply` | **Rewrite** (letter text exists) |
 
-| Step | Humanizer path |
-|------|----------------|
-| `cl-gen-draft` | **Generate** — `refs/generate.md` |
-| `cl-gen-voice`, `cl-imp-apply` | **Rewrite** — `refs/rewrite.md` |
+If humanizer is not installed → stop (`refs/gates.md` **G-humanizer**); do not ship agent-only prose as the letter.
 
-**Always** `Read` humanizer `SKILL.md` before the first generate or rewrite in the session.
+## What to put in the brief (`cl-gen-brief`)
 
-## Writing brief (`cl-gen-brief` → generate)
+Humanizer already defines brief + meaning lock (`refs/generate.md`). For cover letters, **add** to the brief (facts still only from resume / `extra_facts` / gap answers / company notes):
 
-Build a brief humanizer's generate workflow consumes. Include:
+1. **Document type** — cover letter or short note; channel FULL \| SHORT.
+2. **Length band** — 150–300 words (full) or 40–100 words / 2–3 sentences (short).
+3. **Shape** — four integrated prose blocks per `refs/reference/structure.md` (no headings/bullets in the letter).
+4. **Proof map** — which JD requirement each proof point supports (no new claims).
+5. **Meaning lock lines** — company, role, metrics, systems, dates the letter must cite (not the whole resume).
 
-1. **Document type:** cover letter or short note; channel FULL | SHORT.
-2. **Length:** 150–300 words (full) or 40–100 words / 2–3 sentences (short).
-3. **Structure:** four blocks from `reference/structure.md` (integrated prose, no headings/bullets).
-4. **Meaning lock:** bullet list of immutable facts (company, role, metrics, systems, dates) — only from resume, `extra_facts`, gap answers, company notes.
-5. **Proof mapping:** which requirement each proof point satisfies (no new facts).
-6. **Tone:** non-dramatic; `--voice active`, `--tone plain` unless user set flags or `voice_sample` implies otherwise.
-7. **Constraints:** complement resume; no hedging openers; include company + role names.
+Optional **`voice_sample`:** paste or summarize as register context in the brief; do not treat the sample as new facts.
 
-Pass `voice_sample` as register context in the brief when provided; do not paste the whole resume — only locked lines the letter must cite.
+## Tone and style (cover-letter defaults)
 
-## Generate invoke (`cl-gen-draft`)
+Override humanizer **generate** defaults only where the letter context differs from generic docs:
 
-1. Complete `cl-gen-brief`.
-2. `Read` humanizer `SKILL.md` + `refs/generate.md` + `refs/readability.md`.
-3. Run humanizer **generate** steps: meaning lock → draft → optional `scan` (≤1 CLI call) → reshape → claim check.
-4. CLI from humanizer skill directory:
+| Knob | Cover-letter default | Notes |
+|------|----------------------|--------|
+| `--voice` | `active` on generate; `keep` on rewrite | Same as humanizer; HM should read confident SVO, not passive puffery. |
+| `--tone` | **`warm`** unless user flags or `voice_sample` imply otherwise | Professional-warm for hiring-manager prose — not README-`plain`, not salesy. |
 
-```bash
-python3 <humanizer-skill-dir>/scripts/cli.py scan
-```
+**Style constraints** (pass in the brief or as explicit constraints):
 
-(stdin = draft text, or write temp file under application folder.)
+- **Specific over generic** — product, team, or posting detail beats interchangeable praise.
+- **Complement the resume** — no pasted bullet blocks; one CV-invisible truthful angle when possible.
+- **Openers** — role + company early; avoid “I am writing to apply” and similar template cadence.
+- **Close** — short CTA for a technical conversation, not pleading.
+- **De-AI** — humanizer `scan` / lexicon handles tells; this skill’s static list is `refs/reference/banned-phrases.md`.
 
-5. Output is letter prose only — then continue to `cl-gen-critique`.
+When register is unclear, use humanizer **`suggest-register`** and `refs/register.md` — do not invent a parallel register guide here.
 
-If humanizer is unavailable, **stop** and ask user to install the humanizer plugin; do not ship raw agent prose as the final draft.
+## Boundaries
 
-## Rewrite invoke (`cl-gen-voice`, `cl-imp-apply`)
-
-After HM critique edits or improve apply list:
-
-1. `Read` humanizer `refs/rewrite.md` (and `refs/lexicon.md` when scan reports judgment hits).
-2. Run **rewrite** workflow on the current letter text (meaning lock = preserve all factual claims).
-3. Shell budget: `scan` + optional `apply-safe` per humanizer rules.
-4. `--voice keep` on rewrite unless user requested register change.
-
-Structural or length fixes that require new facts → back to evidence mapping, not humanizer alone.
-
-## Claim-check handoff
-
-Humanizer claim check and this skill's **fact-check table** (`evidence.md`) are both required before deliver. Reconcile: humanizer must not add claims; cover-letter specialist verifies each claim against resume.
+- **No new facts in humanizer** — reshaping only. Claims need evidence in `refs/evidence.md`; unsupported rows block deliver.
+- **Structure/length/channel change** with new proof → re-run evidence mapping and brief, then humanizer again.
+- **After humanizer deliver** — still run this skill’s fact-check table and static script before evaluate PASS or user send.

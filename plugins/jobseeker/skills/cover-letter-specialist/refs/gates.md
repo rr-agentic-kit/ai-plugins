@@ -25,6 +25,8 @@ Before claiming **evaluate PASS** or finishing **improve** cycle:
 python3 scripts/evaluate_static.py --letter <path-or-> [--jd <path>] [--company NAME] [--role TITLE] [--channel full|short]
 ```
 
+`--jd` optional; path presence only — no JD keyword parsing in static checks today.
+
 | Outcome | Meaning |
 |---------|---------|
 | Exit **0** + verdict PASS | Mechanical checks satisfied |
@@ -36,7 +38,7 @@ python3 scripts/evaluate_static.py --letter <path-or-> [--jd <path>] [--company 
 
 Score each rubric dimension **0–2** per `rubrics/cover-letter.rubric.md`.
 
-**Improve stop:** Static PASS **and** no dimension below floor (**1**) on mandatory dimensions, or user accepts draft-only.
+**Improve stop:** Static PASS **and** judgment **PASS** per rubric floors (all dimensions **≥ 1**; majority of `j.experience`, `j.tailored`, `j.read_posting` at **2**), or user accepts draft-only.
 
 **Improve cap:** After **2** apply cycles without meeting gates → deliver draft-only + manual review note.
 
@@ -51,6 +53,16 @@ Score each rubric dimension **0–2** per `rubrics/cover-letter.rubric.md`.
 This skill does **not** run resume-coach **Gate 1–5** or **Gate 6 (250–350)**. When user needs coach-equivalent ship checklist for a full application packet, point to `recipe-resume-coach` after this skill's draft.
 
 ## Report template (evaluate / improve)
+
+Required fields (stable order; one line or short block each):
+
+| Field | Required content |
+|-------|------------------|
+| **Verdict** | `PASS` \| `FAIL` \| `DRAFT-ONLY` (PASS only if static PASS + judgment floors) |
+| **Static** | Script verdict + failing check ids, or STATIC SKIPPED reason |
+| **Judgment** | All seven dimension ids with scores 0–2 |
+| **Weakest sentence** | One sentence HM would challenge first |
+| **Interview probes** | At least one interviewer question from the letter |
 
 ```
 Verdict: PASS | FAIL | DRAFT-ONLY
