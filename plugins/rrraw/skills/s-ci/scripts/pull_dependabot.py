@@ -256,9 +256,7 @@ def main(
                 {
                     "status": status,
                     "dry_run": dry_run,
-                    "branches": [
-                        {"branch": b, "merge": "listed"} for b in branches
-                    ],
+                    "branches": [{"branch": b, "merge": "listed"} for b in branches],
                     "summary": {
                         "merged": 0,
                         "already": 0,
@@ -290,7 +288,9 @@ def main(
 
             remote_ref = f"origin/{branch}"
             if (
-                run_git(["rev-parse", "--verify", "-q", remote_ref], check=False).returncode
+                run_git(
+                    ["rev-parse", "--verify", "-q", remote_ref], check=False
+                ).returncode
                 != 0
             ):
                 results.append(
@@ -319,9 +319,7 @@ def main(
                 already += 1
                 continue
 
-            merge = run_git(
-                ["merge", "--no-ff", "--no-edit", remote_ref], check=False
-            )
+            merge = run_git(["merge", "--no-ff", "--no-edit", remote_ref], check=False)
             merge_log = log_dir / f"{_safe_slug(branch)}.merge.log"
             merge_log.write_text(
                 (merge.stdout or "") + (merge.stderr or ""), encoding="utf-8"

@@ -11,7 +11,7 @@
 | Command body lists `refs/actions/...` or `plugins/...` | **Avoid** | Leaks layout; skill **Run:** loads procedures |
 | Command body: chain slashes as **only** routing | **No** | Forbidden |
 
-Close surfaces: `close-contract.md`. Invoke modes: `design/skill.md` (single source).
+Close surfaces: `close-contract.md`. Invoke modes: `design/skill-design.md` (single source).
 
 ---
 
@@ -50,6 +50,6 @@ Required **## Orchestration** in **workflow** templates; optional elsewhere unle
 - **User invocation**: slash(es), required args
 - **Agent tools**: when to use AskQuestion, TodoWrite, Task; AskQuestion paths must document the text-mode fallback in `questioning.md` **Delivery channels**
 - **Workflow execution**: TodoWrite one item per `todo_id` before step 1
-- **Invoke modes:** see `design/skill.md`
+- **Invoke modes:** see `design/skill-design.md`
 
 **Rubric:** workflow `todo_id` and orchestration are **critical**; other types use judgment ids in `rubrics/*.rubric.md`.

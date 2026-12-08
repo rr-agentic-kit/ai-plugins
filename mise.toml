@@ -1,0 +1,111 @@
+[tools]
+uv = "0.9"
+lefthook = "2.3.1"
+claude-code = "latest"
+cursor-agent = "latest"
+
+[tasks."test:unit"]
+description = "Hook-scoped unit (paths) or full tests/; parallel when full"
+run = 'uv run python scripts/hooks/pytest_scope.py unit'
+
+[tasks.test]
+description = "Full unit + fail-under; no coverage.xml (pre-push / CI); glob skips doc-only"
+run = 'uv run python scripts/hooks/pytest_scope.py full'
+
+[tasks."test:coverage"]
+description = "Export coverage.xml for Sonar (CI sonarcloud job only)"
+run = 'uv run python scripts/hooks/pytest_scope.py coverage'
+
+[tasks.ruff]
+description = "Ruff lint; path args from hooks (staged/push files) or full lint set"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if scripts/hooks/lint_has_path_args.sh "$@"; then
+  exec uv run ruff check "$@"
+fi
+exec uv run ruff check "$@" \
+  plugins/context-eng-hero/scripts \
+  plugins/rrraw/scripts \
+  plugins/*/skills/*/scripts \
+  scripts \
+  tests/context-eng-hero \
+  tests/humanizer \
+  tests/rrraw \
+  tests/scripts
+'''
+
+[tasks.black]
+description = "Black format/check; path args from hooks or full format set"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if scripts/hooks/lint_has_path_args.sh "$@"; then
+  exec scripts/hooks/black_path_args.sh "$@"
+fi
+exec uv run black "$@" \
+  plugins/context-eng-hero/scripts \
+  plugins/rrraw/scripts \
+  plugins/*/skills/*/scripts \
+  scripts \
+  tests/context-eng-hero \
+  tests/humanizer \
+  tests/rrraw \
+  tests/scripts
+'''
+
+[tasks.mypy]
+run = "uv run mypy"
+
+[tasks.bandit]
+description = "Bandit; path args from pre-push {push_files} or default plugin script trees"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if scripts/hooks/lint_has_path_args.sh "$@"; then
+  exec uv run bandit -q "$@" -c pyproject.toml
+fi
+exec uv run bandit -q "$@" -r plugins/context-eng-hero/scripts plugins/rrraw/scripts -c pyproject.toml
+'''
+
+[tasks."audit:pip"]
+description = "pip-audit against frozen uv export"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+uv export --frozen --format requirements.txt -o /tmp/requirements.txt >/dev/null
+uv run pip-audit -r /tmp/requirements.txt
+'''
+
+[tasks."validate:versions"]
+run = "uv run python scripts/validate_plugin_versions.py"
+
+[tasks."validate:plugins"]
+description = "Cursor + Claude plugin manifest validation"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+mise exec -- claude --version
+mise exec -- cursor-agent --version
+mise exec -- claude plugin validate .
+for d in plugins/*/; do
+  mise exec -- claude plugin validate "./${d%/}"
+done
+uv run python scripts/validate_cursor_plugins.py
+'''
+
+[tasks."check:yaml"]
+description = "Validate YAML paths (lefthook {staged_files} or {push_files})"
+run = "uv run python scripts/hooks/validate_staged_yaml.py"
+
+[tasks."check:json"]
+description = "Validate JSON paths (lefthook {staged_files} or {push_files})"
+run = "uv run python scripts/hooks/validate_staged_json.py"
+
+[tasks."ci:sync"]
+description = "Match CI tool install + Python deps"
+run = "mise install --locked && uv sync --all-groups"
+
+[tasks."hooks:install"]
+description = "Install git hooks from lefthook.yml (run after clone or hook config changes)"
+run = "mise exec -- lefthook install"

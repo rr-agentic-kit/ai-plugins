@@ -466,7 +466,7 @@ Required version stamps on every mint (from Discover phase status): `track`, `do
 
 ## Cascade prose persist
 
-After compose agent draft: orchestrating skill runs `skills/rr-discovery/refs/compose-prose.md` (`s-humanize` generate/rewrite + scan) before treating cascade `.md` as final. Same gate for Plan PRD, standing constitution/architecture/deltas, and conditional session markdown artifacts. Reading order and Human brief: [doc-standards/dual-audience.md](doc-standards/dual-audience.md). After successful persist, skill runs silent lexicon harvest ([project-lexicon.md](project-lexicon.md)).
+After compose agent draft: orchestrating skill runs `skills/rr-discovery/refs/compose-prose.md` (`humanizer:humanizer` generate/rewrite + scan) before treating cascade `.md` as final. Same gate for Plan PRD, standing constitution/architecture/deltas, and conditional session markdown artifacts. Reading order and Human brief: [doc-standards/dual-audience.md](doc-standards/dual-audience.md). After successful persist, skill runs silent lexicon harvest ([project-lexicon.md](project-lexicon.md)).
 
 ## Status merge
 

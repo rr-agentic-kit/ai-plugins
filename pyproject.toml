@@ -1,6 +1,6 @@
 [project]
 name = "ai-plugins-dev"
-version = "0.2.0-rc-11"
+version = "0.3.0-rc-5"
 description = "Development and test tooling for the ai-plugins marketplace repository"
 requires-python = ">=3.14"
 dependencies = [
@@ -13,6 +13,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.1",
+    "pytest-xdist>=3.8",
     "pytest-cov>=7.1",
     "ruff>=0.16",
     "black>=26.5",
@@ -42,6 +43,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/rrraw/**" = ["E501"]
+# Skill CLI usage lines / help strings often exceed 88 intentionally.
+"plugins/*/skills/*/scripts/**" = ["E501"]
 
 [tool.black]
 line-length = 88

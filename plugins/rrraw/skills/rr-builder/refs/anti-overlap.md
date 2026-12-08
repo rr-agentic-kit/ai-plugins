@@ -39,7 +39,7 @@
 
 **Stop phrase (standalone git):** "Local git only — use **s-git**." (Does not apply to the plan-stage feature-branch ensure.)
 
-## s-humanize
+## humanizer:humanizer
 
 **Owns:** Docs register and AI-prose cleanup.
 

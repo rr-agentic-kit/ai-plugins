@@ -1,0 +1,12 @@
+{
+  "name": "humanizer",
+  "version": "0.3.0-rc-5",
+  "description": "Draft or rewrite human-read prose without AI tells.",
+  "license": "Unlicense",
+  "author": {
+    "name": "ai-plugins maintainers"
+  },
+  "skills": [
+    "./skills/humanizer/"
+  ]
+}

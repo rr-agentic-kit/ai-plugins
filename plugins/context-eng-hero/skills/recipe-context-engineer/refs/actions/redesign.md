@@ -12,7 +12,7 @@ Change what the artifact **does**: outcome, audience, capabilities, or contracts
 | `redesign-intake.md` | `redesign-1-clarify` |
 | `design/design-core.md` | `redesign-2-plan` |
 | `frontmatter-schemas.md` | `redesign-2-plan`, `redesign-3-apply` |
-| `design/skill.md` | `redesign-3-apply` (skills) |
+| `design/skill-design.md` | `redesign-3-apply` (skills) |
 | `design/command.md` | `redesign-3-apply` (commands) |
 | `design/agent.md` | `redesign-3-apply` (agents) |
 | `design/inline-executor.md` | `redesign-2-plan`, `redesign-3-apply` (`refs/executors/*.md` or orchestrator gaining Task spawn) |

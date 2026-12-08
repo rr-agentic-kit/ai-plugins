@@ -13,6 +13,7 @@
 ```markdown
 # Review brief
 SOURCE STATUS: pr=<resolved|absent|unavailable> issue=<resolved|not linked|unavailable|not relevant> wiki=<resolved|not linked|unavailable|not relevant>
+BASE: <base_ref> source=<source>   # omit when no local base was resolved
 GOAL: <one bounded statement or "unresolved">
 
 ## Acceptance and regression signals

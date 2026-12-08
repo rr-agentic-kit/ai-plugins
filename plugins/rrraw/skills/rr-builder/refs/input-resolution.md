@@ -173,6 +173,7 @@ outcome: report | fix | ci        # --fix | --ci; auto review stage forces fix
 endless: false | true             # forced true when outcome: fix (--fix or auto); --endless alone still forces fix
 max_epochs: 5                     # --max-epochs; default 5 when endless
 scope: MR | all                   # --scope MR|PR|all|full
+base: null                        # --base <branch>; overrides base detection
 paths: []                         # optional positional narrowers
 ```
 

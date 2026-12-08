@@ -47,12 +47,14 @@ def _cmd_suggest_register(args: argparse.Namespace) -> int:
     text = _read_input(args.path)
     if not text.strip():
         return emit.fail("suggest-register", "empty_input", "no text to analyze")
-    return emit.succeed("suggest-register", suggest_register.suggest_register_text(text))
+    return emit.succeed(
+        "suggest-register", suggest_register.suggest_register_text(text)
+    )
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="humanize",
+        prog="humanizer",
         description="Humanize helper CLI (JSON envelope on stdout).",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -61,9 +63,13 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_input_arg(scan_parser)
     scan_parser.set_defaults(handler=_cmd_scan)
 
-    apply_parser = subparsers.add_parser("apply-safe", help="Apply auto-fixable replacements")
+    apply_parser = subparsers.add_parser(
+        "apply-safe", help="Apply auto-fixable replacements"
+    )
     _add_input_arg(apply_parser)
-    apply_parser.add_argument("--dry-run", action="store_true", help="Preview without writing")
+    apply_parser.add_argument(
+        "--dry-run", action="store_true", help="Preview without writing"
+    )
     apply_parser.set_defaults(handler=_cmd_apply_safe)
 
     suggest_parser = subparsers.add_parser(
