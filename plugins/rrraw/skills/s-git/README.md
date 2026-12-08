@@ -16,7 +16,7 @@ Owns repo-root resolution, **merge from parent or `--target`**, **`--fix-conflic
 
 ### Use when
 
-- Catch up from `main`/`master` or `--target` (`--merge`, `--auto-merge`)
+- Catch up from the detected base branch or `--target` (`--merge`, `--auto-merge`)
 - Conflict markers or unmerged paths already present (`--fix-conflicts`)
 - Local commits, rebase, stash, amend, reflog recovery
 - Worktrees, merge conflicts (incl. version-field auto-resolve), local squash, unmerged local branch catch-up (`--update` / `--bump`), merged local branch cleanup (`--clean`)
