@@ -72,5 +72,5 @@ Flat locked filenames under scratch (see `refs/artifacts.md`); endless uses epoc
 - Scratch: `.ai/review/<runId>/` (`runId` = `yyyymmdd-NN` local)
 - Orchestrate terminal: `docs/rr/tasks/{slice_id}/{NNNN}-{step}.review.md`
 - Handoff terminal (no cursor): `.ai/review/<runId>/report.md`
-- Flag surface under **rr-builder** `--review`: `[--code] [--test] [--security] [--all] [--fix | --ci] [--endless] [--max-epochs <n>] [--scope MR|PR|all|full] [paths…]`. Auto review **and** handoff `--fix` force endless until clear. Report-only: `--review` without `--fix`.
+- Flag surface under **rr-builder** `--review`: `[--code] [--test] [--security] [--all] [--fix | --ci] [--endless] [--max-epochs <n>] [--scope MR|PR|all|full] [--base <branch>] [paths…]`. Auto review **and** handoff `--fix` force endless until clear. Report-only: `--review` without `--fix`.
 - Helpers: `scripts/chunk_scope.py`, `scripts/render_review_report.py` (see `scripts/README.md`)

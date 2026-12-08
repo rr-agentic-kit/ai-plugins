@@ -9,6 +9,7 @@ Grammar and validation: **`refs/params.md`** (canonical scope rules — do not d
 | Flag | Field | Default |
 |------|-------|---------|
 | `--scope MR\|PR\|all\|full` | `scope` | `MR` |
+| `--base <branch>` | `base` | `null` |
 | `--max-epochs N` | `max_epochs` | **5** |
 | `--epoch-cap N` | `max_epochs` | **5** (alias) |
 | `--commit` | `effective.commit` | **false** |
@@ -22,6 +23,7 @@ Grammar and validation: **`refs/params.md`** (canonical scope rules — do not d
 | Parent field | Param block field |
 |--------------|-------------------|
 | `payload.refactor.scope` | `scope` |
+| `payload.refactor.base` | `base` |
 | `payload.refactor.paths` | `paths` |
 | `payload.refactor.max_epochs` | `max_epochs` |
 | `payload.refactor.sonar_seed` | `sonar_seed` |
@@ -53,6 +55,7 @@ When builder runs **refactor** stage (not handoff), parent pre-resolves scope:
 ```yaml
 refactor:
   scope: MR | all
+  base: null
   paths: []
   max_epochs: 5
   sonar_seed: null

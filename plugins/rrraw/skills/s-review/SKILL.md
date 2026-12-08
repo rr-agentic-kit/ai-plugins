@@ -62,7 +62,7 @@ Mint **`runId`** via the stdout→value helper in [refs/artifacts.md](refs/artif
 | `outcome` | Behavior |
 |-----------|----------|
 | `ci` | **Read** `skills/s-ci/SKILL.md` → nested forge skill → run MR/PR preflight; set **`MERGE_BASE`**, **`ALLOWLIST`**, **`READ_REF`**, diff refs; **Write** `REVIEW_DIR/scope-preflight.json` |
-| `report` / `fix` | Local branch: merge-base → `HEAD` file list; workspace **Read** on working tree |
+| `report` / `fix` | `scope: MR`: run the **MR recipe** in [refs/params.md](refs/params.md) (`rr-ci resolve-base`) → `MERGE_BASE`..`HEAD` file list; announce base and source. Workspace **Read** on working tree |
 
 Empty allowlist → AskQuestion once (path | stop) or stop. Honor Delivery channels above.
 

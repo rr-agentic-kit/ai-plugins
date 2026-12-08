@@ -26,7 +26,7 @@ defaults:
 ## Grammar
 
 ```text
-[--scope MR|PR|all|full] [--max-epochs N] [--epoch-cap N] [--commit] [--push]
+[--scope MR|PR|all|full] [--base <branch>] [--max-epochs N] [--epoch-cap N] [--commit] [--push]
 [--auto|--manual] [--sonar-seed PATH] [paths…]
 ```
 
@@ -46,9 +46,17 @@ Accept one effective scope selector. Repeated equivalent selectors normalize to 
 
 **Default:** `scope: MR` when omitted.
 
+**Base:** `--base <branch>` → `base: <branch>` (default `null`; overrides detection). With `scope: all` → stop: `incompatible flags: --base and --scope all`.
+
 **Paths:** Positional `paths…` always narrow after scope resolution. With no `--scope`, default `scope: MR` then apply narrowers (e.g. `rr-builder --refactor src/foo/` → MR diff restricted to `src/foo/`).
 
-**MR recipe:** `git merge-base HEAD '@{upstream}'`; on failure `origin/main` or `origin/master`; `git diff --name-only "$MERGE_BASE"..HEAD`. Positional paths narrow further. Same recipe as **s-review** report/fix scope.
+**MR recipe** (same as **s-review** report/fix scope): run from the target repo (script path is under the rrraw plugin root):
+
+```bash
+uv run --project skills/s-ci/scripts rr-ci resolve-base [--base <branch>]
+```
+
+Set `MERGE_BASE` = `result.merge_base`, then `git diff --name-only "$MERGE_BASE"..HEAD`. Positional paths narrow further. Announce `result.base_ref` and `result.source`. `ok: false` → stop with `error.message`; do not pick a base by hand.
 
 **Production source filter:** Exclude test roots, generated output, vendored/third-party trees, and build artifacts from the resolved file list unless a positional path explicitly targets them.
 
@@ -95,6 +103,7 @@ Inline fixes use the **main working tree** only — no isolated worktree.
 
 ```yaml
 scope: MR | all
+base: null         # --base <branch>
 paths: []          # optional narrowers after scope resolution
 max_epochs: 5
 sonar_seed: null  # path to s-ci seed JSON, else null
