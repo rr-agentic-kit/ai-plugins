@@ -19,12 +19,19 @@ import pending_reviews
 import pipeline_security_reports
 import pre_merge_status
 import pull_dependabot
+import resolve_base
 import sonar_list_issues
 from emit import fail
 from forge import detect
 
 _FORGE_AGNOSTIC = frozenset(
-    {"detect-remote", "parse-ci-url", "sonar-list-issues", "pull-dependabot"}
+    {
+        "detect-remote",
+        "parse-ci-url",
+        "sonar-list-issues",
+        "pull-dependabot",
+        "resolve-base",
+    }
 )
 
 
@@ -54,6 +61,7 @@ def _build_parser() -> argparse.ArgumentParser:
     pre_merge_status.add_parser(subparsers)
     sonar_list_issues.add_parser(subparsers)
     pull_dependabot.add_parser(subparsers)
+    resolve_base.add_parser(subparsers)
     return parser
 
 
