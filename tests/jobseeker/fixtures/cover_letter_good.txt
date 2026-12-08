@@ -1,0 +1,7 @@
+I am applying for the Staff Engineer role at Acme because your platform team ships the inference gateway my last team depended on for production LLM traffic. The posting’s focus on reliable multi-tenant routing matches work I led when we cut P99 latency on a shared serving layer without sacrificing isolation between product teams.
+
+At my current company I owned the API layer for an internal ML platform used by six product groups. We replaced a fragile batch exporter with streaming ingestion, which removed a weekly on-call fire drill and improved freshness of feature data feeding ranking models. I paired with security early so tenant boundaries stayed auditable when we opened the platform to new business units.
+
+Outside what my resume lists line by line: I have followed Acme’s engineering write-ups on canarying model releases, and that approach is how I prefer to roll out high-risk inference changes. I would welcome a technical conversation about how your gateway roadmap handles burst traffic and eval hooks in CI.
+
+Thank you for your time; I am available to discuss architecture tradeoffs and a sample on-call rotation shape for this role.

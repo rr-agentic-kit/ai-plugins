@@ -23,7 +23,7 @@ Readability and human voice for **generate** and **rewrite** of prose that peopl
 
 - An agent is about to write or edit human-read prose in a file.
 - User asks to humanize, de-AI, or tighten prose.
-- Another skill requires a prose gate (generate on first write, rewrite on edits).
+- Another skill requires a prose gate (generate on first write, rewrite on edits). **jobseeker** `cover-letter-specialist` calls generate/rewrite for cover letter body (`plugins/jobseeker/skills/cover-letter-specialist/refs/humanizer.md`).
 - Words-only or structure-only sub-requests → progressive load via `scan` (see SKILL.md).
 
 ## Non-obvious choices
