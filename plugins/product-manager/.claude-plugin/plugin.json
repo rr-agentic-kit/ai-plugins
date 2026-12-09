@@ -1,0 +1,16 @@
+{
+  "name": "product-manager",
+  "version": "0.3.0-rc-5",
+  "description": "PM-only Discover (ES→MRD→BRD + business case) and Plan (PRD+, product constitution, product slice brief). No code, stack or architecture.",
+  "license": "Unlicense",
+  "author": {
+    "name": "ai-plugins maintainers"
+  },
+  "skills": [
+    "./skills/pm-discovery/",
+    "./skills/pm-planner/"
+  ],
+  "dependencies": [
+    "humanizer"
+  ]
+}

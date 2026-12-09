@@ -75,7 +75,7 @@ After edits: `mise run ci:sync`, `lefthook run pre-commit`, `just test-unit`, `j
 
 ## Conventions
 
-- Skill prefixes: `recipe-*` (context-eng-hero, jobseeker); rrraw public `rr-*` (discovery/planner/builder); manual specialists `s-*`
+- Skill prefixes: `recipe-*` (context-eng-hero, jobseeker); rrraw public `rr-*` (discovery/planner/builder); product-manager `pm-*` (discovery/planner); manual specialists `s-*`
 - Commands sub-divisions:
   - `-fix` focuses on adjusting wrong behavior based on previous assessment/review or human input
   - `-design|add|create` for start something new
