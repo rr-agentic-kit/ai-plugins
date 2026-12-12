@@ -69,6 +69,18 @@ def _sentence_stats(text: str) -> dict[str, Any]:
     }
 
 
+def _cluster_hit(cluster: list[tuple[int, str]], line: int) -> dict[str, Any]:
+    return {
+        "category": "transition_cluster",
+        "id": "transition_cluster",
+        "match": " | ".join(s for _, s in cluster),
+        "sentence_indices": [i for i, _ in cluster],
+        "line": line,
+        "auto_fixable": False,
+        "needs_judgment": True,
+    }
+
+
 def _transition_clusters(text: str) -> list[dict[str, Any]]:
     sentences = [s.strip() for s in SENTENCE_SPLIT.split(text.strip()) if s.strip()]
     hits: list[dict[str, Any]] = []
@@ -78,30 +90,10 @@ def _transition_clusters(text: str) -> list[dict[str, Any]]:
             cluster.append((idx, sentence))
         else:
             if len(cluster) >= 2:
-                hits.append(
-                    {
-                        "category": "transition_cluster",
-                        "id": "transition_cluster",
-                        "match": " | ".join(s for _, s in cluster),
-                        "sentence_indices": [i for i, _ in cluster],
-                        "line": idx,
-                        "auto_fixable": False,
-                        "needs_judgment": True,
-                    }
-                )
+                hits.append(_cluster_hit(cluster, idx))
             cluster = []
     if len(cluster) >= 2:
-        hits.append(
-            {
-                "category": "transition_cluster",
-                "id": "transition_cluster",
-                "match": " | ".join(s for _, s in cluster),
-                "sentence_indices": [i for i, _ in cluster],
-                "line": cluster[0][0] + 1,
-                "auto_fixable": False,
-                "needs_judgment": True,
-            }
-        )
+        hits.append(_cluster_hit(cluster, cluster[0][0] + 1))
     return hits
 
 

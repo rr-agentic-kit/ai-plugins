@@ -25,44 +25,12 @@ class AuditContext:
     @classmethod
     def load(cls, plugin_root: Path, rel_path: str) -> AuditContext | list[CheckResult]:
         from audit_static.detect import detect_type
-        from audit_static.report import check
 
         plugin_root = plugin_root.resolve()
         target = (plugin_root / rel_path).resolve()
-        try:
-            target.relative_to(plugin_root)
-        except ValueError as exc:
-            return [
-                check(
-                    "static.paths.within-plugin",
-                    "critical",
-                    False,
-                    str(exc),
-                )
-            ]
-        if not target.is_file():
-            return [
-                check(
-                    "static.file.exists",
-                    "critical",
-                    False,
-                    f"file not found: {rel_path}",
-                )
-            ]
-
-        file_size = target.stat().st_size
-        if file_size > MAX_READ_BYTES:
-            return [
-                check(
-                    "static.file.size",
-                    "critical",
-                    False,
-                    (
-                        f"file exceeds size cap ({file_size} bytes > "
-                        f"{MAX_READ_BYTES} bytes): {rel_path}"
-                    ),
-                )
-            ]
+        failure = _validate_target(plugin_root, target, rel_path)
+        if failure is not None:
+            return failure
 
         text = target.read_text(encoding="utf-8")
         rel = Path(rel_path)
@@ -82,3 +50,35 @@ class AuditContext:
             fm_err=fm_err,
             has_fm=text.startswith("---"),
         )
+
+
+def _validate_target(
+    plugin_root: Path, target: Path, rel_path: str
+) -> list[CheckResult] | None:
+    """Failure checks when target escapes the plugin, is missing or oversized."""
+    from audit_static.report import check
+
+    try:
+        target.relative_to(plugin_root)
+    except ValueError as exc:
+        return [check("static.paths.within-plugin", "critical", False, str(exc))]
+    if not target.is_file():
+        return [
+            check(
+                "static.file.exists", "critical", False, f"file not found: {rel_path}"
+            )
+        ]
+    file_size = target.stat().st_size
+    if file_size > MAX_READ_BYTES:
+        return [
+            check(
+                "static.file.size",
+                "critical",
+                False,
+                (
+                    f"file exceeds size cap ({file_size} bytes > "
+                    f"{MAX_READ_BYTES} bytes): {rel_path}"
+                ),
+            )
+        ]
+    return None

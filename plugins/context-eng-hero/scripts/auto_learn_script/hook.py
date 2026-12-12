@@ -107,6 +107,18 @@ def _reentry_blocked(data: dict[str, Any], state: dict[str, Any]) -> bool:
     return False
 
 
+def _score_session(
+    events: list[dict[str, Any]], state: dict[str, Any], data: dict[str, Any]
+) -> list[SignalHit]:
+    """Score events; payload may carry last user text for the correction signal."""
+    last_user_text = state.get("last_user_text")
+    if not last_user_text:
+        prompt = data.get("last_user_message") or data.get("user_message") or ""
+        if prompt:
+            last_user_text = str(prompt)
+    return score_events(events, skill_bound=True, last_user_text=last_user_text)
+
+
 def evaluate_stop(
     *,
     workspace: Path,
@@ -131,21 +143,7 @@ def evaluate_stop(
         return None
     if not is_local_source_skill(str(absorb), roots):
         return None
-    events = load_events(session)
-    hits = score_events(
-        events,
-        skill_bound=True,
-        last_user_text=state.get("last_user_text"),
-    )
-    # Allow payload to carry last user text for correction signal.
-    if not state.get("last_user_text"):
-        prompt = data.get("last_user_message") or data.get("user_message") or ""
-        if prompt:
-            hits = score_events(
-                events,
-                skill_bound=True,
-                last_user_text=str(prompt),
-            )
+    hits = _score_session(load_events(session), state, data)
     if not meets_inject_bar(hits):
         return None
     message = build_inject_message(
@@ -191,6 +189,27 @@ def _has_tool_fields(data: dict[str, Any]) -> bool:
     )
 
 
+def _handle_stop(
+    runtime: str,
+    workspace: Path,
+    session_id: str,
+    data: dict[str, Any],
+    roots: list[str],
+) -> str | None:
+    """Stop event: inject once when the bar is met, then mark consumed."""
+    result = evaluate_stop(
+        workspace=workspace, session_id=session_id, data=data, roots=roots
+    )
+    if result is None:
+        return None
+    message, _hits = result
+    try:
+        mark_consumed(session_dir(workspace, session_id))
+    except OSError:
+        return None
+    return json.dumps(emit_stop_payload(runtime, message))
+
+
 def run_hook(*, runtime: str, stdin_text: str) -> str | None:
     """Return inject JSON string, or None for silent (fail-open)."""
     if runtime not in ("cursor", "claude"):
@@ -217,20 +236,7 @@ def run_hook(*, runtime: str, stdin_text: str) -> str | None:
         return None
 
     if _is_stop_event(event):
-        result = evaluate_stop(
-            workspace=workspace,
-            session_id=session_id,
-            data=data,
-            roots=roots,
-        )
-        if result is None:
-            return None
-        message, _hits = result
-        try:
-            mark_consumed(session_dir(workspace, session_id))
-        except OSError:
-            return None
-        return json.dumps(emit_stop_payload(runtime, message))
+        return _handle_stop(runtime, workspace, session_id, data, roots)
 
     # Tool accumulate (PostToolUse / failure / default when tool fields present).
     if _is_tool_event(event, runtime) or _has_tool_fields(data):
