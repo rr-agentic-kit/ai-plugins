@@ -1,5 +1,5 @@
 ---
-name: recipe-resume-coach
+name: resume-expert
 description: Orchestrates master and tailored resumes and cover letters for senior+ SWE/AI/ML roles. Use when building a master resume, tailoring to a JD, writing cover letters, or running a full application — with integrity gates before every write.
 ---
 

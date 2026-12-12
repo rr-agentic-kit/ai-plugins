@@ -1,0 +1,13 @@
+I am applying for the Staff Engineer role at Acme because your platform organization publishes the kind of serving architecture I have operated in production for several years. The role description emphasizes ownership of multi-tenant inference routing, cost visibility, and partner-team enablement. Those three themes map directly to the last four years of my work on internal ML infrastructure.
+
+In my current role I led design and delivery of a shared feature and serving layer supporting six product teams. We consolidated three ad hoc pipelines into one streaming path, which reduced duplicated storage spend and made freshness predictable for ranking and retrieval workloads. I wrote the technical vision document, ran design reviews with security and data governance, and stayed on call through the migration window so we could rollback quickly if queue depth exploded.
+
+Before that migration, on-call rotations revolved around a fragile exporter that stalled under load every few weeks. I instrumented end-to-end latency, identified backpressure at the boundary between training exports and online stores, and shipped a bounded worker pool with explicit shedding rules. P99 ingestion delay dropped from hours to minutes for the worst tenants without changing their integration contract.
+
+I also partnered with applied scientists to define offline evaluation gates that blocked promotions when retrieval quality regressed on held-out slices. That work shortened debate in release meetings because we agreed on metrics before code landed. I mentored two senior engineers into owning subdomains of the platform roadmap so my team could parallelize roadmap items without losing architectural coherence.
+
+Acme’s public posts on safe canarying for model versions match how I prefer to ship breaking changes. I would enjoy comparing notes on how your gateway handles burst traffic, per-tenant budgets, and automated rollback when error rates spike after a model swap.
+
+Outside the resume scan: I have presented our platform learnings at two internal conferences and would bring that facilitation habit to Acme’s cross-team reviews. I am happy to walk through architecture diagrams and an example incident timeline from the migration quarter.
+
+Thank you for considering my application. I would welcome a technical interview focused on routing design, operability, and how this staff role partners with product engineering without becoming a ticket queue.

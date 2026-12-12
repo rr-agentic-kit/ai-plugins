@@ -110,13 +110,13 @@ Design assist (`/context-engineer`) routes using one AskQuestion when ambiguous.
 
 ## Python runtime
 
-Prefer **CPython 3.14+** for `scripts/audit_static.py`. Bootstrap and invocation: [`CLAUDE.md`](CLAUDE.md) **Python runtime**.
+Prefer **CPython 3.14+** for `scripts/audit_static.py`. Bootstrap and invocation: [`AGENTS.md`](AGENTS.md) **Python runtime**.
 
 Monorepo contributors: see repo-root [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## Static audit (local)
 
-From this directory (plugin root), after installing deps per `CLAUDE.md`:
+From this directory (plugin root), after installing deps per `AGENTS.md`:
 
 ```bash
 python3 scripts/audit_static.py . skills/recipe-context-engineer/SKILL.md
