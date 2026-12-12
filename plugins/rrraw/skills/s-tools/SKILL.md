@@ -103,7 +103,7 @@ Emit compact markdown:
 - **`README.md` is human-only** (this skill’s root README explains the skill to people). **Do not** use `README` filenames under `refs/` for agent routing — use `SKILL.md`, `refs/*.md`, and `refs/stacks/detection.md` (+ stack refs).
 - Plugin paths in this skill are relative to the **rrraw** plugin root; config mutations target the **user repository** root.
 - v1: no packaged scripts — do not invent a CLI under `skills/s-tools/scripts/`.
-- Lefthook `run:` must remain aligned with committed `just` / `mise run` / CI — see lefthook ref.
+- Lefthook `run:` must remain aligned with committed `just` / `mise run` (mise mode) / CI — see lefthook ref. Task SoT (`mise` or `just`) is a per-repo choice; detect it per [refs/mise.md](refs/mise.md) § Task SoT mode and never impose one.
 
 ## Orchestration
 

@@ -21,3 +21,4 @@ Load **0–N** stack refs after tool refs when setup/validate runs, based on rep
 4. lefthook `run:` → `just …` (or `scripts/hooks/*` → mise).
 
 When multiple markers match (e.g. polyglot monorepo), load each relevant ref and note per-slice tasks in the report.
+**Task SoT note:** stack refs show `[tasks]` templates (`mise` mode). In `just` mode, emit the same bodies as justfile recipes (hyphenated names, `mise exec -- <cli>`) — see [../mise.md](../mise.md) § Task SoT mode.

@@ -9,15 +9,16 @@ Development tooling applies to the **monorepo checkout** only. Installed plugins
 - [just](https://github.com/casey/just) (e.g. `brew install just`) — `ruff` / `black` path SoT in [`justfile`](justfile)
 - [lefthook](https://lefthook.dev/) — pinned in `mise.toml` (with `uv`, agent CLIs)
 - `actionlint` and `just` are pinned in `mise.toml` (installed by `mise install --locked`); actionlint runs when staging `.github/workflows/*`
-- [mise](https://mise.jdx.dev/) — pins `uv`, agent CLIs, and **task bodies** (`mise.toml` / `mise.lock`); hooks/CI call `just …` → `mise run …`
+- [mise](https://mise.jdx.dev/) — pins tools only (`uv`, `just`, `actionlint`, `lefthook`, agent CLIs in `mise.toml` / `mise.lock`); **task bodies live in the `justfile`** and call tools via `mise exec --`; hooks/CI call `just …`
 
 ## Setup
 
 From the repository root:
 
 ```bash
-mise run ci:sync
-mise run hooks:install
+mise install --locked   # bootstraps just, uv, lefthook, actionlint
+just ci-sync
+just hooks-install
 ```
 
 **Hook time budgets:** **pre-commit ≤ 30s** wall clock (parallel jobs); **pre-push ≤ 3m**. Exceeding that means shrink `test:unit`, tighten globs, or document a worthwhile-wait exception in [`lefthook.yml`](lefthook.yml) (see s-tools lefthook ref).
@@ -35,7 +36,7 @@ lefthook run pre-push --all-files
 
 ## Quality checks (local)
 
-Same entrypoints as [`.github/workflows/python-quality.yml`](.github/workflows/python-quality.yml) (`just` → `mise run` in [`mise.toml`](mise.toml)):
+Same entrypoints as [`.github/workflows/python-quality.yml`](.github/workflows/python-quality.yml) (recipes in the [`justfile`](justfile)):
 
 ```bash
 just ruff
