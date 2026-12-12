@@ -1,6 +1,8 @@
 [tools]
 uv = "0.9"
 lefthook = "2.3.1"
+just = "1.51"
+actionlint = "1.7"
 claude-code = "latest"
 cursor-agent = "latest"
 
@@ -103,7 +105,7 @@ description = "Validate JSON paths (lefthook {staged_files} or {push_files})"
 run = "uv run python scripts/hooks/validate_staged_json.py"
 
 [tasks."ci:sync"]
-description = "Match CI tool install + Python deps"
+description = "Local: match CI tool install + Python deps (CI: mise-action installs tools, then uv sync --frozen)"
 run = "mise install --locked && uv sync --all-groups"
 
 [tasks."hooks:install"]

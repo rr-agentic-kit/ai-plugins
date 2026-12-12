@@ -8,7 +8,7 @@ Development tooling applies to the **monorepo checkout** only. Installed plugins
 - **Python 3.14**
 - [just](https://github.com/casey/just) (e.g. `brew install just`) — `ruff` / `black` path SoT in [`justfile`](justfile)
 - [lefthook](https://lefthook.dev/) — pinned in `mise.toml` (with `uv`, agent CLIs)
-- [actionlint](https://github.com/rhysd/actionlint) (e.g. `brew install actionlint`) — runs when staging `.github/workflows/*`
+- `actionlint` and `just` are pinned in `mise.toml` (installed by `mise install --locked`); actionlint runs when staging `.github/workflows/*`
 - [mise](https://mise.jdx.dev/) — pins `uv`, agent CLIs, and **task bodies** (`mise.toml` / `mise.lock`); hooks/CI call `just …` → `mise run …`
 
 ## Setup
