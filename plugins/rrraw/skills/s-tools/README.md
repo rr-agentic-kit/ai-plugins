@@ -6,7 +6,7 @@ Project toolchain configs: **lefthook**, **mise**, and **sonar-project.propertie
 
 Agents copy hook YAML, mise pins, and Sonar scope from blog snippets or stale templates — then local pre-commit diverges from CI, lockfiles drift, or Sonar gates lie about what ships. **s-tools** centralizes authoring and validation for those three files so hooks call the same entrypoints as CI and Sonar properties match real coverage artifacts.
 
-**Hook tiering:** pre-commit stays fast (lint + `test:unit`, **≤ 30s** wall clock); pre-push carries types, security, and **`test`** (**≤ 3m** wall clock) — not `test:coverage` XML export. Document exceptions only when the extra wait is clearly worth it. **Mise-first:** every hook `run:` reaches `mise run` via `just`, a hook script, or direct `mise run` — no bare `uv run` / `npm test` in `lefthook.yml`. Polyglot repos may have stack-specific mise task examples under `refs/stacks/` (maintainer docs); agents load those via [SKILL.md](SKILL.md), not this README.
+**Hook tiering:** pre-commit stays fast (lint + `test:unit`, **≤ 30s** wall clock); pre-push carries types, security, and **`test`** (**≤ 3m** wall clock) — not `test:coverage` XML export. Document exceptions only when the extra wait is clearly worth it. **Task SoT is per repo** (`mise` default, or `just` — see [refs/mise.md](refs/mise.md) § Task SoT mode): every hook `run:` reaches the task bodies via `just`, a hook script, or direct `mise run` — no bare `uv run` / `npm test` in `lefthook.yml`. Polyglot repos may have stack-specific mise task examples under `refs/stacks/` (maintainer docs); agents load those via [SKILL.md](SKILL.md), not this README.
 
 ## What
 
@@ -18,7 +18,7 @@ Owns **setup/update** (author or patch) and **validate** (read project files, di
 | `--mise` | `mise.toml`, `mise.lock` |
 | `--sonar` | `sonar-project.properties` (repo root) |
 
-**Justfile** is not a first-class `--just` flag in v1; lefthook jobs should call `just …` (preferred) so recipes delegate to `mise run …` per the lefthook and mise refs.
+**Justfile** is not a first-class `--just` flag in v1; lefthook jobs should call `just …` (preferred); recipes either delegate to `mise run …` (`mise` mode) or hold the bodies (`just` mode, detected from the repo) per the lefthook and mise refs.
 
 **Out of scope:** Open Sonar issue remediation (`s-ci --fix --sonar`), forge/CI pipeline YAML as a whole, commit-time hook repair routing (`s-git` refs/commit), application or test implementation (`rr-builder` lanes).
 
@@ -80,7 +80,7 @@ Stop after report; do not chain into **s-ci** ship or **s-git** commit unless th
 - **Boundary:** Config files only — no remediation of Sonar rule violations or app code
 - **Scripts:** v1 is judgment + read/write project files; no packaged CLI yet
 - **Paths:** Plugin-root-relative refs only; mutate **project** paths the user owns (repo root configs)
-- **SoT for commands:** `run:` in lefthook must call committed `just` / `mise run` / `scripts/*` also used in CI — no direct package-manager CLIs in YAML; no inline-only hook scripts as sole source
+- **SoT for commands:** `run:` in lefthook must call committed `just` / `mise run` (mise mode) / `scripts/*` also used in CI — no direct package-manager CLIs in YAML; no inline-only hook scripts as sole source
 - **Eval-first:** Thicken refs from real project misses, not hypothetical stacks
 - **README = human:** This file is not an agent load target; routing lives in [SKILL.md](SKILL.md). Do not add `README.md` under `refs/` for agent indexes — use named refs (e.g. `detection.md`).
 

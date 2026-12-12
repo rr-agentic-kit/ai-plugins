@@ -50,12 +50,12 @@ Dual-runtime: `hooks/hooks.json` (Claude) + `hooks/cursor.json` (via `.cursor-pl
 | Slash (Cursor) | Claude Code | Purpose |
 |----------------|-------------|---------|
 | `/context-engineer` | `/context-eng-hero:context-engineer` | Classify + clarify → **Next step (user)**; inline write uses same gates as create |
-| `/context-engineer-create` | `/context-eng-hero:context-engineer-create` | New artifact from template + static + pre-write reflection + pre-ship |
+| `/context-engineer-create` | `/context-eng-hero:context-engineer-create` | New artifact from template + static + reflection + pre-ship |
 | `/context-engineer-extract` | `/context-eng-hero:context-engineer-extract` | Draft + provenance from notes/chat |
 | `/context-engineer-audit` | `/context-eng-hero:context-engineer-audit` | Static script + severity rubric (no edits) |
 | `/context-engineer-fix` | `/context-eng-hero:context-engineer-fix` | Match existing intent; all FAILs + static + reflection + pre-ship |
 | `/context-engineer-redesign` | `/context-eng-hero:context-engineer-redesign` | Change outcome/scope + static + reflection + pre-ship |
-| `/context-engineer-test` | `/context-eng-hero:context-engineer-test` | Behavior probe report |
+| `/context-engineer-test` | `/context-eng-hero:context-engineer-test` | Behavior probe report (`--blind`: execute-then-judge) |
 | `/context-engineer-diff` | `/context-eng-hero:context-engineer-diff` | Two-path tradeoff report |
 
 ## Commands — static memory
@@ -149,7 +149,7 @@ claude --plugin-dir ./plugins/context-eng-hero
 - Use `/context-engineer` when you need type choice + clarify gates before picking an action slash.
 - Use `/static-memory-*` for project (default) or user-global instruction packs—not for files under `plugins/`.
 - **Audit** verdict is **PASS** only when every static and judgment check passes—no numeric score.
-- **Write** paths for plugin artifacts run **pre-write reflection** after static and before pre-ship. Memory-file writes use **confirm-before-write** in static action refs.
+- **Write** paths for plugin artifacts run **reflection** after static and before pre-ship. Memory-file writes use **confirm-before-write** in static action refs.
 
 The skill descriptions intentionally avoid ambient audit/fix triggers; use the matching slash when you mean that verb.
 

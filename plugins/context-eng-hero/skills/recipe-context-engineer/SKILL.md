@@ -2,7 +2,7 @@
 name: recipe-context-engineer
 description: Hardens scoped skills, commands, rules, agents, and workflows via gated design and write loops—slash or explicit Read only.
 disable-model-invocation: true
-allowed-tools: Read, Write, Edit, Bash(python3 scripts/audit_static.py*), Bash(python3 scripts/render_ce_report.py*), Bash(scripts/auto_learn.sh*), Task, AskQuestion, TodoWrite
+allowed-tools: Read, Write, Edit, Bash(python3 *scripts/audit_static.py*), Bash(python3 *scripts/render_ce_report.py*), Bash(python3 *scripts/seed_apply_plan.py*), Bash(*.venv/bin/python *scripts/audit_static.py*), Bash(*.venv/bin/python *scripts/render_ce_report.py*), Bash(*.venv/bin/python *scripts/seed_apply_plan.py*), Bash(git status --porcelain*), Task, AskQuestion, TodoWrite
 ---
 
 # Context engineer
@@ -30,7 +30,7 @@ Every invocation follows this loop. Compress steps only when the user message al
 ```
 1. Intake   — read user message + editor context; Read `refs/disambiguation.md`
             Done when: disambiguation loaded; path resolved or Exit stop fired
-2. Classify — if type unclear → one AskQuestion; see `refs/classify.md`
+2. Classify — type per **Artifact types**; if unclear → one AskQuestion (hints: `refs/classify.md`)
             Done when: type stated (or assumption noted once)
 3. Route    — if action unclear → `refs/gate-prompts.md` action-routing
             Done when: action id known (or design-assist default stated)
@@ -42,9 +42,24 @@ Every invocation follows this loop. Compress steps only when the user message al
             Done when: matching post-*-routing gate or Next Up emitted
 ```
 
-**Intent seeding:** User states an action ("audit this", "fix the skill", "learn from this miss", `--learn` / `--learn --auto` / `--auto-learn`, `--improve` / `--optimize` / `--improve --auto` / `--optimize --auto` / "improve this `<path>`") → skip step 3, go to step 5. Resolve **effective `auto`** per `refs/params.md`. `--optimize` ≡ `--improve` (same action; declared path still required). `--learn --auto` ≡ `--auto-learn` is fully autonomous: silent learn (no AskQuestion; bind defaults when signals present), then absorb the handover via fix/redesign in `auto` mode (write gate auto-approves on PASS), delete the handover after successful write gates, and end on **Next Up** — no approve / keep / rollback question. Skip **post-learn-routing**. Zero gaps → **Next Up** only (do not invent absorb).
+**Intent seeding:** User states an action (a verb, or a flag in `refs/params.md`) → skip step 3, go to step 5. Effective `auto` and its gate skips: `refs/auto-policy.md`.
 
 **No deferral:** After step 6, if the user picks a follow-on, re-enter at step 5—do not tell them to type a command.
+
+## Artifact types
+
+Pick the **narrowest** type; do not merge types. A folder with SKILL.md + `refs/` is **Skill+Ref**, not plain **Skill**.
+
+| Type | When |
+|------|------|
+| **Skill** | Reusable procedure or policy; single SKILL.md, no sibling `refs/` pack |
+| **Skill+Ref** | Base SKILL.md + `refs/` (or `references/`) loaded per progressive disclosure—variant or deep-dive refs |
+| **Ref file** | Skill-private `refs/*.md` (or `references/*.md`) — not an entry point; loaded because parent SKILL / action Ref index names it |
+| **Command** | Named slash entry with fixed input/output contract |
+| **Agent** | Isolated-role Task executor with Role / Tools and boundaries / Stop / Inputs / Outputs (`agents/` or `agents/<group>/`) |
+| **Inline executor** | Parent-only Task executor under `refs/executors/<role>.md` — agent body shape, no discovery frontmatter; spawned via `generalPurpose` + Caller Load |
+| **Rule** | Always-on or glob-scoped constraint |
+| **Workflow** | Multi-step orchestration with delegation and per-step outputs |
 
 ## Ref index
 
@@ -54,9 +69,9 @@ Draft/gates/probes/templates/rubrics load only from the **action** Ref index (`r
 
 | Ref | Read when |
 |-----|-----------|
-| `refs/params.md` | Shared flags + declared defaults |
-| `refs/auto-policy.md` | `--auto` / `--manual` autonomy |
-| `refs/classify.md` | Step 2; action classify steps |
+| `refs/params.md` | Flags + declared defaults |
+| `refs/auto-policy.md` | Autonomy; SoT for gate skips under effective `auto` |
+| `refs/classify.md` | Step 2 detection hints; fix-vs-redesign + README routing |
 | `refs/disambiguation.md` | Step 1 |
 | `refs/questioning.md` | Intake gaps; clarify steps (incl. skill-UX gate); **Delivery channels** |
 | `refs/advisory.md` | Step 4 |
@@ -88,11 +103,22 @@ Load these only when the active action Ref index names them (create/design/extra
 |-----------|----------------|
 | Path unresolvable after 2 AskQuestion rounds | Stop. "Cannot proceed without a target path." |
 | Action type unresolvable after 1 AskQuestion | Default to design-assist; state default |
-| Contradiction unresolvable after 1 round | "Conflicting signals: [A] vs [B]. Rephrase and re-invoke." Stop. |
-| Write gate FAIL after 2 revision cycles | Draft-only in chat; "Manual review required." Stop write. |
-| Bash unavailable (`audit_static.py` missing) | **Audit:** `STATIC SKIPPED`; continue judgment. **Write paths:** block until static PASS or user accepts draft-only. |
+| Contradiction unresolved after 1 AskQuestion | Conservative default per `refs/disambiguation.md`, stated once; if that default is unsafe → "Conflicting signals: [A] vs [B]. Rephrase and re-invoke." Stop. |
+| Instruction still unclear after 1 AskQuestion + 1 open ask | Proceed with the stated assumption |
+| Write-path gate FAIL after 2 revision cycles | Stop; report the named FAIL, ids, and written paths (review or revert via git). Do not claim done. |
+| Bash unavailable (`audit_static.py` missing) | **Audit:** `STATIC SKIPPED`; continue judgment. **Write paths:** `STATIC SKIPPED` in the close packet; do not claim done. |
 | Advisory produces 0 gaps | Skip Advise silently |
 | No matching ref for a required Load | Use SKILL invariant + this Exit table; do **not** invent a ref. Stop if the action cannot proceed without that ref. |
+
+## Scripts
+
+Plugin-root `scripts/` need Python 3.14+ with `scripts/requirements.txt` (bootstrap: plugin `CLAUDE.md` **Python runtime**). `<py>` = `python3` when it meets that bar, else `.venv/bin/python`.
+
+| Script | Run | Used by |
+|--------|-----|---------|
+| `audit_static.py` | plugin root: `<py> scripts/audit_static.py . <rel-path>` | audit, write-gate static |
+| `seed_apply_plan.py` | user-project root: `<py> <plugin_root>/scripts/seed_apply_plan.py <scratch-dir>` | improve merge (lanes) |
+| `render_ce_report.py` | user-project root (paths confined to cwd): `<py> <plugin_root>/scripts/render_ce_report.py <kind> --in <json> --out <md>` | improve reports; exit 2 = fix JSON and re-run |
 
 ## Actions
 
@@ -103,9 +129,9 @@ Load these only when the active action Ref index names them (create/design/extra
 | audit | Static + rubric report (no edits) | `refs/actions/audit.md` |
 | audit-redesign | Ranked improvement opportunities (no edits) | `refs/actions/audit-redesign.md` |
 | improve | Parallel audits → merge → fix then redesign under write gates; `--optimize` ≡ `--improve` | `refs/actions/improve.md` |
-| fix | Edits for existing intent + whole-artifact opportunity-clean | `refs/actions/fix.md` |
+| fix | Edits for existing intent; opportunity-clean on touched sections | `refs/actions/fix.md` |
 | redesign | Change outcome/scope + write gates | `refs/actions/redesign.md` |
-| learn | Gap package from a live run miss—patch or friction; `--learn` interactive; `--learn --auto` ≡ `--auto-learn` = silent learn + autonomous absorb on plugin source (write gate auto-approves on PASS) | `refs/actions/learn.md` |
+| learn | Gap package from a live run miss—patch or friction; `--learn --auto` ≡ `--auto-learn` chains autonomous absorb (`refs/auto-policy.md`) | `refs/actions/learn.md` |
 | test | Behavior probe report | `refs/actions/test.md` |
 | diff | Two-path tradeoff summary | `refs/actions/diff.md` |
 | design | Inline write from classify/clarify | `refs/actions/design.md` |
@@ -119,8 +145,10 @@ Load these only when the active action Ref index names them (create/design/extra
 ## Execution rules
 
 - **Action ref is source of truth** for steps, staged Reads, and stop rules.
-- **Author-to-bar:** Write paths draft against design refs + `improvement-patterns.md`; pre-write reflection must pass judgment + harness + **opportunity-clean**. FAIL-scoped change sets ≠ thin drafts left for `--improve`.
-- **Anti-cheat:** Do **not** spawn `improve`, `audit-redesign`, or opportunity Tasks as a substitute for create/design/fix/redesign/extract drafting—verify opportunity-clean **inline** in reflection.
+- **Author-to-bar:** Write paths author against design refs + `improvement-patterns.md`; reflection must pass judgment + harness + **opportunity-clean**. FAIL-scoped change sets ≠ thin first writes left for `--improve`.
+- **Write-path priority** (higher wins when rules conflict): 1. safety floor (`refs/auto-policy.md`) → 2. outcome preservation (fix) or approved delta (redesign) → 3. FAIL-scoped set: every FAIL / Absorb id → 4. opportunity-clean — whole artifact on create/design/extract/redesign, **touched sections** on fix (untouched survivors → non-blocking close follow-up) → 5. minimal diff.
+- **Anti-cheat:** never draft thin expecting `--improve`, `audit-redesign`, or a verify Task to fill gaps. The only executor run inside a write path is the `auto`-mode **Independent verify gate** (`refs/actions/shared-write-gates.md`).
+- **Write-direct, no git ship:** write paths Edit the live target files, then run `refs/actions/shared-write-gates.md` on disk — no draft, no approve-before-write. Before the first Edit, run `git status --porcelain <target paths>`; pre-existing uncommitted changes go in the close packet, because a git restore would discard them; not a git repo or git missing → proceed and state `no git rollback` in the close packet (never ask). Never `git add` / `git commit` / push / PR.
 - **TodoWrite:** `merge: false`; one todo per step id; mark `completed` before advancing. **Single-shot N/A** (one line) allowed for `audit`, `audit-redesign`, `diff`, and `test`; required for write paths and `improve`. Under **improve** nested apply: only `improve-1…6` todos — do not spawn nested `fix-*` / `redesign-*` lists (`actions/improve.md` Stop).
 - **Visual output:** Stage banner at action start (`ui-brand.md`).
 - **Post-action:** `close-contract.md`—never end on a bare report.

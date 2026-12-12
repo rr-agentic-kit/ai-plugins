@@ -75,7 +75,7 @@ pre-push:
       run: just ruff {push_files}
 ```
 
-Mise tasks should accept path args when non-empty and fall back to the CI path set when hooks/CI call with no files (`just ruff` in workflow). Forward flags (`"$@"`) in both branches — see [mise.md](mise.md) invariant 5.
+Mise tasks (or `just` recipes in `just` mode) should accept path args when non-empty and fall back to the CI path set when hooks/CI call with no files (`just ruff` in workflow). Forward flags (`"$@"`) in both branches — see [mise.md](mise.md) invariant 5.
 
 **just façade:** recipes take `*args` and call `mise run <task> -- {{args}}` (the `--` keeps flags like `--check` from being parsed by mise). Full hop table: [mise.md](mise.md) § Argument survival.
 
@@ -201,7 +201,7 @@ pre-push:
       run: just test
 ```
 
-**Callee note:** Recipes are defined in the repo `justfile` and delegate to `mise run` — lefthook does not duplicate bodies.
+**Callee note:** Recipes are defined in the repo `justfile` — in `mise` mode they delegate to `mise run`, in `just` mode they hold the bodies (see [mise.md](mise.md) § Task SoT mode). Lefthook never duplicates bodies.
 
 ## Anti-patterns
 
@@ -228,8 +228,9 @@ pre-push:
 | lh-doublestar | `glob_matcher: doublestar` when zero-depth `**` needed |
 | lh-tier | pre-commit fast (no coverage export / heavy security); pre-push has heavier checks |
 | lh-prepush-exists | pre-push section present when repo documents push-time quality |
-| lh-mise-sot | Every `run` reaches `mise run` via `just`, script, or direct `mise run` |
-| lh-just-delegates | When `justfile` exists, `run:` prefers `just …` over bare `mise run` |
+| lh-mise-sot | `mise` mode: every `run` reaches `mise run` via `just`, script, or direct `mise run` |
+| lh-just-sot | `just` mode: every `run` is `just <recipe>` or a `scripts/hooks/*` helper that a recipe also uses; no bare PM CLI |
+| lh-just-delegates | `mise` mode, when `justfile` exists: `run:` prefers `just …` over bare `mise run` |
 | lh-no-direct-pm | No `uv run` / `npm` / `mvn` / `./gradlew` / etc. in YAML `run:` lines |
 | lh-min-cov | pre-push `test` enforces min coverage when stack supports in-process threshold |
 | lh-no-cov-artifact-on-hook | Hooks use `test` / `test:unit`, not `test:coverage`, unless documented exception |

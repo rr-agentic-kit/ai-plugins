@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "reflection.schema.json",
-  "title": "CE improve pre-write reflection lean JSON",
+  "title": "CE improve reflection lean JSON",
   "type": "object",
   "required": ["target", "type", "result", "judgment", "harness"],
   "additionalProperties": true,

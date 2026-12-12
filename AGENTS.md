@@ -9,7 +9,7 @@ Dual-runtime plugin marketplace (Cursor + Claude Code). Plugins live under `plug
 - **Version alignment:** `pyproject.toml` `[project].version` must match each plugin’s `.cursor-plugin/plugin.json` and `.claude-plugin/plugin.json` `version` fields. Run `just validate-versions` from repo root before committing manifest or version bumps.
 - **Monorepo vs install:** When working inside `plugins/<name>/` as an installed artifact, do not assume `tests/`, repo-root `pyproject.toml`, `uv.lock`, or `../../` exist. In a full monorepo checkout, those paths are available at the repo root—use this file and `CONTRIBUTING.md`, not plugin `CLAUDE.md`, for maintainer workflows.
 - **Dual-runtime parity:** Prefer full Cursor + Claude Code parity for skills, commands, agents, hooks, scripts, and both `plugin.json` manifests. If a capability is runtime-specific, document the gap in the plugin README and leave a tracked follow-up — do not silently ship one-runtime-only behavior for marketplace plugins.
-- **Toolchain sync:** Changes to local hooks, mise tasks, or the hook/CI test ladder must update the **whole bundle** in one change set — do not edit a single file in isolation. See table below. For authoring rules and checklists, **Read** `plugins/rrraw/skills/s-tools/SKILL.md` (or invoke **s-tools** `--validate` / `--setup`) so refs and dogfood stay aligned.
+- **Toolchain sync:** Changes to local hooks, justfile recipes, mise tool pins, or the hook/CI test ladder must update the **whole bundle** in one change set — do not edit a single file in isolation. See table below. For authoring rules and checklists, **Read** `plugins/rrraw/skills/s-tools/SKILL.md` (or invoke **s-tools** `--validate` / `--setup`) so refs and dogfood stay aligned.
 
 ## Tech stack
 
@@ -19,7 +19,7 @@ Dual-runtime plugin marketplace (Cursor + Claude Code). Plugins live under `plug
 ## Essential commands (repo root)
 
 ```bash
-mise run ci:sync
+just ci-sync
 just test-unit          # pre-commit hook surface
 just test               # pre-push / CI quality (fail-under, no XML)
 just test-coverage      # CI Sonar job only (coverage.xml)
@@ -27,7 +27,7 @@ just ruff
 just black --check
 just validate-versions
 mise install --locked   # uv, lefthook, agent CLIs (see mise.toml)
-mise run hooks:install  # after clone or lefthook.yml changes
+just hooks-install      # after clone or lefthook.yml changes
 just validate-plugins   # Claude CLI validate + validate_cursor_plugins.py
 uv run python scripts/install_claude_local.py
 uv run python scripts/bump_plugins_version.py {major|minor|patch|rc}  # rc also runs install_claude_local
@@ -37,13 +37,13 @@ Full quality matrix (Black, Mypy, Bandit, pip-audit, coverage, Sonar): see `CONT
 
 ### Toolchain bundle (keep in sync)
 
-When touching hooks, `just`↔`mise run`, test tiers (`test:unit` / `test` / `test:coverage`), globs, `{staged_files}` / `{push_files}`, or CI quality jobs, update **all applicable** rows together:
+When touching hooks, test tiers (`test-unit` / `test` / `test-coverage`), globs, `{staged_files}` / `{push_files}`, or CI quality jobs, update **all applicable** rows together:
 
 | Layer | Paths |
 |-------|--------|
 | Hooks | `lefthook.yml` |
-| Task SoT | `mise.toml`, `mise.lock` (when `[tools]` change) |
-| Façade | `justfile` |
+| Tool pins | `mise.toml`, `mise.lock` (tools only; no `[tasks]`) |
+| Task SoT | `justfile` (recipe bodies; tools via `mise exec --`) |
 | Hook helpers | `scripts/hooks/**` (validators, `pytest_scope.py`, lint path helpers) |
 | CI | `.github/workflows/python-quality.yml` |
 | Contributor docs | `CONTRIBUTING.md` (hooks, tests, local vs CI) |
@@ -51,7 +51,7 @@ When touching hooks, `just`↔`mise run`, test tiers (`test:unit` / `test` / `te
 | Sonar feed | `sonar-project.properties` (when coverage export paths change) |
 | s-tools guidance | `plugins/rrraw/skills/s-tools/refs/**` (when patterns/checklists change) |
 
-After edits: `mise run ci:sync`, `lefthook run pre-commit`, `just test-unit`, `just test` (or full CI parity per `CONTRIBUTING.md`).
+After edits: `just ci-sync`, `lefthook run pre-commit`, `just test-unit`, `just test` (or full CI parity per `CONTRIBUTING.md`).
 
 ## Safety
 

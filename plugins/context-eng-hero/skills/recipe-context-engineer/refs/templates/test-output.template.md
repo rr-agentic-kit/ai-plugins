@@ -11,7 +11,8 @@ Behavior report from **Action: test**—no file edits.
 - Path: `<relative-path>`
 
 ## Probes run
-List each probe id from `prompts/<type>.prompt.md` and the exact prompt variant used.
+List each probe id from `prompts/<type>.prompt.md` (plus artifact-specific `A*` ids) and the exact prompt variant used.
+Mode: inline | blind (subject/judge Tasks) | `BLIND SKIPPED: <reason>`
 
 ## Results
 
