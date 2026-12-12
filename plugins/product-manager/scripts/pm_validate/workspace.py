@@ -237,14 +237,17 @@ def parse_frontmatter(text: str) -> dict[str, Any]:
     return split_frontmatter(text)[0]
 
 
+_UTC_STAMP_FMT = "%Y-%m-%dT%H:%M:%SZ"
+
+
 def _utc_now_stamp() -> str:
-    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime(_UTC_STAMP_FMT)
 
 
 def _preserve_created(raw: Any) -> str:
     if isinstance(raw, datetime):
         stamp = raw if raw.tzinfo is not None else raw.replace(tzinfo=UTC)
-        return stamp.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return stamp.astimezone(UTC).strftime(_UTC_STAMP_FMT)
     if isinstance(raw, str) and matches_created_ts(raw):
         return raw.strip()
     return _utc_now_stamp()

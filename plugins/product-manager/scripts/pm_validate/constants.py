@@ -16,7 +16,6 @@ RRR_STATUS_NAME = "pm-status.yaml"
 DISCOVERY_DIR = "discovery"
 PLAN_DIR = "plan"
 LEGACY_PLANS_DIR = "plans"
-LEGACY_PLANNING_DIR = "planning"
 YAML_SKIP_KEYS = frozenset(
     {
         "title",
@@ -160,17 +159,7 @@ AGENT_PLAN_TEMPLATE_PATH = AGENT_CONFIG_PATH.with_name(AGENT_PLAN_NAME)
 STATUS_NAME = "status.yaml"
 FUTURE_NAME = "future.md"
 LATER_NAME = "later.md"
-PARKING_NAMES: tuple[str, ...] = (
-    RRR_STATUS_NAME,
-    AGENT_PLAN_NAME,
-    FUTURE_NAME,
-    LATER_NAME,
-)
 PHASE_DIRS: tuple[str, ...] = (DISCOVERY_DIR, PLAN_DIR)
-PHASE_STEMS: dict[str, tuple[str, ...]] = {
-    DISCOVERY_DIR: DISCOVERY_STEMS,
-    PLAN_DIR: PLAN_STEMS,
-}
 BUSINESS_CASE_NAME = "business-case.yaml"
 # Compact Plan handoff — required keys (omtm / positioning_angle optional).
 BUSINESS_CASE_REQUIRED_FIELDS: frozenset[str] = frozenset(
@@ -217,7 +206,6 @@ SLICE_BRIEF_REQUIRED_FIELDS: frozenset[str] = frozenset(
 )
 # Engineering-sourced Effort provenance: ``eng:<who>/<YYYY-MM-DD>``.
 EFFORT_SOURCE_RE = re.compile(r"^eng:[^/\s][^/]*/\d{4}-\d{2}-\d{2}$")
-CHALLENGE_STATUSES = frozenset({"dirty", "clean", "dirty-accepted"})
 CHALLENGE_KEYS = ("challenge", "next_challenge")
 MINT_EXCLUDED_KEYS = frozenset(
     {
@@ -267,7 +255,6 @@ def matches_created_ts(value: str) -> bool:
     )
 
 
-CREATED_TS_RE = _CREATED_DATE_RE
 STUB_FRONTMATTER_KEYS = frozenset({"version", "traces_from"})
 SETUP_SECTIONS: tuple[str, ...] = (
     "docs root",

@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Mint compose item IDs from reserved_ids + items.json + frozen_levels + slots.
 
-Intended final path: plugins/rrraw/scripts/mint_compose_ids.py
-(shared plugin scripts — used by both rr-discovery and rr-planner compose Tasks;
-neither skill has a scripts/ tree today).
+Shared plugin script — used by both rr-discovery and rr-planner compose Tasks.
 
 Execute — do not load this file as documentation.
 
@@ -118,13 +116,16 @@ def _parse_id(item_id: str, prefix: str) -> tuple[int, int | None] | None:
     return None
 
 
+_MAX_MINT_INDEX = 10_000
+
+
 def _next_free(
     start: int, *, reserved: set[int], occupied: set[int] | None, overflow: str
 ) -> int:
     n = start
     while n in reserved or (occupied is not None and n in occupied):
         n += 1
-        if n > 10_000:
+        if n > _MAX_MINT_INDEX:
             raise RuntimeError(overflow)
     return n
 

@@ -69,8 +69,7 @@ def _payload_roots(data: dict[str, Any]) -> list[str]:
     return out
 
 
-def _is_stop_event(name: str, runtime: str) -> bool:
-    del runtime
+def _is_stop_event(name: str) -> bool:
     return name.lower() == "stop"
 
 
@@ -217,7 +216,7 @@ def run_hook(*, runtime: str, stdin_text: str) -> str | None:
             delete_session(workspace, session_id)
         return None
 
-    if _is_stop_event(event, runtime) or event.lower() == "stop":
+    if _is_stop_event(event):
         result = evaluate_stop(
             workspace=workspace,
             session_id=session_id,

@@ -20,12 +20,10 @@ import sys
 import tempfile
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
 
 from install_claude_local import load_catalog, parse_list_payload, plugin_is_installed
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-EXIT_SKIP = 0
 Runner = Callable[[list[str], Mapping[str, str]], str]
 
 
@@ -54,16 +52,12 @@ def _require(cond: bool, msg: str) -> None:
         raise E2EError(msg)
 
 
-def _json_entries(raw: str, *keys: str) -> list[dict[str, Any]]:
-    return parse_list_payload(raw, *keys)
-
-
 def e2e_claude(repo: Path, run: Runner, config_dir: Path) -> None:
     name, plugins = load_catalog(repo)
     env = {"CLAUDE_CONFIG_DIR": str(config_dir)}
     claude = ["claude", "plugin"]
     run([*claude, "marketplace", "add", str(repo), "--scope", "user"], env)
-    listed = _json_entries(
+    listed = parse_list_payload(
         run([*claude, "marketplace", "list", "--json"], env), "marketplaces"
     )
     _require(
@@ -71,7 +65,7 @@ def e2e_claude(repo: Path, run: Runner, config_dir: Path) -> None:
     )
     for plugin in plugins:
         run([*claude, "install", f"{plugin}@{name}", "--scope", "user", "--yes"], env)
-    installed = _json_entries(
+    installed = parse_list_payload(
         run([*claude, "list", "--json"], env), "plugins", "installed"
     )
     missing = [p for p in plugins if not plugin_is_installed(installed, p, name)]

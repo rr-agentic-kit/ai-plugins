@@ -28,6 +28,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+_DEFAULT_DECISIONS_TAIL = 3
+_DEFAULT_ASSUMPTIONS_TAIL = 5
+
 
 def _envelope(
     command: str, *, ok: bool, result: Any = None, error: dict | None = None
@@ -42,6 +45,22 @@ def _envelope(
 
 def _fail(command: str, code: str, message: str) -> int:
     return _envelope(command, ok=False, error={"code": code, "message": message})
+
+
+def _touch_metadata(data: dict[str, Any], updated: str | None) -> None:
+    """Set metadata.updated when a value is given and metadata is an object."""
+    if not updated:
+        return
+    meta = data.setdefault("metadata", {})
+    if isinstance(meta, dict):
+        meta["updated"] = updated
+
+
+def _missing_checkpoint(command: str, path: Path) -> int | None:
+    """Failure code when the checkpoint file is absent, else None."""
+    if path.is_file():
+        return None
+    return _fail(command, "MISSING_CHECKPOINT", f"not found: {path}")
 
 
 def _load(path: Path) -> dict[str, Any]:
@@ -78,8 +97,8 @@ def _tail(items: Any, n: int) -> list[Any]:
 
 def cmd_view(args: argparse.Namespace) -> int:
     path = Path(args.path)
-    if not path.is_file():
-        return _fail("view", "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint("view", path)) is not None:
+        return rc
     data = _load(path)
     preset = args.preset
     decisions_n = args.decisions
@@ -125,8 +144,8 @@ def cmd_view(args: argparse.Namespace) -> int:
 
 def cmd_get(args: argparse.Namespace) -> int:
     path = Path(args.path)
-    if not path.is_file():
-        return _fail("get", "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint("get", path)) is not None:
+        return rc
     data = _load(path)
     keys = [k.strip() for k in args.keys.split(",") if k.strip()]
     if not keys:
@@ -158,8 +177,8 @@ def cmd_dump(args: argparse.Namespace) -> int:
             "or pass --i-know (anti-pattern)",
         )
     path = Path(args.path)
-    if not path.is_file():
-        return _fail("dump", "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint("dump", path)) is not None:
+        return rc
     data = _load(path)
     return _envelope(
         "dump",
@@ -177,8 +196,8 @@ def _parse_json_arg(raw: str, command: str) -> tuple[Any | None, int | None]:
 
 def cmd_append_decision(args: argparse.Namespace) -> int:
     path = Path(args.path)
-    if not path.is_file():
-        return _fail("append-decision", "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint("append-decision", path)) is not None:
+        return rc
     obj, err = _parse_json_arg(args.json, "append-decision")
     if err is not None:
         return err
@@ -198,10 +217,7 @@ def cmd_append_decision(args: argparse.Namespace) -> int:
             f"decision id already exists: {did} (use rename-decision or a new id)",
         )
     decisions.append(obj)
-    if args.updated:
-        meta = data.setdefault("metadata", {})
-        if isinstance(meta, dict):
-            meta["updated"] = args.updated
+    _touch_metadata(data, args.updated)
     _atomic_write(path, data)
     return _envelope(
         "append-decision",
@@ -216,8 +232,8 @@ def cmd_append_decision(args: argparse.Namespace) -> int:
 
 def cmd_append_assumption(args: argparse.Namespace) -> int:
     path = Path(args.path)
-    if not path.is_file():
-        return _fail("append-assumption", "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint("append-assumption", path)) is not None:
+        return rc
     obj, err = _parse_json_arg(args.json, "append-assumption")
     if err is not None:
         return err
@@ -252,8 +268,8 @@ def cmd_append_assumption(args: argparse.Namespace) -> int:
 
 def cmd_set_checkpoint(args: argparse.Namespace) -> int:
     path = Path(args.path)
-    if not path.is_file():
-        return _fail("set-checkpoint", "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint("set-checkpoint", path)) is not None:
+        return rc
     patch, err = _parse_json_arg(args.json, "set-checkpoint")
     if err is not None:
         return err
@@ -268,10 +284,7 @@ def cmd_set_checkpoint(args: argparse.Namespace) -> int:
     # shallow merge; lists replace when provided
     for k, v in patch.items():
         cp[k] = v
-    if args.updated:
-        meta = data.setdefault("metadata", {})
-        if isinstance(meta, dict):
-            meta["updated"] = args.updated
+    _touch_metadata(data, args.updated)
     if args.raw_history_path:
         meta = data.setdefault("metadata", {})
         if isinstance(meta, dict):
@@ -284,8 +297,8 @@ def cmd_set_checkpoint(args: argparse.Namespace) -> int:
 
 def cmd_append_level_fact(args: argparse.Namespace) -> int:
     path = Path(args.path)
-    if not path.is_file():
-        return _fail("append-level-fact", "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint("append-level-fact", path)) is not None:
+        return rc
     data = _load(path)
     facts = data.setdefault("level_facts", {})
     if not isinstance(facts, dict):
@@ -306,8 +319,8 @@ def cmd_append_level_fact(args: argparse.Namespace) -> int:
 
 def cmd_append_completed(args: argparse.Namespace) -> int:
     path = Path(args.path)
-    if not path.is_file():
-        return _fail("append-completed", "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint("append-completed", path)) is not None:
+        return rc
     data = _load(path)
     cp = data.setdefault("checkpoint", {})
     if not isinstance(cp, dict):
@@ -331,8 +344,8 @@ def cmd_append_completed(args: argparse.Namespace) -> int:
 
 def cmd_set_resolution(args: argparse.Namespace) -> int:
     path = Path(args.path)
-    if not path.is_file():
-        return _fail("set-resolution", "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint("set-resolution", path)) is not None:
+        return rc
     obj, err = _parse_json_arg(args.json, "set-resolution")
     if err is not None:
         return err
@@ -348,8 +361,8 @@ def cmd_set_resolution(args: argparse.Namespace) -> int:
 
 def cmd_set_metadata(args: argparse.Namespace) -> int:
     path = Path(args.path)
-    if not path.is_file():
-        return _fail("set-metadata", "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint("set-metadata", path)) is not None:
+        return rc
     data = _load(path)
     meta = data.setdefault("metadata", {})
     if not isinstance(meta, dict):
@@ -376,8 +389,8 @@ def cmd_set_metadata(args: argparse.Namespace) -> int:
 def cmd_rename_decision(args: argparse.Namespace) -> int:
     command = "rename-decision"
     path = Path(args.path)
-    if not path.is_file():
-        return _fail(command, "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint(command, path)) is not None:
+        return rc
     data = _load(path)
     decisions = data.get("decisions")
     if not isinstance(decisions, list):
@@ -406,8 +419,8 @@ def cmd_rename_decision(args: argparse.Namespace) -> int:
 def cmd_replace_level_fact(args: argparse.Namespace) -> int:
     command = "replace-level-fact"
     path = Path(args.path)
-    if not path.is_file():
-        return _fail(command, "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint(command, path)) is not None:
+        return rc
     if args.text is None and not args.remove:
         return _fail(command, "INVALID_ARGS", "provide --text or --remove")
     data = _load(path)
@@ -448,8 +461,8 @@ def cmd_replace_level_fact(args: argparse.Namespace) -> int:
 def cmd_append_note_index(args: argparse.Namespace) -> int:
     command = "append-note-index"
     path = Path(args.path)
-    if not path.is_file():
-        return _fail(command, "MISSING_CHECKPOINT", f"not found: {path}")
+    if (rc := _missing_checkpoint(command, path)) is not None:
+        return rc
     obj, err = _parse_json_arg(args.json, command)
     if err is not None:
         return err
@@ -505,9 +518,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_path(v)
     v.add_argument("--preset", choices=("resume", "status", "tail"), default="resume")
-    v.add_argument("--decisions", type=int, default=3, help="Tail length for decisions")
     v.add_argument(
-        "--assumptions", type=int, default=5, help="Tail length for assumptions"
+        "--decisions",
+        type=int,
+        default=_DEFAULT_DECISIONS_TAIL,
+        help="Tail length for decisions",
+    )
+    v.add_argument(
+        "--assumptions",
+        type=int,
+        default=_DEFAULT_ASSUMPTIONS_TAIL,
+        help="Tail length for assumptions",
     )
     v.set_defaults(func=cmd_view)
 

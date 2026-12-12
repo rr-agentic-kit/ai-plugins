@@ -136,7 +136,7 @@ def _job_by_id(glab: GlabClient, job_id: str) -> dict[str, Any]:
     return payload
 
 
-def _download_gitlab_artifacts(glab: GlabClient, job_id: str, dest_dir: Any) -> None:
+def _download_gitlab_artifacts(job_id: str, dest_dir: Any) -> None:
     zip_path = dest_dir / "artifacts.zip"
     result = subprocess.run(
         ["glab", "api", f"projects/:fullpath/jobs/{job_id}/artifacts"],
@@ -204,7 +204,7 @@ def _failed_job_result(
         result["log_path"] = ci_rel(path)
     if artifacts:
         dest = ci_artifacts_dir(failed["failed_job_id"])
-        _download_gitlab_artifacts(client, failed["failed_job_id"], dest)
+        _download_gitlab_artifacts(failed["failed_job_id"], dest)
         result["artifacts_dir"] = ci_rel(dest)
     return result
 

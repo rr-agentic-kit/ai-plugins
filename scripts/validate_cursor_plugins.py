@@ -16,9 +16,6 @@ from jsonschema import Draft7Validator
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_DIR = Path(__file__).resolve().parent / "schemas" / "cursor"
 
-CURSOR_MARKETPLACE = REPO_ROOT / ".cursor-plugin" / "marketplace.json"
-CLAUDE_MARKETPLACE = REPO_ROOT / ".claude-plugin" / "marketplace.json"
-
 _CURSOR_PLUGIN_JSON = ".cursor-plugin/plugin.json"
 _CLAUDE_PLUGIN_JSON = ".claude-plugin/plugin.json"
 _ROOT_PLUGIN_JSON = "plugin.json"

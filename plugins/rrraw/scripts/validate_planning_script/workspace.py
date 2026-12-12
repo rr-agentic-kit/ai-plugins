@@ -495,7 +495,7 @@ def fill_rrr_status_missing(data: dict[str, Any], injection_version: int) -> boo
     return changed
 
 
-def load_doc_frontmatter(
+def _load_doc_frontmatter(
     planning_dir: Path, *, stems: tuple[str, ...] | None = None
 ) -> dict[str, dict[str, Any]]:
     result: dict[str, dict[str, Any]] = {}
@@ -998,7 +998,7 @@ def check_baselines(planning_dir: Path, items: list[Item]) -> list[Issue]:
         planning_dir, _levels_for_dir(status, planning_dir)
     )
     frozen_levels = _load_frozen_levels(planning_dir)
-    frontmatter = load_doc_frontmatter(planning_dir)
+    frontmatter = _load_doc_frontmatter(planning_dir)
     for doc in stems_for_dir(planning_dir):
         issues.extend(
             _check_doc_baseline(

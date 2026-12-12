@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
@@ -13,6 +14,7 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from release_branches import (  # noqa: E402
+    SEED_VERSION_PATTERN,
     WORKFLOW,
     GhError,
     GhRunner,
@@ -43,7 +45,7 @@ Usage:
   release.py <command> [args] [flags]
 
 Commands:
-  open [release/X.Y.0]     Set train to X.Y.0-rc1 (default: lowest open release/*)
+  open [release/X.Y.0]     Set train to X.Y.0-rc-1 (default: lowest open release/*)
   rc [release/X.Y.0]       Tick RC (default: lowest open release/*)
   promote [release/X.Y.0]  Graduate train (default: lowest open release/*)
   hotfix <hotfix/X.Y.Z>    Ship patch version from hotfix branch name
@@ -235,12 +237,10 @@ def cmd_seed(
     ref_override: str | None,
     default_branch_name: str,
     yes: bool,
-    input_fn,
+    input_fn: Callable[[str], str],
 ) -> None:
     if not version:
         die("usage: release.py seed <X.Y.0>", prog=PROG)
-    from release_branches import SEED_VERSION_PATTERN
-
     if not SEED_VERSION_PATTERN.fullmatch(version):
         die(f"seed version must be N.N.0, got: {version}", prog=PROG)
 

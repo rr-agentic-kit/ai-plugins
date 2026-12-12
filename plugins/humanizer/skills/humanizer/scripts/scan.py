@@ -7,7 +7,7 @@ from typing import Any
 
 _PATTERNS_PATH = Path(__file__).with_name("patterns.json")
 
-_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
 _TRANSITION_CLUSTER = re.compile(
     r"(?i)(?:^|[.!?]\s+)(Indeed|Furthermore|However|Notably|Additionally|"
     r"Consequently|Moreover|Therefore|Thus|Hence|Subsequently)\b"
@@ -58,7 +58,7 @@ def _match_entries(
 
 
 def _sentence_stats(text: str) -> dict[str, Any]:
-    sentences = [s.strip() for s in _SENTENCE_SPLIT.split(text.strip()) if s.strip()]
+    sentences = [s.strip() for s in SENTENCE_SPLIT.split(text.strip()) if s.strip()]
     lengths = [len(s.split()) for s in sentences]
     em_dash_count = text.count("\u2014") + text.count("\u2013")
     avg = round(sum(lengths) / len(lengths), 1) if lengths else 0.0
@@ -70,7 +70,7 @@ def _sentence_stats(text: str) -> dict[str, Any]:
 
 
 def _transition_clusters(text: str) -> list[dict[str, Any]]:
-    sentences = [s.strip() for s in _SENTENCE_SPLIT.split(text.strip()) if s.strip()]
+    sentences = [s.strip() for s in SENTENCE_SPLIT.split(text.strip()) if s.strip()]
     hits: list[dict[str, Any]] = []
     cluster: list[tuple[int, str]] = []
     for idx, sentence in enumerate(sentences):

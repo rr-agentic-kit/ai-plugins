@@ -8,7 +8,9 @@ import json
 import re
 import sys
 from collections import defaultdict
+from itertools import combinations
 from pathlib import Path
+from typing import Any
 
 COUNTS_RE = re.compile(
     r"COUNTS:\s*MISSING=(\d+)\s*\|\s*NON-COMPLIANT=(\d+)\s*\|\s*"
@@ -18,7 +20,7 @@ STEP_LINE_RE = re.compile(r"^\- \[ \] \*\*Step")
 TARGET_FILE_RE = re.compile(r"`([^`]+)`")
 
 
-def _load_frontmatter(path: Path) -> dict:
+def _load_frontmatter(path: Path) -> dict[str, Any]:
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---"):
         return {}
@@ -56,12 +58,17 @@ def _plan_paths(plans_dir: Path, chunk: str | None) -> list[Path]:
     ]
 
 
-def _file_set(path: Path, fm: dict) -> set[str]:
+def _file_set(path: Path, fm: dict[str, Any]) -> set[str]:
     if fm.get("target_files"):
         return {str(x) for x in fm["target_files"]}
     body = path.read_text(encoding="utf-8")
     found = set(TARGET_FILE_RE.findall(body))
     return {f for f in found if "/" in f or "." in f}
+
+
+def _has_collision(items: list[tuple[Path, set[str]]]) -> bool:
+    """True when any two plans in a parallel group share a target file."""
+    return any(a & b for (_, a), (_, b) in combinations(items, 2))
 
 
 def cmd_packing_probes(args: argparse.Namespace) -> int:
@@ -71,7 +78,7 @@ def cmd_packing_probes(args: argparse.Namespace) -> int:
         print("ok: no plans", file=sys.stderr)
         return 0
 
-    packs: list[tuple[Path, dict, set[str], int]] = []
+    packs: list[tuple[Path, dict[str, Any], set[str], int]] = []
     for p in paths:
         fm = _load_frontmatter(p)
         if "estimated_context_units" not in fm:
@@ -81,8 +88,7 @@ def cmd_packing_probes(args: argparse.Namespace) -> int:
         packs.append((p, fm, _file_set(p, fm), steps))
 
     # micro_packs
-    multi = [x for x in packs if len(packs) >= 2]
-    if multi:
+    if len(packs) >= 2:
         one_step = sum(1 for _, _, _, s in packs if s == 1)
         if one_step >= max(1, len(packs) // 2):
             print("probe: micro_packs")
@@ -99,11 +105,9 @@ def cmd_packing_probes(args: argparse.Namespace) -> int:
         if g:
             by_group[g].append((p, files))
     for group, items in by_group.items():
-        for i, (_, a) in enumerate(items):
-            for j, (_, b) in enumerate(items):
-                if i < j and a & b:
-                    print(f"probe: parallel_collision group={group}")
-                    return 2
+        if _has_collision(items):
+            print(f"probe: parallel_collision group={group}")
+            return 2
 
     print("ok: all probes pass")
     return 0
@@ -112,7 +116,7 @@ def cmd_packing_probes(args: argparse.Namespace) -> int:
 def cmd_dispatch_queue(args: argparse.Namespace) -> int:
     plans_dir = Path(args.plans_dir)
     paths = _plan_paths(plans_dir, None)
-    nodes: list[dict] = []
+    nodes: list[dict[str, Any]] = []
     for p in paths:
         fm = _load_frontmatter(p)
         nodes.append(
@@ -127,7 +131,7 @@ def cmd_dispatch_queue(args: argparse.Namespace) -> int:
         )
 
     nodes.sort(key=lambda n: (n["pack_sequence"], n["plan_path"]))
-    layers: list[list[dict]] = []
+    layers: list[list[dict[str, Any]]] = []
     done: set[str] = set()
     remaining = nodes[:]
     while remaining:
@@ -139,7 +143,7 @@ def cmd_dispatch_queue(args: argparse.Namespace) -> int:
         if not ready:
             print("error: unknown sequential_after", file=sys.stderr)
             return 1
-        batch: list[dict] = []
+        batch: list[dict[str, Any]] = []
         used_files: set[str] = set()
         for n in sorted(ready, key=lambda x: x["pack_sequence"]):
             if set(n["files"]) & used_files:
@@ -171,6 +175,15 @@ def _parse_counts(text: str) -> tuple[int, int, int, int, int] | None:
     return a, b, c, d, e
 
 
+def _table_rows(text: str) -> list[str]:
+    """Markdown table data rows (header/separator lines excluded)."""
+    return [
+        line
+        for line in text.splitlines()
+        if line.startswith("|") and "---" not in line and "Target" not in line
+    ]
+
+
 def cmd_aggregate_counts(args: argparse.Namespace) -> int:
     totals = [0, 0, 0, 0, 0]
     rows: list[str] = []
@@ -183,10 +196,7 @@ def cmd_aggregate_counts(args: argparse.Namespace) -> int:
             return 1
         for i, v in enumerate(parsed):
             totals[i] += v
-        if "|" in text:
-            for line in text.splitlines():
-                if line.startswith("|") and "---" not in line and "Target" not in line:
-                    rows.append(line)
+        rows.extend(_table_rows(text))
 
     print(
         "COUNTS: "

@@ -64,9 +64,7 @@ def _is_orchestrator_skill(skill_text: str) -> bool:
     data_rows = 0
     for row in _ACTION_TABLE_DATA_ROW_RE.finditer(section):
         first_cell = row.group(1).strip()
-        if first_cell.startswith("-") or first_cell.lower() == "action":
-            continue
-        if first_cell.lower() in {"action id", "action"}:
+        if first_cell.startswith("-") or first_cell.lower() in {"action", "action id"}:
             continue
         data_rows += 1
     return data_rows >= 3

@@ -52,6 +52,15 @@ def _load(path: Path) -> dict[str, Any]:
     return data
 
 
+def _upsert_by_id(rows: list[Any], obj: dict[str, Any]) -> bool:
+    """Merge obj into the first dict row with the same id; True when merged."""
+    for i, row in enumerate(rows):
+        if isinstance(row, dict) and row.get("id") == obj.get("id"):
+            rows[i] = {**row, **obj}
+            return True
+    return False
+
+
 def _atomic_write(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(
@@ -231,16 +240,13 @@ def cmd_append_assumption(args: argparse.Namespace) -> int:
         return _fail("append-assumption", "SHAPE", "assumptions is not a list")
     # upsert by id when present
     aid = obj.get("id")
-    if aid:
-        for i, row in enumerate(assumptions):
-            if isinstance(row, dict) and row.get("id") == aid:
-                assumptions[i] = {**row, **obj}
-                _atomic_write(path, data)
-                return _envelope(
-                    "append-assumption",
-                    ok=True,
-                    result={"path": str(path), "id": aid, "upserted": True},
-                )
+    if aid and _upsert_by_id(assumptions, obj):
+        _atomic_write(path, data)
+        return _envelope(
+            "append-assumption",
+            ok=True,
+            result={"path": str(path), "id": aid, "upserted": True},
+        )
     assumptions.append(obj)
     _atomic_write(path, data)
     return _envelope(
@@ -465,20 +471,18 @@ def cmd_append_note_index(args: argparse.Namespace) -> int:
     if not isinstance(bucket, list):
         return _fail(command, "SHAPE", f"note_sessions.{args.level} is not a list")
     # upsert by id (same contract as append-assumption)
-    for i, row in enumerate(bucket):
-        if isinstance(row, dict) and row.get("id") == obj["id"]:
-            bucket[i] = {**row, **obj}
-            _atomic_write(path, data)
-            return _envelope(
-                command,
-                ok=True,
-                result={
-                    "path": str(path),
-                    "level": args.level,
-                    "id": obj["id"],
-                    "upserted": True,
-                },
-            )
+    if _upsert_by_id(bucket, obj):
+        _atomic_write(path, data)
+        return _envelope(
+            command,
+            ok=True,
+            result={
+                "path": str(path),
+                "level": args.level,
+                "id": obj["id"],
+                "upserted": True,
+            },
+        )
     bucket.append(obj)
     _atomic_write(path, data)
     return _envelope(
