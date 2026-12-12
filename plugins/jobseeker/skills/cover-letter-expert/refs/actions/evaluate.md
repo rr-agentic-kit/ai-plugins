@@ -32,15 +32,7 @@ cl-eval-report
 ### `cl-eval-static`
 
 - **Outcome:** JSON checks from `scripts/evaluate_static.py`.
-- **Done when:** Script run (or STATIC SKIPPED with reason); keep the JSON envelope for lean report (do not retype check tables by hand).
-
-**Invoke (from skill root):**
-
-```bash
-python3 scripts/evaluate_static.py --letter <path-or-> [--jd <path>] [--company NAME] [--role TITLE] [--channel full|short]
-```
-
-`--jd` path is optional and recorded only; static checks do not parse JD content yet.
+- **Done when:** Script run with `--lean` per `refs/gates.md` Static gate (or STATIC SKIPPED with reason); paste its lean `static` object into the report payload — do not hand-derive it or retype check tables.
 
 ### `cl-eval-judgment`
 
@@ -50,12 +42,4 @@ python3 scripts/evaluate_static.py --letter <path-or-> [--jd <path>] [--company 
 ### `cl-eval-report`
 
 - **Outcome:** Markdown report rendered from lean JSON — **do not invent** Verdict/Static/Judgment scaffold prose.
-- **Done when:** Lean payload matches `refs/templates/reports/cover-eval.schema.json` (static summary from script JSON + judgment array); render succeeds; Verdict stated (PASS only if static PASS and judgment floors met); offer improve if FAIL.
-
-**Render (from skill root):**
-
-```bash
-python3 scripts/render_cover_eval.py --in <lean.json> --out <report.md>
-```
-
-Exit **2** → fix lean JSON from stderr `path: message` lines and re-run. Do **not** Write full report markdown by hand.
+- **Done when:** Lean payload matches `refs/templates/reports/cover-eval.schema.json` (script `--lean` static object + judgment array); render succeeds per `refs/gates.md` Report contract; Verdict stated; offer improve if FAIL.

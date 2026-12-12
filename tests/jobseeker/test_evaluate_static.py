@@ -80,6 +80,21 @@ class TestEvaluateStatic(unittest.TestCase):
         wc = next(c for c in payload["checks"] if c["id"] == "static.word_count")
         self.assertEqual(wc["status"], "FAIL")
 
+    def test_lean_flag_emits_static_object(self) -> None:
+        letter = FIXTURES / "cover_letter_good.txt"
+        code, payload = run_evaluate("--letter", str(letter), "--lean")
+        self.assertEqual(code, 0)
+        self.assertEqual(set(payload), {"verdict", "failing_ids", "summary"})
+        self.assertEqual(payload["verdict"], "PASS")
+        self.assertEqual(payload["failing_ids"], [])
+
+    def test_lean_flag_lists_failing_ids(self) -> None:
+        letter = FIXTURES / "cover_letter_banned.txt"
+        code, payload = run_evaluate("--letter", str(letter), "--lean")
+        self.assertEqual(code, 1)
+        self.assertEqual(payload["verdict"], "FAIL")
+        self.assertIn("static.banned_phrase", payload["failing_ids"])
+
 
 if __name__ == "__main__":
     unittest.main()

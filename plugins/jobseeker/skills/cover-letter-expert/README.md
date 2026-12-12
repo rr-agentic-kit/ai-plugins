@@ -11,17 +11,9 @@ Cover letters still matter when a human reads the packet, but most agent drafts 
 ## What
 
 - **Inputs:** Resume + JD or role description via **path, paste, or URL** (fetch linked postings when needed). Optional `~/career/` archives, `voice_sample`, `extra_facts`, and company notes accelerate drafting when present.
-- **Length / channels SoT:** `refs/questioning.md` Delivery channels (full / short / skip bands + coach Gate 6 divergence note).
+- **Length / channels:** full / short / skip bands live in the skill's Delivery channels ref (see Notes).
 - **Channels:** FULL letter, SHORT note, or SKIP when the posting channel does not warrant a letter.
-- **Actions:** `generate`, `evaluate`, `improve` — see `SKILL.md` and `refs/actions/*.md` for procedure.
-
-## Actions
-
-| Action | Outcome | Pick when |
-|--------|---------|-----------|
-| **generate** | Draft letter, short note, or skip recommendation | New application; no letter yet or starting from resume + JD only |
-| **evaluate** | Static PASS/FAIL + 0–2 judgment scores + probes | Critique an existing letter before send |
-| **improve** | Evaluate → ranked rewrites → rewrite → re-evaluate | Letter exists; user wants targeted fixes under integrity contract |
+- **Actions:** `generate` (draft or skip), `evaluate` (static + 0–2 judgment report), `improve` (evaluate → rewrite, ≤2 cycles).
 
 ## When
 
@@ -58,15 +50,15 @@ Auto-invoke on cover-letter verbs (generate, evaluate, improve, critique, short 
 
 ### Intake
 
-Route mode via `refs/disambiguation.md`; required fields per `refs/questioning.md`.
+Action and required fields are resolved at intake from the user message.
 
 ### Clarify
 
-AskQuestion preferred for channel fork and gap questions; text-mode lists the same options as `refs/questioning.md` (no stall).
+AskQuestion preferred for channel fork and gap questions; text-mode lists the same options (no stall).
 
 ### Output
 
-Evaluate: lean JSON → `scripts/render_cover_eval.py` per `refs/gates.md` + `cover-eval.schema.json`. Generate/improve: channel decision first, then artifact or skip rationale.
+Evaluate: lean JSON rendered by script. Generate/improve: channel decision first, then artifact or skip rationale.
 
 ### Close
 
@@ -84,8 +76,8 @@ After deliver: offer evaluate if only generate ran; hand off full-application pa
 
 ## Constraints
 
-Integrity, audience, and static invoke: **`SKILL.md`** and **`refs/gates.md`** (not duplicated here).
+Integrity, audience, and static invoke: see Notes (not duplicated here).
 
 ## Notes
 
-Static script and `--jd` semantics: `SKILL.md` § Static audit; `scripts/README.md` for exit codes.
+Path map: routing + subtask loads `SKILL.md`; length bands `refs/questioning.md` Delivery channels; integrity, static invoke, `--jd`, report contract `refs/gates.md`; exit codes `scripts/README.md`; procedures `refs/actions/*.md`.

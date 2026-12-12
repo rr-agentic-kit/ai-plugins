@@ -2,7 +2,7 @@
 
 ## evaluate_static.py
 
-Mechanical cover letter checks: word count band, banned phrases, prose structure, optional company/role tokens. `--jd` records a path only; JD text is not parsed for keyword checks yet.
+Mechanical cover letter checks: word count band, banned phrases, prose structure, optional company/role tokens. `--jd` semantics: `refs/gates.md` Static gate.
 
 ### Invoke
 
@@ -15,7 +15,7 @@ python3 scripts/evaluate_static.py --letter - --channel short < letter.txt
 
 ### stdout
 
-JSON object:
+`--lean` instead prints only `{"verdict": "PASS|FAIL", "failing_ids": [...], "summary": "..."}` (the lean report `static` object). Default JSON object:
 
 ```json
 {
@@ -38,7 +38,7 @@ Minor-severity FAILs (paragraph count, markdown structure) still fail verdict wh
 
 ## render_cover_eval.py
 
-Formats evaluate/improve reports from lean JSON (`refs/templates/reports/cover-eval.schema.json`). Agents emit lean JSON only; do not invent report markdown.
+Formats evaluate/improve reports from lean JSON (`refs/templates/reports/cover-eval.schema.json`). Report contract: `refs/gates.md`.
 
 ### Invoke
 

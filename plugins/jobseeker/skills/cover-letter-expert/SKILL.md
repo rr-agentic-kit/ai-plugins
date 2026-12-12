@@ -1,10 +1,10 @@
 ---
 name: cover-letter-expert
-description: Draft, evaluate, and improve cover letters for senior SWE/AI/ML roles from resume + JD. Use when writing, critiquing, or fixing a letter or short note.
+description: Draft, evaluate, and improve one cover letter or short note for senior SWE/AI/ML roles from resume + JD. Use when writing, critiquing, or fixing a letter. Not for master cover components, resume tailoring, or full-application packets (use resume-expert).
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash(python3 scripts/evaluate_static.py*), Bash(python3 scripts/render_cover_eval.py*), AskQuestion, TodoWrite
 ---
 
-# Cover letter specialist
+# Cover letter expert
 
 ## Purpose
 
@@ -35,11 +35,13 @@ Hard stops and integrity gates: **`refs/gates.md`** (G-facts, G-gaps, G-fabricat
 | `refs/evidence.md` | Mapping, draft invariants, improve rewrites |
 | `refs/gates.md` | Integrity, static/judgment exit contract |
 | `refs/actions/*.md` | Step procedures per action |
-| `refs/rubrics/cover-letter.rubric.md` | Judgment 0–2 scores |
+| `refs/rubrics/cover-letter.rubric.md` | Judgment 0–2 scores + floors (SoT) |
 | `refs/reference/structure.md` | 4-block letter shape |
 | `refs/reference/banned-phrases.md` | Static audit phrase list |
 | `refs/humanizer.md` | **Required** prose gate — humanizer generate/rewrite |
 | `refs/templates/reports/cover-eval.schema.json` | Lean evaluate/improve report contract |
+
+Per-subtask load sets: **Progressive disclosure** below.
 
 **Dependency:** Install plugin **humanizer** (marketplace). Letter-specific tone/brief: `refs/humanizer.md`; workflows: humanizer `SKILL.md`.
 
@@ -55,12 +57,17 @@ Detect via `refs/disambiguation.md`. Default to **generate** when user applies t
 
 ## Procedure
 
-Compress steps when the user message already satisfies them. **Delivery channels:** Prefer AskQuestion for FULL / SHORT / SKIP; text-mode use the same three options as `refs/questioning.md` (no stall). **Task agents:** N/A — TodoWrite + action refs only. **Ref fallback:** If Shared refs / Progressive disclosure has no row for a subtask, stop and name the gap — do not invent procedure.
+Compress steps when the user message already satisfies them.
+
+- **Delivery channels:** prefer AskQuestion for FULL / SHORT / SKIP; text-mode uses the same three options per `refs/questioning.md` (no stall).
+- **Task agents:** N/A — TodoWrite + action refs only.
+- **Ref fallback:** no Progressive disclosure row for a subtask → stop and name the gap; do not invent procedure.
+- **Stops:** see **Stop rules** below — they bind every step.
 
 ```
 1. Intake [`cl-route`]        — disambiguation + questioning; seed action intent per refs/disambiguation.md. Done: action + inputs resolved.
 2. Act [`cl-act`]             — TodoWrite ids from matching refs/actions/<action>.md. Done: action steps complete.
-3. Gate [`cl-gate`]           — evaluate/improve: static + judgment per gates.md. generate: fact-check + integrity.
+3. Gate [`cl-gate`]           — evaluate/improve: static + judgment per gates.md. generate: fact-check + integrity. Done: gates PASS (or user accepts draft-only / STATIC SKIPPED) and verdict stated.
 4. Deliver [`cl-deliver`]     — chat and/or confirm-before-write. Done: user has artifact or explicit skip.
 ```
 
@@ -72,16 +79,7 @@ Length bands, channel shapes, and coach Gate 6 divergence: **`refs/questioning.m
 
 ## Static audit
 
-From this skill directory:
-
-```bash
-python3 scripts/evaluate_static.py --letter <path> [--jd <path>] [--company NAME] [--role TITLE] [--channel full|short]
-python3 scripts/render_cover_eval.py --in <lean.json> --out <report.md>
-```
-
-`--jd` — optional path recorded only; script does **not** parse JD keywords for mechanical checks today.
-
-Prefer script output for mechanical checks before claiming evaluate PASS or improve done. Evaluate/improve reports: emit lean JSON per `refs/templates/reports/cover-eval.schema.json`, then render — do not invent the report scaffold. Render exit **2** → fix lean JSON and re-run.
+Prefer script output for mechanical checks before claiming evaluate PASS or improve done. Invoke lines, exit codes, `--jd` semantics, and the lean-report/render contract: **`refs/gates.md`** (Static gate, Report contract). Do not invent the report scaffold.
 
 ## Progressive disclosure
 

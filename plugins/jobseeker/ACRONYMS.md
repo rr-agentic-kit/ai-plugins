@@ -21,3 +21,4 @@
 | SHORT | Short note channel | 2–3 sentences; 40–100 words static band |
 | SKIP | No cover letter recommended | Portal or posting channel |
 | HM | Hiring manager | Channel signal for FULL vs SHORT |
+| SMB | Small and Medium-sized Business | Company-size signal in cover-letter-expert questioning |

@@ -21,11 +21,13 @@ Integrity + exit contract for **generate** writes and **improve** apply paths.
 
 Before claiming **evaluate PASS** or finishing **improve** cycle:
 
+From the skill root:
+
 ```bash
-python3 scripts/evaluate_static.py --letter <path-or-> [--jd <path>] [--company NAME] [--role TITLE] [--channel full|short]
+python3 scripts/evaluate_static.py --letter <path-or-> [--jd <path>] [--company NAME] [--role TITLE] [--channel full|short] [--lean]
 ```
 
-`--jd` optional; path presence only — no JD keyword parsing in static checks today.
+`--jd` optional; path recorded only — no JD keyword parsing in static checks today. `--lean` prints the lean `static` object (`verdict`, `failing_ids`, `summary`) ready to paste into the report payload; omit it for the full checks table.
 
 | Outcome | Meaning |
 |---------|---------|
@@ -38,7 +40,7 @@ python3 scripts/evaluate_static.py --letter <path-or-> [--jd <path>] [--company 
 
 Score each rubric dimension **0–2** per `rubrics/cover-letter.rubric.md`.
 
-**Improve stop:** Static PASS **and** judgment **PASS** per rubric floors (all dimensions **≥ 1**; majority of `j.experience`, `j.tailored`, `j.read_posting` at **2**), or user accepts draft-only.
+**Improve stop:** Static PASS **and** judgment **PASS** per `rubrics/cover-letter.rubric.md` Floors (SoT), or user accepts draft-only.
 
 **Improve cap:** After **2** apply cycles without meeting gates → deliver draft-only + manual review note.
 

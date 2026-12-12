@@ -215,6 +215,11 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_BANNED,
         help="Path to banned-phrases markdown list",
     )
+    parser.add_argument(
+        "--lean",
+        action="store_true",
+        help="Print only the lean report static object (verdict, failing_ids, summary)",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -239,10 +244,22 @@ def main(argv: list[str] | None = None) -> int:
         role=args.role,
     )
     verdict = verdict_from(checks)
-    payload = {
+    payload: dict = {
         "checks": [asdict(c) for c in checks],
         "verdict": verdict,
     }
+    if args.lean:
+        failing = [c.id for c in checks if c.status == "FAIL"]
+        payload = {
+            "verdict": verdict,
+            "failing_ids": failing,
+            "summary": (
+                f"{len(checks)} static checks passed"
+                if not failing
+                else f"{len(failing)} of {len(checks)} static checks failed: "
+                + ", ".join(failing)
+            ),
+        }
     json.dump(payload, sys.stdout, indent=2)
     sys.stdout.write("\n")
     return 0 if verdict == "PASS" else 1
