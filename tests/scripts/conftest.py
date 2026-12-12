@@ -64,14 +64,16 @@ def mini_repo(tmp_path: Path) -> Callable[..., Path]:
             plugin_dir = plugins_dir / name
             plugin_dir.mkdir()
             if isinstance(spec, str):
-                cursor_v = claude_v = spec
+                cursor_v = claude_v = codex_v = spec
             else:
                 cursor_v = spec.get("cursor", pyproject_version)
                 claude_v = spec.get("claude", pyproject_version)
+                codex_v = spec.get("codex", claude_v)
 
             manifests: list[tuple[str, str]] = [
                 (".cursor-plugin/plugin.json", cursor_v),
                 (".claude-plugin/plugin.json", claude_v),
+                (".codex-plugin/plugin.json", codex_v),
             ]
             for rel, version in manifests:
                 if omit_manifest == (name, rel):

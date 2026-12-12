@@ -154,7 +154,7 @@ def test_open_sets_rc1(mini_repo, monkeypatch, capsys):
 
     assert _pyproject_version(root) == "0.1.0-rc-1"
     versions = _manifest_versions(root)
-    assert len(versions) == 4
+    assert len(versions) == 6
     assert set(versions.values()) == {"0.1.0-rc-1"}
     out = capsys.readouterr().out
     assert "action=open" in out
@@ -220,7 +220,7 @@ def test_hotfix_sets_patch_version(mini_repo, monkeypatch, capsys):
 
     assert _pyproject_version(root) == "0.1.1"
     versions = _manifest_versions(root)
-    assert len(versions) == 4
+    assert len(versions) == 6
     assert set(versions.values()) == {"0.1.1"}
     out = capsys.readouterr().out
     assert "action=hotfix" in out
