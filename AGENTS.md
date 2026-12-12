@@ -30,7 +30,7 @@ mise install --locked   # uv, lefthook, agent CLIs (see mise.toml)
 just hooks-install      # after clone or lefthook.yml changes
 just validate-plugins   # validate-claude + validate-cursor + validate-codex
 just e2e-claude         # marketplace add/list + install/list (isolated config)
-just e2e-cursor         # validate-cursor + optional account registration (no cursor install CLI)
+just e2e-cursor         # = validate-cursor (no usable cursor-agent install/list CLI)
 just e2e-codex          # marketplace add/list + plugin add/list (isolated CODEX_HOME)
 uv run python scripts/install_claude_local.py
 uv run python scripts/bump_plugins_version.py {major|minor|patch|rc}  # rc also runs install_claude_local

@@ -99,9 +99,8 @@ validate-plugins: validate-claude validate-cursor validate-codex
 e2e-claude:
     mise exec -- uv run python scripts/e2e_marketplace.py claude
 
-# cursor-agent has no plugin install/list CLI; see scripts/e2e_marketplace.py.
+# cursor-agent has no plugin install/list CLI and its marketplace cmds need an API key.
 e2e-cursor: validate-cursor
-    mise exec -- uv run python scripts/e2e_marketplace.py cursor
 
 e2e-codex:
     mise exec -- uv run python scripts/e2e_marketplace.py codex

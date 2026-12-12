@@ -82,38 +82,10 @@ def test_codex_flow_and_failure(tmp_path: Path) -> None:
         e2e.e2e_codex(repo, Fake(drop="foo"), tmp_path / "h")
 
 
-def test_cursor_skip_and_register(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    repo = _repo(tmp_path)
-    fake = Fake()
-    e2e.e2e_cursor(repo, fake, tmp_path, None)
-    assert fake.calls == []
-    assert "skipped" in capsys.readouterr().out
-    e2e.e2e_cursor(repo, fake, tmp_path, "https://example.com/r.git")
-    assert [c[3] for c in fake.calls] == ["add", "list", "remove"]
-
-
-def test_cursor_remove_runs_on_failure(tmp_path: Path) -> None:
-    calls: list[list[str]] = []
-
-    def run(argv: list[str], env) -> str:
-        calls.append(argv)
-        return "other"
-
-    with pytest.raises(e2e.E2EError):
-        e2e.e2e_cursor(_repo(tmp_path), run, tmp_path, "u")
-    assert calls[-1][3] == "remove"
-
-
-def test_main_missing_binary_and_cursor(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_main_missing_binary(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     repo = _repo(tmp_path)
     monkeypatch.setattr(e2e.shutil, "which", lambda _b: None)
     assert e2e.main(["codex", "--repo", str(repo)]) == 1
-    monkeypatch.delenv("E2E_CURSOR_MARKETPLACE_URL", raising=False)
-    assert e2e.main(["cursor", "--repo", str(repo)]) == 0
 
 
 def test_main_claude_ok(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

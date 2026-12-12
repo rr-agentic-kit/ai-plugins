@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Per-runtime marketplace e2e: register -> list -> install -> list.
 
-Usage: e2e_marketplace.py {claude|cursor|codex} [--repo PATH]
+Usage: e2e_marketplace.py {claude|codex} [--repo PATH]
 
 claude/codex run against a throwaway config dir (CLAUDE_CONFIG_DIR / CODEX_HOME), so
-user state is untouched. cursor-agent has no plugin install/list CLI and registers
-marketplaces on the *account* (git URL only), so registration runs only when
-E2E_CURSOR_MARKETPLACE_URL is set (add -> list -> remove); otherwise the target is
-the offline manifest validation (validate-cursor).
+user state is untouched. Cursor has no equivalent: cursor-agent has no plugin
+install/list CLI and its marketplace commands need an account API key, so the cursor
+target is offline manifest validation only (`just e2e-cursor` = validate-cursor).
 """
 
 from __future__ import annotations
@@ -106,24 +105,6 @@ def e2e_codex(repo: Path, run: Runner, codex_home: Path) -> None:
     )
 
 
-def e2e_cursor(repo: Path, run: Runner, home: Path, url: str | None) -> None:
-    del home
-    cursor = ["cursor-agent", "plugin", "marketplace"]
-    name, _ = load_catalog(repo)
-    if not url:
-        print(
-            "cursor: marketplace registration skipped (account-scoped, git URL only); "
-            "set E2E_CURSOR_MARKETPLACE_URL (+ CURSOR_API_KEY) to enable"
-        )
-        return
-    run([*cursor, "add", url], {})
-    try:
-        _require(name in run([*cursor, "list"], {}), f"marketplace {name} not listed")
-    finally:
-        run([*cursor, "remove", url], {})
-    print(f"cursor: {name} registered and listed via {url}")
-
-
 def _need(binary: str) -> None:
     if shutil.which(binary) is None:
         raise E2EError(f"{binary} not found on PATH")
@@ -131,7 +112,7 @@ def _need(binary: str) -> None:
 
 def main(argv: list[str] | None = None, run: Runner = run_cmd) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("runtime", choices=("claude", "cursor", "codex"))
+    parser.add_argument("runtime", choices=("claude", "codex"))
     parser.add_argument("--repo", type=Path, default=REPO_ROOT)
     args = parser.parse_args(argv)
     repo = args.repo.resolve()
@@ -141,13 +122,9 @@ def main(argv: list[str] | None = None, run: Runner = run_cmd) -> int:
             if args.runtime == "claude":
                 _need("claude")
                 e2e_claude(repo, run, home)
-            elif args.runtime == "codex":
+            else:
                 _need("codex")
                 e2e_codex(repo, run, home)
-            else:
-                e2e_cursor(
-                    repo, run, home, os.environ.get("E2E_CURSOR_MARKETPLACE_URL")
-                )
     except E2EError as exc:
         print(f"e2e {args.runtime}: {exc}", file=sys.stderr)
         return 1
