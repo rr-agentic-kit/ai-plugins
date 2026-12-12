@@ -224,14 +224,6 @@ def write_status_yaml(path: Path, data: dict[str, Any]) -> None:
     path.write_text(dumped, encoding="utf-8")
 
 
-def parse_frontmatter(text: str) -> dict[str, Any]:
-    match = FRONTMATTER_RE.match(text)
-    if not match:
-        return {}
-    data = yaml.safe_load(match.group(1))
-    return data if isinstance(data, dict) else {}
-
-
 def split_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     match = FRONTMATTER_RE.match(text)
     if not match:
@@ -239,6 +231,10 @@ def split_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     data = yaml.safe_load(match.group(1))
     fm = data if isinstance(data, dict) else {}
     return fm, text[match.end() :]
+
+
+def parse_frontmatter(text: str) -> dict[str, Any]:
+    return split_frontmatter(text)[0]
 
 
 def _utc_now_stamp() -> str:
