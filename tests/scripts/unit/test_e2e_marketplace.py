@@ -69,8 +69,10 @@ def test_claude_flow(tmp_path: Path) -> None:
 
 
 def test_claude_missing_plugin_fails(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    fake = Fake(drop="bar")
     with pytest.raises(e2e.E2EError, match="bar"):
-        e2e.e2e_claude(_repo(tmp_path), Fake(drop="bar"), tmp_path / "cfg")
+        e2e.e2e_claude(repo, fake, tmp_path / "cfg")
 
 
 def test_codex_flow_and_failure(tmp_path: Path) -> None:
@@ -78,8 +80,9 @@ def test_codex_flow_and_failure(tmp_path: Path) -> None:
     fake = Fake()
     e2e.e2e_codex(repo, fake, tmp_path / "h")
     assert ["codex", "plugin", "add", "foo@mk", "--json"] in fake.calls
+    failing = Fake(drop="foo")
     with pytest.raises(e2e.E2EError, match="foo"):
-        e2e.e2e_codex(repo, Fake(drop="foo"), tmp_path / "h")
+        e2e.e2e_codex(repo, failing, tmp_path / "h")
 
 
 def test_main_missing_binary(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -105,7 +108,8 @@ def test_codex_plugins_generate_and_check(tmp_path: Path) -> None:
     assert cp.main([], repo) == 0
     assert cp.main(["--check"], repo) == 0
     manifest = json.loads((repo / "plugins/foo/.codex-plugin/plugin.json").read_text())
-    assert manifest["skills"] == "./skills/" and manifest["version"] == "1.0.0"
+    assert manifest["skills"] == "./skills/"
+    assert manifest["version"] == "1.0.0"
     mk = json.loads((repo / ".agents/plugins/marketplace.json").read_text())
     assert mk["plugins"][0]["source"] == {"source": "local", "path": "./plugins/foo"}
 
