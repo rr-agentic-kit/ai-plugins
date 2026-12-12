@@ -1,10 +1,10 @@
-{# Pre-write reflection — scaffolding only. #}
+{# Reflection — scaffolding only. #}
 {% if result == "PASSED" %}
-{% set next_line = "PASSED: proceed to pre-ship, then write, then post-write static" %}
+{% set next_line = "PASSED: proceed to pre-ship (then independent verify under auto)" %}
 {% else %}
-{% set next_line = "FAILED: revise draft; re-run reflection → pre-ship; do not treat run-improve-next as gate satisfaction" %}
+{% set next_line = "FAILED: edit the written paths; re-run from static (cap 2); do not treat run-improve-next as gate satisfaction" %}
 {% endif -%}
-## Pre-write reflection
+## Reflection
 
 - Target: `{{ target }}`
 - Type: {{ type }}

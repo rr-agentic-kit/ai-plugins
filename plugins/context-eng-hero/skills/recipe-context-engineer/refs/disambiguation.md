@@ -24,15 +24,7 @@ When proceeding without asking, state these once inline:
 | **Audience** | Agent runtime if artifact is skill/command/agent/workflow; human if command-only UX |
 | **Failure mode** | "Silent wrong behavior" if not specified for extract drafts only |
 
-## Retry caps
-
-| Class | Max rounds | Beyond cap |
-|-------|------------|------------|
-| Path resolution | 2 AskQuestion rounds | Stop: "Cannot proceed without a target path." |
-| Action routing | 1 AskQuestion | Default to design-assist; state default |
-| Contradiction resolution | 1 AskQuestion | Conservative default (fix < redesign < create) or stop if unresolvable |
-| Unclear instruction | 1 AskQuestion + 1 open ask | Proceed with stated assumption |
-| Write gate revision | 2 cycles | Draft-only in chat; "Manual review required." |
+Retry caps and stops: SKILL **Exit conditions** (SoT).
 
 ## Contradiction detection
 
@@ -47,5 +39,3 @@ Trigger when the same message contains conflicting signals:
 | Scope conflict | Two unrelated outcomes in one request | Advisory critique → suggest split |
 
 **Conservative default order** (when unresolved after 1 round): **fix** < **redesign** < **create** — prefer the least disruptive action and state the default.
-
-**Hard stop:** If contradiction remains after 1 round and conservative default is unsafe → "Conflicting signals: [A] vs [B]. Rephrase and re-invoke." Stop.

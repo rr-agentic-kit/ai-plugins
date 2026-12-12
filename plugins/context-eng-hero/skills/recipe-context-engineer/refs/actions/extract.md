@@ -63,13 +63,13 @@
 ### Step 4: `extract-4-gates`
 
 - **Outcome:** Shared write gates evaluated when user requested a file.
-- **Done when:** If write requested: all four gates in `refs/actions/shared-write-gates.md` completed (same contract as **create**). If chat-only: N/A with reason.
+- **Done when:** If write requested: write the file, then all gates in `refs/actions/shared-write-gates.md` (same contract as **create**). If chat-only: N/A with reason.
 
 ### Step 5: `extract-5-close`
 
 - **Outcome:** Deliverable returned; loop closed.
-- **Done when:** Draft + provenance in chat, or file written only if gates PASSED; **post-create-routing** or **Next Up** per `close-contract.md`.
+- **Done when:** Draft + provenance in chat, or file written with its gate results; **post-create-routing** or **Next Up** per `close-contract.md`.
 
 ## Stop
 
-No silent invention of missing business facts—list open questions explicitly. **Anti-cheat:** do not spawn `improve`, `audit-redesign`, or opportunity Tasks as a draft substitute—opportunity-clean is owned by pre-write reflection when writing.
+No silent invention of missing business facts—list open questions explicitly.

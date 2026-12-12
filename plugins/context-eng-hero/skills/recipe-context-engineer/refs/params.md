@@ -12,6 +12,7 @@
 | `--auto-learn` | **Alias:** `--auto --learn` (composition; not a third mode) |
 | `--improve` | Improve action (declared path required); compose with `--auto` for autonomy |
 | `--optimize` | **Alias:** `--improve` (same action + same `--auto` composition; not a third mode) |
+| `--blind` | Test action only: force execute-then-judge probes (`actions/test.md`); default when this session wrote the target |
 
 **Forbidden on this skill:** effective `--commit` / `--push` (never `git commit` / forge ship from CE).
 
@@ -25,19 +26,8 @@ defaults:
   fix: false        # action id fix, not shared --fix flag
   skip_hooks: false
   dry_run: false
+  blind: false      # test action only; on by default when this session wrote the target
   max_epochs: null
 ```
 
-## Safe defaults (effective `auto`)
-
-| Situation | Resolve to |
-|-----------|------------|
-| `--auto-learn` absorb on PASS | Auto-approve write gate; skip post-learn-routing |
-| `--auto` improve (`--improve` / `--optimize`) | Skip approve-apply-plan + post-improve-routing on PASS paths |
-| `--auto` fix/redesign after learn chain | Skip post-fix/post-redesign routing → Next Up |
-| Unresolvable absorb-into / cache-only | **Stop** (never invent source) |
-| Write outside plugin source | **Stop** (always-escalate) |
-
-## Manual ask posture
-
-Default: path/action/type/invoke/skill-UX gates per `questioning.md`; improve approve-apply-plan; write approve-revise-abort unless `auto` mode.
+Gate skips under effective `auto`, safe defaults, and the always-escalate floor: [auto-policy.md](auto-policy.md).

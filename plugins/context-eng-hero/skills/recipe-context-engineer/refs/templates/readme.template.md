@@ -52,7 +52,7 @@
 
 ### Output
 
-<!-- OPTIONAL (skill-ref.readme.spec): banners, PASS/FAIL, draft-only on gate fail -->
+<!-- OPTIONAL (skill-ref.readme.spec): banners, PASS/FAIL, named FAIL report on gate fail -->
 
 ### Close
 

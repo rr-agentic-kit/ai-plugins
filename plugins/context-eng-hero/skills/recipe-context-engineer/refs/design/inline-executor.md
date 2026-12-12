@@ -75,7 +75,7 @@ Chat return stays tiny (status + counts + path); parent reads lean JSON or rende
 | Task prompt | Fill `templates/task-prompt.template.md` or action-specific template |
 | Nested Task | **Forbidden** from executor |
 | Parent re-invoke | Executor MUST NOT invoke owning orchestrator skill for same job |
-| Write gates | Executor runs **no** write gates — parent owns reflection → pre-ship → Write → post-write static |
+| Write gates | Executor runs **no** write gates — parent owns write → static → reflection → pre-ship (+ verify under `auto`) |
 
 Exemplar parent step: `actions/improve.md` → `improve-2-parallel-audits`.
 
@@ -106,6 +106,7 @@ SoT: `templates/reports/README.md`, `helper-cli.md` **Lean emit + schema + rende
 |------|----------|---------------|---------------|-------------|
 | Compliance audit | `refs/executors/compliance.md` | `actions/improve.md` | `templates/improve-compliance-task.template.md` | `templates/reports/compliance.schema.json` |
 | Opportunity audit | `refs/executors/opportunity.md` | `actions/improve.md` | `templates/improve-opportunity-task.template.md` | `templates/reports/opportunity.schema.json` |
+| Blind probe pair (sequential) | `refs/executors/blind-subject.md` → `refs/executors/blind-judge.md` | `actions/test.md` `--blind` | `templates/task-prompt.template.md` | — (chat table) |
 | Parallel spawn step | — | `actions/improve.md` `improve-2-parallel-audits` | Both templates above | Parent renders via `render_ce_report.py` |
 
 Link exemplars; do not duplicate executor bodies in this ref.

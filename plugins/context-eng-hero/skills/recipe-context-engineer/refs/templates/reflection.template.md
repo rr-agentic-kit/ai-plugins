@@ -1,9 +1,9 @@
-# Pre-write reflection output template
+# Reflection output template
 
-Emit this block on **create**, **fix**, **redesign**, **extract** (file write), **design assist write**, and **improve** (combined draft) before the write gate. **No** numeric score. **PASS** only if every judgment, harness, and opportunity-clean row is PASS (static must already PASS).
+Emit this block on **create**, **fix**, **redesign**, **extract** (file write), **design assist write**, and **improve** (combined apply), after the static gate. **No** numeric score. **PASS** only if every judgment, harness, and opportunity-clean row is PASS (static must already PASS).
 
 ```markdown
-## Pre-write reflection
+## Reflection
 
 - Target: `<relative-path>`
 - Type: skill | command | agent | rule | workflow
@@ -35,8 +35,8 @@ Emit this block on **create**, **fix**, **redesign**, **extract** (file write), 
 - <labels from failure-patterns.md or improvement-patterns.md if any FAIL>
 
 ### Next
-- PASSED: proceed to pre-ship, then write, then post-write static
-- FAILED: **PRE-WRITE REFLECTION FAILED** — revise draft; re-run reflection → pre-ship; do not write; do **not** treat “run improve next” as gate satisfaction
+- PASSED: proceed to pre-ship (then independent verify under `auto`)
+- FAILED: **REFLECTION FAILED** — edit the written paths; re-run from static (cap 2); do **not** treat “run improve next” as gate satisfaction
 ```
 
-**Verdict:** **PASSED** only if **all** judgment, harness, **and** opportunity-clean rows pass. Any FAIL → **FAILED** and block write.
+**Verdict:** **PASSED** only if **all** judgment, harness, **and** opportunity-clean rows pass. Any FAIL → **FAILED**; the hosting action is not done.
