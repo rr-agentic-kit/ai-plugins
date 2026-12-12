@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 from typing import Any
 
@@ -172,29 +173,16 @@ def check_parents(items: list[Item]) -> list[Issue]:
 
 
 def _check_cycles(items: list[Item]) -> list[Issue]:
-    by_id = {item.id: item for item in items}
-    color: dict[str, int] = {item.id: 0 for item in items}
-    issues: list[Issue] = []
-
-    def visit(nid: str) -> bool:
-        color[nid] = 1
-        parent = by_id[nid].parent
-        if parent and parent in by_id:
-            if color[parent] == 1:
-                return True
-            if color[parent] == 0 and visit(parent):
-                return True
-        color[nid] = 2
-        return False
-
-    seen_cycle = False
-    for item_id in color:
-        if color[item_id] == 0 and visit(item_id):
-            seen_cycle = True
-            break
-    if seen_cycle:
-        issues.append(Issue.error("CYCLE", "parent walk contains a cycle"))
-    return issues
+    ids = {item.id for item in items}
+    graph: dict[str, set[str]] = {item.id: set() for item in items}
+    for item in items:
+        if item.parent and item.parent in ids:
+            graph[item.id] = {item.parent}
+    try:
+        TopologicalSorter(graph).prepare()
+    except CycleError:
+        return [Issue.error("CYCLE", "parent walk contains a cycle")]
+    return []
 
 
 def _check_supersedes_link(item: Item, by_id: dict[str, Item]) -> list[Issue]:
