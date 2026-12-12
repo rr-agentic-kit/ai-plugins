@@ -32,7 +32,7 @@ jobs:
       - name: Validate plugin versions
         run: just validate-versions
 
-      - name: Validate plugins (Claude CLI + Cursor manifests)
+      - name: Validate plugins (Claude CLI + Cursor + Codex manifests)
         run: just validate-plugins
 
       - name: Ruff
@@ -52,6 +52,24 @@ jobs:
 
       - name: Pytest (threshold, no XML)
         run: just test
+
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [claude, cursor, codex]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install mise tools
+        uses: jdx/mise-action@v5
+
+      - name: Sync dependencies
+        run: uv sync --frozen --all-groups
+
+      - name: Marketplace e2e (${{ matrix.runtime }})
+        run: just e2e-${{ matrix.runtime }}
 
   sonarcloud:
     runs-on: ubuntu-latest

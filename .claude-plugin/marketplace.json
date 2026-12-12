@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "ai-plugins",
   "owner": {
-    "name": "ai-plugins maintainers"
+    "name": "github.com/rubenlr"
   },
   "metadata": {
     "description": "Dual-runtime plugin collection for context engineering and related agent tooling (Cursor + Claude Code)."

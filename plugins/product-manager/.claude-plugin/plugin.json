@@ -4,7 +4,7 @@
   "description": "PM-only Discover (ES\u2192MRD\u2192BRD + business case) and Plan (PRD+, product constitution, product slice brief). No code, stack or architecture.",
   "license": "Unlicense",
   "author": {
-    "name": "ai-plugins maintainers"
+    "name": "github.com/rubenlr"
   },
   "skills": [
     "./skills/pm-discovery/",

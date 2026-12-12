@@ -46,7 +46,7 @@ On `--setup` with neither present → AskQuestion `mise` | `just`. The sections 
 
 ## Invariants / best practices
 
-1. **Commit** `mise.toml` and `mise.lock` when CI uses `mise install --locked`.
+1. **Commit** `mise.toml`, `mise.lock`, and any `.mise/locks/**` sidecars the lock references (npm tools) when CI uses `mise install --locked`.
 2. **Pin** tools that change observable behavior; lock captures resolved versions after `mise install`.
 3. **`[tasks]`** — one body per check; lefthook/just/CI call `mise run <task>` (or `just` → mise).
 4. **Path-arg filters** — when hooks pass config triggers (`pyproject.toml`) alongside sources, formatter tasks keep flags + `*.py` only (exit 0 if none); do not feed TOML/lock to Black.

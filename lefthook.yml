@@ -96,6 +96,8 @@ pre-push:
         - "**/skill.md"
         - "scripts/validate_cursor_plugins.py"
         - "scripts/schemas/cursor/**"
+        - ".agents/plugins/**"
+        - "scripts/codex_plugins.py"
         - "mise.toml"
         - "mise.lock"
       run: just validate-plugins
