@@ -104,7 +104,7 @@ cd plugins/context-eng-hero
 uv run --project ../.. python scripts/audit_static.py . skills/recipe-context-engineer/SKILL.md
 ```
 
-End users and agents inside the **installed plugin** use plugin-only bootstrap — see `plugins/context-eng-hero/CLAUDE.md` **Python runtime**.
+End users and agents inside the **installed plugin** use plugin-only bootstrap — see `plugins/context-eng-hero/AGENTS.md` **Python runtime**.
 
 ## Version alignment
 

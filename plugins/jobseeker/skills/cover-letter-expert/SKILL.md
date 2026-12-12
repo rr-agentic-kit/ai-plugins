@@ -1,5 +1,5 @@
 ---
-name: cover-letter-specialist
+name: cover-letter-expert
 description: Draft, evaluate, and improve cover letters for senior SWE/AI/ML roles from resume + JD. Use when writing, critiquing, or fixing a letter or short note.
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash(python3 scripts/evaluate_static.py*), Bash(python3 scripts/render_cover_eval.py*), AskQuestion, TodoWrite
 ---
@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash(python3 scripts/evaluate_stat
 
 ## Purpose
 
-Shape **one letter** from resume + role inputs: channel decision (full / short / skip), evidence-only drafting, static + judgment evaluation, and bounded improve loops. Parallel to `recipe-resume-coach` — does not replace master-cover, tailor-cover, or coach Gate 6.
+Shape **one letter** from resume + role inputs: channel decision (full / short / skip), evidence-only drafting, static + judgment evaluation, and bounded improve loops. Parallel to `resume-expert` — does not replace master-cover, tailor-cover, or coach Gate 6.
 
 ## When to use
 
@@ -18,8 +18,8 @@ Shape **one letter** from resume + role inputs: channel decision (full / short /
 
 ## When not to use
 
-- Master cover **components** library → `recipe-resume-coach` `workflows/master-cover.md`
-- **Full application** or resume tailoring / T10 / T14 → `recipe-resume-coach`
+- Master cover **components** library → `resume-expert` `workflows/master-cover.md`
+- **Full application** or resume tailoring / T10 / T14 → `resume-expert`
 - Fabricating skills or metrics to match JD
 
 ## Integrity contract
@@ -107,5 +107,5 @@ Prefer script output for mechanical checks before claiming evaluate PASS or impr
 After deliver:
 
 - Run **evaluate** before send if only generate ran
-- Hand off to **recipe-resume-coach** for full-application packaging
+- Hand off to **resume-expert** for full-application packaging
 - Offer **improve** when evaluate FAILs

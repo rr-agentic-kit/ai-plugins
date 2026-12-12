@@ -10,7 +10,7 @@ Load at intake. Select **action** and resolve **input sources** before loading a
 | "review my cover", "evaluate", "roast cover", "score this letter", "ready to send?" | `evaluate` |
 | "improve", "fix", "tighten", "de-AI", "shorter", "optimize cover" + existing letter | `improve` |
 
-If user names **resume-coach** workflows explicitly ("master cover components", "full application", "tailor resume"), **defer** to `recipe-resume-coach` and state the boundary.
+If user names **resume-coach** workflows explicitly ("master cover components", "full application", "tailor resume"), **defer** to `resume-expert` and state the boundary.
 
 **Intent seeding:** When action is explicit ("evaluate this cover letter"), skip mode ambiguity.
 
@@ -30,9 +30,9 @@ Resolve each required input (letter, resume, JD):
 
 | User goal | Route |
 |-----------|-------|
-| Master cover block library | `recipe-resume-coach` → `workflows/master-cover.md` |
-| Tailor cover via components + coach gates | `recipe-resume-coach` → `workflows/tailor-cover.md` |
-| Resume T10 / T14 only | `recipe-resume-coach` |
+| Master cover block library | `resume-expert` → `workflows/master-cover.md` |
+| Tailor cover via components + coach gates | `resume-expert` → `workflows/tailor-cover.md` |
+| Resume T10 / T14 only | `resume-expert` |
 | Standalone letter shape / critique / optimize | **this skill** |
 
 ## Defaults

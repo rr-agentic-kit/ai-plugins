@@ -9,19 +9,19 @@ Master and tailor **resumes** and **cover letters** for senior+ Software Enginee
 
 | Skill | Path | Role |
 |-------|------|------|
-| **recipe-resume-coach** | `skills/recipe-resume-coach/SKILL.md` | Orchestrator: intake → workflow → gates → confirm-before-write |
-| **cover-letter-specialist** | `skills/cover-letter-specialist/SKILL.md` | Parallel specialist: generate / evaluate / improve one letter from resume + JD |
+| **resume-expert** | `skills/resume-expert/SKILL.md` | Orchestrator: intake → workflow → gates → confirm-before-write |
+| **cover-letter-expert** | `skills/cover-letter-expert/SKILL.md` | Parallel specialist: generate / evaluate / improve one letter from resume + JD |
 
 ### Skill boundary (cover letters)
 
 | Use | Skill |
 |-----|-------|
-| Master cover components, tailor-cover with coach Gate 6, full application | **recipe-resume-coach** |
-| Draft, critique, or iteratively fix a standalone letter (150–300 words SoT here) | **cover-letter-specialist** |
+| Master cover components, tailor-cover with coach Gate 6, full application | **resume-expert** |
+| Draft, critique, or iteratively fix a standalone letter (150–300 words SoT here) | **cover-letter-expert** |
 
 Both may run in the same application packet; the specialist does not replace coach cover workflows or Gate 6 length (250–350) yet.
 
-**cover-letter-specialist** requires the **humanizer** plugin for letter prose (generate + rewrite). Install both from the ai-plugins marketplace.
+**cover-letter-expert** requires the **humanizer** plugin for letter prose (generate + rewrite). Install both from the ai-plugins marketplace.
 
 ### Workflows
 

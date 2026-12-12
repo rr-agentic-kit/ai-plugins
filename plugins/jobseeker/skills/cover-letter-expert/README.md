@@ -1,4 +1,4 @@
-# cover-letter-specialist
+# cover-letter-expert
 
 Generate, evaluate, and improve **tailored cover letters** for senior+ SWE / AI / ML roles from resume + job materials — with channel routing (full / short / skip), evidence-only drafting, and static + judgment quality loops.
 
@@ -31,7 +31,7 @@ Cover letters still matter when a human reads the packet, but most agent drafts 
 - **Roasting** or scoring a draft against posting + resume evidence
 - **Iterating** length, specificity, de-AI phrasing, or structure without running full resume-coach workflows
 
-### Avoid when (use recipe-resume-coach instead)
+### Avoid when (use resume-expert instead)
 
 - Building **master cover letter components** (`workflows/master-cover.md`)
 - **Full application** orchestration (tailor resume + cover + coach gates)
@@ -48,13 +48,13 @@ Both skills may run in one application packet. This skill does **not** replace c
 - **Channel-first** — FULL / SHORT / SKIP before drafting prose.
 - **Humanizer for prose** — facts and structure here; readable prose via humanizer plugin.
 - **Script before PASS** — mechanical checks from `evaluate_static.py`, not agent guesswork.
-- **Coach boundary** — one letter specialist; full application stays on `recipe-resume-coach`.
+- **Coach boundary** — one letter specialist; full application stays on `resume-expert`.
 
 ## UX
 
 ### Invoke
 
-Auto-invoke on cover-letter verbs (generate, evaluate, improve, critique, short note) — same ambient pattern as `recipe-resume-coach`.
+Auto-invoke on cover-letter verbs (generate, evaluate, improve, critique, short note) — same ambient pattern as `resume-expert`.
 
 ### Intake
 

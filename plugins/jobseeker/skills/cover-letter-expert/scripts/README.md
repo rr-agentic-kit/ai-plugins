@@ -1,4 +1,4 @@
-# cover-letter-specialist scripts
+# cover-letter-expert scripts
 
 ## evaluate_static.py
 
@@ -6,7 +6,7 @@ Mechanical cover letter checks: word count band, banned phrases, prose structure
 
 ### Invoke
 
-From skill root `plugins/jobseeker/skills/cover-letter-specialist/`:
+From skill root `plugins/jobseeker/skills/cover-letter-expert/`:
 
 ```bash
 python3 scripts/evaluate_static.py --letter path/to/letter.txt --company Acme --role "Staff Engineer" --channel full

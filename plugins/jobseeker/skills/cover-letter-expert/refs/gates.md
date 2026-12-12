@@ -50,7 +50,7 @@ Score each rubric dimension **0–2** per `rubrics/cover-letter.rubric.md`.
 
 ## Coach boundary
 
-This skill does **not** run resume-coach **Gate 1–5** or **Gate 6 (250–350)**. When user needs coach-equivalent ship checklist for a full application packet, point to `recipe-resume-coach` after this skill's draft.
+This skill does **not** run resume-coach **Gate 1–5** or **Gate 6 (250–350)**. When user needs coach-equivalent ship checklist for a full application packet, point to `resume-expert` after this skill's draft.
 
 ## Report contract (evaluate / improve)
 

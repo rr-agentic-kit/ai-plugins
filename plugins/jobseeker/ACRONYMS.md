@@ -17,7 +17,7 @@
 | T10 | Tailoring prompt 10 | Mandatory requirement mapping before rewrite |
 | T14 | Tailoring prompt 14 | Roast / critique pass |
 | CL | Cover letter (generic) | Distinct from coach Gate 6 |
-| FULL | Full prose cover letter channel | 150–300 words in cover-letter-specialist |
+| FULL | Full prose cover letter channel | 150–300 words in cover-letter-expert |
 | SHORT | Short note channel | 2–3 sentences; 40–100 words static band |
 | SKIP | No cover letter recommended | Portal or posting channel |
 | HM | Hiring manager | Channel signal for FULL vs SHORT |

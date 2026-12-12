@@ -1,4 +1,4 @@
-"""Tests for cover-letter-specialist evaluate_static.py."""
+"""Tests for cover-letter-expert evaluate_static.py."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILL_ROOT = REPO_ROOT / "plugins/jobseeker/skills/cover-letter-specialist"
+SKILL_ROOT = REPO_ROOT / "plugins/jobseeker/skills/cover-letter-expert"
 SCRIPT = SKILL_ROOT / "scripts/evaluate_static.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 

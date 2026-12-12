@@ -7,7 +7,7 @@ Dual-runtime plugin marketplace (Cursor + Claude Code). Plugins live under `plug
 - Plugins are **self-contained** under `plugins/`. Do not reference paths outside `plugins/` in plugin markdown unless documenting an explicit cross-plugin dependency.
 - Plugin Python scripts must have tests in `tests/<plugin>/`. Tests are not part of the install artifact; they run in this monorepo and CI only. Tests live only under `tests/<plugin>/` or `tests/scripts/` — never under `plugins/`.
 - **Version alignment:** `pyproject.toml` `[project].version` must match each plugin’s `.cursor-plugin/plugin.json` and `.claude-plugin/plugin.json` `version` fields. Run `just validate-versions` from repo root before committing manifest or version bumps.
-- **Monorepo vs install:** When working inside `plugins/<name>/` as an installed artifact, do not assume `tests/`, repo-root `pyproject.toml`, `uv.lock`, or `../../` exist. In a full monorepo checkout, those paths are available at the repo root—use this file and `CONTRIBUTING.md`, not plugin `CLAUDE.md`, for maintainer workflows.
+- **Monorepo vs install:** When working inside `plugins/<name>/` as an installed artifact, do not assume `tests/`, repo-root `pyproject.toml`, `uv.lock`, or `../../` exist. In a full monorepo checkout, those paths are available at the repo root—use this file and `CONTRIBUTING.md`, not plugin `AGENTS.md`, for maintainer workflows.
 - **Dual-runtime parity:** Prefer full Cursor + Claude Code parity for skills, commands, agents, hooks, scripts, and both `plugin.json` manifests. If a capability is runtime-specific, document the gap in the plugin README and leave a tracked follow-up — do not silently ship one-runtime-only behavior for marketplace plugins.
 - **Toolchain sync:** Changes to local hooks, justfile recipes, mise tool pins, or the hook/CI test ladder must update the **whole bundle** in one change set — do not edit a single file in isolation. See table below. For authoring rules and checklists, **Read** `plugins/rrraw/skills/s-tools/SKILL.md` (or invoke **s-tools** `--validate` / `--setup`) so refs and dogfood stay aligned.
 
@@ -64,7 +64,7 @@ After edits: `just ci-sync`, `lefthook run pre-commit`, `just test-unit`, `just 
 
 | Working on… | Read first |
 |-------------|------------|
-| Plugin runtime / static audit / PyYAML bootstrap | `plugins/context-eng-hero/CLAUDE.md` |
+| Plugin runtime / static audit / PyYAML bootstrap | `plugins/context-eng-hero/AGENTS.md` |
 | Authoring skills, commands, rubrics | `plugins/context-eng-hero/skills/recipe-context-engineer/SKILL.md` |
 | Static memory / AGENTS packs | `plugins/context-eng-hero/skills/recipe-static-memory/SKILL.md` |
 | Dual-runtime plugin hooks (Cursor + Claude) | `.agents/hooks.md` |
@@ -75,7 +75,7 @@ After edits: `just ci-sync`, `lefthook run pre-commit`, `just test-unit`, `just 
 
 ## Conventions
 
-- Skill prefixes: `recipe-*` (context-eng-hero, jobseeker); rrraw public `rr-*` (discovery/planner/builder); product-manager `pm-*` (discovery/planner); manual specialists `s-*`
+- Skill prefixes (plugin-specific ones live in that plugin's `AGENTS.md`; context-eng-hero `recipe-*`): rrraw public `rr-*` (discovery/planner/builder); product-manager `pm-*` (discovery/planner); manual specialists `s-*`
 - Commands sub-divisions:
   - `-fix` focuses on adjusting wrong behavior based on previous assessment/review or human input
   - `-design|add|create` for start something new

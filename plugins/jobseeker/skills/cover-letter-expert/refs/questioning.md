@@ -12,7 +12,7 @@ Intake Q&A. **Never block** on nice-to-haves; do ask before drafting when eviden
 | **SHORT** | Recruiter-sourced; tight timeline; "brief note" in posting; warm intro where brevity wins | 2–3 sentences; static band **40–100 words** |
 | **SKIP** | Big-tech portal with no cover field; posting says not to include; duplicate channel adds no signal | Recommend skip; offer 1-sentence rationale for user records |
 
-**Coach divergence:** `recipe-resume-coach` Gate 6 tailored cover remains **250–350** until unified later — not this skill's band.
+**Coach divergence:** `resume-expert` Gate 6 tailored cover remains **250–350** until unified later — not this skill's band.
 
 AskQuestion when signals conflict. Text-mode equivalent:
 
