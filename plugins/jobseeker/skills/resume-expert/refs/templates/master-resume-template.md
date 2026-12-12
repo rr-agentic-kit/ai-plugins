@@ -1,6 +1,6 @@
 # Master resume template
 
-Skeleton for `~/career/{Name}_Master_Resume.md`. Master can exceed 2 pages.
+Skeleton for `{base_dir}/key-artifacts/master-resume.md`. Master can exceed 2 pages.
 
 ```markdown
 # [FULL NAME]

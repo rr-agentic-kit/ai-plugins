@@ -4,7 +4,7 @@ Build or expand the master resume source of truth. Never sent to employers.
 
 **Input:** Starting state from `disambiguation.md` — `existing` | `raw` | `blank`
 
-**Output:** `~/career/{Name}_Master_Resume.md`
+**Output:** `{base_dir}/key-artifacts/master-resume.md`
 
 ## TodoWrite step ids
 
@@ -23,7 +23,7 @@ master-write
 
 ### master-setup
 
-1. Confirm `~/career/` exists (create if not)
+1. Read settings; confirm `base_dir` and `key-artifacts/` exist (run `--setup` or create when missing; see `file-paths.md` Preflight)
 2. Record starting state branch
 3. System contract: never fabricate; ask clarifying questions; non-dramatic language
 
@@ -95,5 +95,5 @@ Run `gates.md`:
 ### master-write
 
 1. `confirm-before-write` with target path
-2. Write `~/career/{Name}_Master_Resume.md`
+2. Write `{base_dir}/key-artifacts/master-resume.md`
 3. Close: offer tailor workflow or quarterly review reminder

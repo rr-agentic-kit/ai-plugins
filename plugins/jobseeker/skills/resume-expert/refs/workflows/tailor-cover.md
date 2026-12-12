@@ -6,7 +6,7 @@ JD + company-specific cover letter from components.
 
 **Input:** Tailored resume, JD, master cover components, company name
 
-**Output:** `~/career/applications/{Company}_{RoleFocus}_{Date}/{Name}_CoverLetter_{Company}_{Date}.md`
+**Output:** `{base_dir}/opportunities/{opp}/cover-letter.md` (user exports the `.pdf` beside it; frozen `.sent-{date}` copies are made when sent)
 
 ## TodoWrite step ids
 

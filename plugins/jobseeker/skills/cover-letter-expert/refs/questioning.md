@@ -28,8 +28,8 @@ Record chosen channel in the session; static script uses `--channel`.
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| Resume | Yes | Path, paste, or `~/career/` tailored resume |
-| JD / role description | Yes | Path, paste, or URL |
+| Resume | Yes | Path, paste, or `opportunities/{opp}/resume.md` / `key-artifacts/{variant}-resume.md` under `base_dir` |
+| JD / role description | Yes | Path, paste, URL, or `opportunities/{opp}/position-details.md` |
 | Company name | Yes | For opening + static token check |
 | Role title | Yes | For opening + static token check |
 | Existing letter | No | Only if rewriting in-session |
@@ -61,4 +61,4 @@ After requirement → evidence mapping, ask **≤5** targeted questions for `par
 
 ## Optional write
 
-If user wants a file: confirm path under `~/career/applications/{Company}_{RoleFocus}_{Date}/` (same naming spirit as resume-coach `file-paths.md`). Otherwise deliver in chat.
+If user wants a file: read `global.base_dir` from the shared settings (`refs/shared/settings-schema.md`; missing → `--setup`), then confirm `opportunities/{opp}/cover-letter.md`. The user exports the PDF beside it; sending creates frozen `cover-letter.sent-{date}.*` copies (`refs/shared/lifecycle.md` Send flow). Role-level base letters go to `key-artifacts/{variant}-cover-letter.md`. Otherwise deliver in chat.

@@ -22,3 +22,5 @@
 | SKIP | No cover letter recommended | Portal or posting channel |
 | HM | Hiring manager | Channel signal for FULL vs SHORT |
 | SMB | Small and Medium-sized Business | Company-size signal in cover-letter-expert questioning |
+| EU | European Union | Scope of the baseline job-board list |
+| EURES | European Employment Services | Official EU job portal in the board list |
