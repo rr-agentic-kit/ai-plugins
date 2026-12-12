@@ -26,7 +26,6 @@ JOBSEEKER_KNOWN_FAILS = {
     "static.description.recommended-length": (
         "description length 237 exceeds recommended 160"
     ),
-    "static.paths.no-absolute": "absolute path pattern found in skill",
     "static.sections.required": "missing required section: Procedure",
 }
 
