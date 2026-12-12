@@ -15,6 +15,7 @@ Shape **one letter** from resume + role inputs: channel decision (full / short /
 - Drafting a **cover letter or short note** for a specific posting
 - **Evaluating** or roasting a letter against JD + resume
 - **Improving** an existing letter (de-AI, length, specificity, structure)
+- `--setup`: set base directory, name, languages, and default channel in the shared settings file
 
 ## When not to use
 
@@ -28,6 +29,8 @@ Hard stops and integrity gates: **`refs/gates.md`** (G-facts, G-gaps, G-fabricat
 
 ## Shared refs
 
+> `refs/shared/…` is the **plugin-root** pack shared by all skills here; every other `refs/…` path is this skill's own.
+
 | Ref | Use |
 |-----|-----|
 | `refs/disambiguation.md` | Action + input-source routing at intake |
@@ -39,6 +42,9 @@ Hard stops and integrity gates: **`refs/gates.md`** (G-facts, G-gaps, G-fabricat
 | `refs/reference/structure.md` | 4-block letter shape |
 | `refs/reference/banned-phrases.md` | Static audit phrase list |
 | `refs/humanizer.md` | **Required** prose gate — humanizer generate/rewrite |
+| `refs/shared/settings-schema.md` | Shared settings fields, base-dir layout, slug rule |
+| `refs/shared/settings-write.md` | Every settings write |
+| `refs/shared/setup.md` | `--setup` steps (scope: `global`, `cover_letter`) |
 | `refs/templates/reports/cover-eval.schema.json` | Lean evaluate/improve report contract |
 
 Per-subtask load sets: **Progressive disclosure** below.
@@ -71,6 +77,8 @@ Compress steps when the user message already satisfies them.
 4. Deliver [`cl-deliver`]     — chat and/or confirm-before-write. Done: user has artifact or explicit skip.
 ```
 
+**`--setup`:** Run `refs/shared/setup.md` with scope `global` + `cover_letter`, then stop.
+
 **`--auto` on improve:** Skip `cl-imp-approve` per `refs/actions/improve.md`.
 
 ## Length and channels
@@ -89,6 +97,7 @@ Prefer script output for mechanical checks before claiming evaluate PASS or impr
 | Generate | `refs/actions/generate.md`, `refs/humanizer.md`, `refs/evidence.md`, `refs/reference/structure.md`, `refs/gates.md`, `refs/rubrics/cover-letter.rubric.md` |
 | Evaluate | `refs/actions/evaluate.md`, `refs/rubrics/cover-letter.rubric.md`, `refs/gates.md`, `refs/templates/reports/cover-eval.schema.json` |
 | Improve | `refs/actions/improve.md`, `refs/actions/evaluate.md`, `refs/humanizer.md`, `refs/evidence.md`, `refs/gates.md`, `refs/rubrics/cover-letter.rubric.md`, `refs/templates/reports/cover-eval.schema.json` |
+| Setup | `refs/shared/setup.md`, `refs/shared/settings-schema.md`, `refs/shared/settings-write.md` |
 | Pre-write file | `refs/gates.md`, `refs/questioning.md` (paths) |
 
 ## Stop rules

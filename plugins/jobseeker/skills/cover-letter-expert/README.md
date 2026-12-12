@@ -10,7 +10,7 @@ Cover letters still matter when a human reads the packet, but most agent drafts 
 
 ## What
 
-- **Inputs:** Resume + JD or role description via **path, paste, or URL** (fetch linked postings when needed). Optional `~/career/` archives, `voice_sample`, `extra_facts`, and company notes accelerate drafting when present.
+- **Inputs:** Resume + JD or role description via **path, paste, or URL** (fetch linked postings when needed). Optional saved postings (`opportunities/`), tailored resumes (`opportunities/{opp}/resume.md`), `voice_sample`, `extra_facts`, and company notes accelerate drafting when present.
 - **Length / channels:** full / short / skip bands live in the skill's Delivery channels ref (see Notes).
 - **Channels:** FULL letter, SHORT note, or SKIP when the posting channel does not warrant a letter.
 - **Actions:** `generate` (draft or skip), `evaluate` (static + 0–2 judgment report), `improve` (evaluate → rewrite, ≤2 cycles).
@@ -66,7 +66,7 @@ After deliver: offer evaluate if only generate ran; hand off full-application pa
 
 ### Optional write
 
-`confirm-before-write` when saving under `~/career/applications/...`; otherwise return letter in chat.
+`confirm-before-write` when saving to `opportunities/{opp}/cover-letter.md` under the shared `base_dir`; otherwise return letter in chat.
 
 ## Dependencies
 

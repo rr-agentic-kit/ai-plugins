@@ -18,11 +18,12 @@ Guide senior+ tech professionals through **master → tailored** resume and cove
 - Building **master cover letter components** or tailoring a cover letter
 - Running a **full application** (tailored resume + cover letter)
 - Running quality gates (T10 mapping, T14 roast) before submission
+- `--setup`: set base directory, name, languages, and resume variants in the shared settings file
 
 ## When not to use
 
 - Entry-level or non-tech resumes (audience is senior+ SWE/AI/ML)
-- PDF generation or application tracking (guidance only; user exports)
+- PDF generation or application tracking (guidance only; user exports the PDF into the opportunity folder)
 - Fabricating metrics, skills, or experience to fill JD gaps
 - EU CV norms or vendor-specific ATS parser tuning
 
@@ -36,13 +37,19 @@ Guide senior+ tech professionals through **master → tailored** resume and cove
 
 ## Shared refs
 
+> `refs/shared/…` is the **plugin-root** pack shared by all skills here; every other `refs/…` path is this skill's own.
+
 Load as needed (not all every turn):
 
 | Ref | Use |
 |-----|-----|
 | `refs/disambiguation.md` | Starting-state detection, workflow intent, role variant — load at intake |
 | `refs/questioning.md` | Intake Q&A; never block on REQUIRED lists |
-| `refs/file-paths.md` | `~/career/` structure and naming |
+| `refs/file-paths.md` | Base-dir layout and naming (`key-artifacts/`, `opportunities/{opp}/`) |
+| `refs/shared/lifecycle.md` | Pipeline stages, folders, status values |
+| `refs/shared/settings-schema.md` | Shared settings fields, ownership, slug rule |
+| `refs/shared/settings-write.md` | Every settings write |
+| `refs/shared/setup.md` | `--setup` steps (scope: `global`, `resume`) |
 | `refs/gates.md` | 6 hard-stop exit gates — load before every write |
 | `refs/workflows/*.md` | Step-by-step procedures per workflow |
 | `refs/prompts/tailoring-prompts.md` | T1–T14 verbatim prompts |
@@ -55,13 +62,17 @@ Every invocation follows this loop. Compress only when the user message already 
 
 ```
 1. Intake [`coach-intake`]      — detect starting state + workflow intent (disambiguation.md). Done: workflow selected.
-2. Preflight [`coach-preflight`] — verify ~/career/ exists; check prerequisites. Done: prerequisites confirmed or prerequisite workflow triggered.
+2. Preflight [`coach-preflight`] — read shared settings (missing → `--setup`); verify `base_dir` layout; check prerequisites. Done: prerequisites confirmed or prerequisite workflow triggered.
 3. Gather [`coach-gather`]     — questioning.md: role variant, JD, company, target level. Done: required fields present or gaps flagged.
 4. Act [`coach-act`]           — execute matching refs/workflows/<workflow>.md; TodoWrite step ids from that ref. Done: workflow complete, no open gate fails.
 5. Gate [`coach-gate`]         — run refs/gates.md; all 6 gates must PASS. Done: gate summary shows all applicable gates PASS.
 6. Write [`coach-write`]       — confirm-before-write; save per refs/file-paths.md. Done: file written at confirmed path.
 7. Close [`coach-close`]       — Next: tailor other doc, quarterly master review, or roast cover. Done: follow-on options surfaced.
 ```
+
+**`--setup`:** Run `refs/shared/setup.md` with scope `global` + `resume`, then stop. Search criteria are `job-search-expert --setup`.
+
+**JD source:** A posting saved by `job-search-expert` (`opportunities/{opp}/position-details.md`) is a valid JD; read its Description, Requirements, and ATS keywords sections.
 
 **Intent seeding:** If the user states intent ("tailor my resume for Stripe"), skip intake ambiguity and route directly after preflight.
 
@@ -95,6 +106,7 @@ Load keyword taxonomy from `refs/reference/keyword-taxonomies.md` for the locked
 | Master cover | `workflows/master-cover.md`, `templates/master-cover-components.md` |
 | Tailor cover | `workflows/tailor-cover.md` |
 | Full application | `workflows/full-application.md` (delegates to B then D) |
+| Setup | `refs/shared/setup.md`, `refs/shared/settings-schema.md`, `refs/shared/settings-write.md` |
 | Pre-write | `gates.md`, `file-paths.md`, `reference/ats-formatting.md` |
 
 ## Close — Next Up

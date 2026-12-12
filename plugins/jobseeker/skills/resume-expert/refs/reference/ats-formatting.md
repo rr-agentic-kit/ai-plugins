@@ -13,7 +13,7 @@ This skill writes `.md` only. PDF/DOCX export is a downstream user step — stru
 - [ ] Consistent date format (MM/YYYY or Month YYYY — pick one)
 - [ ] Consistent bullet style throughout
 - [ ] ~2 pages of content for senior (8+ years) when exported
-- [ ] File name per `file-paths.md` (`.md`)
+- [ ] File name and location per `file-paths.md` (`.md` source; user exports the PDF)
 - [ ] Plain-text test: read without formatting — sections detectable, content readable
 - [ ] Skills as flat or categorized plain text — not graphics
 - [ ] ~20–30% white space target; 3–5 bullets per role
