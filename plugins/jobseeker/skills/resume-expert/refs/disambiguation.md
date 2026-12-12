@@ -15,7 +15,7 @@ Ask or infer from user message and attached files:
 **Detection order:**
 
 1. User explicitly states state → use it
-2. File in `~/career/` matching `*_Master_Resume.md` exists → likely has master; check intent
+2. `{base_dir}/key-artifacts/master-resume.md` exists → likely has master; check intent
 3. User pastes structured resume content → `existing`
 4. User pastes unstructured career text → `raw`
 5. None of the above → `blank`
@@ -56,9 +56,9 @@ If multiple intents, prefer the prerequisite path first (master before tailor).
 
 | Target workflow | Requires |
 |-----------------|----------|
-| `tailor-resume.md` | `~/career/{Name}_Master_Resume.md` (or user-provided master) |
+| `tailor-resume.md` | `key-artifacts/master-resume.md` or a role resume (or user-provided master) |
 | `master-cover.md` | Master resume (recommended; can build in parallel if resume in progress) |
-| `tailor-cover.md` | Tailored resume + `*_Master_CoverLetter_Components.md` + JD |
+| `tailor-cover.md` | Tailored resume + `key-artifacts/master-cover-letter.md` + JD |
 | `full-application.md` | Master resume + JD |
 
 Missing prerequisite → route to prerequisite workflow; state what's missing and why.
@@ -67,7 +67,7 @@ Missing prerequisite → route to prerequisite workflow; state what's missing an
 
 - Audience: senior+ (8+ years) tech
 - Output language: English
-- Career directory: `~/career/` (create if missing during preflight)
+- Base directory: `global.base_dir` from the shared settings file (`file-paths.md`; setup if missing)
 - Tailored resume length: 2 pages
 - Cover letter length: 250–350 words
 - Non-dramatic tone unless user requests otherwise

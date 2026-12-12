@@ -6,7 +6,7 @@ JD-aligned subset from master. **T10 is mandatory before any bullet rewrite.**
 
 **Input:** Master resume + full JD + locked role variant
 
-**Output:** `~/career/applications/{Company}_{RoleFocus}_{Date}/{Name}_Resume_{RoleFocus}_{Company}_{Date}.md`
+**Output:** `{base_dir}/opportunities/{opp}/resume.md` (user exports the `.pdf` beside it; frozen `.sent-{date}` copies are made when sent; JD source: `opportunities/{opp}/position-details.md` when present)
 
 ## TodoWrite step ids
 

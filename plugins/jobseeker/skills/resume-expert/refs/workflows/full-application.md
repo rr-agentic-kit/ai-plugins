@@ -6,7 +6,7 @@ End-to-end: tailor resume then tailor cover letter.
 
 **Input:** Master resume, JD, company name, role variant
 
-**Output:** Tailored resume + tailored cover letter in `~/career/applications/{Company}_{RoleFocus}_{Date}/`
+**Output:** Tailored resume + tailored cover letter in `{base_dir}/opportunities/{opp}/` (`resume.md`, `cover-letter.md`)
 
 ## TodoWrite step ids
 
@@ -24,8 +24,8 @@ full-write-confirm
 
 1. Verify master resume exists
 2. Lock role variant
-3. Create application folder: `~/career/applications/{Company}_{RoleFocus}_{Date}/`
-4. Archive JD as `jd.txt` (optional)
+3. Resolve `{company}.{role}` slug (`file-paths.md`); use `opportunities/{opp}/position-details.md` as the JD when it exists, else the pasted JD
+4. Confirm the opportunity folder exists (create per `file-paths.md` when the posting was not searched)
 
 ### full-resume
 

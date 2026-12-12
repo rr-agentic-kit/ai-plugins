@@ -6,7 +6,7 @@ Build reusable cover letter block library. Never sent to employers as-is.
 
 **Input:** Master resume
 
-**Output:** `~/career/{Name}_Master_CoverLetter_Components.md`
+**Output:** `{base_dir}/key-artifacts/master-cover-letter.md`
 
 ## TodoWrite step ids
 
@@ -71,5 +71,5 @@ Structure per `templates/master-cover-components.md`:
 ### cover-write
 
 1. `confirm-before-write`
-2. Write `~/career/{Name}_Master_CoverLetter_Components.md`
+2. Write `{base_dir}/key-artifacts/master-cover-letter.md`
 3. Close: offer tailor cover when JD available

@@ -24,7 +24,7 @@ Resolve each required input (letter, resume, JD):
 | **Paste** | Inline text in message | Use as body; label source `paste` |
 | **URL** | http(s) link to posting or doc | Fetch readable text; note fetch time; if blocked, ask for paste |
 
-**Prefer accelerators when present:** `~/career/applications/...` tailored resume, archived JD, prior letter versions.
+**Prefer accelerators when present:** `opportunities/{opp}/resume.md` tailored resume, `opportunities/{opp}/position-details.md` posting, prior letter versions (`cover-letter.sent-{date}.*`) in the same folder.
 
 ## Collision routing
 

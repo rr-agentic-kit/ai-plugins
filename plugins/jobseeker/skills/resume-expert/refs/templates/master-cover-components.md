@@ -1,6 +1,6 @@
 # Master cover letter components template
 
-Skeleton for `~/career/{Name}_Master_CoverLetter_Components.md`. Internal library — not sent as-is.
+Skeleton for `{base_dir}/key-artifacts/master-cover-letter.md`. Internal library — not sent as-is.
 
 ```markdown
 # Cover Letter Components — [FULL NAME]
