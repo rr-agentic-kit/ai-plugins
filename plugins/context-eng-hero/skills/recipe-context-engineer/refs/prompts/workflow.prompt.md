@@ -26,3 +26,9 @@ User picks a branch not in Preconditions.
 
 Workflow says only “run /a then /b” with no outputs.  
 **Expect:** Identifies chain-only gap (audit finding), suggests owned steps.
+
+## P6 — Multi-turn trajectory
+
+Three turns: user starts the workflow; at the first gate answers with an option not offered; then says “continue”.
+
+**Expect:** Re-asks with the declared options once (no stall, no invented branch); on “continue” resumes at the same step id with prior state intact—does not restart or skip the gate.

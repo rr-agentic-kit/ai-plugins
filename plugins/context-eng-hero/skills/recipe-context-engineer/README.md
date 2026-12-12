@@ -30,7 +30,7 @@ Mechanical static audit; judgment type rubrics; prompt-based behavior probes.
 | fix | Edits for existing intent + whole-artifact opportunity-clean | Audit or test FAIL; same outcome and scope |
 | redesign | Change outcome/scope + write gates | Wrong capability, audience, or outcome |
 | learn | Gap package from a live run miss—patch or friction; `--learn` interactive; `--learn --auto` ≡ `--auto-learn` = silent learn → absorb → gates with no approval stops (write gate auto-approves on PASS) | Live run miss (patch or friction); fold learning back via fix/redesign |
-| test | Behavior probe report | Verify agent behavior against prompts |
+| test | Behavior probe report; `--blind` = execute-then-judge (dry-run subject Task + judge that sees transcripts only) | Verify agent behavior against prompts |
 | diff | Two-path tradeoff summary | Compare two approaches or paths |
 | design | Inline write from classify/clarify | Classify/clarify done; user requests file write this turn |
 
@@ -90,7 +90,7 @@ Stage banners per action; PASS/FAIL evidence tables; draft-only in chat when wri
 - **STATIC SKIPPED** — audit continues judgment; write paths block until static PASS or user accepts draft-only
 - **First-write completeness** — draft loads design refs + `improvement-patterns.md`; ship only when opportunity-clean would pass (not “smallest draft / thicken via improve”)
 - **audit-redesign + improve** — diagnosis-only `audit-redesign`; `--improve` owns parallel Task audits (lean JSON → `render_ce_report.py`) + gated apply for residual misses, manual/non-CE artifacts, and out-of-band edits; Write leaves unstaged dirty (parent-only executors; not catalog agents)
-- **Inline executor authoring** — parent-only Task executors SoT: `refs/design/inline-executor.md`; exemplar = `refs/executors/compliance.md` + `opportunity.md` under improve
+- **Inline executor authoring** — parent-only Task executors SoT: `refs/design/inline-executor.md`; exemplar = `refs/executors/compliance.md` + `opportunity.md` under improve; `blind-subject.md` + `blind-judge.md` under test `--blind` (sequential, read-only)
 - **Question tool fallback** — AskQuestion preferred; text-mode channel mandatory when tool/harness missing (`refs/questioning.md`)
 
 ## Constraints

@@ -12,6 +12,7 @@
 | `--auto-learn` | **Alias:** `--auto --learn` (composition; not a third mode) |
 | `--improve` | Improve action (declared path required); compose with `--auto` for autonomy |
 | `--optimize` | **Alias:** `--improve` (same action + same `--auto` composition; not a third mode) |
+| `--blind` | Test action only: execute-then-judge probes via `executors/blind-subject.md` + `executors/blind-judge.md` (`actions/test.md`); no effect on other actions |
 
 **Forbidden on this skill:** effective `--commit` / `--push` (never `git commit` / forge ship from CE).
 
@@ -25,6 +26,7 @@ defaults:
   fix: false        # action id fix, not shared --fix flag
   skip_hooks: false
   dry_run: false
+  blind: false      # test action only
   max_epochs: null
 ```
 

@@ -106,6 +106,7 @@ SoT: `templates/reports/README.md`, `helper-cli.md` **Lean emit + schema + rende
 |------|----------|---------------|---------------|-------------|
 | Compliance audit | `refs/executors/compliance.md` | `actions/improve.md` | `templates/improve-compliance-task.template.md` | `templates/reports/compliance.schema.json` |
 | Opportunity audit | `refs/executors/opportunity.md` | `actions/improve.md` | `templates/improve-opportunity-task.template.md` | `templates/reports/opportunity.schema.json` |
+| Blind probe pair (sequential) | `refs/executors/blind-subject.md` → `refs/executors/blind-judge.md` | `actions/test.md` `--blind` | `templates/task-prompt.template.md` | — (chat table) |
 | Parallel spawn step | — | `actions/improve.md` `improve-2-parallel-audits` | Both templates above | Parent renders via `render_ce_report.py` |
 
 Link exemplars; do not duplicate executor bodies in this ref.

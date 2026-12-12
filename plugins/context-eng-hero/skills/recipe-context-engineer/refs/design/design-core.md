@@ -59,7 +59,7 @@ Companion rules (inline executor implementation): `design/inline-executor.md`.
 |---------|------|-------|
 | **Low** | Fragile, irreversible, safety-critical | Exact steps, stop rules, scripts |
 | **Medium** | Repeatable workflow with known forks | AskQuestion, bounded retries |
-| **High** | Review, design, classification | Outcomes + anti-patterns + examples |
+| **High** | Review, design, classification | Outcomes + anti-patterns + examples; **ranked priorities** (tie-break when outcomes conflict), applied only inside hard stop-rules |
 
 Default **high** for judgment skills; **low** only where mistakes are costly.
 

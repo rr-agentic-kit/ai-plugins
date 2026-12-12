@@ -72,7 +72,7 @@ Evaluate each dimension. Emit 0–N candidates with evidence; omit empty dimensi
 
 | Field | Rule |
 |-------|------|
-| **Look for** | Vague MUST language; buried stop rules; weak forcing functions; noise that dilutes constraints |
+| **Look for** | Vague MUST language; buried stop rules; weak forcing functions; noise that dilutes constraints; high-freedom outcomes that compete with no declared priority order; soft priorities mixed into hard constraints |
 | **Improve when** | Same contracts, clearer operational wording |
 | **Restructure when** | Procedure shape itself fights reliable execution |
 
@@ -96,7 +96,7 @@ Evaluate each dimension. Emit 0–N candidates with evidence; omit empty dimensi
 
 | Field | Rule |
 |-------|------|
-| **Look for** | Hard to audit/test; no observable done-when; cannot iterate from FAIL evidence (loop-fitness—not “must be thin for later thicken”) |
+| **Look for** | Hard to audit/test; no observable done-when; cannot iterate from FAIL evidence (loop-fitness—not “must be thin for later thicken”); self-graded quality loop (producer judges its own output); judge with no severity vocabulary; iterate-until loop with no cap; gate with no SKIPPED/AMBIGUOUS path when its runtime is unreachable |
 | **Improve when** | Add probes/evidence hooks without outcome change |
 | **Restructure when** | Action/report contracts block auditable/testable loops |
 

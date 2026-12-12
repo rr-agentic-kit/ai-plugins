@@ -55,7 +55,7 @@ Dual-runtime: `hooks/hooks.json` (Claude) + `hooks/cursor.json` (via `.cursor-pl
 | `/context-engineer-audit` | `/context-eng-hero:context-engineer-audit` | Static script + severity rubric (no edits) |
 | `/context-engineer-fix` | `/context-eng-hero:context-engineer-fix` | Match existing intent; all FAILs + static + reflection + pre-ship |
 | `/context-engineer-redesign` | `/context-eng-hero:context-engineer-redesign` | Change outcome/scope + static + reflection + pre-ship |
-| `/context-engineer-test` | `/context-eng-hero:context-engineer-test` | Behavior probe report |
+| `/context-engineer-test` | `/context-eng-hero:context-engineer-test` | Behavior probe report (`--blind`: execute-then-judge) |
 | `/context-engineer-diff` | `/context-eng-hero:context-engineer-diff` | Two-path tradeoff report |
 
 ## Commands — static memory
