@@ -45,7 +45,7 @@ When touching hooks, test tiers (`test-unit` / `test` / `test-coverage`), globs,
 | Layer | Paths |
 |-------|--------|
 | Hooks | `lefthook.yml` |
-| Tool pins | `mise.toml`, `mise.lock` (tools only; no `[tasks]`) |
+| Tool pins | `mise.toml`, `mise.lock`, `.mise/locks/**` (npm-tool sidecars the lock references; commit them) (tools only; no `[tasks]`) |
 | Task SoT | `justfile` (recipe bodies; tools via `mise exec --`) |
 | Hook helpers | `scripts/hooks/**` (validators, `pytest_scope.py`, lint path helpers) |
 | CI | `.github/workflows/python-quality.yml` |
