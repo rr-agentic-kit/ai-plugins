@@ -44,6 +44,18 @@
         "prose",
         "readability"
       ]
+    },
+    {
+      "name": "product-manager",
+      "source": "./plugins/product-manager",
+      "description": "PM-only Discover (ES→MRD→BRD + business case) and Plan (PRD+, product constitution, product slice brief). No code, stack or architecture.",
+      "keywords": [
+        "product-management",
+        "discovery",
+        "planning",
+        "prd",
+        "business-case"
+      ]
     }
   ]
 }
