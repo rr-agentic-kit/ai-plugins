@@ -15,7 +15,7 @@ Run on every file written by `--search` (result files, status file) and by `--se
 | G-company | `company-details.md` holds only what the posting or company page states; the rest is `unknown` |
 | G-content | The Description section holds readable posting text. Empty or login-wall page → no file |
 | G-fit | `fit` follows `refs/actions/search.md` `js-s4`, per location; no location in a written file violates a hard filter; `countries` equals the set of location countries |
-| G-slug | Folder name is `{posted}.{company}.{role}.{countries}` per `refs/shared/settings-schema.md`; `{countries}` equals the set of location countries; `{posted}` equals frontmatter `posted` (`undated` when unknown); no collision with an existing different URL |
+| G-slug | Folder name is `{posted}.{company}.{role}.{countries}` per `refs/shared/settings-schema.md`; `{countries}` matched the matching locations when the folder was created (later additions live in the file's `countries`); `{posted}` equals frontmatter `posted` (`undated` when unknown); no collision with an existing different URL |
 | G-dedupe | URL not already in `seen_urls` for another file |
 
 ## Status file

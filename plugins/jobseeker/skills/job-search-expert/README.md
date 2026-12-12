@@ -14,7 +14,6 @@ Job hunting across boards repeats the same work: re-typing criteria, re-opening 
 - Investigates extra job boards for your countries and roles on top of a built-in list of 20 EU boards.
 - Searches, filters, de-duplicates, and writes one result file per matching posting under your base directory.
 - Tracks search progress per site × country × role, so a re-run continues, re-searches, or starts over at your choice.
-- Out of scope: applying to jobs, logging into sites for you, writing resumes or letters, exporting PDFs.
 
 ### Verification
 
@@ -81,8 +80,8 @@ Next up: tailor a resume or cover letter for a shortlisted result, or refine cri
 
 - Auto-invoke; `description` ≤160 characters.
 - Tools: read and write files, WebSearch, WebFetch; browser only for sites listed in `search.sites.browser`.
-- Settings path, schema, and write protocol come from the plugin's shared folder; the skill never defines its own.
-- Result files: `opportunities/{opp}/position-details.md`; status: `search.status.json` in the base directory.
+- Settings schema and write protocol come from the plugin's shared pack; the skill never defines its own.
+- One folder per posting; progress is kept in one status file in the base directory.
 - Stops: no settings after setup, no readable posting content, user declines the diff.
 - Delivery channels: AskQuestion preferred; same options as text when unavailable.
 

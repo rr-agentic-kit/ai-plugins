@@ -38,7 +38,8 @@ Dates are `YYYY-MM-DD`; run id = date + `-` + run count that day.
 ## Write rules
 
 - Create at `js-s1`; update **after every unit**, not at the end. A cut-off loses at most one unit.
-- One Write with the complete JSON; it must parse.
+- First write at `js-s1` is one Write with the complete JSON; it must parse. After that, update with **Edit**: replace only the finished unit's entry and add its new `seen_urls` lines. Never re-Write the whole file mid-run.
+- Unit order and staleness are defined once here (see Staleness) and in `refs/actions/search.md` `js-s2`.
 - Never write a unit `done` before its result files are written.
 
 ## Staleness

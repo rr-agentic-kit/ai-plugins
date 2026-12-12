@@ -15,15 +15,16 @@ Todo ids: `js-s1` … `js-s7`. Status format and the `search-resume` gate: `refs
 
 - Unit = `site|country|role-slug`. Units = enabled sites × `search.countries` × `search.roles`, minus units that are `done` and fresh, minus `skipped`.
 - Apply the user's scope override when given.
-- Stop adding units once `filters.max_results_per_run` written results is reachable; stay `pending` for the next run.
-- **Done when:** ordered list of units to run this pass.
+- Order: sites in the order of `search.sites.enabled`, then countries and roles in settings order.
+- `filters.max_results_per_run` is checked in `js-s6` after each unit: when written results reach it, stop; remaining units stay `pending`.
+- **Done when:** ordered list of every unit to run this pass.
 
 ### `js-s3` Discover and read
 
 Per unit, in order:
 
 1. **Discover** with WebSearch: `site:{domain} {role title} {country or city}` plus role keywords. For named companies also search `{company} careers {role}`. For criteria companies, derive candidates from the search itself; do not invent companies.
-2. **Read** each candidate posting with WebFetch. Prefer the ATS or company page over an aggregator copy.
+2. **Screen, then read.** Drop a candidate before fetching when its search snippet or URL already shows an excluded company, a country outside settings, or a posting date older than `freshness_days`; count in `dropped`. Read at most 15 survivors per unit with WebFetch (rest stay for the next run, noted in `cursor`). Prefer the ATS or company page over an aggregator copy.
 3. **Access class** (`refs/reference/job-boards.md`):
    - `open`, `ats-direct` → read normally.
    - `login-wall`, `fetch-blocked` → site in `search.sites.browser`: read through the browser; else record a manual-check link in the unit `note` and move on. When the site is enabled but not opted in, run the `browser-optin` gate once per run.
@@ -44,13 +45,13 @@ Per unit, in order:
 ### `js-s5` Dedupe
 
 - Skip a location whose URL is in `seen_urls`. Count in `dupes`.
-- A new location of a posting that already has a folder (same `{company}.{role}` and `url` or description) → add it to that folder's `position-details.md` `locations` and table; do not create a second folder. Count in `updated`. Update `fit` and `countries`, then **rename the folder** if `{countries}` changed and update `seen_urls` slugs.
+- A new location of a posting that already has a folder (same `{company}.{role}` and `url` or description) → add it to that folder's `position-details.md` `locations` and table; do not create a second folder. Count in `updated`. Update `fit` and the `countries` list in the file. The folder name keeps the `{countries}` it was created with; it is never renamed.
 - Same company and role, different posting → new folder. `{posted}` and `{countries}` usually separate them; add `-2`, `-3` only when the full folder name collides (`refs/shared/settings-schema.md`).
 
 ### `js-s6` Write results
 
 - Create `opportunities/{opp}/` (name per `refs/shared/settings-schema.md` Opportunity folder name; `{posted}` = publication date from the posting, else `undated`). Write `position-details.md` from `refs/templates/position-details.template.md` and `company-details.md` from `refs/templates/company-details.template.md`. Fill only what the posting or company page states. Run `refs/gates.md` on each file before the next.
-- After each unit: update that unit's entry and `seen_urls` in the status file (one Write, complete JSON). Set `run.state` to `complete` after the last unit.
+- After each unit: Edit that unit's entry and `seen_urls` in the status file (`refs/search-status.md` Write rules). Set `run.state` to `complete` after the last unit.
 - **Done when:** all units are `done`, `partial`, `failed`, or `skipped`, and the status file matches disk.
 
 ### `js-s7` Present
