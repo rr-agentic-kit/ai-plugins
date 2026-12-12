@@ -120,7 +120,7 @@ Evaluate each dimension. Emit 0–N candidates with evidence; omit empty dimensi
 
 ## Challenge (before rank)
 
-Mandatory internal pass after candidates exist and **before** filter/rank. Mirror deep-reflect discipline (invoker/failure/ambiguity mindset) without loading `pre-write-reflection.md`. Emit a short Challenge block in the report (or immediately above the ranked table). Completeness requires all seven passes—this is the quality gate for one-shot recall, not a prelude to another assessment loop.
+Mandatory internal pass after candidates exist and **before** filter/rank. Mirror deep-reflect discipline (invoker/failure/ambiguity mindset) without loading `reflection.md`. Emit a short Challenge block in the report (or immediately above the ranked table). Completeness requires all seven passes—this is the quality gate for one-shot recall, not a prelude to another assessment loop.
 
 1. **FP pass** — for each candidate: would a second agent reject for weak evidence, compliance echo, or taste? Drop or demote impact/confidence. Do **not** FP-drop SCRIPTABLE solely because `scripts/` is absent (absence is allowed; opportunity is the waste).
 2. **FN pass** — walk each dimension again; **also** walk: (a) any deterministic multi-step invent that is easily scriptable? (b) any shell/list step that bloates context instead of returning the needed value? List missed medium/high with evidence, or write “coverage: no additional.” (include “scriptable/context-bloat: none” when both walks are empty).

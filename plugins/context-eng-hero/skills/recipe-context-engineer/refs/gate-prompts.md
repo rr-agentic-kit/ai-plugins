@@ -64,35 +64,18 @@ When user wants changes but scope is ambiguous.
 
 After `improve-3-merge` persists `apply-plan.md` and **before** any target-path mutation (`improve-4` / `improve-5`).
 
-**Skip when effective `auto`** (`--improve --auto` / `--optimize --auto`): auto-approve plan and continue to `improve-4` when reports + apply-plan links exist and merge rules satisfied; on Abort-equivalent hard-stop (empty corrupt packet) still stop without Write.
+**Skip when effective `auto`** (`auto-policy.md`); a corrupt or empty packet still stops without Write.
 
 - **question:** "Approve this apply plan? (reports linked — no target writes yet)"
 - **header:** "Apply plan?"
 - **options:** Approve plan | Edit plan | Abort improve
 - **Route map:**
-  - Approve plan → `improve-4-apply-fix` (memory draft only; no target Write)
+  - Approve plan → `improve-4-apply-fix` (edits land on target paths)
   - Edit plan → user adjusts lanes/intents; re-persist `apply-plan.md`; re-ask once
-  - Abort improve → no memory apply; no target Write; **post-improve-routing** / Next Up
+  - Abort improve → no target Write; **post-improve-routing** / Next Up
 - **Packet (required before AskQuestion):** markdown links to `compliance.md`, `opportunity.md`, and `apply-plan.md` under `.ai/learning/ce-improve/<run-id>/`. Missing any → do not ask.
 
 Used by `refs/actions/improve.md` step `improve-3-merge`.
-
----
-
-## Pattern: approve-revise-abort
-
-Pre-write confirmation after reflection + pre-ship pass on **in-memory** draft content (Write final paths only on Approve). **Skip in `auto` mode** → auto-approve on PASS (`actions/shared-write-gates.md` Write gate).
-
-- **question:** "Approve this draft for write?"
-- **header:** "Approve?"
-- **options:** Approve | Request changes | Abort
-- **Route map:**
-  - Approve → Write/Edit intended final path(s); then post-write static
-  - Request changes → revise memory draft; re-run gates from pre-write reflection; targets unchanged
-  - Abort → no Write; discard memory draft; targets unchanged; offer **post-fix-routing** or **post-create-routing** as appropriate
-- **Packet (required before AskQuestion):** lean summary + links to diagnosis/apply-plan artifacts when this action produced them (improve: Reports + apply-plan; optional lean reflection under report scratch). Missing required improve links → do not ask. Do **not** require a `draft/` dir.
-
-Used by `refs/actions/shared-write-gates.md` **Write gate**.
 
 ---
 
@@ -130,9 +113,9 @@ Freeform may request **improve** (full parallel + gated apply) or compliance **a
 
 ## Pattern: post-improve-routing
 
-After improve completes (gates passed and file written, diagnosis-only with empty apply list, or user declined write).
+After improve completes (gates passed and file written, diagnosis-only with empty apply list, user aborted at approve-apply-plan, or a named gate FAIL reported at the cap).
 
-**Skip when effective `auto`** (`--improve --auto` / `--optimize --auto`): emit **Next Up** only per `close-contract.md` — no AskQuestion.
+**Skip when effective `auto`** (`auto-policy.md`): **Next Up** only.
 
 - **question:** "Improve complete. What next?"
 - **header:** "Next"
@@ -146,7 +129,7 @@ After improve completes (gates passed and file written, diagnosis-only with empt
 
 ## Pattern: post-fix-routing
 
-After fix completes (gates passed and file written, or user declined write).
+After fix completes (gates PASS, or a named gate FAIL reported at the cap).
 
 - **question:** "Fix complete. What next?"
 - **header:** "Next"
@@ -160,7 +143,7 @@ After fix completes (gates passed and file written, or user declined write).
 
 ## Pattern: post-redesign-routing
 
-After redesign completes (gates passed and file written, or user declined write).
+After redesign completes (gates PASS, or a named gate FAIL reported at the cap).
 
 - **question:** "Redesign complete. What next?"
 - **header:** "Next"
@@ -174,7 +157,7 @@ After redesign completes (gates passed and file written, or user declined write)
 
 ## Pattern: post-learn-routing
 
-After learn handover is written (or chat-only draft accepted). **Skip when `--learn --auto` / `--auto-learn`** → auto-incorporate (fix or redesign per hint, `auto` mode; write gate auto-approves on PASS) when gaps exist, then emit **Next Up** only — no AskQuestion (`actions/learn.md` Drive).
+After learn handover is written (or chat-only draft accepted). **Skip when effective `auto`** (`auto-policy.md`; absorb per `actions/learn.md` Drive) → **Next Up** only.
 
 - **question:** "Learn package ready. What next?"
 - **header:** "Next"
@@ -188,7 +171,7 @@ After learn handover is written (or chat-only draft accepted). **Skip when `--le
 
 ## Pattern: post-create-routing
 
-After create completes (file written or draft-only).
+After create completes (file written; gate results reported).
 
 - **question:** "Artifact created. What next?"
 - **header:** "Next"
