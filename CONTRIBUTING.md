@@ -129,10 +129,24 @@ From repo root (`just validate-plugins`):
 - `claude plugin validate` on the repo root and each `plugins/*/` (via mise)
 - `scripts/validate_cursor_plugins.py` — Cursor has no CLI `plugin validate`; this mirrors [cursor/plugins `validate-plugins.mjs`](https://github.com/cursor/plugins/blob/main/scripts/validate-plugins.mjs) (JSON Schema + name/source/version parity + `refs/**/skill.md` case-fold guard)
 
+- `scripts/codex_plugins.py --check` — Codex manifests (`.agents/plugins/marketplace.json`, `plugins/*/.codex-plugin/plugin.json`) are generated from the Claude manifests; run `uv run python scripts/codex_plugins.py` to regenerate after manifest edits
+
 ```bash
 mise install
-just validate-plugins
+just validate-plugins   # = validate-claude + validate-cursor + validate-codex
 ```
+
+### Per-runtime marketplace e2e
+
+Register marketplace → list → install every catalog plugin → list, in a throwaway config dir (`scripts/e2e_marketplace.py`). Not part of `just test`; CI runs them in the `e2e` matrix job.
+
+| Target | What it does |
+|--------|--------------|
+| `just e2e-claude` | `claude plugin marketplace add/list`, `plugin install/list --json` |
+| `just e2e-codex` | `codex plugin marketplace add/list`, `plugin add/list --json` |
+| `just e2e-cursor` | `validate-cursor` + `compat-cursor` ([cursor/plugins agent-compatibility](https://github.com/cursor/plugins/tree/main/agent-compatibility), min score 70). `cursor-agent` has no plugin install/list CLI and registers marketplaces on the account (git URL only), so registration → list → remove runs only when `E2E_CURSOR_MARKETPLACE_URL` (+ `CURSOR_API_KEY`) is set |
+
+`just e2e` runs all three. Cursor install/list gap is tracked here until the CLI adds it.
 
 ## Fork notes
 

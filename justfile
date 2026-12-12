@@ -74,17 +74,43 @@ check-staged-yaml *FILES:
 check-staged-json *FILES:
     just check-json {{FILES}}
 
-# Cursor + Claude plugin manifest validation.
-validate-plugins:
+# Manifest validation per runtime (offline).
+validate-claude:
     #!/usr/bin/env bash
     set -euo pipefail
     mise exec -- claude --version
-    mise exec -- cursor-agent --version
     mise exec -- claude plugin validate .
     for d in plugins/*/; do
       mise exec -- claude plugin validate "./${d%/}"
     done
+
+validate-cursor:
+    mise exec -- cursor-agent --version
     mise exec -- uv run python scripts/validate_cursor_plugins.py
+
+validate-codex:
+    mise exec -- codex --version
+    mise exec -- uv run python scripts/codex_plugins.py --check
+
+# Cursor agent-compatibility scan (cursor/plugins; npm CLI pinned in mise.toml).
+compat-cursor *ARGS:
+    mise exec -- uv run python scripts/agent_compat_scan.py {{ARGS}}
+
+# Aggregate of the per-runtime validators (hook + CI entry point).
+validate-plugins: validate-claude validate-cursor validate-codex
+
+# Register marketplace -> list -> install plugins -> list (isolated config dirs).
+e2e-claude:
+    mise exec -- uv run python scripts/e2e_marketplace.py claude
+
+# cursor-agent has no plugin install/list CLI; see scripts/e2e_marketplace.py.
+e2e-cursor: validate-cursor compat-cursor
+    mise exec -- uv run python scripts/e2e_marketplace.py cursor
+
+e2e-codex:
+    mise exec -- uv run python scripts/e2e_marketplace.py codex
+
+e2e: e2e-claude e2e-cursor e2e-codex
 
 # Match CI tool install + Python deps (locked).
 ci-sync:

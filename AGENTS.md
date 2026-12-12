@@ -6,7 +6,7 @@ Dual-runtime plugin marketplace (Cursor + Claude Code). Plugins live under `plug
 
 - Plugins are **self-contained** under `plugins/`. Do not reference paths outside `plugins/` in plugin markdown unless documenting an explicit cross-plugin dependency.
 - Plugin Python scripts must have tests in `tests/<plugin>/`. Tests are not part of the install artifact; they run in this monorepo and CI only. Tests live only under `tests/<plugin>/` or `tests/scripts/` — never under `plugins/`.
-- **Version alignment:** `pyproject.toml` `[project].version` must match each plugin’s `.cursor-plugin/plugin.json` and `.claude-plugin/plugin.json` `version` fields. Run `just validate-versions` from repo root before committing manifest or version bumps.
+- **Version alignment:** `pyproject.toml` `[project].version` must match each plugin’s `.cursor-plugin/plugin.json`, `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` `version` fields (Codex manifests are generated: `uv run python scripts/codex_plugins.py`). Run `just validate-versions` from repo root before committing manifest or version bumps.
 - **Monorepo vs install:** When working inside `plugins/<name>/` as an installed artifact, do not assume `tests/`, repo-root `pyproject.toml`, `uv.lock`, or `../../` exist. In a full monorepo checkout, those paths are available at the repo root—use this file and `CONTRIBUTING.md`, not plugin `AGENTS.md`, for maintainer workflows.
 - **Dual-runtime parity:** Prefer full Cursor + Claude Code parity for skills, commands, agents, hooks, scripts, and both `plugin.json` manifests. If a capability is runtime-specific, document the gap in the plugin README and leave a tracked follow-up — do not silently ship one-runtime-only behavior for marketplace plugins.
 - **Toolchain sync:** Changes to local hooks, justfile recipes, mise tool pins, or the hook/CI test ladder must update the **whole bundle** in one change set — do not edit a single file in isolation. See table below. For authoring rules and checklists, **Read** `plugins/rrraw/skills/s-tools/SKILL.md` (or invoke **s-tools** `--validate` / `--setup`) so refs and dogfood stay aligned.
@@ -28,7 +28,10 @@ just black --check
 just validate-versions
 mise install --locked   # uv, lefthook, agent CLIs (see mise.toml)
 just hooks-install      # after clone or lefthook.yml changes
-just validate-plugins   # Claude CLI validate + validate_cursor_plugins.py
+just validate-plugins   # validate-claude + validate-cursor + validate-codex
+just e2e-claude         # marketplace add/list + install/list (isolated config)
+just e2e-cursor         # validate + agent-compatibility scan (no cursor install CLI)
+just e2e-codex          # marketplace add/list + plugin add/list (isolated CODEX_HOME)
 uv run python scripts/install_claude_local.py
 uv run python scripts/bump_plugins_version.py {major|minor|patch|rc}  # rc also runs install_claude_local
 ```

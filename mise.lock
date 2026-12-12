@@ -84,6 +84,37 @@ url = "https://github.com/evilmartians/lefthook/releases/download/v2.3.2/lefthoo
 url_api = "https://api.github.com/repos/evilmartians/lefthook/releases/assets/846504973"
 provenance = "github-attestations"
 
+[[tools.node]]
+version = "24.24.0"
+backend = "core:node"
+specifiers = ["24"]
+
+[tools.node."platforms.linux-x64"]
+checksum = "sha256:dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937"
+url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz"
+
+[tools.node."platforms.macos-arm64"]
+checksum = "sha256:a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14"
+url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz"
+
+[[tools."npm:@openai/codex"]]
+version = "0.177.1"
+aube = { path = ".mise/locks/npm-openai-codex/0.177.1", digest = "sha256:b7f73655cd814f0ee2171f35dbd9ee9a3b4782bd5b155098aced8aaad6d1318f" }
+backend = "npm:@openai/codex"
+specifiers = ["latest"]
+
+[tools."npm:@openai/codex".provenance]
+repository = "github.com/openai/codex"
+
+[[tools."npm:agent-compatibility"]]
+version = "0.1.7"
+aube = { path = ".mise/locks/npm-agent-compatibility/0.1.7", digest = "sha256:644d85b0ab16ef42fc500ffdb7e54769edb6e6602bf1a2b61aa2e00816e4a565" }
+backend = "npm:agent-compatibility"
+specifiers = ["latest"]
+
+[tools."npm:agent-compatibility".provenance]
+repository = "github.com/ericzakariasson/agent-compatibility"
+
 [[tools.uv]]
 version = "0.13.14"
 backend = "aqua:astral-sh/uv"
