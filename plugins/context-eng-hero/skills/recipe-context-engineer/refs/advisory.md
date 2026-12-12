@@ -9,14 +9,14 @@ Default create/design/extract/redesign path: **draft already meets the craft bar
 | Signal | Authoring default |
 |--------|-------------------|
 | Greenfield **create** / **design** / **extract** / **redesign** | Draft satisfies type rubric **and** leaves **0** ranked-eligible opportunities (`impact` high\|medium with improve’s confidence filter: `observed`, or `high`+`hypothesized`). Author against `improvement-patterns.md` during draft. |
-| **Fix** (same outcome) | Address FAIL list **and** clear remaining ranked-eligible opportunities on the **whole target**; if clearing requires outcome/audience/capability change → **fix-vs-redesign**. |
-| Failed **test** probe, audit FAIL, or user-reported miss | Scope the **change set** to what that FAIL requires—do not invent unrelated capabilities—but still leave the artifact opportunity-clean before Write to final paths. |
+| **Fix** (same outcome) | Address FAIL list **and** clear ranked-eligible opportunities in the touched sections; if clearing requires outcome/audience/capability change → **fix-vs-redesign**. |
+| Failed **test** probe, audit FAIL, or user-reported miss | Scope the **change set** to what that FAIL requires—do not invent unrelated capabilities—but still leave the artifact opportunity-clean before claiming done. |
 | **Extract** notes or chat transcript | Template-shaped draft + provenance; gaps = open questions—not invented policy; still author-to-bar on filled sections. |
 | “Research how others do it” / web browse | **Optional** local sibling pattern match only—not a mandatory phase before draft |
 
 **Success:** After a CE write/fix under author-to-bar, **on-disk files** should survive a subsequent `--improve` as diagnosis-only with **empty apply lists** (compliance FAILs ∪ Ranked Absorb `fix`/`redesign` at high\|medium). That improve-clean-on-disk result is the instruction-quality proof—not ceremony completion. Deferred / `impact: low` stay non-blocking. `--improve` still exists because judgment can miss, humans write outside CE, and later edits may land without this skill—not as the expected post-create thicken loop.
 
-**Anti-cheat:** Do **not** spawn `improve`, `audit-redesign`, or opportunity Tasks as part of create/design/fix/redesign/extract drafting. Primary mechanism = draft while loading design refs + `improvement-patterns.md`. Verification = **inline** opportunity-clean in pre-write reflection (same dimension ids + same ranked filter as improve apply policy)—judgment only, not a second improve pipeline.
+Draft while loading design refs + `improvement-patterns.md`; reflection checks opportunity-clean (anti-cheat: SKILL **Execution rules**).
 
 **FAIL-scoped ≠ thin draft:** FAIL lists bound what you add/change; they do **not** license leaving craft debt for `--improve`.
 

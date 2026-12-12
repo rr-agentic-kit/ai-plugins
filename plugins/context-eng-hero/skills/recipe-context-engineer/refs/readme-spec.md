@@ -111,7 +111,7 @@ Plain request → classified action.
 Active AskQuestion on path, action, type, scope; one at a time; verbose by default.
 
 ### Output
-Stage banners; PASS/FAIL evidence; draft-only on gate fail.
+Stage banners; PASS/FAIL evidence; named FAIL report on gate fail.
 
 ### Close
 Next Up / AskQuestion; no slash deferral.
@@ -125,7 +125,7 @@ Non-obvious **product** tradeoffs a reviewer must agree with—not process meta.
 
 - `disable-model-invocation` because orchestrator is expensive
 - Dual close surface (skill AskQuestion vs command homework)
-- Write blocked on STATIC SKIPPED unless draft-only
+- Write paths never claim done on STATIC SKIPPED
 
 **Not:** "we run static audit" (that's What/Constraints). **Not:** Procedure steps.
 

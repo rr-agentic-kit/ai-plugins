@@ -14,6 +14,7 @@ Write ONLY to Caller Load lean_out (scratch JSON path) when provided.
 - type: {type}
 - plugin_root: {plugin_root}
 - lean_out: {lean_out}
+- scope: {scope_or_whole}
 - emit: lean-json
 - compliance_skim: {compliance_skim_or_parallel_note}
 
@@ -42,4 +43,4 @@ Write ONLY to Caller Load lean_out (scratch JSON path) when provided.
 - Do NOT paste the full lean JSON into chat when lean_out was written
 ```
 
-**Placeholders:** `{lean_out}` = absolute path to `.ai/learning/ce-improve/<run-id>/opportunity.json`.
+**Placeholders:** `{lean_out}` = absolute path to `.ai/learning/ce-improve/<run-id>/opportunity.json` (verify gate: `.ai/learning/ce-verify/<run-id>/`); `{scope_or_whole}` = written `file:line` ranges or `whole`.
