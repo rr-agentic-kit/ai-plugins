@@ -106,15 +106,6 @@ specifiers = ["latest"]
 [tools."npm:@openai/codex".provenance]
 repository = "github.com/openai/codex"
 
-[[tools."npm:agent-compatibility"]]
-version = "0.1.7"
-aube = { path = ".mise/locks/npm-agent-compatibility/0.1.7", digest = "sha256:644d85b0ab16ef42fc500ffdb7e54769edb6e6602bf1a2b61aa2e00816e4a565" }
-backend = "npm:agent-compatibility"
-specifiers = ["latest"]
-
-[tools."npm:agent-compatibility".provenance]
-repository = "github.com/ericzakariasson/agent-compatibility"
-
 [[tools.uv]]
 version = "0.13.14"
 backend = "aqua:astral-sh/uv"

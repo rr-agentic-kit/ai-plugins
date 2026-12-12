@@ -92,10 +92,6 @@ validate-codex:
     mise exec -- codex --version
     mise exec -- uv run python scripts/codex_plugins.py --check
 
-# Cursor agent-compatibility scan (cursor/plugins; npm CLI pinned in mise.toml).
-compat-cursor *ARGS:
-    mise exec -- uv run python scripts/agent_compat_scan.py {{ARGS}}
-
 # Aggregate of the per-runtime validators (hook + CI entry point).
 validate-plugins: validate-claude validate-cursor validate-codex
 
@@ -104,7 +100,7 @@ e2e-claude:
     mise exec -- uv run python scripts/e2e_marketplace.py claude
 
 # cursor-agent has no plugin install/list CLI; see scripts/e2e_marketplace.py.
-e2e-cursor: validate-cursor compat-cursor
+e2e-cursor: validate-cursor
     mise exec -- uv run python scripts/e2e_marketplace.py cursor
 
 e2e-codex:

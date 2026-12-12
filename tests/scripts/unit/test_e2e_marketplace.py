@@ -1,14 +1,12 @@
-"""Unit tests for e2e_marketplace, codex_plugins, agent_compat_scan (fake runners)."""
+"""Unit tests for e2e_marketplace, codex_plugins (fake runners)."""
 
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
 
-import agent_compat_scan as acs
 import codex_plugins as cp
 import e2e_marketplace as e2e
 
@@ -146,37 +144,3 @@ def test_codex_plugins_bad_catalog(tmp_path: Path) -> None:
 
 def test_repo_codex_manifests_are_current(repo_root: Path) -> None:
     assert cp.stale_files(repo_root) == []
-
-
-def _fake_scan(monkeypatch: pytest.MonkeyPatch, payload: str, code: int = 0) -> None:
-    monkeypatch.setattr(acs.shutil, "which", lambda _b: "/bin/ac")
-    monkeypatch.setattr(
-        acs.subprocess,
-        "run",
-        lambda *a, **k: subprocess.CompletedProcess(a, code, payload, "err"),
-    )
-
-
-def test_compat_scan_threshold(monkeypatch: pytest.MonkeyPatch) -> None:
-    _fake_scan(
-        monkeypatch,
-        json.dumps(
-            {"overallScore": 80, "maturity": "x", "recommendations": ["a", {"b": 1}]}
-        ),
-    )
-    assert acs.main(["--min-score", "70"]) == 0
-    assert acs.main(["--min-score", "90"]) == 1
-
-
-def test_compat_scan_errors(monkeypatch: pytest.MonkeyPatch) -> None:
-    _fake_scan(monkeypatch, "{}")
-    assert acs.main([]) == 1
-    _fake_scan(monkeypatch, "[]")
-    with pytest.raises(SystemExit):
-        acs.main([])
-    _fake_scan(monkeypatch, "", code=1)
-    with pytest.raises(SystemExit):
-        acs.main([])
-    monkeypatch.setattr(acs.shutil, "which", lambda _b: None)
-    with pytest.raises(SystemExit):
-        acs.main([])

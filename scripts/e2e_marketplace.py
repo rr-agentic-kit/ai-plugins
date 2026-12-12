@@ -7,7 +7,7 @@ claude/codex run against a throwaway config dir (CLAUDE_CONFIG_DIR / CODEX_HOME)
 user state is untouched. cursor-agent has no plugin install/list CLI and registers
 marketplaces on the *account* (git URL only), so registration runs only when
 E2E_CURSOR_MARKETPLACE_URL is set (add -> list -> remove); otherwise the target is
-the offline manifest validation + agent-compatibility scan.
+the offline manifest validation (validate-cursor).
 """
 
 from __future__ import annotations
