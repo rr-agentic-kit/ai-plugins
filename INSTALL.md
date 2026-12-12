@@ -1,13 +1,13 @@
 # Install ai-plugins
 
-Install the **ai-plugins** marketplace ([rr-agentic-kit/ai-plugins](https://github.com/rr-agentic-kit/ai-plugins)) into **Claude Code** or **Cursor**. Plugins: `context-eng-hero`, `rrraw`, `jobseeker`, `humanizer`. `rrraw` requires `humanizer`.
+Install the **ai-plugins** marketplace ([rr-agentic-kit/ai-plugins](https://github.com/rr-agentic-kit/ai-plugins)) into **Claude Code** or **Cursor**. Plugins: `context-eng-hero`, `rrraw`, `jobseeker`, `humanizer`, `product-manager`. `rrraw` and `product-manager` require `humanizer`.
 
 ## Install via AI (recommended)
 
 Paste this into Claude Code or Cursor Agent:
 
 ```text
-Read and follow the instructions in https://raw.githubusercontent.com/rr-agentic-kit/ai-plugins/master/INSTALL-AI.md to install or update ai-plugins (context-eng-hero, rrraw, jobseeker, humanizer) into my current AI runtime. Detect whether I'm in Claude Code or Cursor. Ask me which plugins to apply, label each as "install" or "update", then run only what I select.
+Read and follow the instructions in https://raw.githubusercontent.com/rr-agentic-kit/ai-plugins/master/INSTALL-AI.md to install or update ai-plugins (context-eng-hero, rrraw, jobseeker, humanizer, product-manager) into my current AI runtime. Detect whether I'm in Claude Code or Cursor. Ask me which plugins to apply, label each as "install" or "update", then run only what I select.
 ```
 
 The agent follows [INSTALL-AI.md](INSTALL-AI.md) (runtime detection, plugin selection with install/update labels, verify, troubleshooting).
@@ -17,7 +17,7 @@ The agent follows [INSTALL-AI.md](INSTALL-AI.md) (runtime detection, plugin sele
 Stable and RC builds are published as **`ai-plugins-{version}.zip`** on [GitHub Releases](https://github.com/rr-agentic-kit/ai-plugins/releases). RC versions appear as **prereleases**; promoted versions are stable releases.
 
 1. Download the zip for the version you want and unzip it. You get a single folder `ai-plugins-{version}/` with root marketplace manifests, `plugins/`, and install docs.
-2. **Claude Code:** in the Claude marketplace UI or CLI, add a marketplace pointing at that folder (local path), then install `context-eng-hero`, `rrraw`, `jobseeker`, and `humanizer` from the `ai-plugins` catalog—same plugin names as the GitHub marketplace.
+2. **Claude Code:** in the Claude marketplace UI or CLI, add a marketplace pointing at that folder (local path), then install `context-eng-hero`, `rrraw`, `jobseeker`, `humanizer`, and `product-manager` from the `ai-plugins` catalog—same plugin names as the GitHub marketplace.
 3. **Cursor:** copy each `plugins/<name>` directory into `~/.cursor/plugins/local/<name>` (see the Cursor manual steps below), then **Developer: Reload Window**.
 
 ## Manual install — Claude Code
@@ -37,6 +37,7 @@ Stable and RC builds are published as **`ai-plugins-{version}.zip`** on [GitHub 
    /plugin install rrraw@ai-plugins
    /plugin install jobseeker@ai-plugins
    /plugin install humanizer@ai-plugins
+   /plugin install product-manager@ai-plugins
    ```
 
 3. Non-interactive equivalent:
@@ -47,6 +48,7 @@ Stable and RC builds are published as **`ai-plugins-{version}.zip`** on [GitHub 
    claude plugin install rrraw@ai-plugins --scope user --yes
    claude plugin install jobseeker@ai-plugins --scope user --yes
    claude plugin install humanizer@ai-plugins --scope user --yes
+   claude plugin install product-manager@ai-plugins --scope user --yes
    ```
 
 4. If the install summary asks for it, run `/reload-plugins`.
@@ -67,7 +69,7 @@ No Teams/Enterprise plan required. Cursor discovers plugins under `~/.cursor/plu
    TMP="$(mktemp -d)"
    git clone --depth 1 https://github.com/rr-agentic-kit/ai-plugins.git "$TMP/ai-plugins"
    mkdir -p ~/.cursor/plugins/local
-   for name in context-eng-hero rrraw jobseeker humanizer; do
+   for name in context-eng-hero rrraw jobseeker humanizer product-manager; do
      rm -rf ~/.cursor/plugins/local/"$name"
      cp -R "$TMP/ai-plugins/plugins/$name" ~/.cursor/plugins/local/"$name"
    done
@@ -76,7 +78,7 @@ No Teams/Enterprise plan required. Cursor discovers plugins under `~/.cursor/plu
 
 2. In Cursor: **Developer: Reload Window** (or restart Cursor).
 
-3. Verify: open **Customize** in the sidebar and confirm `context-eng-hero`, `rrraw`, `jobseeker`, and `humanizer` appear with their skills/commands.
+3. Verify: open **Customize** in the sidebar and confirm `context-eng-hero`, `rrraw`, `jobseeker`, `humanizer`, and `product-manager` appear with their skills/commands.
 
 If you already have this repo checked out for development, you may instead symlink `plugins/<name>` into `~/.cursor/plugins/local/<name>` and skip the temp clone—keep the checkout if you do that.
 
