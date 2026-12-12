@@ -1,4 +1,6 @@
-# context-eng-hero — agent contract
+# context-eng-hero — plugin agent contract
+
+Overrides the root `AGENTS.md` where stated; everything else composes with it.
 
 This directory is the **entire installed plugin**. Marketplace installs ship only `plugins/context-eng-hero/` — not monorepo siblings.
 
@@ -41,6 +43,11 @@ Do not reference paths outside this plugin tree unless the user explicitly provi
 ## No pytest in this tree
 
 Regression tests live in the **ai-plugins monorepo** only. Do not run or expect `pytest` inside the installed plugin.
+
+## Conventions
+
+- Skills use the `recipe-*` prefix (`recipe-context-engineer`, `recipe-static-memory`).
+- Commands follow root sub-division rules (`-fix`, `-design|add|create`).
 
 ## Product behavior
 
