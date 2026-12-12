@@ -1,7 +1,7 @@
 {
   "name": "jobseeker",
-  "version": "0.3.0-rc-9",
-  "description": "Master and tailor resumes and cover letters for senior+ tech roles with integrity gates",
+  "version": "0.3.0-rc-10",
+  "description": "Find jobs, then master and tailor resumes and cover letters for senior+ tech roles with integrity gates",
   "license": "Unlicense",
   "author": {
     "name": "github.com/rubenlr"
