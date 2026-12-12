@@ -19,14 +19,15 @@ jobs:
       - name: Install mise tools
         uses: jdx/mise-action@v5
 
-      - name: Set up Python 3.14
-        run: uv python install 3.14
+      - name: Cache uv
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock') }}
+          restore-keys: uv-${{ runner.os }}-
 
       - name: Sync dependencies
-        run: mise run ci:sync
-
-      - name: Install just
-        uses: extractions/setup-just@v4
+        run: uv sync --frozen --all-groups
 
       - name: Validate plugin versions
         run: just validate-versions
@@ -61,15 +62,18 @@ jobs:
 
       - name: Install mise tools
         uses: jdx/mise-action@v5
+        with:
+          install_args: uv just
 
-      - name: Set up Python 3.14
-        run: uv python install 3.14
+      - name: Cache uv
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock') }}
+          restore-keys: uv-${{ runner.os }}-
 
       - name: Sync dependencies
-        run: mise run ci:sync
-
-      - name: Install just
-        uses: extractions/setup-just@v4
+        run: uv sync --frozen --all-groups
 
       - name: Pytest with coverage (for Sonar)
         run: just test-coverage

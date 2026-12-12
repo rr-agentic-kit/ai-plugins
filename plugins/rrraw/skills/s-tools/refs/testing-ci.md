@@ -36,7 +36,7 @@ If the stack cannot threshold without export, document exception in setup report
 
 ## Min coverage on pre-push
 
-When supported, pre-push runs **`just test`** → `mise run test` with thresholds — not `test:coverage`.
+When supported, pre-push runs **`just test`** (`mise` mode: → `mise run test`) with thresholds — not `test:coverage`.
 
 - pytest: `--cov --cov-fail-under=N` without `--cov-report=xml`
 - Vitest: enforce via `coverage.thresholds` in `vitest.config.*`
@@ -47,7 +47,7 @@ Keep **N ≤** Sonar new-code expectations so pre-push does not flake before CI.
 
 ## Coverage for Sonar
 
-Only **`mise run test:coverage`** (→ `just test-coverage`) feeds `sonar.python.coverage.reportPaths` / `sonar.javascript.lcov.reportPaths`. Path must match properties file.
+Only **`test:coverage`** (`mise run test:coverage` in `mise` mode; recipe `just test-coverage` in `just` mode) feeds `sonar.python.coverage.reportPaths` / `sonar.javascript.lcov.reportPaths`. Path must match properties file.
 
 e2e coverage is usually **out of** Sonar unit scope — separate task/markers ([stacks/](stacks/)).
 
