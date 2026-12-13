@@ -19,6 +19,23 @@ url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_
 url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924893"
 provenance = "github-attestations"
 
+[[tools.agy]]
+version = "1.5.30"
+backend = "aqua:google-antigravity/antigravity-cli"
+specifiers = ["latest"]
+
+[tools.agy."platforms.linux-x64"]
+checksum = "sha256:716f4af3c71492cb6b42a71bce39cce7f861c301f6919ba5348c295adb036060"
+checksum_source = "mise-versions"
+url = "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.30/agy_cli_linux_x64.tar.gz"
+url_api = "https://api.github.com/repos/google-antigravity/antigravity-cli/releases/assets/869181953"
+
+[tools.agy."platforms.macos-arm64"]
+checksum = "sha256:c211043dbfdc7883dd93be668cddb0677fb95ddfeaeb5a14a732016c8755bb5e"
+checksum_source = "mise-versions"
+url = "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.30/agy_cli_mac_arm64.tar.gz"
+url_api = "https://api.github.com/repos/google-antigravity/antigravity-cli/releases/assets/869182318"
+
 [[tools.claude-code]]
 version = "2.1.345"
 backend = "aqua:anthropics/claude-code"

@@ -27,12 +27,26 @@ def _extract_command(data: dict[str, Any]) -> str | None:
     command = data.get("command")
     if command:
         return str(command)
+    tool_call = data.get("toolCall")
+    if isinstance(tool_call, dict) and isinstance(tool_call.get("args"), dict):
+        args = tool_call["args"]
+        for key in ("CommandLine", "command"):
+            nested = args.get(key)
+            if nested:
+                return str(nested)
     tool_input = data.get("tool_input") or data.get("toolInput") or {}
     if isinstance(tool_input, dict):
         nested = tool_input.get("command")
         if nested:
             return str(nested)
     return None
+
+
+def _extract_tool_name(data: dict[str, Any]) -> Any:
+    tool_call = data.get("toolCall")
+    if isinstance(tool_call, dict) and tool_call.get("name"):
+        return tool_call["name"]
+    return data.get("tool_name") or data.get("toolName")
 
 
 def _extract_cwd(data: dict[str, Any]) -> str | None:
@@ -66,7 +80,13 @@ def emit_deny_payload(runtime: str, message: str) -> dict[str, Any]:
                 "permissionDecisionReason": message,
             }
         }
+    if runtime == "antigravity":
+        return {"decision": "deny", "reason": message}
     return {"permission": "deny", "user_message": message, "agent_message": message}
+
+
+def _silent(runtime: str) -> str | None:
+    return "{}" if runtime == "antigravity" else None
 
 
 def run_hook(
@@ -75,40 +95,42 @@ def run_hook(
     stdin_text: str,
     resolve_branch_fn: ResolveBranchFn | None = None,
 ) -> str | None:
-    """Return deny JSON string, or None to allow silently.
+    """Return deny JSON string, or None/`{}` to allow silently.
 
-    Fails open (allow) only on infra errors: bad JSON, non-Bash tool, no
+    Fails open (allow) only on infra errors: bad JSON, non-shell tool, no
     command, no cwd, or branch resolution failure. A detected blocked write
     (commit/merge/rebase/cherry-pick/revert/reset/am/pull) on a protected
     branch always returns a deny payload; `git tag` is never blocked.
     """
-    if runtime not in ("cursor", "claude"):
+    if runtime not in ("cursor", "claude", "antigravity"):
         return None
     data = parse_hook_payload(stdin_text)
     if data is None:
-        return None
+        return _silent(runtime)
 
-    tool_name = data.get("tool_name") or data.get("toolName")
+    tool_name = _extract_tool_name(data)
     if runtime == "claude" and tool_name not in (None, "Bash"):
         return None
+    if runtime == "antigravity" and tool_name not in (None, "run_command"):
+        return _silent(runtime)
 
     command = _extract_command(data)
     if not command:
-        return None
+        return _silent(runtime)
     subcommand = find_blocked_subcommand(command)
     if subcommand is None:
-        return None
+        return _silent(runtime)
 
     cwd = _extract_cwd(data)
     if not cwd:
-        return None
+        return _silent(runtime)
 
     branch_fn = resolve_branch_fn or resolve_branch
     branch = branch_fn(Path(cwd))
     if branch is None:
-        return None
+        return _silent(runtime)
     if not is_protected_branch(branch):
-        return None
+        return _silent(runtime)
 
     message = build_block_message(branch, subcommand)
     return json.dumps(emit_deny_payload(runtime, message))

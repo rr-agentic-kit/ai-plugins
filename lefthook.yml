@@ -97,7 +97,9 @@ pre-push:
         - "scripts/validate_cursor_plugins.py"
         - "scripts/schemas/cursor/**"
         - ".agents/plugins/**"
+        - ".agents/plugins.json"
         - "scripts/codex_plugins.py"
+        - "scripts/antigravity_plugins.py"
         - "mise.toml"
         - "mise.lock"
       run: just validate-plugins

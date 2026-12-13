@@ -154,7 +154,7 @@ def test_open_sets_rc1(mini_repo, monkeypatch, capsys):
 
     assert _pyproject_version(root) == "0.1.0-rc-1"
     versions = _manifest_versions(root)
-    assert len(versions) == 6
+    assert len(versions) == 8
     assert set(versions.values()) == {"0.1.0-rc-1"}
     out = capsys.readouterr().out
     assert "action=open" in out
@@ -220,7 +220,7 @@ def test_hotfix_sets_patch_version(mini_repo, monkeypatch, capsys):
 
     assert _pyproject_version(root) == "0.1.1"
     versions = _manifest_versions(root)
-    assert len(versions) == 6
+    assert len(versions) == 8
     assert set(versions.values()) == {"0.1.1"}
     out = capsys.readouterr().out
     assert "action=hotfix" in out
@@ -286,9 +286,6 @@ def test_main_maps_string_system_exit_to_one(mini_repo, monkeypatch):
     assert crc.main(["rc", "--repo", str(root)]) == 1
 
 
-@pytest.mark.xfail(
-    strict=True, reason="main drops SystemExit string message from stderr"
-)
 def test_main_reports_string_system_exit_message(mini_repo, monkeypatch, capsys):
     root = mini_repo()
     _patch_rc(monkeypatch, SystemExit("uv not found"))

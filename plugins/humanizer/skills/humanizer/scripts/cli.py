@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import apply_safe
 import emit
@@ -26,29 +27,38 @@ def _add_input_arg(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _cmd_scan(args: argparse.Namespace) -> int:
+def _run_text_command(
+    args: argparse.Namespace,
+    command: str,
+    empty_message: str,
+    handler: Callable[[str], Any],
+) -> int:
+    """Read input, reject empty text, and emit the handler result."""
     text = _read_input(args.path)
     if not text.strip():
-        return emit.fail("scan", "empty_input", "no text to scan")
-    return emit.succeed("scan", scan.scan_text(text))
+        return emit.fail(command, "empty_input", empty_message)
+    return emit.succeed(command, handler(text))
+
+
+def _cmd_scan(args: argparse.Namespace) -> int:
+    return _run_text_command(args, "scan", "no text to scan", scan.scan_text)
 
 
 def _cmd_apply_safe(args: argparse.Namespace) -> int:
-    text = _read_input(args.path)
-    if not text.strip():
-        return emit.fail("apply-safe", "empty_input", "no text to transform")
-    return emit.succeed(
+    return _run_text_command(
+        args,
         "apply-safe",
-        apply_safe.apply_safe_text(text, dry_run=args.dry_run),
+        "no text to transform",
+        lambda text: apply_safe.apply_safe_text(text, dry_run=args.dry_run),
     )
 
 
 def _cmd_suggest_register(args: argparse.Namespace) -> int:
-    text = _read_input(args.path)
-    if not text.strip():
-        return emit.fail("suggest-register", "empty_input", "no text to analyze")
-    return emit.succeed(
-        "suggest-register", suggest_register.suggest_register_text(text)
+    return _run_text_command(
+        args,
+        "suggest-register",
+        "no text to analyze",
+        suggest_register.suggest_register_text,
     )
 
 

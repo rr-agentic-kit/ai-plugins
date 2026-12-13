@@ -103,11 +103,6 @@ def test_registry_object_without_item_registry_is_none(tmp_path: Path):
     assert _load_registry(_session(tmp_path, "{}")) is None
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AttributeError,
-    reason="latent defect: _load_registry calls .get on a non-object JSON payload",
-)
 @pytest.mark.parametrize("payload", ["[]", '"text"', "3"])
 def test_registry_non_object_payload_is_none(tmp_path: Path, payload: str):
     result: Any = _load_registry(_session(tmp_path, payload))

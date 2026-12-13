@@ -79,6 +79,32 @@ def _path_present(excluded: str, report_files: set[str]) -> bool:
     return False
 
 
+_SKIPPED_PAYLOAD = {
+    "passed": None,
+    "skipped": True,
+    "note": "no coverage runner configured",
+    "paths_confirmed": [],
+    "failures": [],
+}
+
+
+class _ReportMissingError(OSError):
+    """Requested coverage report path does not exist."""
+
+
+def _load_report_files(lcov: Path | None, html_dir: Path | None) -> set[str]:
+    report_files: set[str] = set()
+    if lcov is not None:
+        if not lcov.is_file():
+            raise _ReportMissingError(f"lcov not found: {lcov}")
+        report_files |= _files_from_lcov(lcov)
+    if html_dir is not None:
+        if not html_dir.is_dir():
+            raise _ReportMissingError(f"html-dir not found: {html_dir}")
+        report_files |= _files_from_html(html_dir)
+    return report_files
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--excluded", default="", help="comma-separated paths")
@@ -95,39 +121,21 @@ def main() -> int:
     if not excluded:
         return _fail("no excluded paths provided")
 
-    report_files: set[str] = set()
     try:
-        if args.lcov is not None:
-            if not args.lcov.is_file():
-                return _fail(f"lcov not found: {args.lcov}")
-            report_files |= _files_from_lcov(args.lcov)
-        if args.html_dir is not None:
-            if not args.html_dir.is_dir():
-                return _fail(f"html-dir not found: {args.html_dir}")
-            report_files |= _files_from_html(args.html_dir)
+        report_files = _load_report_files(args.lcov, args.html_dir)
     except OSError as exc:
         return _fail(str(exc))
 
     if args.lcov is None and args.html_dir is None:
-        payload = {
-            "passed": None,
-            "skipped": True,
-            "note": "no coverage runner configured",
-            "paths_confirmed": [],
-            "failures": [],
-        }
-        print(json.dumps(payload, indent=2, sort_keys=True))
+        print(json.dumps(_SKIPPED_PAYLOAD, indent=2, sort_keys=True))
         return 0
 
-    confirmed: list[str] = []
-    failures: list[dict[str, str]] = []
-    for path in excluded:
-        if _path_present(path, report_files):
-            failures.append(
-                {"path": path, "reason": "still present in coverage report"}
-            )
-        else:
-            confirmed.append(path)
+    failures = [
+        {"path": path, "reason": "still present in coverage report"}
+        for path in excluded
+        if _path_present(path, report_files)
+    ]
+    confirmed = [path for path in excluded if not _path_present(path, report_files)]
 
     payload = {
         "passed": len(failures) == 0,

@@ -19,7 +19,7 @@ from .checks import (
 )
 from .constants import DOC_METHOD, LEDGER_NAME
 from .ledger import check_rationale, load_ledger
-from .models import Issue
+from .models import Issue, Item
 from .parse import parse_planning_dir
 from .workspace import (
     PLAN_DIR,
@@ -57,6 +57,24 @@ def _check_json_priority_methods(json_rows: list[dict[str, Any]]) -> list[Issue]
     return issues
 
 
+def _discovery_parent_items(planning_dir: Path, doc_format: str | None) -> list[Item]:
+    """Discovery-phase items merged so Plan-level parent resolution sees them."""
+    if phase_name(planning_dir) != PLAN_DIR:
+        return []
+    discovery = discovery_dir_for(planning_dir)
+    if discovery is None:
+        return []
+    parent_items, _ = parse_planning_dir(discovery, doc_format=doc_format)
+    return parent_items
+
+
+def _reserved_ids(ledger: Any) -> dict[str, Any] | None:
+    if not isinstance(ledger, dict):
+        return None
+    reserved = ledger.get("reserved_ids")
+    return reserved if isinstance(reserved, dict) else None
+
+
 def validate_dir(
     planning_dir: Path,
     *,
@@ -75,11 +93,7 @@ def validate_dir(
     # stays scoped to items authored in this phase dir (each phase owns its
     # ledger); merged discovery items resolve against the discovery ledger.
     plan_md_items = list(md_items)
-    if phase_name(planning_dir) == PLAN_DIR:
-        discovery = discovery_dir_for(planning_dir)
-        if discovery is not None:
-            parent_items, _ = parse_planning_dir(discovery, doc_format=doc_format)
-            md_items.extend(parent_items)
+    md_items.extend(_discovery_parent_items(planning_dir, doc_format))
     ledger, ledger_issues = load_ledger(planning_dir / LEDGER_NAME)
     issues.extend(ledger_issues)
     json_rows, json_issues = load_items_json(planning_dir / "items.json")
@@ -87,12 +101,7 @@ def validate_dir(
     issues.extend(check_unique_and_ids(plan_md_items))
     issues.extend(check_kind_and_children(plan_md_items))
     issues.extend(check_parents(md_items))
-    reserved = (
-        ledger.get("reserved_ids")
-        if isinstance(ledger, dict) and isinstance(ledger.get("reserved_ids"), dict)
-        else None
-    )
-    issues.extend(check_numbering(plan_md_items, reserved))
+    issues.extend(check_numbering(plan_md_items, _reserved_ids(ledger)))
     issues.extend(check_required_fields(plan_md_items))
     issues.extend(check_status(plan_md_items))
     issues.extend(check_rationale(plan_md_items, ledger))
@@ -114,6 +123,8 @@ def _load_registry(path: Path) -> dict[str, Any] | None:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
+        return None
+    if not isinstance(payload, dict):
         return None
     registry = payload.get("item_registry")
     return registry if isinstance(registry, dict) else None

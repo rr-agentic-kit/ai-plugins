@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .constants import MESSAGE_CAP
+from .constants import MAX_INJECTED_SIGNALS, MESSAGE_CAP, TRUNCATION_RESERVE
 from .redact import redact_secrets
 from .score import SignalHit
 
@@ -23,24 +23,27 @@ def build_inject_message(
         f"absorb_into={absorb_into}",
         "signals:",
     ]
-    for hit in signals[:5]:
+    for hit in signals[:MAX_INJECTED_SIGNALS]:
         flag = " [extreme]" if hit.extreme else ""
         evidence = redact_secrets(hit.evidence)
         lines.append(f"- {hit.class_id}{flag}: {evidence}")
     message = "\n".join(lines)
     if len(message) > MESSAGE_CAP:
-        message = message[: MESSAGE_CAP - 20] + "\n…(truncated)"
+        message = message[: MESSAGE_CAP - TRUNCATION_RESERVE] + "\n…(truncated)"
     return message
 
 
 def emit_stop_payload(runtime: str, message: str) -> dict[str, Any]:
     """
     Cursor: followup_message (auto-submits next turn).
+    Antigravity: decision continue + reason (strict Stop protojson schema).
     Claude: decision block + reason (keeps conversation; additionalContext alone
     can be soft — lock block+reason in tests).
     """
     if runtime == "cursor":
         return {"followup_message": message}
+    if runtime == "antigravity":
+        return {"decision": "continue", "reason": message}
     return {
         "decision": "block",
         "reason": message,

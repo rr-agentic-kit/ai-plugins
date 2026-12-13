@@ -57,10 +57,7 @@ def load_ledger(path: Path) -> tuple[dict[str, Any] | None, list[Issue]]:
         return None, [Issue.error("LEDGER_MALFORMED", f"{path.name}: {exc}")]
     if not isinstance(data, dict):
         return None, [Issue.error("LEDGER_MALFORMED", f"{path.name} must be a mapping")]
-    issues = check_ledger_shape(data)
-    if any(issue.severity == "error" for issue in issues):
-        return data, issues
-    return data, issues
+    return data, check_ledger_shape(data)
 
 
 def _check_evidence_record(eid: str, record: object) -> list[Issue]:

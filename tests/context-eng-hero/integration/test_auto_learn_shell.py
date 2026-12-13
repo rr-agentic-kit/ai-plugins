@@ -388,13 +388,6 @@ def test_hook_invalid_runtime_exits_0_without_calling_launcher(
     assert _log(tmp_path) == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "likely defect: trailing `--runtime` with no value hits `shift 2` under "
-        "`set -e` and exits non-zero, breaking the documented fail-open contract"
-    ),
-)
 def test_hook_trailing_runtime_flag_without_value_fails_open(
     tmp_path: Path, hook_tree: dict
 ) -> None:

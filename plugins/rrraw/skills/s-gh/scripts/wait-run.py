@@ -121,7 +121,7 @@ def wait_for_run(
         sleep(interval)
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Wait for a GitHub Actions run; print one status/conclusion JSON object."
@@ -158,6 +158,11 @@ def main(argv: list[str] | None = None) -> int:
             f"default {DEFAULT_TIMEOUT})"
         ),
     )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
     args = parser.parse_args(argv)
 
     if shutil.which("gh") is None:

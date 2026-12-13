@@ -399,6 +399,38 @@ def _run_sonar_api_search(
     return issues, total
 
 
+def _fetch_issues(
+    api_args: dict[str, Any],
+    *,
+    scope: str | None,
+    pull_request: str | None,
+    branch: str | None,
+) -> tuple[list[Any], int, str]:
+    """Return (issues, total, source) choosing CLI vs API per scope."""
+    if scope:
+        # Whole-project scopes go straight to the API: `sonar list issues` cannot set
+        # the organization or new-code period; on an org mismatch it returns total=0.
+        issues, total = _run_sonar_api_search(**api_args)
+        return issues, total, "api"
+    issues, total = _run_sonar_list(
+        project=api_args["project"],
+        pull_request=pull_request,
+        branch=branch,
+        statuses=api_args["statuses"],
+    )
+    # `sonar list issues` can return total=0 while /api/issues/search still has OPEN
+    # findings (CLI auth org != project org; observed SonarCloud). Never trust a CLI
+    # zero: cross-check once via the API with the project's organization.
+    if total == 0:
+        try:
+            api_issues, api_total = _run_sonar_api_search(**api_args)
+        except SonarError:
+            return issues, total, "cli"
+        if api_total > 0:
+            return api_issues, api_total, "api"
+    return issues, total, "cli"
+
+
 def _run_sonar(
     *,
     project: str,
@@ -423,29 +455,9 @@ def _run_sonar(
         "statuses": statuses,
     }
 
-    source = "cli"
-    if scope:
-        # Whole-project scopes go straight to the API: `sonar list issues` cannot set
-        # the organization or new-code period; on an org mismatch it returns total=0.
-        issues, total = _run_sonar_api_search(**api_args)
-        source = "api"
-    else:
-        issues, total = _run_sonar_list(
-            project=project,
-            pull_request=pull_request,
-            branch=branch,
-            statuses=statuses,
-        )
-        # `sonar list issues` can return total=0 while /api/issues/search still has OPEN
-        # findings (CLI auth org != project org; observed SonarCloud). Never trust a CLI
-        # zero: cross-check once via the API with the project's organization.
-        if total == 0:
-            try:
-                api_issues, api_total = _run_sonar_api_search(**api_args)
-            except SonarError:
-                api_issues, api_total = issues, total
-            if api_total > 0:
-                issues, total, source = api_issues, api_total, "api"
+    issues, total, source = _fetch_issues(
+        api_args, scope=scope, pull_request=pull_request, branch=branch
+    )
 
     result: dict[str, Any] = {
         "project": project,

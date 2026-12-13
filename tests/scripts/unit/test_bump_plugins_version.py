@@ -244,8 +244,13 @@ def test_lagging_plugin_lifted_to_max_then_bumped_version(lagging_patch):
 
 
 def test_lagging_plugin_lift_stdout_lists_each_manifest(lagging_patch):
-    assert "normalize: lifted 3 source(s) to 0.0.2" in lagging_patch.out
-    for flavor in (".cursor-plugin", ".claude-plugin", ".codex-plugin"):
+    assert "normalize: lifted 4 source(s) to 0.0.2" in lagging_patch.out
+    for flavor in (
+        ".cursor-plugin",
+        ".claude-plugin",
+        ".codex-plugin",
+        ".antigravity-plugin",
+    ):
         line = f"plugins/foo/{flavor}/plugin.json: 0.0.1 -> 0.0.2"
         assert line in lagging_patch.out, f"missing lift line: {line}"
 
@@ -265,9 +270,11 @@ def test_aligned_success_writes_all_manifests(aligned_minor):
         "plugins/bar/.cursor-plugin/plugin.json": "1.1.0",
         "plugins/bar/.claude-plugin/plugin.json": "1.1.0",
         "plugins/bar/.codex-plugin/plugin.json": "1.1.0",
+        "plugins/bar/.antigravity-plugin/plugin.json": "1.1.0",
         "plugins/foo/.cursor-plugin/plugin.json": "1.1.0",
         "plugins/foo/.claude-plugin/plugin.json": "1.1.0",
         "plugins/foo/.codex-plugin/plugin.json": "1.1.0",
+        "plugins/foo/.antigravity-plugin/plugin.json": "1.1.0",
     }
 
 
@@ -407,7 +414,7 @@ def test_set_lockstep_version_writes_pyproject_and_every_manifest(
     assert returned == "2.5.0"
     assert vp._read_pyproject_version(root / "pyproject.toml") == "2.5.0"
     versions = _manifest_versions(root)
-    assert len(versions) == 6
+    assert len(versions) == 8
     _assert_manifests_at(root, "2.5.0")
     assert uv_calls == [["lock", str(root)]]
 
@@ -435,10 +442,6 @@ def test_write_pyproject_version_raises_when_no_version_line(tmp_path: Path):
     assert path.read_text(encoding="utf-8") == original
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="regex replaces first version= line, not [project].version",
-)
 def test_write_pyproject_version_targets_project_table_not_earlier_table(
     tmp_path: Path,
 ):

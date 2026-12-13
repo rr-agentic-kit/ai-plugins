@@ -90,33 +90,46 @@ def _extract_json(text: str) -> Any:
 
 def _entries_from(data: Any, container_keys: tuple[str, ...]) -> list[dict[str, Any]]:
     if isinstance(data, list):
-        entries: list[dict[str, Any]] = []
-        for item in data:
-            if isinstance(item, dict):
-                entries.append(_normalize_entry(item))
-            elif isinstance(item, str) and item.strip():
-                entries.append(_normalize_entry({"name": item}))
-        return entries
+        return _entries_from_list(data)
     if not isinstance(data, dict):
         return []
     for key in container_keys:
         if key in data:
             return _entries_from(data[key], ())
-    entries = []
+    entries: list[dict[str, Any]] = []
     for key, value in data.items():
         if not isinstance(key, str) or key.startswith("$"):
             continue
-        if isinstance(value, dict):
-            entries.append(_normalize_entry({**value, "_key": key}))
-        elif isinstance(value, list) and value:
-            first = value[0]
-            if isinstance(first, dict):
-                entries.append(_normalize_entry({**first, "_key": key}))
-            elif isinstance(first, str):
-                entries.append(_normalize_entry({"name": first, "_key": key}))
-        elif value is True or isinstance(value, str):
-            entries.append(_normalize_entry({"name": key, "_key": key}))
+        entry = _entry_from_keyed_value(key, value)
+        if entry is not None:
+            entries.append(_normalize_entry(entry))
     return entries
+
+
+def _entries_from_list(data: list[Any]) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
+    for item in data:
+        if isinstance(item, dict):
+            entries.append(_normalize_entry(item))
+        elif isinstance(item, str) and item.strip():
+            entries.append(_normalize_entry({"name": item}))
+    return entries
+
+
+def _entry_from_keyed_value(key: str, value: Any) -> dict[str, Any] | None:
+    """Build a raw entry from a `{key: value}` catalog row, or None to skip it."""
+    if isinstance(value, dict):
+        return {**value, "_key": key}
+    if isinstance(value, list) and value:
+        first = value[0]
+        if isinstance(first, dict):
+            return {**first, "_key": key}
+        if isinstance(first, str):
+            return {"name": first, "_key": key}
+        return None
+    if value is True or isinstance(value, str):
+        return {"name": key, "_key": key}
+    return None
 
 
 def _normalize_entry(entry: dict[str, Any]) -> dict[str, Any]:

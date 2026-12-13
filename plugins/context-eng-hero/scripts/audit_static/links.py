@@ -17,7 +17,8 @@ def link_scheme(target: str) -> str | None:
     colon = t.find(":")
     if colon > 0:
         prefix = t[:colon]
-        if prefix.isalpha():
+        # single letter = Windows drive ("C:\\x"), not a URL scheme
+        if prefix.isalpha() and len(prefix) > 1:
             return prefix.lower()
     return None
 
