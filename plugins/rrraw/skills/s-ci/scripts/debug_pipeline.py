@@ -275,6 +275,20 @@ def _debug_job_direct(
     )
 
 
+_RUNNING_STATUSES = frozenset(
+    {"running", "pending", "created", "waiting_for_resource", "preparing"}
+)
+
+
+def _status_outcome(pipe_status: str) -> str | None:
+    """'success' / 'running' when no failure analysis is needed, else None."""
+    if pipe_status == "success":
+        return "success"
+    if pipe_status in _RUNNING_STATUSES:
+        return "running"
+    return None
+
+
 def _debug_pipeline_or_fail(
     client: GlabClient,
     mr_iid: str | None,
@@ -293,28 +307,12 @@ def _debug_pipeline_or_fail(
     except GlabError:
         pipeline = {}
     pipe_status = str(pipeline.get("status") or "")
-    if pipe_status == "success":
+    terminal = _status_outcome(pipe_status)
+    if terminal is not None:
         return emit.succeed(
             COMMAND,
             {
-                "status": "success",
-                "error_lines": [],
-                "failed_job_id": "",
-                "run_url": run_url,
-                "pipeline_id": resolved_pipeline_id,
-            },
-        )
-    if pipe_status in {
-        "running",
-        "pending",
-        "created",
-        "waiting_for_resource",
-        "preparing",
-    }:
-        return emit.succeed(
-            COMMAND,
-            {
-                "status": "running",
+                "status": terminal,
                 "error_lines": [],
                 "failed_job_id": "",
                 "run_url": run_url,
