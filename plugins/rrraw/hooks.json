@@ -1,0 +1,11 @@
+{
+  "context-budget": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "./hooks/context_budget_hook.sh --runtime antigravity",
+        "timeout": 30
+      }
+    ]
+  }
+}

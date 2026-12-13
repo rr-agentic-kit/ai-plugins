@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Per-runtime marketplace e2e: register -> list -> install -> list.
 
-Usage: e2e_marketplace.py {claude|codex} [--repo PATH]
+Usage: e2e_marketplace.py {claude|codex|antigravity} [--repo PATH]
 
-claude/codex run against a throwaway config dir (CLAUDE_CONFIG_DIR / CODEX_HOME), so
-user state is untouched. Cursor has no equivalent: cursor-agent has no plugin
-install/list CLI and its marketplace commands need an account API key, so the cursor
-target is offline manifest validation only (`just e2e-cursor` = validate-cursor).
+claude/codex/antigravity run against a throwaway home/config dir
+(CLAUDE_CONFIG_DIR / CODEX_HOME / HOME), so user state is untouched. Cursor has
+no equivalent: cursor-agent has no plugin install/list CLI and its marketplace
+commands need an account API key, so the cursor target is offline manifest
+validation only (`just e2e-cursor` = validate-cursor).
 """
 
 from __future__ import annotations
@@ -99,14 +100,70 @@ def e2e_codex(repo: Path, run: Runner, codex_home: Path) -> None:
     )
 
 
-def _need(binary: str) -> None:
-    if shutil.which(binary) is None:
+_STAGE_IGNORE = shutil.ignore_patterns(
+    ".venv",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".git",
+    ".ai",
+    ".DS_Store",
+)
+
+
+def stage_plugin_dir(src: Path, dst: Path) -> Path:
+    """Copy a plugin tree without local dev artifacts (e.g. .venv symlinks)."""
+    shutil.copytree(src, dst, ignore=_STAGE_IGNORE, symlinks=True)
+    return dst
+
+
+def e2e_antigravity(
+    repo: Path,
+    run: Runner,
+    agy_home: Path,
+    *,
+    agy_bin: str = "agy",
+) -> None:
+    name, plugins = load_catalog(repo)
+    env = {"HOME": str(agy_home)}
+    stage_root = agy_home / "_staged"
+    stage_root.mkdir(parents=True, exist_ok=True)
+    for plugin in plugins:
+        staged = stage_plugin_dir(repo / "plugins" / plugin, stage_root / plugin)
+        run([agy_bin, "plugin", "install", str(staged)], env)
+    raw = run([agy_bin, "plugin", "list", "--json"], env)
+    data = json.loads(raw)
+    _require(isinstance(data, list), "agy plugin list --json did not return a list")
+    by_name = {
+        str(e.get("name")): e for e in data if isinstance(e, dict) and e.get("name")
+    }
+    missing = [p for p in plugins if p not in by_name]
+    _require(not missing, f"not installed after install: {', '.join(missing)}")
+    for plugin in plugins:
+        entry = by_name[plugin]
+        _require(bool(entry.get("enabled")), f"plugin {plugin} installed disabled")
+        skills = entry.get("skills") or []
+        _require(len(skills) > 0, f"plugin {plugin} installed with 0 skills")
+        if (repo / "plugins" / plugin / "hooks.json").is_file():
+            hooks = entry.get("hooks") or []
+            _require(len(hooks) > 0, f"plugin {plugin} installed with 0 hooks")
+    print(
+        f"antigravity: {name} staged; "
+        f"installed {len(plugins)} plugins: {', '.join(plugins)}"
+    )
+
+
+def _need(binary: str) -> str:
+    resolved = shutil.which(binary)
+    if resolved is None:
         raise E2EError(f"{binary} not found on PATH")
+    return resolved
 
 
 def main(argv: list[str] | None = None, run: Runner = run_cmd) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("runtime", choices=("claude", "codex"))
+    parser.add_argument("runtime", choices=("claude", "codex", "antigravity"))
     parser.add_argument("--repo", type=Path, default=REPO_ROOT)
     args = parser.parse_args(argv)
     repo = args.repo.resolve()
@@ -116,9 +173,12 @@ def main(argv: list[str] | None = None, run: Runner = run_cmd) -> int:
             if args.runtime == "claude":
                 _need("claude")
                 e2e_claude(repo, run, home)
-            else:
+            elif args.runtime == "codex":
                 _need("codex")
                 e2e_codex(repo, run, home)
+            else:
+                agy_bin = _need("agy")
+                e2e_antigravity(repo, run, home, agy_bin=agy_bin)
     except E2EError as exc:
         print(f"e2e {args.runtime}: {exc}", file=sys.stderr)
         return 1

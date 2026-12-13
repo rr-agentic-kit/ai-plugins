@@ -92,8 +92,12 @@ validate-codex:
     mise exec -- codex --version
     mise exec -- uv run python scripts/codex_plugins.py --check
 
+validate-antigravity:
+    mise exec -- agy --version
+    mise exec -- uv run python scripts/antigravity_plugins.py --check --validate-cli
+
 # Aggregate of the per-runtime validators (hook + CI entry point).
-validate-plugins: validate-claude validate-cursor validate-codex
+validate-plugins: validate-claude validate-cursor validate-codex validate-antigravity
 
 # Register marketplace -> list -> install plugins -> list (isolated config dirs).
 e2e-claude:
@@ -105,7 +109,10 @@ e2e-cursor: validate-cursor
 e2e-codex:
     mise exec -- uv run python scripts/e2e_marketplace.py codex
 
-e2e: e2e-claude e2e-cursor e2e-codex
+e2e-antigravity:
+    mise exec -- uv run python scripts/e2e_marketplace.py antigravity
+
+e2e: e2e-claude e2e-cursor e2e-codex e2e-antigravity
 
 # Match CI tool install + Python deps (locked).
 ci-sync:
@@ -130,6 +137,9 @@ bump kind:
 
 install-claude:
     uv run python scripts/install_claude_local.py
+
+install-antigravity:
+    mise exec -- uv run python scripts/install_antigravity_local.py
 
 ci-release *ARGS:
     uv run python scripts/ci_release_control.py {{ARGS}}

@@ -12,7 +12,7 @@
 - **just** = preferred human/hook façade when present (`just test` → `mise run test`).
 - Application deps stay on the project PM (`uv` + `pyproject.toml` here) — mise wraps execution, not duplicate lockfiles.
 
-Pin in `[tools]` anything automation invokes: `uv`, `node`, `bun`, `go`, `rust`, `java`, `maven`, `gradle`, `just`, `lefthook`, linters, agent CLIs (`claude-code`, `cursor-agent`). **`[tasks]` bodies use `mise exec -- <cli>`** for those tools (`mise exec -- go`, `mise exec -- cargo`, `mise exec -- gradle`, `mise exec -- npm`, `mise exec -- uv run …` for Python, etc.) — not system PATH, not `./gradlew` / `./mvnw`.
+Pin in `[tools]` anything automation invokes: `uv`, `node`, `bun`, `go`, `rust`, `java`, `maven`, `gradle`, `just`, `lefthook`, linters, agent CLIs (`claude-code`, `cursor-agent`, `agy`). **`[tasks]` bodies use `mise exec -- <cli>`** for those tools (`mise exec -- go`, `mise exec -- cargo`, `mise exec -- gradle`, `mise exec -- npm`, `mise exec -- uv run …` for Python, etc.) — not system PATH, not `./gradlew` / `./mvnw`.
 
 ## Task SoT mode
 

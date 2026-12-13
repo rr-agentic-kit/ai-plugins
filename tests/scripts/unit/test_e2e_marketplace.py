@@ -35,9 +35,19 @@ def _repo(tmp_path: Path, plugins=("foo", "bar")) -> Path:
 
 
 class Fake:
-    def __init__(self, *, drop: str | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        drop: str | None = None,
+        agy_disabled: str | None = None,
+        agy_empty_skills: str | None = None,
+        agy_empty_hooks: str | None = None,
+    ) -> None:
         self.calls: list[list[str]] = []
         self.drop = drop
+        self.agy_disabled = agy_disabled
+        self.agy_empty_skills = agy_empty_skills
+        self.agy_empty_hooks = agy_empty_hooks
 
     def __call__(self, argv: list[str], env) -> str:
         self.calls.append(argv)
@@ -58,6 +68,20 @@ class Fake:
                     ]
                 }
             )
+        if argv[0].endswith("agy") and tail[0] == "list":
+            rows = []
+            for p in ("foo", "bar"):
+                if p == self.drop:
+                    continue
+                rows.append(
+                    {
+                        "name": p,
+                        "enabled": p != self.agy_disabled,
+                        "skills": [] if p == self.agy_empty_skills else ["s1"],
+                        "hooks": [] if p == self.agy_empty_hooks else ["h1"],
+                    }
+                )
+            return json.dumps(rows)
         return ""
 
 
@@ -94,6 +118,43 @@ def test_main_missing_binary(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
 def test_main_claude_ok(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(e2e.shutil, "which", lambda _b: "/bin/claude")
     assert e2e.main(["claude", "--repo", str(_repo(tmp_path))], run=Fake()) == 0
+
+
+def test_antigravity_flow_stages_without_venv_and_checks_hooks(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    (repo / "plugins" / "foo" / ".venv").mkdir()
+    (repo / "plugins" / "foo" / ".venv" / "py").write_text("x", encoding="utf-8")
+    (repo / "plugins" / "foo" / "hooks.json").write_text("{}", encoding="utf-8")
+    fake = Fake()
+    home = tmp_path / "agy-home"
+    e2e.e2e_antigravity(repo, fake, home, agy_bin="/bin/agy")
+    verbs = [c[2] for c in fake.calls]
+    assert verbs == ["install", "install", "list"]
+    assert not (home / "_staged" / "foo" / ".venv").exists()
+
+
+def test_antigravity_failure_modes(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    (repo / "plugins" / "foo" / "hooks.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(e2e.E2EError, match="bar"):
+        e2e.e2e_antigravity(repo, Fake(drop="bar"), tmp_path / "h1", agy_bin="agy")
+    with pytest.raises(e2e.E2EError, match="disabled"):
+        e2e.e2e_antigravity(
+            repo, Fake(agy_disabled="foo"), tmp_path / "h2", agy_bin="agy"
+        )
+    with pytest.raises(e2e.E2EError, match="0 skills"):
+        e2e.e2e_antigravity(
+            repo, Fake(agy_empty_skills="foo"), tmp_path / "h3", agy_bin="agy"
+        )
+    with pytest.raises(e2e.E2EError, match="0 hooks"):
+        e2e.e2e_antigravity(
+            repo, Fake(agy_empty_hooks="foo"), tmp_path / "h4", agy_bin="agy"
+        )
+
+
+def test_main_antigravity_ok(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(e2e.shutil, "which", lambda _b: "/bin/agy")
+    assert e2e.main(["antigravity", "--repo", str(_repo(tmp_path))], run=Fake()) == 0
 
 
 def test_run_cmd(monkeypatch: pytest.MonkeyPatch) -> None:

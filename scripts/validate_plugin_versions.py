@@ -14,6 +14,7 @@ _MANIFEST_RELS = (
     ".cursor-plugin/plugin.json",
     ".claude-plugin/plugin.json",
     ".codex-plugin/plugin.json",
+    ".antigravity-plugin/plugin.json",
 )
 
 
@@ -47,7 +48,7 @@ def _plugin_dirs(repo_root: Path) -> list[Path]:
 
 
 def manifest_paths(repo_root: Path) -> list[Path]:
-    """Cursor, Claude and Codex plugin.json paths for every plugin directory."""
+    """Cursor, Claude, Codex, and Antigravity plugin.json paths per plugin."""
     return [
         plugin_dir / rel
         for plugin_dir in _plugin_dirs(repo_root)

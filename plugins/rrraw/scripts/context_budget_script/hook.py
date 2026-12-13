@@ -94,6 +94,13 @@ def _extract_file_path(data: dict[str, Any]) -> str | None:
     file_path = data.get("file_path") or data.get("filePath")
     if file_path:
         return str(file_path)
+    tool_call = data.get("toolCall")
+    if isinstance(tool_call, dict) and isinstance(tool_call.get("args"), dict):
+        args = tool_call["args"]
+        for key in ("Path", "TargetFile", "AbsolutePath", "file_path", "filePath"):
+            nested = args.get(key)
+            if nested:
+                return str(nested)
     tool_input = data.get("tool_input") or data.get("toolInput") or {}
     if isinstance(tool_input, dict):
         nested = tool_input.get("file_path") or tool_input.get("filePath")
@@ -104,13 +111,22 @@ def _extract_file_path(data: dict[str, Any]) -> str | None:
 
 def _extract_prompt(data: dict[str, Any]) -> str:
     prompt = (
-        data.get("prompt") or data.get("user_prompt") or data.get("userPrompt") or ""
+        data.get("prompt")
+        or data.get("user_prompt")
+        or data.get("userPrompt")
+        or data.get("lastUserInput")
+        or ""
     )
     return str(prompt) if prompt else ""
 
 
 def _workspace_roots(data: dict[str, Any]) -> list[str]:
-    roots = data.get("workspace_roots") or data.get("cwd") or []
+    roots = (
+        data.get("workspace_roots")
+        or data.get("workspacePaths")
+        or data.get("cwd")
+        or []
+    )
     if isinstance(roots, str):
         roots = [roots]
     if not roots:
@@ -177,6 +193,16 @@ def emit_payload(
                 "additionalContext": message,
             }
         }
+    if runtime == "antigravity":
+        return {
+            "injectSteps": [
+                {
+                    "systemMessage": {
+                        "systemMessage": message,
+                    }
+                }
+            ]
+        }
     return {
         "additional_context": message,
         "agent_message": message,
@@ -197,6 +223,23 @@ def _default_measure_plan_dir(path: Path) -> list[dict[str, Any]]:
     return result if result is not None else []
 
 
+def _silent(runtime: str) -> str | None:
+    return "{}" if runtime == "antigravity" else None
+
+
+def _skip_antigravity_followup(runtime: str, data: dict[str, Any]) -> bool:
+    """Gate Antigravity PreInvocation to invocationNum == 0 (first model call)."""
+    if runtime != "antigravity":
+        return False
+    inv = data.get("invocationNum")
+    if inv is None:
+        return False
+    try:
+        return int(inv) != 0
+    except TypeError, ValueError:
+        return False
+
+
 def run_hook(
     *,
     runtime: str,
@@ -204,15 +247,17 @@ def run_hook(
     measure_file_fn: MeasureFileFn | None = None,
     measure_plan_dir_fn: MeasurePlanDirFn | None = None,
 ) -> str | None:
-    """Return inject JSON string, or None for silent (fail-open)."""
-    if runtime not in ("cursor", "claude"):
+    """Return inject JSON string, or None/`{}` for silent (fail-open)."""
+    if runtime not in ("cursor", "claude", "antigravity"):
         return None
     data = parse_hook_payload(stdin_text)
     if data is None:
-        return None
+        return _silent(runtime)
+    if _skip_antigravity_followup(runtime, data):
+        return _silent(runtime)
     action = resolve_action(data)
     if action is None:
-        return None
+        return _silent(runtime)
 
     file_fn = measure_file_fn or _default_measure_file
     plan_fn = measure_plan_dir_fn or _default_measure_plan_dir
@@ -225,9 +270,9 @@ def run_hook(
             files = plan_fn(action.path)
             hook_event = "UserPromptSubmit" if runtime == "claude" else None
     except OSError:
-        return None
+        return _silent(runtime)
 
     message = attention_message(files)
     if message is None:
-        return None
+        return _silent(runtime)
     return json.dumps(emit_payload(runtime, message, hook_event=hook_event))
