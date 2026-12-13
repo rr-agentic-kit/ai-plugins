@@ -10,13 +10,16 @@ from typing import Any
 from .constants import (
     BASH_DISCOVERY_RE,
     BASH_INFO_MIN,
+    BASH_SAMPLE_LEN,
     CORRECTION_RE,
+    CORRECTION_SNIPPET_LEN,
     EXPLORE_TOOLS,
     EXPLORE_TOOLS_LOWER,
     EXTREME_REREAD,
     EXTREME_THRASH,
     REREAD_MIN,
     SHELL_TOOLS,
+    SOFT_THRASH_MIN_EXPLORE,
     THRASH_MIN,
     THRASH_WINDOW,
     TOOL_READ,
@@ -49,7 +52,7 @@ def _explore_streak(events: list[dict[str, Any]]) -> int:
         if name in WRITE_TOOLS:
             streak = 0
             continue
-        if name in EXPLORE_TOOLS or name.lower() in EXPLORE_TOOLS_LOWER:
+        if name.lower() in EXPLORE_TOOLS_LOWER:
             streak += 1
             max_streak = max(max_streak, streak)
         else:
@@ -65,7 +68,7 @@ def _tail_explore_streak(events: list[dict[str, Any]]) -> int:
         name = _tool_name(ev)
         if name in WRITE_TOOLS:
             break
-        if name in EXPLORE_TOOLS:
+        if name.lower() in EXPLORE_TOOLS_LOWER:
             full_streak += 1
         else:
             break
@@ -121,15 +124,20 @@ def score_tool_fail_retry(events: list[dict[str, Any]]) -> SignalHit | None:
         fp = (_tool_name(ev), _path_or_cmd(ev))
         if not fp[0]:
             continue
-        for later in events[i + 1 :]:
-            if later.get("failed"):
-                continue
-            if (_tool_name(later), _path_or_cmd(later)) == fp:
-                return SignalHit(
-                    "tool_fail_retry",
-                    f"{fp[0]} failed then retried ({fp[1] or 'no-path'})",
-                )
+        if _retried_later(events[i + 1 :], fp):
+            return SignalHit(
+                "tool_fail_retry",
+                f"{fp[0]} failed then retried ({fp[1] or 'no-path'})",
+            )
     return None
+
+
+def _retried_later(later_events: list[dict[str, Any]], fp: tuple[Any, Any]) -> bool:
+    """True when a non-failed event repeats the failed tool fingerprint."""
+    return any(
+        not later.get("failed") and (_tool_name(later), _path_or_cmd(later)) == fp
+        for later in later_events
+    )
 
 
 def score_bash_info_loop(
@@ -150,7 +158,7 @@ def score_bash_info_loop(
         if BASH_DISCOVERY_RE.search(cmd or ""):
             hits += 1
             if not sample:
-                sample = redact_secrets(cmd or "")[:80]
+                sample = redact_secrets(cmd or "")[:BASH_SAMPLE_LEN]
     if hits >= BASH_INFO_MIN:
         return SignalHit(
             "bash_info_loop",
@@ -175,9 +183,9 @@ def score_correction(
         explore = sum(
             1 for ev in events[-THRASH_WINDOW:] if _tool_name(ev) in EXPLORE_TOOLS
         )
-        if explore < max(3, THRASH_MIN // 2):
+        if explore < max(SOFT_THRASH_MIN_EXPLORE, THRASH_MIN // 2):
             return None
-    snippet = redact_secrets(match.group(0))[:40]
+    snippet = redact_secrets(match.group(0))[:CORRECTION_SNIPPET_LEN]
     return SignalHit("correction", f"user correction '{snippet}' with prior thrash")
 
 

@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Mint compose item IDs from reserved_ids + items.json + frozen_levels + slots.
 
-Intended final path: plugins/product-manager/scripts/pm_mint_ids.py
-(shared plugin scripts — used by both pm-discovery and pm-planner compose Tasks;
-neither skill has a scripts/ tree today).
+Shared plugin script — used by both pm-discovery and pm-planner compose Tasks.
 
 Execute — do not load this file as documentation.
 
@@ -118,13 +116,16 @@ def _parse_id(item_id: str, prefix: str) -> tuple[int, int | None] | None:
     return None
 
 
+_MAX_MINT_INDEX = 10_000
+
+
 def _next_free(
     start: int, *, reserved: set[int], occupied: set[int] | None, overflow: str
 ) -> int:
     n = start
     while n in reserved or (occupied is not None and n in occupied):
         n += 1
-        if n > 10_000:
+        if n > _MAX_MINT_INDEX:
             raise RuntimeError(overflow)
     return n
 
@@ -291,56 +292,87 @@ def _assign_children(
         if not parent_parsed or parent_parsed[1] is not None:
             raise ValueError(f"parent must be top-level id: {parent_id}")
         major = parent_parsed[0]
-        reserved_minors = reserved_nested.get(major, set())
-
-        occupied_minors: set[int] = set()
-        need_kids: list[dict[str, Any]] = []
-        for slot in kids:
-            if slot.get("keep_id"):
-                _assign_keep_child(
-                    slot,
-                    prefix=prefix,
-                    major=major,
-                    parent_id=parent_id,
-                    reserved_minors=reserved_minors,
-                    occupied_minors=occupied_minors,
-                    assignments=assignments,
-                    id_remap=id_remap,
-                )
-            else:
-                need_kids.append(slot)
-
-        for slot, minor in zip(
-            need_kids,
-            _alloc_ints(
-                len(need_kids),
-                reserved=reserved_minors,
-                occupied=occupied_minors,
-                frozen=frozen,
-            ),
-            strict=True,
-        ):
-            assignments[str(slot["slot_key"])] = f"{prefix}-{major}.{minor}"
+        _assign_parent_kids(
+            kids,
+            prefix=prefix,
+            major=major,
+            parent_id=parent_id,
+            frozen=frozen,
+            reserved_minors=reserved_nested.get(major, set()),
+            assignments=assignments,
+            id_remap=id_remap,
+        )
 
 
-def mint(payload: dict[str, Any]) -> dict[str, Any]:
+def _assign_parent_kids(
+    kids: list[dict[str, Any]],
+    *,
+    prefix: str,
+    major: int,
+    parent_id: str,
+    frozen: bool,
+    reserved_minors: set[int],
+    assignments: dict[str, str],
+    id_remap: dict[str, str],
+) -> None:
+    """Keep-id kids claim their minors first; the rest get fresh minors."""
+    occupied_minors: set[int] = set()
+    need_kids: list[dict[str, Any]] = []
+    for slot in kids:
+        if slot.get("keep_id"):
+            _assign_keep_child(
+                slot,
+                prefix=prefix,
+                major=major,
+                parent_id=parent_id,
+                reserved_minors=reserved_minors,
+                occupied_minors=occupied_minors,
+                assignments=assignments,
+                id_remap=id_remap,
+            )
+        else:
+            need_kids.append(slot)
+
+    for slot, minor in zip(
+        need_kids,
+        _alloc_ints(
+            len(need_kids),
+            reserved=reserved_minors,
+            occupied=occupied_minors,
+            frozen=frozen,
+        ),
+        strict=True,
+    ):
+        assignments[str(slot["slot_key"])] = f"{prefix}-{major}.{minor}"
+
+
+def _validated_doc_type(payload: dict[str, Any]) -> str:
     doc_type = payload.get("doc_type")
     if doc_type not in DOC_TO_PREFIX:
         raise ValueError(f"unsupported doc_type: {doc_type!r}")
+    return str(doc_type)
+
+
+def _validated_existing_and_slots(
+    payload: dict[str, Any],
+) -> tuple[set[str], list[Any]]:
+    existing_ids = payload.get("existing_ids") or []
+    if not isinstance(existing_ids, list):
+        raise ValueError("existing_ids must be a list")
+    slots = payload.get("slots")
+    if not isinstance(slots, list) or not slots:
+        raise ValueError("slots must be a non-empty list")
+    return {str(x) for x in existing_ids}, slots
+
+
+def mint(payload: dict[str, Any]) -> dict[str, Any]:
+    doc_type = _validated_doc_type(payload)
     prefix = DOC_TO_PREFIX[doc_type]
     frozen = bool(payload.get("frozen", False))
     reserved_top, reserved_nested = _parse_reserved(
         payload.get("reserved_ids"), doc_type
     )
-
-    existing_ids = payload.get("existing_ids") or []
-    if not isinstance(existing_ids, list):
-        raise ValueError("existing_ids must be a list")
-    existing_set = {str(x) for x in existing_ids}
-
-    slots = payload.get("slots")
-    if not isinstance(slots, list) or not slots:
-        raise ValueError("slots must be a non-empty list")
+    existing_set, slots = _validated_existing_and_slots(payload)
 
     _by_key, roots, children = _index_slots(slots)
     assignments: dict[str, str] = {}

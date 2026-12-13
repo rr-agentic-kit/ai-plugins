@@ -435,10 +435,6 @@ def test_write_pyproject_version_raises_when_no_version_line(tmp_path: Path):
     assert path.read_text(encoding="utf-8") == original
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="regex replaces first version= line, not [project].version",
-)
 def test_write_pyproject_version_targets_project_table_not_earlier_table(
     tmp_path: Path,
 ):
