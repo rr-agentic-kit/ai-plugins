@@ -81,23 +81,13 @@ Plugins installed under `~/.gemini/config/plugins/` automatically sync across **
    - **CLI:** `agy plugin list` (or `/plugin` → **Installed** tab).
    - **GUI (App / IDE):** open **Customizations > Installed** to inspect each plugin's card, starter prompts, skills, and hooks.
 
-### Option 2: Local checkout / shared catalog (`.agents/plugins.json`)
+### Option 2: Live-synced local checkout (recommended for dev — no file copies)
 
-- **Monorepo dev install:** from a checkout of this repo, run `just install-antigravity` (or `uv run python scripts/install_antigravity_local.py`) to stage clean copies (without `.venv`) and install all catalog plugins via `agy plugin install`.
-- **Direct workspace discovery:** opening this repository in Antigravity App, IDE, or CLI automatically discovers all catalog plugins via `.agents/plugins.json`.
-- **Inherit across all projects:** keep a checkout and reference its `.agents/plugins.json` from `~/.gemini/config/plugins.json` (use an absolute path):
+Keep a local checkout of this repo and run `just install-antigravity` (or `uv run python scripts/install_antigravity_local.py`). This:
+1. Registers `<repo>/.agents/plugins.json` under `inherits` in `~/.gemini/config/plugins.json` (auto-discovers newly added catalog plugins).
+2. Symlinks each `plugins/<name>` into `~/.gemini/config/plugins/<name>` (keeps both Antigravity GUI and `agy` CLI live-synced on every edit and `git pull` with zero file copies).
 
-  ```json
-  {
-    "inherits": [
-      {
-        "path": "/absolute/path/to/ai-plugins/.agents/plugins.json"
-      }
-    ]
-  }
-  ```
-
-  Add `"include_only": ["context-eng-hero", "humanizer"]` to load a subset.
+*(Pass `--copy` to `scripts/install_antigravity_local.py` if you want staged copies via `agy plugin install` instead of symlinks. Opening this repository directly also discovers all catalog plugins at workspace scope via `.agents/plugins.json`.)*
 
 ## Manual install — Cursor
 
@@ -133,7 +123,7 @@ Dashboard → **Plugins** → **Team Marketplaces** → **Add Marketplace** → 
 | Runtime | Steps |
 |---------|--------|
 | Claude Code | `/plugin update context-eng-hero@ai-plugins` (repeat per plugin), or re-run the non-interactive install commands / `scripts/install_claude_local.py` for a local marketplace. |
-| Antigravity (GUI + CLI) | Re-run the temp-clone + `agy plugin install` block above (or `just install-antigravity` from a checkout). If using `~/.gemini/config/plugins.json` `inherits`, just `git pull` in the checkout. |
+| Antigravity (GUI + CLI) | If linked via `just install-antigravity` (live-sync), just `git pull` in the checkout. If copied, re-run the temp-clone + `agy plugin install` block above (or `scripts/install_antigravity_local.py --copy`). |
 | Cursor (local copy) | Re-run the temp-clone + `cp -R` block above, then **Developer: Reload Window**. |
 | Cursor (dev symlink) | `git pull` in the checkout, then reload the window. |
 

@@ -199,7 +199,7 @@ fi
 rm -rf "$TMP"
 ```
 
-**Already in a monorepo checkout (dev only):** run `uv run python scripts/install_antigravity_local.py --plugin <name>` (stages clean copies without `.venv` symlinks before calling `agy plugin install`), or inherit `<repo>/.agents/plugins.json` from `~/.gemini/config/plugins.json`.
+**Already in a monorepo checkout (dev only — live-synced, no copies):** run `uv run python scripts/install_antigravity_local.py` (or `--plugin <name>` for a subset) to wire `~/.gemini/config/plugins.json` `inherits` + symlinks into `~/.gemini/config/plugins/` so edits and `git pull` stay in sync automatically across GUI and CLI. Pass `--copy` only if the user explicitly wants standalone copied files.
 
 ### C2. Verify
 

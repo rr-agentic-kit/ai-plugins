@@ -40,7 +40,7 @@ Root catalogs list plugins under `plugins/<name>/`. Each plugin ships its own `.
 
 End-user and agent install steps live in **[INSTALL.md](INSTALL.md)** (human) and **[INSTALL-AI.md](INSTALL-AI.md)** (agent runbook). Summary:
 - **Claude Code:** `/plugin marketplace add rr-agentic-kit/ai-plugins` then `/plugin install <name>@ai-plugins` (monorepo shortcut: `uv run python scripts/install_claude_local.py`).
-- **Antigravity (GUI + CLI):** `agy plugin install ./plugins/<name>` from a checkout/release zip, inherit `.agents/plugins.json` in `~/.gemini/config/plugins.json`, or run `just install-antigravity` from a checkout (installs to `~/.gemini/config/plugins/` and syncs across Antigravity App, IDE, and CLI).
+- **Antigravity (GUI + CLI):** `just install-antigravity` from a checkout for zero-copy live sync (`~/.gemini/config/plugins.json` `inherits` + symlinks into `~/.gemini/config/plugins/`), or `agy plugin install ./plugins/<name>` for standalone copies; syncs across Antigravity App, IDE, and CLI.
 - **Cursor:** copy plugins into `~/.cursor/plugins/local/` (see [INSTALL.md](INSTALL.md)).
 
 ## Usage (quick)

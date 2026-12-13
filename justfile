@@ -138,8 +138,8 @@ bump kind:
 install-claude:
     uv run python scripts/install_claude_local.py
 
-install-antigravity:
-    mise exec -- uv run python scripts/install_antigravity_local.py
+install-antigravity *ARGS:
+    mise exec -- uv run python scripts/install_antigravity_local.py {{ARGS}}
 
 ci-release *ARGS:
     uv run python scripts/ci_release_control.py {{ARGS}}

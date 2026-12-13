@@ -34,7 +34,7 @@ just e2e-cursor         # = validate-cursor (no usable cursor-agent install/list
 just e2e-codex          # marketplace add/list + plugin add/list (isolated CODEX_HOME)
 just e2e-antigravity    # stage clean plugins -> agy plugin install/list (isolated HOME)
 uv run python scripts/install_claude_local.py
-just install-antigravity # stage + agy plugin install into ~/.gemini/config/plugins/ (GUI + CLI)
+just install-antigravity # live-sync checkout via ~/.gemini/config/plugins.json + symlinks (GUI + CLI; --copy for staged copy)
 uv run python scripts/bump_plugins_version.py {major|minor|patch|rc}  # rc also runs install_claude_local
 ```
 
