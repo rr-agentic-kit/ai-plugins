@@ -7,6 +7,8 @@ from pathlib import Path
 
 from . import PROTECTED_BRANCHES
 
+_GIT_TIMEOUT_SECONDS = 5
+
 
 def resolve_branch(cwd: Path) -> str | None:
     """Current branch name at cwd, or None on any infra error (fail-open)."""
@@ -16,7 +18,7 @@ def resolve_branch(cwd: Path) -> str | None:
             ["git", "-C", str(cwd), "rev-parse", "--abbrev-ref", "HEAD"],
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=_GIT_TIMEOUT_SECONDS,
             check=False,
         )
     except OSError, subprocess.TimeoutExpired:

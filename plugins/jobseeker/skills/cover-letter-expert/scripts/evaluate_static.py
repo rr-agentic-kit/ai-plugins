@@ -182,13 +182,7 @@ def run_checks(
 
 
 def verdict_from(checks: list[CheckResult]) -> str:
-    for check in checks:
-        if check.status == "FAIL" and check.severity in ("critical", "major"):
-            return "FAIL"
-    for check in checks:
-        if check.status == "FAIL":
-            return "FAIL"
-    return "PASS"
+    return "FAIL" if any(check.status == "FAIL" for check in checks) else "PASS"
 
 
 def main(argv: list[str] | None = None) -> int:

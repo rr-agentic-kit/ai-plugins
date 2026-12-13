@@ -86,6 +86,15 @@ def _merge_status_blocker(detailed: str, blockers: list[str]) -> str | None:
     return f"merge_status:{detailed}"
 
 
+def _review_blockers(reviews: dict[str, Any]) -> list[str]:
+    approvals_left = reviews.get("approvals_left")
+    if isinstance(approvals_left, int) and approvals_left > 0:
+        return [f"approvals_left:{approvals_left}"]
+    if reviews.get("approved") is False and reviews.get("approvals_required"):
+        return ["approvals_missing"]
+    return []
+
+
 def assemble_verdict(snapshot: dict[str, Any]) -> dict[str, Any]:
     """Build verdict envelope from a collected snapshot (pure; unit-testable)."""
     pipeline = dict(snapshot.get("pipeline") or {})
@@ -107,11 +116,7 @@ def assemble_verdict(snapshot: dict[str, Any]) -> dict[str, Any]:
         blockers.append(f"unresolved_threads:{unresolved}")
 
     reviews = snapshot.get("reviews") or {}
-    approvals_left = reviews.get("approvals_left")
-    if isinstance(approvals_left, int) and approvals_left > 0:
-        blockers.append(f"approvals_left:{approvals_left}")
-    elif reviews.get("approved") is False and reviews.get("approvals_required"):
-        blockers.append("approvals_missing")
+    blockers.extend(_review_blockers(reviews))
 
     detailed = str(
         snapshot.get("detailed_merge_status") or snapshot.get("merge_status") or ""

@@ -18,10 +18,14 @@ def _extract_tool_name(data: dict[str, Any]) -> str:
         val = data.get(key)
         if val:
             return str(val)
-    tool_input = data.get("tool_input") or data.get("toolInput") or {}
+    tool_input = _tool_input(data)
     if isinstance(tool_input, dict) and tool_input.get("name"):
         return str(tool_input["name"])
     return ""
+
+
+def _tool_input(data: dict[str, Any]) -> Any:
+    return data.get("tool_input") or data.get("toolInput") or {}
 
 
 def _extract_path(data: dict[str, Any]) -> str | None:
@@ -29,7 +33,7 @@ def _extract_path(data: dict[str, Any]) -> str | None:
         val = data.get(key)
         if val:
             return str(val)
-    tool_input = data.get("tool_input") or data.get("toolInput") or {}
+    tool_input = _tool_input(data)
     if isinstance(tool_input, dict):
         for key in ("file_path", "filePath", "path", "target_file", "notebook_path"):
             nested = tool_input.get(key)
@@ -43,7 +47,7 @@ def _extract_command(data: dict[str, Any]) -> str | None:
         val = data.get(key)
         if val:
             return str(val)
-    tool_input = data.get("tool_input") or data.get("toolInput") or {}
+    tool_input = _tool_input(data)
     if isinstance(tool_input, dict):
         for key in ("command", "cmd"):
             nested = tool_input.get(key)

@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from scan import _SENTENCE_SPLIT, load_patterns, scan_text
+from scan import SENTENCE_SPLIT, load_patterns, scan_text
 
 _CHATBOT_DROP = re.compile(
     r"(?im)^\s*(?:"
@@ -45,7 +45,7 @@ def _apply_replacements(
 
 def _drop_chatbot_sentences(text: str) -> tuple[str, list[dict[str, str]]]:
     changes: list[dict[str, str]] = []
-    sentences = _SENTENCE_SPLIT.split(text)
+    sentences = SENTENCE_SPLIT.split(text)
     kept: list[str] = []
     for sentence in sentences:
         if _CHATBOT_DROP.match(sentence.strip()):

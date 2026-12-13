@@ -136,7 +136,7 @@ def _job_by_id(glab: GlabClient, job_id: str) -> dict[str, Any]:
     return payload
 
 
-def _download_gitlab_artifacts(glab: GlabClient, job_id: str, dest_dir: Any) -> None:
+def _download_gitlab_artifacts(job_id: str, dest_dir: Any) -> None:
     zip_path = dest_dir / "artifacts.zip"
     result = subprocess.run(
         ["glab", "api", f"projects/:fullpath/jobs/{job_id}/artifacts"],
@@ -204,7 +204,7 @@ def _failed_job_result(
         result["log_path"] = ci_rel(path)
     if artifacts:
         dest = ci_artifacts_dir(failed["failed_job_id"])
-        _download_gitlab_artifacts(client, failed["failed_job_id"], dest)
+        _download_gitlab_artifacts(failed["failed_job_id"], dest)
         result["artifacts_dir"] = ci_rel(dest)
     return result
 
@@ -275,6 +275,20 @@ def _debug_job_direct(
     )
 
 
+_RUNNING_STATUSES = frozenset(
+    {"running", "pending", "created", "waiting_for_resource", "preparing"}
+)
+
+
+def _status_outcome(pipe_status: str) -> str | None:
+    """'success' / 'running' when no failure analysis is needed, else None."""
+    if pipe_status == "success":
+        return "success"
+    if pipe_status in _RUNNING_STATUSES:
+        return "running"
+    return None
+
+
 def _debug_pipeline_or_fail(
     client: GlabClient,
     mr_iid: str | None,
@@ -293,28 +307,12 @@ def _debug_pipeline_or_fail(
     except GlabError:
         pipeline = {}
     pipe_status = str(pipeline.get("status") or "")
-    if pipe_status == "success":
+    terminal = _status_outcome(pipe_status)
+    if terminal is not None:
         return emit.succeed(
             COMMAND,
             {
-                "status": "success",
-                "error_lines": [],
-                "failed_job_id": "",
-                "run_url": run_url,
-                "pipeline_id": resolved_pipeline_id,
-            },
-        )
-    if pipe_status in {
-        "running",
-        "pending",
-        "created",
-        "waiting_for_resource",
-        "preparing",
-    }:
-        return emit.succeed(
-            COMMAND,
-            {
-                "status": "running",
+                "status": terminal,
                 "error_lines": [],
                 "failed_job_id": "",
                 "run_url": run_url,

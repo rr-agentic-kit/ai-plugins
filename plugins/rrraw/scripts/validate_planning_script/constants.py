@@ -268,14 +268,17 @@ _CREATED_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _CREATED_TIME_RE = re.compile(r"^[T ]\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:?\d{2})?$")
 
 
+_DATE_LEN = len("YYYY-MM-DD")
+
+
 def matches_created_ts(value: str) -> bool:
     stamp = value.strip()
     if _CREATED_DATE_RE.fullmatch(stamp):
         return True
-    if len(stamp) <= 10:
+    if len(stamp) <= _DATE_LEN:
         return False
-    return _CREATED_DATE_RE.fullmatch(stamp[:10]) is not None and (
-        _CREATED_TIME_RE.fullmatch(stamp[10:]) is not None
+    return _CREATED_DATE_RE.fullmatch(stamp[:_DATE_LEN]) is not None and (
+        _CREATED_TIME_RE.fullmatch(stamp[_DATE_LEN:]) is not None
     )
 
 

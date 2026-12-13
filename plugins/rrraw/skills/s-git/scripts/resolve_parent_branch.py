@@ -204,36 +204,46 @@ def _pick_newest_ref(
     return kind, ref
 
 
+def _resolve_head(
+    repo: Path, branch: str | None
+) -> tuple[str | None, tuple[str, str] | None]:
+    """Return (head, (error_code, message))."""
+    if branch is None:
+        head = _short_branch_name(repo)
+        if not head:
+            return None, ("no_head", "detached HEAD or not a branch checkout")
+        return head, None
+    head = _normalize_short_name(branch.strip())
+    if not head:
+        return None, ("bad_branch", "empty --branch")
+    if not _ref_exists(repo, f"refs/heads/{head}"):
+        return None, ("no_branch", f"local branch {head!r} does not exist")
+    return head, None
+
+
+def _parent_short_name(
+    repo: Path, head: str, explicit_target: str | None
+) -> tuple[str | None, str, str]:
+    """Return (parent_short, source, detect_error)."""
+    if explicit_target:
+        return _normalize_short_name(explicit_target), "explicit", ""
+    upstream = _branch_upstream_short(repo, head)
+    if upstream:
+        return upstream, "upstream", ""
+    return _detected_base(repo, head)
+
+
 def resolve_parent(
     repo: Path,
     explicit_target: str | None,
     branch: str | None = None,
 ) -> tuple[dict[str, str] | None, str | None, str]:
-    if branch is not None:
-        head = _normalize_short_name(branch.strip())
-        if not head:
-            return None, "bad_branch", "empty --branch"
-        if not _ref_exists(repo, f"refs/heads/{head}"):
-            return None, "no_branch", f"local branch {head!r} does not exist"
-    else:
-        head = _short_branch_name(repo)
-        if not head:
-            return None, "no_head", "detached HEAD or not a branch checkout"
+    head, head_error = _resolve_head(repo, branch)
+    if head_error is not None or head is None:
+        code, message = head_error or ("no_head", "unresolved head")
+        return None, code, message
 
-    source: str
-    parent_short: str | None
-    detect_error = ""
-
-    if explicit_target:
-        parent_short = _normalize_short_name(explicit_target)
-        source = "explicit"
-    else:
-        parent_short = _branch_upstream_short(repo, head)
-        if parent_short:
-            source = "upstream"
-        else:
-            parent_short, source, detect_error = _detected_base(repo, head)
-
+    parent_short, source, detect_error = _parent_short_name(repo, head, explicit_target)
     if not parent_short:
         return (
             None,

@@ -117,13 +117,6 @@ def test_description_blank_values_fail_presence_and_skip_length(
     ]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "defect: a YAML-null description ('description:') is stringified to "
-        "'None' by run_description and counted as present"
-    ),
-)
 def test_description_null_value_fails_presence(tmp_path: Path) -> None:
     ctx = _ctx(tmp_path, SKILL, _doc("name: s\ndescription:"))
     present = result_by_id(run_description(ctx), "static.description.present")
@@ -432,13 +425,6 @@ def test_naming_missing_name_value_fails_format(tmp_path: Path) -> None:
     assert fmt["evidence"] == "name='' (expected [a-z0-9-]{1,64})"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "defect: NAME_RE uses '$', which also matches before a trailing newline, "
-        "so 'abc\\n' passes name validation"
-    ),
-)
 def test_naming_trailing_newline_is_rejected() -> None:
     assert NAME_RE.match("abc\n") is None
 

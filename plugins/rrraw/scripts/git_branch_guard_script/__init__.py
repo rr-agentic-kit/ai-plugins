@@ -1,4 +1,4 @@
-"""Blocks `git commit` on protected branches (master/main) — dual-runtime hook."""
+"""Blocks git write subcommands on master/main — dual-runtime hook."""
 
 from __future__ import annotations
 

@@ -49,19 +49,8 @@ def _load(path: Path | None) -> dict[str, Any]:
     return data
 
 
-def _validate(data: dict[str, Any]) -> list[tuple[str, str]]:
+def _validate_static(static: Any) -> list[tuple[str, str]]:
     errors: list[tuple[str, str]] = []
-    for key in REQUIRED_TOP:
-        if key not in data:
-            errors.append((f"$.{key}", "required property missing"))
-
-    if data.get("kind") != "cover-eval":
-        errors.append(("$.kind", "must be 'cover-eval'"))
-
-    if data.get("verdict") not in VERDICTS:
-        errors.append(("$.verdict", f"must be one of {sorted(VERDICTS)}"))
-
-    static = data.get("static")
     if not isinstance(static, dict):
         errors.append(("$.static", "must be an object"))
     else:
@@ -77,8 +66,11 @@ def _validate(data: dict[str, Any]) -> list[tuple[str, str]]:
             or not all(isinstance(x, str) for x in failing)
         ):
             errors.append(("$.static.failing_ids", "must be an array of strings"))
+    return errors
 
-    judgment = data.get("judgment")
+
+def _validate_judgment(judgment: Any) -> list[tuple[str, str]]:
+    errors: list[tuple[str, str]] = []
     if not isinstance(judgment, list) or len(judgment) < 7:
         errors.append(("$.judgment", "must be an array with at least 7 rows"))
     else:
@@ -98,6 +90,23 @@ def _validate(data: dict[str, Any]) -> list[tuple[str, str]]:
                 errors.append((f"{base}.score", "must be integer 0, 1, or 2"))
             if not isinstance(row.get("evidence"), str) or not row["evidence"].strip():
                 errors.append((f"{base}.evidence", "must be a non-empty string"))
+    return errors
+
+
+def _validate(data: dict[str, Any]) -> list[tuple[str, str]]:
+    errors: list[tuple[str, str]] = []
+    for key in REQUIRED_TOP:
+        if key not in data:
+            errors.append((f"$.{key}", "required property missing"))
+
+    if data.get("kind") != "cover-eval":
+        errors.append(("$.kind", "must be 'cover-eval'"))
+
+    if data.get("verdict") not in VERDICTS:
+        errors.append(("$.verdict", f"must be one of {sorted(VERDICTS)}"))
+
+    errors.extend(_validate_static(data.get("static")))
+    errors.extend(_validate_judgment(data.get("judgment")))
 
     if (
         not isinstance(data.get("weakest_sentence"), str)

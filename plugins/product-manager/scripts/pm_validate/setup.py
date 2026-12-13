@@ -343,22 +343,11 @@ def _merge_cascade_outcomes(
     return "ok", _MSG_ALREADY_CANONICAL
 
 
-def run_setup(docs: Path, repo_root: Path) -> int:
-    """Framework setup: docs/pm/{track}/{phase}/, parking, pm-status, dual statuses."""
-    try:
-        safe_docs = resolve_within_root(docs, repo_root)
-    except ValueError as exc:
-        print(f"docs root\tfailed\t{exc}")
-        return 1
+def _config_results(
+    safe_docs: Path, repo_root: Path, discovery: Path, plan: Path
+) -> list[tuple[str, str, str]]:
+    """Setup steps that depend on the agent config; all fail together on error."""
     results: list[tuple[str, str, str]] = []
-    results.append(("docs root", *setup_mkdir(safe_docs, repo_root)))
-    rr = rr_root(safe_docs)
-    results.append(("pm directory", *setup_mkdir(rr, repo_root)))
-    track = current_track(safe_docs)
-    discovery = track_phase_dir(safe_docs, track, DISCOVERY_DIR)
-    plan = track_phase_dir(safe_docs, track, PLAN_DIR)
-    results.append(("discovery directory", *setup_mkdir(discovery, repo_root)))
-    results.append(("plan directory", *setup_mkdir(plan, repo_root)))
     try:
         version, load_line, body = parse_agent_config()
         config_error: str | None = None
@@ -384,6 +373,37 @@ def run_setup(docs: Path, repo_root: Path) -> int:
         results.append(
             ("plan status.yaml", *setup_status(plan, version, stems=PLAN_STEMS))
         )
+    return results
+
+
+def _print_results(results: list[tuple[str, str, str]]) -> int:
+    by_name = {name: (status, message) for name, status, message in results}
+    failed = False
+    for name in SETUP_SECTIONS:
+        status, message = by_name[name]
+        print(f"{name}\t{status}\t{message}")
+        if status == "failed":
+            failed = True
+    return 1 if failed else 0
+
+
+def run_setup(docs: Path, repo_root: Path) -> int:
+    """Framework setup: docs/pm/{track}/{phase}/, parking, pm-status, dual statuses."""
+    try:
+        safe_docs = resolve_within_root(docs, repo_root)
+    except ValueError as exc:
+        print(f"docs root\tfailed\t{exc}")
+        return 1
+    results: list[tuple[str, str, str]] = []
+    results.append(("docs root", *setup_mkdir(safe_docs, repo_root)))
+    rr = rr_root(safe_docs)
+    results.append(("pm directory", *setup_mkdir(rr, repo_root)))
+    track = current_track(safe_docs)
+    discovery = track_phase_dir(safe_docs, track, DISCOVERY_DIR)
+    plan = track_phase_dir(safe_docs, track, PLAN_DIR)
+    results.append(("discovery directory", *setup_mkdir(discovery, repo_root)))
+    results.append(("plan directory", *setup_mkdir(plan, repo_root)))
+    results.extend(_config_results(safe_docs, repo_root, discovery, plan))
     format_outcomes = [
         setup_cascade_format(discovery),
         setup_cascade_format(plan),
@@ -394,11 +414,4 @@ def run_setup(docs: Path, repo_root: Path) -> int:
     ]
     results.append(("cascade format", *_merge_cascade_outcomes(format_outcomes)))
     results.append(("cascade versioning", *_merge_cascade_outcomes(version_outcomes)))
-    by_name = {name: (status, message) for name, status, message in results}
-    failed = False
-    for name in SETUP_SECTIONS:
-        status, message = by_name[name]
-        print(f"{name}\t{status}\t{message}")
-        if status == "failed":
-            failed = True
-    return 1 if failed else 0
+    return _print_results(results)

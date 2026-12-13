@@ -286,9 +286,6 @@ def test_main_maps_string_system_exit_to_one(mini_repo, monkeypatch):
     assert crc.main(["rc", "--repo", str(root)]) == 1
 
 
-@pytest.mark.xfail(
-    strict=True, reason="main drops SystemExit string message from stderr"
-)
 def test_main_reports_string_system_exit_message(mini_repo, monkeypatch, capsys):
     root = mini_repo()
     _patch_rc(monkeypatch, SystemExit("uv not found"))

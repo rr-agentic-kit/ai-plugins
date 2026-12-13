@@ -9,7 +9,8 @@ while [ "$#" -gt 0 ]; do
   case "$1" in
     --runtime)
       RUNTIME=${2:-}
-      shift 2
+      shift
+      [ "$#" -gt 0 ] && shift || :
       ;;
     --runtime=*)
       RUNTIME=${1#--runtime=}

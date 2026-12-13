@@ -10,6 +10,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import NoReturn
 
 from packaging.version import Version
 
@@ -38,7 +39,7 @@ class GitError(RuntimeError):
     """``git`` subprocess failed."""
 
 
-def die(message: str, *, prog: str = "release_branches", code: int = 1) -> None:
+def die(message: str, *, prog: str = "release_branches", code: int = 1) -> NoReturn:
     print(f"{prog}: {message}", file=sys.stderr)
     raise SystemExit(code)
 
