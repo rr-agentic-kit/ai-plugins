@@ -95,23 +95,18 @@ def _tail(items: Any, n: int) -> list[Any]:
     return items[-n:]
 
 
-def cmd_view(args: argparse.Namespace) -> int:
-    path = Path(args.path)
-    if (rc := _missing_checkpoint("view", path)) is not None:
-        return rc
-    data = _load(path)
-    preset = args.preset
-    decisions_n = args.decisions
-    assumptions_n = args.assumptions
-
+def _project_view(
+    data: dict[str, Any], preset: str, decisions_n: int, assumptions_n: int
+) -> dict[str, Any]:
+    """Projection for the view command (never includes item_registry: bloat)."""
     if preset == "status":
-        result = {
+        return {
             "metadata": data.get("metadata"),
             "checkpoint": data.get("checkpoint"),
             "preferences": data.get("preferences"),
         }
-    elif preset == "tail":
-        result = {
+    if preset == "tail":
+        return {
             "decisions_tail": _tail(data.get("decisions"), decisions_n),
             "assumptions_tail": _tail(data.get("assumptions"), assumptions_n),
             "level_facts_tail": {
@@ -119,22 +114,29 @@ def cmd_view(args: argparse.Namespace) -> int:
                 for k, v in (data.get("level_facts") or {}).items()
             },
         }
-    else:  # resume (default)
-        result = {
-            "metadata": data.get("metadata"),
-            "checkpoint": data.get("checkpoint"),
-            "preferences": data.get("preferences"),
-            "resolution": data.get("resolution"),
-            "cuts": data.get("cuts"),
-            "project_posture": data.get("project_posture"),
-            "discovery_complete": data.get("discovery_complete"),
-            "frozen_levels": data.get("frozen_levels"),
-            "decisions_tail": _tail(data.get("decisions"), decisions_n),
-            "assumptions_tail": _tail(data.get("assumptions"), assumptions_n),
-            "composed_docs": data.get("composed_docs"),
-            "note_sessions": data.get("note_sessions"),
-        }
-        # Never include item_registry in presets (largest bloat).
+    return {  # resume (default)
+        "metadata": data.get("metadata"),
+        "checkpoint": data.get("checkpoint"),
+        "preferences": data.get("preferences"),
+        "resolution": data.get("resolution"),
+        "cuts": data.get("cuts"),
+        "project_posture": data.get("project_posture"),
+        "discovery_complete": data.get("discovery_complete"),
+        "frozen_levels": data.get("frozen_levels"),
+        "decisions_tail": _tail(data.get("decisions"), decisions_n),
+        "assumptions_tail": _tail(data.get("assumptions"), assumptions_n),
+        "composed_docs": data.get("composed_docs"),
+        "note_sessions": data.get("note_sessions"),
+    }
+
+
+def cmd_view(args: argparse.Namespace) -> int:
+    path = Path(args.path)
+    if (rc := _missing_checkpoint("view", path)) is not None:
+        return rc
+    data = _load(path)
+    preset = args.preset
+    result = _project_view(data, preset, args.decisions, args.assumptions)
     return _envelope(
         "view",
         ok=True,
@@ -506,17 +508,15 @@ def cmd_append_note_index(args: argparse.Namespace) -> int:
     )
 
 
-def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="session_state_cli", description=__doc__)
-    sub = p.add_subparsers(dest="command", required=True)
+def _add_path(sp: argparse.ArgumentParser) -> None:
+    sp.add_argument("--path", required=True, help="Path to session-state.json")
 
-    def add_path(sp: argparse.ArgumentParser) -> None:
-        sp.add_argument("--path", required=True, help="Path to session-state.json")
 
+def _register_read_commands(sub: Any) -> None:
     v = sub.add_parser(
         "view", help="Project resume/status/tail preset (default resume)"
     )
-    add_path(v)
+    _add_path(v)
     v.add_argument("--preset", choices=("resume", "status", "tail"), default="resume")
     v.add_argument(
         "--decisions",
@@ -533,20 +533,22 @@ def build_parser() -> argparse.ArgumentParser:
     v.set_defaults(func=cmd_view)
 
     g = sub.add_parser("get", help="Project named top-level keys")
-    add_path(g)
+    _add_path(g)
     g.add_argument("--keys", required=True, help="Comma-separated top-level keys")
     g.add_argument("--allow-registry", action="store_true")
     g.set_defaults(func=cmd_get)
 
     d = sub.add_parser("dump", help="Full file (anti-pattern; requires --i-know)")
-    add_path(d)
+    _add_path(d)
     d.add_argument("--i-know", action="store_true")
     d.set_defaults(func=cmd_dump)
 
+
+def _register_append_commands(sub: Any) -> None:
     ad = sub.add_parser(
         "append-decision", help="Append one decisions[] object (rejects duplicate id)"
     )
-    add_path(ad)
+    _add_path(ad)
     ad.add_argument("--json", required=True)
     ad.add_argument("--updated", default=None)
     ad.set_defaults(func=cmd_append_decision)
@@ -554,12 +556,12 @@ def build_parser() -> argparse.ArgumentParser:
     aa = sub.add_parser(
         "append-assumption", help="Append or upsert assumptions[] by id"
     )
-    add_path(aa)
+    _add_path(aa)
     aa.add_argument("--json", required=True)
     aa.set_defaults(func=cmd_append_assumption)
 
     sc = sub.add_parser("set-checkpoint", help="Shallow-merge into checkpoint")
-    add_path(sc)
+    _add_path(sc)
     sc.add_argument("--json", required=True)
     sc.add_argument("--updated", default=None)
     sc.add_argument("--raw-history-path", default=None)
@@ -568,15 +570,17 @@ def build_parser() -> argparse.ArgumentParser:
     alf = sub.add_parser(
         "append-level-fact", help="Append string to level_facts[level]"
     )
-    add_path(alf)
+    _add_path(alf)
     alf.add_argument("--level", required=True)
     alf.add_argument("--text", required=True)
     alf.set_defaults(func=cmd_append_level_fact)
 
+
+def _register_update_commands(sub: Any) -> None:
     rd = sub.add_parser(
         "rename-decision", help="Rename a decision id (latest occurrence)"
     )
-    add_path(rd)
+    _add_path(rd)
     rd.add_argument("--from", dest="from_id", required=True)
     rd.add_argument("--to", dest="to_id", required=True)
     rd.set_defaults(func=cmd_rename_decision)
@@ -585,7 +589,7 @@ def build_parser() -> argparse.ArgumentParser:
         "replace-level-fact",
         help="Replace or --remove the one level_facts[level] entry matching --match",
     )
-    add_path(rlf)
+    _add_path(rlf)
     rlf.add_argument("--level", required=True)
     rlf.add_argument("--match", required=True, help="Substring; must hit exactly one")
     rlf_mode = rlf.add_mutually_exclusive_group()
@@ -596,7 +600,7 @@ def build_parser() -> argparse.ArgumentParser:
     ani = sub.add_parser(
         "append-note-index", help="Append or upsert note_sessions[level] entry by id"
     )
-    add_path(ani)
+    _add_path(ani)
     ani.add_argument("--level", required=True)
     ani.add_argument("--json", required=True)
     ani.set_defaults(func=cmd_append_note_index)
@@ -604,22 +608,29 @@ def build_parser() -> argparse.ArgumentParser:
     ac = sub.add_parser(
         "append-completed", help="Append id to checkpoint.levels_completed"
     )
-    add_path(ac)
+    _add_path(ac)
     ac.add_argument("--id", required=True)
     ac.set_defaults(func=cmd_append_completed)
 
     sr = sub.add_parser("set-resolution", help="Replace resolution object")
-    add_path(sr)
+    _add_path(sr)
     sr.add_argument("--json", required=True)
     sr.set_defaults(func=cmd_set_resolution)
 
     sm = sub.add_parser("set-metadata", help="Patch metadata fields")
-    add_path(sm)
+    _add_path(sm)
     sm.add_argument("--updated", default=None)
     sm.add_argument("--raw-history-path", default=None)
     sm.add_argument("--json", default=None)
     sm.set_defaults(func=cmd_set_metadata)
 
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="session_state_cli", description=__doc__)
+    sub = p.add_subparsers(dest="command", required=True)
+    _register_read_commands(sub)
+    _register_append_commands(sub)
+    _register_update_commands(sub)
     return p
 
 

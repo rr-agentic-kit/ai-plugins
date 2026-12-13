@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import shlex
+from dataclasses import dataclass, field
 from typing import Any
 
 PRIMARY: dict[str, str] = {
@@ -103,208 +104,207 @@ def _map_nl(text: str) -> list[str]:
     return []
 
 
-def _parse(flags: list[str], nl: str | None) -> dict[str, Any] | int:
-    flags_seen: list[str] = []
-    actions: list[str] = []
+@dataclass
+class _ParseState:
+    flags_seen: list[str] = field(default_factory=list)
+    actions: list[str] = field(default_factory=list)
     scope_kind: str | None = None
-    scope_paths: list[str] = []
-    target = "auto"
-    output = "md"
-    max_epochs = 3
+    scope_paths: list[str] = field(default_factory=list)
+    target: str = "auto"
+    output: str = "md"
+    max_epochs: int = 3
+
+
+def _flag_error(code: str, message: str, st: _ParseState) -> int:
+    return _emit_error(code, message, {"flags_seen": st.flags_seen})
+
+
+def _apply_scope(st: _ParseState, val: str) -> int | None:
+    if val.startswith("paths:"):
+        if st.scope_kind is not None and st.scope_kind != "paths":
+            return _flag_error(
+                "INVALID_SCOPE_COMBINATION",
+                "paths: cannot combine with other scope kinds",
+                st,
+            )
+        st.scope_kind = "paths"
+        parts = [p.strip() for p in val[6:].split(",") if p.strip()]
+        st.scope_paths = sorted(set(parts))
+        if not st.scope_paths:
+            return _flag_error("INVALID_SCOPE_COMBINATION", "empty paths: list", st)
+        return None
+    if val in SCOPE_KINDS:
+        if st.scope_kind is not None and st.scope_kind != val:
+            return _flag_error("INVALID_SCOPE_COMBINATION", "multiple scope kinds", st)
+        st.scope_kind = val
+        return None
+    return _flag_error("INVALID_SCOPE_COMBINATION", f"unknown scope: {val}", st)
+
+
+def _apply_max_epochs(st: _ParseState, raw: str) -> int | None:
+    try:
+        value = int(raw)
+    except ValueError:
+        value = 0
+    if value < 1:
+        return _flag_error(
+            "CONFLICTING_FLAGS", "--max-epochs must be a positive integer", st
+        )
+    st.max_epochs = value
+    st.flags_seen.append(raw)
+    return None
+
+
+def _consume_valued_flag(st: _ParseState, tok: str, value: str | None) -> int | None:
+    """Apply one value-taking flag; an int result is a deterministic error code."""
+    if tok == "--scope":
+        if value is None:
+            return _flag_error(
+                "INVALID_SCOPE_COMBINATION", "--scope requires a value", st
+            )
+        st.flags_seen.append(value)
+        return _apply_scope(st, value)
+    if tok == "--target":
+        if value is None:
+            return _flag_error("UNSUPPORTED_TARGET", "--target requires a value", st)
+        st.target = value
+        st.flags_seen.append(value)
+        if value not in TARGETS:
+            return _flag_error("UNSUPPORTED_TARGET", f"target not allowed: {value}", st)
+        return None
+    if tok == "--output":
+        if value is None:
+            return _flag_error("CONFLICTING_FLAGS", "--output requires a value", st)
+        st.output = value
+        st.flags_seen.append(value)
+        if value not in OUTPUTS:
+            return _flag_error("CONFLICTING_FLAGS", f"unsupported output: {value}", st)
+        return None
+    if value is None:  # --max-epochs
+        return _flag_error("CONFLICTING_FLAGS", "--max-epochs requires a value", st)
+    return _apply_max_epochs(st, value)
+
+
+_VALUED_FLAGS = frozenset({"--scope", "--target", "--output", "--max-epochs"})
+
+
+def _scan_flags(flags: list[str], st: _ParseState) -> int | None:
     i = 0
     while i < len(flags):
         tok = flags[i]
-        flags_seen.append(tok)
+        st.flags_seen.append(tok)
         if tok in PRIMARY:
-            actions.append(PRIMARY[tok])
+            st.actions.append(PRIMARY[tok])
             i += 1
-            continue
-        if tok == "--scope":
-            if i + 1 >= len(flags):
-                return _emit_error(
-                    "INVALID_SCOPE_COMBINATION",
-                    "--scope requires a value",
-                    {"flags_seen": flags_seen},
-                )
-            val = flags[i + 1]
-            flags_seen.append(val)
+        elif tok in _VALUED_FLAGS:
+            value = flags[i + 1] if i + 1 < len(flags) else None
+            error = _consume_valued_flag(st, tok, value)
+            if error is not None:
+                return error
             i += 2
-            if val.startswith("paths:"):
-                if scope_kind is not None and scope_kind != "paths":
-                    return _emit_error(
-                        "INVALID_SCOPE_COMBINATION",
-                        "paths: cannot combine with other scope kinds",
-                        {"flags_seen": flags_seen},
-                    )
-                scope_kind = "paths"
-                parts = [p.strip() for p in val[6:].split(",") if p.strip()]
-                scope_paths = sorted(set(parts))
-                if not scope_paths:
-                    return _emit_error(
-                        "INVALID_SCOPE_COMBINATION",
-                        "empty paths: list",
-                        {"flags_seen": flags_seen},
-                    )
-            elif val in SCOPE_KINDS:
-                if scope_kind is not None and scope_kind != val:
-                    return _emit_error(
-                        "INVALID_SCOPE_COMBINATION",
-                        "multiple scope kinds",
-                        {"flags_seen": flags_seen},
-                    )
-                scope_kind = val
-            else:
-                return _emit_error(
-                    "INVALID_SCOPE_COMBINATION",
-                    f"unknown scope: {val}",
-                    {"flags_seen": flags_seen},
-                )
-            continue
-        if tok == "--target":
-            if i + 1 >= len(flags):
-                return _emit_error(
-                    "UNSUPPORTED_TARGET",
-                    "--target requires a value",
-                    {"flags_seen": flags_seen},
-                )
-            target = flags[i + 1]
-            flags_seen.append(target)
-            i += 2
-            if target not in TARGETS:
-                return _emit_error(
-                    "UNSUPPORTED_TARGET",
-                    f"target not allowed: {target}",
-                    {"flags_seen": flags_seen},
-                )
-            continue
-        if tok == "--output":
-            if i + 1 >= len(flags):
-                return _emit_error(
-                    "CONFLICTING_FLAGS",
-                    "--output requires a value",
-                    {"flags_seen": flags_seen},
-                )
-            output = flags[i + 1]
-            flags_seen.append(output)
-            i += 2
-            if output not in OUTPUTS:
-                return _emit_error(
-                    "CONFLICTING_FLAGS",
-                    f"unsupported output: {output}",
-                    {"flags_seen": flags_seen},
-                )
-            continue
-        if tok == "--max-epochs":
-            if i + 1 >= len(flags):
-                return _emit_error(
-                    "CONFLICTING_FLAGS",
-                    "--max-epochs requires a value",
-                    {"flags_seen": flags_seen},
-                )
-            try:
-                max_epochs = int(flags[i + 1])
-            except ValueError:
-                return _emit_error(
-                    "CONFLICTING_FLAGS",
-                    "--max-epochs must be a positive integer",
-                    {"flags_seen": flags_seen},
-                )
-            if max_epochs < 1:
-                return _emit_error(
-                    "CONFLICTING_FLAGS",
-                    "--max-epochs must be a positive integer",
-                    {"flags_seen": flags_seen},
-                )
-            flags_seen.append(flags[i + 1])
-            i += 2
-            continue
-        # Unknown flag — ignore for NL residue; conflict if looks like primary misspelling
-        i += 1
+        else:
+            # Unknown flag — ignore for NL residue
+            i += 1
+    return None
 
+
+def _resolve_action(
+    st: _ParseState, nl: str | None
+) -> tuple[str | None, str | None, int | None]:
+    """Return (action, nl_matched, error_code)."""
     nl_matched: str | None = None
-    if not actions and nl:
-        hits = _map_nl(nl)
-        unique = sorted(set(hits))
+    if not st.actions and nl:
+        unique = sorted(set(_map_nl(nl)))
         if len(unique) == 1:
-            actions = unique
+            st.actions = unique
             nl_matched = unique[0]
         elif len(unique) > 1:
-            return _emit_error(
-                "AMBIGUOUS_ACTION",
-                "multiple NL intent signals",
-                {
-                    "resolution_trace": {
-                        "source": "nl",
-                        "flags_seen": flags_seen,
-                        "nl_matched": unique,
-                        "errors": ["AMBIGUOUS_ACTION"],
-                    }
-                },
+            return (
+                None,
+                None,
+                _emit_error(
+                    "AMBIGUOUS_ACTION",
+                    "multiple NL intent signals",
+                    {
+                        "resolution_trace": {
+                            "source": "nl",
+                            "flags_seen": st.flags_seen,
+                            "nl_matched": unique,
+                            "errors": ["AMBIGUOUS_ACTION"],
+                        }
+                    },
+                ),
             )
-
-    # --init exclusivity before generic multi-primary (input-resolution Deterministic errors).
-    if "init" in actions and any(a != "init" for a in actions):
-        return _emit_error(
-            "CONFLICTING_FLAGS",
-            "--init mutually exclusive with other primary actions",
-            {
-                "flags_seen": flags_seen,
-                "resolution_trace": {
-                    "source": "flags" if flags_seen else "nl",
-                    "flags_seen": flags_seen,
-                    "nl_matched": nl_matched,
-                    "errors": ["CONFLICTING_FLAGS"],
-                    "actions": actions,
-                },
-            },
+    source = "flags" if st.flags_seen else "nl"
+    trace = {
+        "source": source,
+        "flags_seen": st.flags_seen,
+        "nl_matched": nl_matched,
+        "actions": st.actions,
+    }
+    # --init exclusivity before generic multi-primary (input-resolution errors).
+    if "init" in st.actions and any(a != "init" for a in st.actions):
+        trace["errors"] = ["CONFLICTING_FLAGS"]
+        return (
+            None,
+            None,
+            _emit_error(
+                "CONFLICTING_FLAGS",
+                "--init mutually exclusive with other primary actions",
+                {"flags_seen": st.flags_seen, "resolution_trace": trace},
+            ),
         )
-
-    if len(actions) != 1:
-        return _emit_error(
-            "AMBIGUOUS_ACTION",
-            "zero or multiple primary actions",
-            {
-                "resolution_trace": {
-                    "source": "flags" if flags_seen else "nl",
-                    "flags_seen": flags_seen,
-                    "nl_matched": nl_matched,
-                    "errors": ["AMBIGUOUS_ACTION"],
-                    "actions": actions,
-                }
-            },
+    if len(st.actions) != 1:
+        trace["errors"] = ["AMBIGUOUS_ACTION"]
+        return (
+            None,
+            None,
+            _emit_error(
+                "AMBIGUOUS_ACTION",
+                "zero or multiple primary actions",
+                {"resolution_trace": trace},
+            ),
         )
+    return st.actions[0], nl_matched, None
 
-    action = actions[0]
 
+def _build_payload(
+    st: _ParseState, action: str, nl_matched: str | None
+) -> dict[str, Any]:
+    output_alias = None
+    output = st.output
     if output == "report":
         output = "md"
         output_alias = "report→md"
-    else:
-        output_alias = None
-
-    if scope_kind is None:
-        scope_kind = "diff"
-
-    chain = CHAIN.get(action, [action])
-    write_mode = WRITE_MODE.get(action)
-
-    payload: dict[str, Any] = {
+    return {
         "action": action,
-        "scope": {"kind": scope_kind, "paths": scope_paths},
-        "target": target,
+        "scope": {"kind": st.scope_kind or "diff", "paths": st.scope_paths},
+        "target": st.target,
         "output": output,
-        "max_epochs": max_epochs,
-        "chain": chain,
-        "write_mode": write_mode,
+        "max_epochs": st.max_epochs,
+        "chain": CHAIN.get(action, [action]),
+        "write_mode": WRITE_MODE.get(action),
         "resolution_trace": {
-            "source": "flags" if any(f.startswith("--") for f in flags_seen) else "nl",
-            "flags_seen": flags_seen,
+            "source": (
+                "flags" if any(f.startswith("--") for f in st.flags_seen) else "nl"
+            ),
+            "flags_seen": st.flags_seen,
             "nl_matched": nl_matched,
             "errors": [],
             "output_alias": output_alias,
         },
     }
-    print(json.dumps(payload, indent=2, sort_keys=True))
+
+
+def _parse(flags: list[str], nl: str | None) -> dict[str, Any] | int:
+    st = _ParseState()
+    error = _scan_flags(flags, st)
+    if error is not None:
+        return error
+    action, nl_matched, error = _resolve_action(st, nl)
+    if error is not None or action is None:
+        return error if error is not None else 2
+    print(json.dumps(_build_payload(st, action, nl_matched), indent=2, sort_keys=True))
     return 0
 
 

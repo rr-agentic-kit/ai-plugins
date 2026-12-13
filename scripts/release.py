@@ -8,6 +8,7 @@ import contextlib
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(_SCRIPTS_DIR) not in sys.path:
@@ -113,6 +114,31 @@ def dispatch(
     emit("hint=run: just release watch")
 
 
+def _dispatch_for_branch_arg(
+    gh: GhRunner,
+    git: GitRunner,
+    *,
+    action: str,
+    kind: str,
+    repo_root: Path,
+    branches: list[str],
+    branch_arg: str | None,
+    ref_override: str | None,
+    default_branch_name: str,
+) -> None:
+    branch = resolve_branch_arg(kind, branch_arg, branches)
+    dispatch(
+        gh,
+        git,
+        repo_root=repo_root,
+        branches=branches,
+        action=action,
+        branch=branch,
+        ref_override=ref_override,
+        default_branch_name=default_branch_name,
+    )
+
+
 def cmd_open(
     gh: GhRunner,
     git: GitRunner,
@@ -123,14 +149,14 @@ def cmd_open(
     ref_override: str | None,
     default_branch_name: str,
 ) -> None:
-    branch = resolve_branch_arg("release", branch_arg, branches)
-    dispatch(
+    _dispatch_for_branch_arg(
         gh,
         git,
+        action="open",
+        kind="release",
         repo_root=repo_root,
         branches=branches,
-        action="open",
-        branch=branch,
+        branch_arg=branch_arg,
         ref_override=ref_override,
         default_branch_name=default_branch_name,
     )
@@ -146,14 +172,14 @@ def cmd_rc(
     ref_override: str | None,
     default_branch_name: str,
 ) -> None:
-    branch = resolve_branch_arg("release", branch_arg, branches)
-    dispatch(
+    _dispatch_for_branch_arg(
         gh,
         git,
+        action="rc",
+        kind="release",
         repo_root=repo_root,
         branches=branches,
-        action="rc",
-        branch=branch,
+        branch_arg=branch_arg,
         ref_override=ref_override,
         default_branch_name=default_branch_name,
     )
@@ -169,14 +195,14 @@ def cmd_promote(
     ref_override: str | None,
     default_branch_name: str,
 ) -> None:
-    branch = resolve_branch_arg("release", branch_arg, branches)
-    dispatch(
+    _dispatch_for_branch_arg(
         gh,
         git,
+        action="promote",
+        kind="release",
         repo_root=repo_root,
         branches=branches,
-        action="promote",
-        branch=branch,
+        branch_arg=branch_arg,
         ref_override=ref_override,
         default_branch_name=default_branch_name,
     )
@@ -192,14 +218,14 @@ def cmd_hotfix(
     ref_override: str | None,
     default_branch_name: str,
 ) -> None:
-    branch = resolve_branch_arg("hotfix", branch_arg, branches)
-    dispatch(
+    _dispatch_for_branch_arg(
         gh,
         git,
+        action="hotfix",
+        kind="hotfix",
         repo_root=repo_root,
         branches=branches,
-        action="hotfix",
-        branch=branch,
+        branch_arg=branch_arg,
         ref_override=ref_override,
         default_branch_name=default_branch_name,
     )
@@ -227,6 +253,42 @@ def cmd_next_minor(
     )
 
 
+def _validated_seed_branch(gh: GhRunner, version: str | None) -> str:
+    if not version:
+        die("usage: release.py seed <X.Y.0>", prog=PROG)
+    if not SEED_VERSION_PATTERN.fullmatch(version):
+        die(f"seed version must be N.N.0, got: {version}", prog=PROG)
+    branch = f"release/{version}"
+    with contextlib.suppress(GhError):
+        gh.run(["api", f"repos/{{owner}}/{{repo}}/branches/{branch}", "--silent"])
+        die(f"branch already exists on remote: {branch}", prog=PROG)
+    return branch
+
+
+def _confirm_seed(
+    branch: str, default_branch_name: str, input_fn: Callable[[str], str]
+) -> None:
+    prompt = (
+        f"Create and push {branch} from origin/{default_branch_name}, "
+        "then dispatch open? [y/N] "
+    )
+    if input_fn(prompt).lower() not in {"y", "yes"}:
+        die("aborted", prog=PROG)
+
+
+def _create_seed_branch(
+    git: GitRunner, repo_root: Path, branch: str, default_branch_name: str
+) -> None:
+    git.run(["fetch", "origin", default_branch_name], cwd=repo_root)
+    try:
+        git.run(["branch", branch, f"origin/{default_branch_name}"], cwd=repo_root)
+    except GitError:
+        git.run(
+            ["branch", "-f", branch, f"origin/{default_branch_name}"], cwd=repo_root
+        )
+    git.run(["push", "-u", "origin", branch], cwd=repo_root)
+
+
 def cmd_seed(
     gh: GhRunner,
     git: GitRunner,
@@ -239,33 +301,10 @@ def cmd_seed(
     yes: bool,
     input_fn: Callable[[str], str],
 ) -> None:
-    if not version:
-        die("usage: release.py seed <X.Y.0>", prog=PROG)
-    if not SEED_VERSION_PATTERN.fullmatch(version):
-        die(f"seed version must be N.N.0, got: {version}", prog=PROG)
-
-    branch = f"release/{version}"
-    with contextlib.suppress(GhError):
-        gh.run(["api", f"repos/{{owner}}/{{repo}}/branches/{branch}", "--silent"])
-        die(f"branch already exists on remote: {branch}", prog=PROG)
-
+    branch = _validated_seed_branch(gh, version)
     if not yes:
-        prompt = (
-            f"Create and push {branch} from origin/{default_branch_name}, "
-            "then dispatch open? [y/N] "
-        )
-        answer = input_fn(prompt)
-        if answer.lower() not in {"y", "yes"}:
-            die("aborted", prog=PROG)
-
-    git.run(["fetch", "origin", default_branch_name], cwd=repo_root)
-    try:
-        git.run(["branch", branch, f"origin/{default_branch_name}"], cwd=repo_root)
-    except GitError:
-        git.run(
-            ["branch", "-f", branch, f"origin/{default_branch_name}"], cwd=repo_root
-        )
-    git.run(["push", "-u", "origin", branch], cwd=repo_root)
+        _confirm_seed(branch, default_branch_name, input_fn)
+    _create_seed_branch(git, repo_root, branch, default_branch_name)
 
     effective_ref = ref_override
     if not effective_ref and has_workflow_at(git, repo_root, f"origin/{branch}"):
@@ -349,62 +388,21 @@ def main(argv: list[str] | None = None) -> int:
     cmd = ns.command
     cmd_args = ns.args
 
-    handlers = {
-        "open": lambda: cmd_open(
-            gh,
-            git,
-            repo_root=repo_root,
-            branches=branches,
-            branch_arg=cmd_args[0] if cmd_args else None,
-            ref_override=ref_override,
-            default_branch_name=default_branch_name,
-        ),
-        "rc": lambda: cmd_rc(
-            gh,
-            git,
-            repo_root=repo_root,
-            branches=branches,
-            branch_arg=cmd_args[0] if cmd_args else None,
-            ref_override=ref_override,
-            default_branch_name=default_branch_name,
-        ),
-        "promote": lambda: cmd_promote(
-            gh,
-            git,
-            repo_root=repo_root,
-            branches=branches,
-            branch_arg=cmd_args[0] if cmd_args else None,
-            ref_override=ref_override,
-            default_branch_name=default_branch_name,
-        ),
-        "hotfix": lambda: cmd_hotfix(
-            gh,
-            git,
-            repo_root=repo_root,
-            branches=branches,
-            branch_arg=cmd_args[0] if cmd_args else None,
-            ref_override=ref_override,
-            default_branch_name=default_branch_name,
-        ),
-        "next-minor": lambda: cmd_next_minor(
-            gh,
-            git,
-            repo_root=repo_root,
-            branches=branches,
-            version=cmd_args[0] if cmd_args else None,
-            ref_override=ref_override,
-            default_branch_name=default_branch_name,
-        ),
+    arg0 = cmd_args[0] if cmd_args else None
+    common: dict[str, Any] = {
+        "repo_root": repo_root,
+        "branches": branches,
+        "ref_override": ref_override,
+        "default_branch_name": default_branch_name,
+    }
+    handlers: dict[str, Callable[[], None]] = {
+        "open": lambda: cmd_open(gh, git, branch_arg=arg0, **common),
+        "rc": lambda: cmd_rc(gh, git, branch_arg=arg0, **common),
+        "promote": lambda: cmd_promote(gh, git, branch_arg=arg0, **common),
+        "hotfix": lambda: cmd_hotfix(gh, git, branch_arg=arg0, **common),
+        "next-minor": lambda: cmd_next_minor(gh, git, version=arg0, **common),
         "seed": lambda: cmd_seed(
-            gh,
-            git,
-            repo_root=repo_root,
-            branches=branches,
-            version=cmd_args[0] if cmd_args else None,
-            ref_override=ref_override,
-            default_branch_name=default_branch_name,
-            yes=ns.yes,
-            input_fn=input,
+            gh, git, version=arg0, yes=ns.yes, input_fn=input, **common
         ),
         "active": lambda: cmd_active(branches),
         "watch": lambda: cmd_watch(gh),

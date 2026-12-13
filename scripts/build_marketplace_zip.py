@@ -130,7 +130,7 @@ def build_marketplace_zip(
     return archive_path
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--repo-root",
@@ -153,6 +153,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Print prerelease=true|false for CI and exit without building",
     )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
     args = parser.parse_args(argv)
 
     try:

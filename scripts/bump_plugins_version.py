@@ -121,37 +121,58 @@ def _rel(repo_root: Path, path: Path) -> str:
     return path.relative_to(repo_root).as_posix()
 
 
+def _report_normalize(
+    behind: list[tuple[str, str]], target: str, *, canonicalized: bool = False
+) -> None:
+    if behind:
+        print(f"normalize: lifted {len(behind)} source(s) to {target}")
+        for label, raw in behind:
+            print(f"  {label}: {raw} -> {target}")
+    elif canonicalized:
+        print(f"normalize: canonicalized to {target}")
+    else:
+        print(f"normalize: already at {target}")
+
+
+def _bump_rc(
+    repo_root: Path,
+    versions: dict[str, str],
+    max_v: Version,
+    behind: list[tuple[str, str]],
+) -> tuple[str, str]:
+    old = next(raw for raw in versions.values() if Version(raw) == max_v)
+    new = increment_local(max_v)
+    write_pyproject_version(repo_root / "pyproject.toml", new)
+    _report_normalize(behind, new if behind else old)
+    return old, new
+
+
+def _bump_release(
+    kind: str,
+    repo_root: Path,
+    versions: dict[str, str],
+    max_v: Version,
+    behind: list[tuple[str, str]],
+) -> tuple[str, str]:
+    old = str(max_v)
+    restyled = any(raw != old for raw in versions.values())
+    run_uv(["version", old, "--frozen"], cwd=repo_root)
+    for manifest in manifest_paths(repo_root):
+        write_manifest_version(manifest, old)
+    _report_normalize(behind, old, canonicalized=restyled)
+    run_uv(["version", "--bump", kind, "--frozen"], cwd=repo_root)
+    return old, _read_pyproject_version(repo_root / "pyproject.toml")
+
+
 def run_bump(kind: str, repo_root: Path) -> str:
     versions = collect_versions(repo_root)
     max_v = pep440_max(versions)
     behind = [(label, raw) for label, raw in versions.items() if Version(raw) < max_v]
 
     if kind == "rc":
-        old = next(raw for raw in versions.values() if Version(raw) == max_v)
-        new = increment_local(max_v)
-        write_pyproject_version(repo_root / "pyproject.toml", new)
-        if behind:
-            print(f"normalize: lifted {len(behind)} source(s) to {new}")
-            for label, raw in behind:
-                print(f"  {label}: {raw} -> {new}")
-        else:
-            print(f"normalize: already at {old}")
+        old, new = _bump_rc(repo_root, versions, max_v, behind)
     else:
-        old = str(max_v)
-        restyled = any(raw != old for raw in versions.values())
-        run_uv(["version", old, "--frozen"], cwd=repo_root)
-        for manifest in manifest_paths(repo_root):
-            write_manifest_version(manifest, old)
-        if behind:
-            print(f"normalize: lifted {len(behind)} source(s) to {old}")
-            for label, raw in behind:
-                print(f"  {label}: {raw} -> {old}")
-        elif restyled:
-            print(f"normalize: canonicalized to {old}")
-        else:
-            print(f"normalize: already at {old}")
-        run_uv(["version", "--bump", kind, "--frozen"], cwd=repo_root)
-        new = _read_pyproject_version(repo_root / "pyproject.toml")
+        old, new = _bump_release(kind, repo_root, versions, max_v, behind)
 
     written = ["pyproject.toml"]
     for manifest in manifest_paths(repo_root):

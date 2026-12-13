@@ -98,6 +98,40 @@ def _file_covered(pkg_root: Path, file_path: Path, include: list[str] | None) ->
     return False
 
 
+def _result(
+    verdict: str,
+    next_action: str,
+    *,
+    has_dep: bool,
+    types_node: bool | None = None,
+    file_in: bool | None = None,
+    pkg_root: Path | None = None,
+    tsconfig: Path | None = None,
+) -> dict[str, Any]:
+    return {
+        "verdict": verdict,
+        "next_action": next_action,
+        "has_types_node_dep": has_dep,
+        "types_includes_node": types_node,
+        "file_in_include": file_in,
+        "package_root": str(pkg_root) if pkg_root is not None else None,
+        "tsconfig": str(tsconfig) if tsconfig is not None else None,
+    }
+
+
+def _decide(
+    has_dep: bool, types_node: bool | None, file_in: bool | None
+) -> tuple[str, str]:
+    if not has_dep:
+        return "missing_dep", "add_types_node_dep"
+    if types_node is not True:
+        # TS 6 empty default / omitted → treat as missing for Node globals path.
+        return "missing_types", "set_types_node"
+    if file_in is False:
+        return "file_outside_include", "extend_include_or_node_process_import"
+    return "ready", "none"
+
+
 def probe(
     cwd: Path,
     file_path: Path | None = None,
@@ -105,59 +139,31 @@ def probe(
 ) -> dict[str, Any]:
     pkg_root = _find_package_root(cwd if cwd.is_dir() else cwd.parent)
     if pkg_root is None:
-        return {
-            "verdict": "no_package_json",
-            "next_action": "resolve_package_root",
-            "has_types_node_dep": False,
-            "types_includes_node": None,
-            "file_in_include": None,
-            "package_root": None,
-            "tsconfig": None,
-        }
+        return _result("no_package_json", "resolve_package_root", has_dep=False)
 
-    pkg = _load_package(pkg_root)
-    has_dep = _has_types_node(pkg)
+    has_dep = _has_types_node(_load_package(pkg_root))
     tsconfig = _resolve_tsconfig(pkg_root, tsconfig_path)
     if tsconfig is None:
-        return {
-            "verdict": "no_tsconfig",
-            "next_action": "resolve_tsconfig",
-            "has_types_node_dep": has_dep,
-            "types_includes_node": None,
-            "file_in_include": None,
-            "package_root": str(pkg_root),
-            "tsconfig": None,
-        }
+        return _result(
+            "no_tsconfig", "resolve_tsconfig", has_dep=has_dep, pkg_root=pkg_root
+        )
 
     text = tsconfig.read_text(encoding="utf-8")
     types_node = _types_includes_node(text)
-    include = _include_globs(text)
     file_in: bool | None = None
     if file_path is not None:
-        file_in = _file_covered(pkg_root, file_path, include)
+        file_in = _file_covered(pkg_root, file_path, _include_globs(text))
 
-    if not has_dep:
-        verdict, next_action = "missing_dep", "add_types_node_dep"
-    elif types_node is False or types_node is None:
-        # TS 6 empty default / omitted → treat as missing for Node globals path.
-        verdict, next_action = "missing_types", "set_types_node"
-    elif file_path is not None and file_in is False:
-        verdict, next_action = (
-            "file_outside_include",
-            "extend_include_or_node_process_import",
-        )
-    else:
-        verdict, next_action = "ready", "none"
-
-    return {
-        "verdict": verdict,
-        "next_action": next_action,
-        "has_types_node_dep": has_dep,
-        "types_includes_node": types_node,
-        "file_in_include": file_in,
-        "package_root": str(pkg_root),
-        "tsconfig": str(tsconfig),
-    }
+    verdict, next_action = _decide(has_dep, types_node, file_in)
+    return _result(
+        verdict,
+        next_action,
+        has_dep=has_dep,
+        types_node=types_node,
+        file_in=file_in,
+        pkg_root=pkg_root,
+        tsconfig=tsconfig,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

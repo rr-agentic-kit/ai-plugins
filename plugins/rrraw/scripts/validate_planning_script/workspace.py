@@ -818,32 +818,49 @@ def _check_maturity(
     return issues
 
 
-def _load_parent_items(planning_dir: Path, parent: str) -> list[Item]:
-    """Items for parent digest — local dir first, else discovery sibling items.json."""
-    local_md = planning_dir / f"{parent}.md"
-    if local_md.is_file():
-        from .parse import parse_markdown
+def _items_from_markdown(md_path: Path) -> list[Item]:
+    from .parse import parse_markdown
 
-        items, _ = parse_markdown(
-            local_md.read_text(encoding="utf-8"), local_md.name, migrate=True
-        )
-        return items
-    discovery = discovery_dir_for(planning_dir)
-    if discovery is None:
-        return []
-    items_path = discovery / "items.json"
-    if not items_path.is_file():
-        discovery_md = discovery / f"{parent}.md"
-        if discovery_md.is_file():
-            from .parse import parse_markdown
+    items, _ = parse_markdown(
+        md_path.read_text(encoding="utf-8"), md_path.name, migrate=True
+    )
+    return items
 
-            items, _ = parse_markdown(
-                discovery_md.read_text(encoding="utf-8"),
-                discovery_md.name,
-                migrate=True,
-            )
-            return items
-        return []
+
+def _item_from_json_row(row: Any, parent: str, items_path: Path) -> Item | None:
+    if not isinstance(row, dict) or row.get("doc") != parent:
+        return None
+    item_id = row.get("id")
+    if not isinstance(item_id, str):
+        return None
+    return Item(
+        id=item_id,
+        title=str(row.get("title", "")),
+        prefix=item_id.split("-", 1)[0],
+        doc=parent,
+        parent=row.get("parent"),
+        kind=str(row.get("kind", "leaf")),
+        spec=str(row.get("spec", "draft")),
+        status=row.get("status"),
+        priority=row.get("priority"),
+        tag=row.get("tag"),
+        goal_type=row.get("goal_type"),
+        reach=row.get("reach"),
+        impact=row.get("impact"),
+        confidence=row.get("confidence"),
+        effort=row.get("effort"),
+        moscow=row.get("moscow"),
+        kano=row.get("kano"),
+        supersedes=row.get("supersedes"),
+        superseded_by=row.get("superseded_by"),
+        rationale=row.get("rationale"),
+        source_file=str(items_path),
+        raw_keys=set(),
+        raw_meta={},
+    )
+
+
+def _items_from_json(items_path: Path, parent: str) -> list[Item]:
     try:
         payload = json.loads(items_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
@@ -853,42 +870,23 @@ def _load_parent_items(planning_dir: Path, parent: str) -> list[Item]:
     raw_items = payload.get("items")
     if not isinstance(raw_items, list):
         return []
-    result: list[Item] = []
-    for row in raw_items:
-        if not isinstance(row, dict) or row.get("doc") != parent:
-            continue
-        item_id = row.get("id")
-        if not isinstance(item_id, str):
-            continue
-        prefix = item_id.split("-", 1)[0]
-        result.append(
-            Item(
-                id=item_id,
-                title=str(row.get("title", "")),
-                prefix=prefix,
-                doc=parent,
-                parent=row.get("parent"),
-                kind=str(row.get("kind", "leaf")),
-                spec=str(row.get("spec", "draft")),
-                status=row.get("status"),
-                priority=row.get("priority"),
-                tag=row.get("tag"),
-                goal_type=row.get("goal_type"),
-                reach=row.get("reach"),
-                impact=row.get("impact"),
-                confidence=row.get("confidence"),
-                effort=row.get("effort"),
-                moscow=row.get("moscow"),
-                kano=row.get("kano"),
-                supersedes=row.get("supersedes"),
-                superseded_by=row.get("superseded_by"),
-                rationale=row.get("rationale"),
-                source_file=str(items_path),
-                raw_keys=set(),
-                raw_meta={},
-            )
-        )
-    return result
+    rows = (_item_from_json_row(row, parent, items_path) for row in raw_items)
+    return [item for item in rows if item is not None]
+
+
+def _load_parent_items(planning_dir: Path, parent: str) -> list[Item]:
+    """Items for parent digest — local dir first, else discovery sibling items.json."""
+    local_md = planning_dir / f"{parent}.md"
+    if local_md.is_file():
+        return _items_from_markdown(local_md)
+    discovery = discovery_dir_for(planning_dir)
+    if discovery is None:
+        return []
+    items_path = discovery / "items.json"
+    if items_path.is_file():
+        return _items_from_json(items_path, parent)
+    discovery_md = discovery / f"{parent}.md"
+    return _items_from_markdown(discovery_md) if discovery_md.is_file() else []
 
 
 def _merged_levels_for_pins(
@@ -1008,36 +1006,60 @@ def check_baselines(planning_dir: Path, items: list[Item]) -> list[Issue]:
     return issues
 
 
-def check_business_case(planning_dir: Path) -> list[Issue]:
-    """Validate business-case.yaml shape when the file is present."""
+def _empty_field_issues(
+    payload: dict[str, Any], keys: tuple[str, ...], *, code: str, label: str
+) -> list[Issue]:
+    """Errors for present-but-blank string/None fields among keys."""
+    issues: list[Issue] = []
+    for key in keys:
+        value = payload.get(key)
+        if key in payload and (
+            value is None or (isinstance(value, str) and not value.strip())
+        ):
+            issues.append(
+                Issue.error(code, f"{label} field '{key}' must be non-empty", key)
+            )
+    return issues
+
+
+def _business_case_path(planning_dir: Path) -> Path:
     path = planning_dir / BUSINESS_CASE_NAME
     if not path.is_file():
         discovery = discovery_dir_for(planning_dir)
         if discovery is not None:
             path = discovery / BUSINESS_CASE_NAME
+    return path
+
+
+def _load_business_case(path: Path) -> tuple[dict[str, Any] | None, list[Issue]]:
+    """Parse the business-case file; a non-empty issue list means load failed."""
     if not path.is_file():
-        return [
-            Issue.error(
-                "MISSING_BUSINESS_CASE",
-                f"{BUSINESS_CASE_NAME} is required",
-            )
+        return None, [
+            Issue.error("MISSING_BUSINESS_CASE", f"{BUSINESS_CASE_NAME} is required")
         ]
     try:
         payload = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as exc:
-        return [
+        return None, [
             Issue.error(
                 "BUSINESS_CASE_PARSE",
                 f"{BUSINESS_CASE_NAME} is not valid YAML: {exc}",
             )
         ]
     if not isinstance(payload, dict):
-        return [
+        return None, [
             Issue.error(
-                "BUSINESS_CASE_SHAPE",
-                f"{BUSINESS_CASE_NAME} must be a mapping",
+                "BUSINESS_CASE_SHAPE", f"{BUSINESS_CASE_NAME} must be a mapping"
             )
         ]
+    return payload, []
+
+
+def check_business_case(planning_dir: Path) -> list[Issue]:
+    """Validate business-case.yaml shape when the file is present."""
+    payload, load_issues = _load_business_case(_business_case_path(planning_dir))
+    if payload is None:
+        return load_issues
     issues: list[Issue] = []
     missing = sorted(BUSINESS_CASE_REQUIRED_FIELDS - set(payload))
     if missing:
@@ -1047,36 +1069,24 @@ def check_business_case(planning_dir: Path) -> list[Issue]:
                 f"{BUSINESS_CASE_NAME} missing required fields: {', '.join(missing)}",
             )
         )
-    for key in ("vision", "problem", "north_star", "viability_verdict"):
-        value = payload.get(key)
-        if key in payload and (
-            value is None or (isinstance(value, str) and not value.strip())
-        ):
-            issues.append(
-                Issue.error(
-                    "BUSINESS_CASE_EMPTY",
-                    f"{BUSINESS_CASE_NAME} field '{key}' must be non-empty",
-                    key,
-                )
-            )
+    issues.extend(
+        _empty_field_issues(
+            payload,
+            ("vision", "problem", "north_star", "viability_verdict"),
+            code="BUSINESS_CASE_EMPTY",
+            label=BUSINESS_CASE_NAME,
+        )
+    )
     return issues
 
 
 def _check_execute_slice_empty_fields(payload: dict[str, Any]) -> list[Issue]:
-    issues: list[Issue] = []
-    for key in ("why", "success_signal", "slice_id"):
-        value = payload.get(key)
-        if key in payload and (
-            value is None or (isinstance(value, str) and not value.strip())
-        ):
-            issues.append(
-                Issue.error(
-                    "EXECUTE_SLICE_EMPTY",
-                    f"{EXECUTE_SLICE_NAME} field '{key}' must be non-empty",
-                    key,
-                )
-            )
-    return issues
+    return _empty_field_issues(
+        payload,
+        ("why", "success_signal", "slice_id"),
+        code="EXECUTE_SLICE_EMPTY",
+        label=EXECUTE_SLICE_NAME,
+    )
 
 
 def _check_execute_slice_delta_paths(
