@@ -133,23 +133,24 @@ def test_antigravity_flow_stages_without_venv_and_checks_hooks(tmp_path: Path) -
     assert not (home / "_staged" / "foo" / ".venv").exists()
 
 
-def test_antigravity_failure_modes(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("fake_kwargs", "match"),
+    [
+        ({"drop": "bar"}, "bar"),
+        ({"agy_disabled": "foo"}, "disabled"),
+        ({"agy_empty_skills": "foo"}, "0 skills"),
+        ({"agy_empty_hooks": "foo"}, "0 hooks"),
+    ],
+)
+def test_antigravity_failure_modes(
+    tmp_path: Path, fake_kwargs: dict[str, str], match: str
+) -> None:
     repo = _repo(tmp_path)
     (repo / "plugins" / "foo" / "hooks.json").write_text("{}", encoding="utf-8")
-    with pytest.raises(e2e.E2EError, match="bar"):
-        e2e.e2e_antigravity(repo, Fake(drop="bar"), tmp_path / "h1", agy_bin="agy")
-    with pytest.raises(e2e.E2EError, match="disabled"):
-        e2e.e2e_antigravity(
-            repo, Fake(agy_disabled="foo"), tmp_path / "h2", agy_bin="agy"
-        )
-    with pytest.raises(e2e.E2EError, match="0 skills"):
-        e2e.e2e_antigravity(
-            repo, Fake(agy_empty_skills="foo"), tmp_path / "h3", agy_bin="agy"
-        )
-    with pytest.raises(e2e.E2EError, match="0 hooks"):
-        e2e.e2e_antigravity(
-            repo, Fake(agy_empty_hooks="foo"), tmp_path / "h4", agy_bin="agy"
-        )
+    fake = Fake(**fake_kwargs)
+    home = tmp_path / "agy-home"
+    with pytest.raises(e2e.E2EError, match=match):
+        e2e.e2e_antigravity(repo, fake, home, agy_bin="agy")
 
 
 def test_main_antigravity_ok(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

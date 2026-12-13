@@ -19,7 +19,8 @@ def test_rrraw_root_hooks_json_wiring():
     assert len(pre) == 1
     assert pre[0]["command"] == "./hooks/context_budget_hook.sh --runtime antigravity"
     script = (PLUGIN_ROOT / pre[0]["command"].split()[0]).resolve()
-    assert script.is_file() and os.access(script, os.X_OK)
+    assert script.is_file()
+    assert os.access(script, os.X_OK)
 
 
 def test_context_budget_antigravity_pre_invocation(tmp_path: Path):

@@ -174,6 +174,61 @@ def _is_allowed_multi_tool_warning(
     return file_name in _MULTI_TOOL_WARNING_FILES
 
 
+def _finding_error(
+    name: str,
+    finding: object,
+    *,
+    plugin_dir: Path,
+    manifest: str,
+) -> str | None:
+    if not isinstance(finding, dict):
+        return None
+    severity = str(finding.get("severity") or "")
+    if severity == "error" or (
+        severity == "warning"
+        and not _is_allowed_multi_tool_warning(
+            finding, plugin_dir=plugin_dir, manifest=manifest
+        )
+    ):
+        file_name = finding.get("file") or "."
+        message = finding.get("message") or ""
+        return f"{name}: [{severity}] {file_name}: {message}"
+    return None
+
+
+def _validate_single_plugin(
+    name: str,
+    plugin_dir: Path,
+    *,
+    run: AgyRunner,
+) -> list[str]:
+    rc, stdout, stderr = run(["plugin", "validate", "--json", str(plugin_dir)])
+    if not stdout.strip():
+        return [
+            f"{name}: agy plugin validate produced no JSON "
+            f"(exit {rc}): {stderr.strip()}"
+        ]
+    try:
+        report = json.loads(stdout)
+    except json.JSONDecodeError as exc:
+        return [f"{name}: invalid JSON from agy plugin validate: {exc}"]
+
+    manifest = str(report.get("manifest") or "")
+    errors = [
+        err
+        for finding in (report.get("findings") or [])
+        if (
+            err := _finding_error(
+                name, finding, plugin_dir=plugin_dir, manifest=manifest
+            )
+        )
+        is not None
+    ]
+    if rc != 0 and not errors:
+        errors.append(f"{name}: agy plugin validate exited {rc}: {stderr.strip()}")
+    return errors
+
+
 def validate_plugins_with_agy(
     repo_root: Path,
     *,
@@ -185,34 +240,7 @@ def validate_plugins_with_agy(
     for entry in catalog["plugins"]:
         name = str(entry["name"])
         plugin_dir = repo_root / str(entry["source"])
-        rc, stdout, stderr = run(["plugin", "validate", "--json", str(plugin_dir)])
-        if not stdout.strip():
-            errors.append(
-                f"{name}: agy plugin validate produced no JSON "
-                f"(exit {rc}): {stderr.strip()}"
-            )
-            continue
-        try:
-            report = json.loads(stdout)
-        except json.JSONDecodeError as exc:
-            errors.append(f"{name}: invalid JSON from agy plugin validate: {exc}")
-            continue
-        manifest = str(report.get("manifest") or "")
-        for finding in report.get("findings") or []:
-            if not isinstance(finding, dict):
-                continue
-            severity = str(finding.get("severity") or "")
-            if severity == "error" or (
-                severity == "warning"
-                and not _is_allowed_multi_tool_warning(
-                    finding, plugin_dir=plugin_dir, manifest=manifest
-                )
-            ):
-                file_name = finding.get("file") or "."
-                message = finding.get("message") or ""
-                errors.append(f"{name}: [{severity}] {file_name}: {message}")
-        if rc != 0 and not any(e.startswith(f"{name}:") for e in errors):
-            errors.append(f"{name}: agy plugin validate exited {rc}: {stderr.strip()}")
+        errors.extend(_validate_single_plugin(name, plugin_dir, run=run))
     return errors
 
 
