@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .constants import MAX_USER_TEXT, TOOL_READ
+from .constants import MAX_USER_TEXT, TOOL_READ_NAMES
 from .gates import is_local_source_skill, looks_like_skill_md
 from .redact import redact_secrets
 from .score import fingerprint_cmd
@@ -14,6 +14,9 @@ from .store import append_event, ensure_session, load_state, save_state
 
 
 def _extract_tool_name(data: dict[str, Any]) -> str:
+    tool_call = data.get("toolCall")
+    if isinstance(tool_call, dict) and tool_call.get("name"):
+        return str(tool_call["name"])
     for key in ("tool_name", "toolName", "tool", "name"):
         val = data.get(key)
         if val:
@@ -25,6 +28,9 @@ def _extract_tool_name(data: dict[str, Any]) -> str:
 
 
 def _tool_input(data: dict[str, Any]) -> Any:
+    tool_call = data.get("toolCall")
+    if isinstance(tool_call, dict) and tool_call.get("args"):
+        return tool_call["args"]
     return data.get("tool_input") or data.get("toolInput") or {}
 
 
@@ -35,7 +41,18 @@ def _extract_path(data: dict[str, Any]) -> str | None:
             return str(val)
     tool_input = _tool_input(data)
     if isinstance(tool_input, dict):
-        for key in ("file_path", "filePath", "path", "target_file", "notebook_path"):
+        for key in (
+            "file_path",
+            "filePath",
+            "path",
+            "Path",
+            "target_file",
+            "TargetFile",
+            "AbsolutePath",
+            "DirectoryPath",
+            "SearchPath",
+            "notebook_path",
+        ):
             nested = tool_input.get(key)
             if nested:
                 return str(nested)
@@ -49,7 +66,7 @@ def _extract_command(data: dict[str, Any]) -> str | None:
             return str(val)
     tool_input = _tool_input(data)
     if isinstance(tool_input, dict):
-        for key in ("command", "cmd"):
+        for key in ("command", "cmd", "CommandLine"):
             nested = tool_input.get(key)
             if nested:
                 return str(nested)
@@ -127,6 +144,6 @@ def accumulate(
             scrubbed = scrubbed[: max(0, MAX_USER_TEXT - len(suffix))] + suffix
         state["last_user_text"] = scrubbed
     path = event.get("path")
-    if isinstance(path, str) and event.get("tool") == TOOL_READ:
+    if isinstance(path, str) and event.get("tool") in TOOL_READ_NAMES:
         state = maybe_bind_skill(state, path, roots)
     return save_state(session, state)

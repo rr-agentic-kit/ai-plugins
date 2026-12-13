@@ -36,11 +36,14 @@ def build_inject_message(
 def emit_stop_payload(runtime: str, message: str) -> dict[str, Any]:
     """
     Cursor: followup_message (auto-submits next turn).
+    Antigravity: decision continue + reason (strict Stop protojson schema).
     Claude: decision block + reason (keeps conversation; additionalContext alone
     can be soft — lock block+reason in tests).
     """
     if runtime == "cursor":
         return {"followup_message": message}
+    if runtime == "antigravity":
+        return {"decision": "continue", "reason": message}
     return {
         "decision": "block",
         "reason": message,

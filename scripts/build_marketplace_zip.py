@@ -17,8 +17,19 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 ROOT_DOC_FILES = ("LICENSE", "README.md", "INSTALL.md", "INSTALL-AI.md")
 CURSOR_PLUGIN_DIR = ".cursor-plugin"
 MARKETPLACE_ROOT_DIRS = (CURSOR_PLUGIN_DIR, ".claude-plugin")
+MARKETPLACE_ROOT_FILES = (
+    ".agents/plugins.json",
+    ".agents/plugins/marketplace.json",
+)
+_ALLOWED_DOT_DIRS = frozenset(
+    {
+        *MARKETPLACE_ROOT_DIRS,
+        ".codex-plugin",
+        ".antigravity-plugin",
+    }
+)
 _SKIP_DIR_NAMES = frozenset(
-    {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".git"}
+    {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".git", ".venv"}
 )
 
 
@@ -53,7 +64,7 @@ def _should_skip_path(path: Path) -> bool:
     for part in path.parts:
         if part in _SKIP_DIR_NAMES:
             return True
-        if part.startswith(".") and part not in MARKETPLACE_ROOT_DIRS:
+        if part.startswith(".") and part not in _ALLOWED_DOT_DIRS:
             return True
     return False
 
@@ -78,6 +89,9 @@ def release_staging_paths(repo_root: Path) -> list[Path]:
     paths = [Path(name) for name in ROOT_DOC_FILES if (repo_root / name).is_file()]
     for sub in MARKETPLACE_ROOT_DIRS:
         paths.extend(_tree_files(repo_root, repo_root / sub))
+    for rel in MARKETPLACE_ROOT_FILES:
+        if (repo_root / rel).is_file():
+            paths.append(Path(rel))
     paths.extend(_tree_files(repo_root, repo_root / "plugins"))
     _require_catalog_plugin_dirs(repo_root)
     return sorted(set(paths))

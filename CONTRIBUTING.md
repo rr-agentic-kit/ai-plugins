@@ -108,7 +108,7 @@ End users and agents inside the **installed plugin** use plugin-only bootstrap �
 
 ## Version alignment
 
-`pyproject.toml` `[project].version` and each plugin’s `.cursor-plugin/plugin.json` and `.claude-plugin/plugin.json` `version` fields must match. CI and pre-push run:
+`pyproject.toml` `[project].version` and each plugin’s `.cursor-plugin/plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, and `.antigravity-plugin/plugin.json` `version` fields must match. CI and pre-push run:
 
 ```bash
 just validate-versions
@@ -130,23 +130,25 @@ From repo root (`just validate-plugins`):
 - `scripts/validate_cursor_plugins.py` — Cursor has no CLI `plugin validate`; this mirrors [cursor/plugins `validate-plugins.mjs`](https://github.com/cursor/plugins/blob/main/scripts/validate-plugins.mjs) (JSON Schema + name/source/version parity + `refs/**/skill.md` case-fold guard)
 
 - `scripts/codex_plugins.py --check` — Codex manifests (`.agents/plugins/marketplace.json`, `plugins/*/.codex-plugin/plugin.json`) are generated from the Claude manifests; run `uv run python scripts/codex_plugins.py` to regenerate after manifest edits
+- `scripts/antigravity_plugins.py --check --validate-cli` — Antigravity manifests (`.agents/plugins.json`, `plugins/*/.antigravity-plugin/plugin.json`) are generated from Claude + Cursor manifests and validated with `agy plugin validate --json` (rejecting all errors and any warning outside known multi-tool files); run `uv run python scripts/antigravity_plugins.py` to regenerate after manifest edits
 
 ```bash
 mise install
-just validate-plugins   # = validate-claude + validate-cursor + validate-codex
+just validate-plugins   # = validate-claude + validate-cursor + validate-codex + validate-antigravity
 ```
 
 ### Per-runtime marketplace e2e
 
-Register marketplace → list → install every catalog plugin → list, in a throwaway config dir (`scripts/e2e_marketplace.py`). Not part of `just test`; CI runs them in the `e2e` matrix job.
+Register marketplace / stage plugins → install every catalog plugin → list, in a throwaway config dir (`scripts/e2e_marketplace.py`). Not part of `just test`; CI runs them in the `e2e` matrix job.
 
 | Target | What it does |
 |--------|--------------|
 | `just e2e-claude` | `claude plugin marketplace add/list`, `plugin install/list --json` |
 | `just e2e-codex` | `codex plugin marketplace add/list`, `plugin add/list --json` |
+| `just e2e-antigravity` | Stages clean plugin trees (no `.venv`), runs `agy plugin install` and `agy plugin list --json` in an isolated `HOME` (verifies enabled state, skills, and hooks) |
 | `just e2e-cursor` | Alias of `validate-cursor` (manifest validation). `cursor-agent` has no plugin install/list CLI and its marketplace commands need `CURSOR_API_KEY`, so no register/install flow is run |
 
-`just e2e` runs all three. Cursor install/list gap is tracked here until the CLI adds it.
+`just e2e` runs all four. Cursor install/list gap is tracked here until the CLI adds it.
 
 ## Fork notes
 

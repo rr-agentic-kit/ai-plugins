@@ -1,0 +1,30 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "rrraw",
+  "displayName": "RRRaw",
+  "version": "0.3.0-rc-12",
+  "description": "Discover (ES→BRD + business-case) + Plan (PRD+) + build/test/review + local git + forge-agnostic CI",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Run discovery on a new product idea and draft the business case",
+    "Turn our frozen discovery docs into a scoped PRD and execution slice",
+    "Review my current branch changes for code quality, tests, and git readiness"
+  ],
+  "author": {
+    "name": "github.com/rubenlr"
+  },
+  "homepage": "https://github.com/rr-agentic-kit/ai-plugins",
+  "repository": "https://github.com/rr-agentic-kit/ai-plugins",
+  "license": "Unlicense",
+  "keywords": [
+    "discovery",
+    "planning",
+    "testing",
+    "agents",
+    "quality",
+    "build",
+    "review",
+    "git",
+    "ci"
+  ]
+}

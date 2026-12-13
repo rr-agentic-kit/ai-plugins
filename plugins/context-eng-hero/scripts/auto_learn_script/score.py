@@ -22,7 +22,7 @@ from .constants import (
     SOFT_THRASH_MIN_EXPLORE,
     THRASH_MIN,
     THRASH_WINDOW,
-    TOOL_READ,
+    TOOL_READ_NAMES,
     WRITE_TOOLS,
 )
 from .redact import redact_secrets
@@ -101,7 +101,7 @@ def score_reread(events: list[dict[str, Any]]) -> SignalHit | None:
     """Same path Read ≥M times."""
     counts: Counter[str] = Counter()
     for ev in events:
-        if _tool_name(ev) != TOOL_READ:
+        if _tool_name(ev) not in TOOL_READ_NAMES:
             continue
         path = _path_or_cmd(ev)
         if path:

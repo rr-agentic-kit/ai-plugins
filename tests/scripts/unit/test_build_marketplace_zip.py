@@ -158,6 +158,9 @@ def test_release_staging_paths_skips_missing_marketplace_dir_and_docs(
         (".claude-plugin/marketplace.json", False),
         ("plugins/a/.cursor-plugin/plugin.json", False),
         ("plugins/a/.claude-plugin/plugin.json", False),
+        ("plugins/a/.codex-plugin/plugin.json", False),
+        ("plugins/a/.antigravity-plugin/plugin.json", False),
+        ("plugins/a/.venv/bin/python", True),
         ("plugins/a/SKILL.md", False),
     ],
 )
@@ -180,6 +183,10 @@ def test_release_zip_omits_excluded_names_but_keeps_plugin_manifests(tmp_path: P
         leak.write_text("leak\n", encoding="utf-8")
     (alpha / ".claude-plugin").mkdir()
     (alpha / ".claude-plugin" / "plugin.json").write_text("{}", encoding="utf-8")
+    (alpha / ".antigravity-plugin").mkdir()
+    (alpha / ".antigravity-plugin" / "plugin.json").write_text("{}", encoding="utf-8")
+    (root / ".agents").mkdir()
+    (root / ".agents" / "plugins.json").write_text("{}", encoding="utf-8")
 
     archive = bmz.build_marketplace_zip(root, tmp_path / "out")
     with zipfile.ZipFile(archive) as zf:
@@ -189,6 +196,10 @@ def test_release_zip_omits_excluded_names_but_keeps_plugin_manifests(tmp_path: P
         assert banned not in joined
     assert any(n.endswith("plugins/alpha/.cursor-plugin/plugin.json") for n in names)
     assert any(n.endswith("plugins/alpha/.claude-plugin/plugin.json") for n in names)
+    assert any(
+        n.endswith("plugins/alpha/.antigravity-plugin/plugin.json") for n in names
+    )
+    assert any(n.endswith(".agents/plugins.json") for n in names)
 
 
 @pytest.mark.parametrize(

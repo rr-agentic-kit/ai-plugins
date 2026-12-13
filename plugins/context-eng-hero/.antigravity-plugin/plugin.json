@@ -1,0 +1,25 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "context-eng-hero",
+  "displayName": "Context Eng Hero",
+  "version": "0.3.0-rc-12",
+  "description": "Design and validate skills, agents, commands, and context artifacts",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Audit our skills and AGENTS.md for context engineering issues",
+    "Design a new reusable skill with tight progressive disclosure",
+    "Review and optimize an existing SKILL.md for reliable triggering"
+  ],
+  "author": {
+    "name": "github.com/rubenlr"
+  },
+  "homepage": "https://github.com/rr-agentic-kit/ai-plugins",
+  "repository": "https://github.com/rr-agentic-kit/ai-plugins",
+  "license": "Unlicense",
+  "keywords": [
+    "context-engineering",
+    "skills",
+    "agents",
+    "prompts"
+  ]
+}
