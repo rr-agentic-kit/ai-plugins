@@ -5,7 +5,7 @@ import re
 from audit_static.models import AuditContext, CheckResult
 from audit_static.report import check
 
-NAME_RE = re.compile(r"^[a-z0-9-]{1,64}$")
+NAME_RE = re.compile(r"^[a-z0-9-]{1,64}\Z")
 
 
 def run_naming(ctx: AuditContext) -> list[CheckResult]:

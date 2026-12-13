@@ -32,7 +32,12 @@ class AuditContext:
         if failure is not None:
             return failure
 
-        text = target.read_text(encoding="utf-8")
+        try:
+            text = target.read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            from audit_static.report import check
+
+            return [check("static.file.encoding", "critical", False, str(exc))]
         rel = Path(rel_path)
         artifact_type = detect_type(rel)
         from audit_static.frontmatter import parse_frontmatter

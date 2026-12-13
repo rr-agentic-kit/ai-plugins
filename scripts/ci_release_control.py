@@ -187,9 +187,11 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         return _fail(str(exc))
     except SystemExit as exc:
-        if exc.code not in (0, None):
-            return int(exc.code) if isinstance(exc.code, int) else 1
-        raise
+        if exc.code in (0, None):
+            raise
+        if isinstance(exc.code, int):
+            return exc.code
+        return _fail(str(exc.code))
     return _fail(f"unknown command: {args.command}")
 
 

@@ -26,7 +26,10 @@ from validate_plugin_versions import (  # noqa: E402
 
 KINDS = ("major", "minor", "patch", "rc", "stable")
 _PRE_LABEL = {"a": "alpha", "b": "beta", "c": "rc", "rc": "rc"}
-_PYPROJECT_VERSION = re.compile(r'^version\s*=\s*"[^"]*"', re.MULTILINE)
+_PYPROJECT_VERSION = re.compile(
+    r'(^\[project\][^\n]*\n(?:(?!^\[)[^\n]*\n)*?)version\s*=\s*"[^"]*"',
+    re.MULTILINE,
+)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -80,7 +83,9 @@ def sync_claude_local(repo_root: Path) -> int:
 
 def write_pyproject_version(path: Path, version: str) -> None:
     text = path.read_text(encoding="utf-8")
-    updated, n = _PYPROJECT_VERSION.subn(f'version = "{version}"', text, count=1)
+    updated, n = _PYPROJECT_VERSION.subn(
+        lambda m: f'{m.group(1)}version = "{version}"', text, count=1
+    )
     if n != 1:
         raise SystemExit(f"could not replace version in {path}")
     path.write_text(updated, encoding="utf-8")

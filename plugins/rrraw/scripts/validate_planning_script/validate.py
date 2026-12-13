@@ -124,5 +124,7 @@ def _load_registry(path: Path) -> dict[str, Any] | None:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return None
+    if not isinstance(payload, dict):
+        return None
     registry = payload.get("item_registry")
     return registry if isinstance(registry, dict) else None

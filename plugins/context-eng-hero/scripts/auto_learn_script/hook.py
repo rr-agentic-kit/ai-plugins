@@ -204,7 +204,8 @@ def _handle_stop(
         return None
     message, _hits = result
     try:
-        mark_consumed(session_dir(workspace, session_id))
+        if not mark_consumed(session_dir(workspace, session_id)):
+            return None
     except OSError:
         return None
     return json.dumps(emit_stop_payload(runtime, message))

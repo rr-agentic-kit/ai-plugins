@@ -16,7 +16,7 @@ COUNTS_RE = re.compile(
     r"COUNTS:\s*MISSING=(\d+)\s*\|\s*NON-COMPLIANT=(\d+)\s*\|\s*"
     r"OVER-TESTED=(\d+)\s*\|\s*UNCLEAR=(\d+)\s*\|\s*ADEQUATE=(\d+)"
 )
-STEP_LINE_RE = re.compile(r"^\- \[ \] \*\*Step")
+STEP_LINE_RE = re.compile(r"^\- \[ \] \*\*Step", re.MULTILINE)
 TARGET_FILE_RE = re.compile(r"`([^`]+)`")
 
 

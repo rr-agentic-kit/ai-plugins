@@ -12,7 +12,7 @@ def run_description(ctx: AuditContext) -> list[CheckResult]:
     if ctx.artifact_type in OPTIONAL_FM_TYPES:
         return []
 
-    desc = (ctx.fm or {}).get("description", "")
+    desc = (ctx.fm or {}).get("description") or ""
     has_desc = bool(str(desc).strip())
     results = [
         check(

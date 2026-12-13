@@ -68,7 +68,7 @@ def _tail_explore_streak(events: list[dict[str, Any]]) -> int:
         name = _tool_name(ev)
         if name in WRITE_TOOLS:
             break
-        if name in EXPLORE_TOOLS:
+        if name.lower() in EXPLORE_TOOLS_LOWER:
             full_streak += 1
         else:
             break
