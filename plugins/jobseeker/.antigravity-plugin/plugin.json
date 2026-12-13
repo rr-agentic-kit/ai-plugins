@@ -1,0 +1,26 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "jobseeker",
+  "displayName": "Job Seeker",
+  "version": "0.3.0-rc-12",
+  "description": "Find jobs, then master and tailor resumes and cover letters for senior+ tech roles with integrity gates",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Build or refine my master resume from verified experience facts",
+    "Tailor my resume for a target staff or principal role description",
+    "Draft an evidence-bound cover letter for a specific job posting"
+  ],
+  "author": {
+    "name": "github.com/rubenlr"
+  },
+  "homepage": "https://github.com/rr-agentic-kit/ai-plugins",
+  "repository": "https://github.com/rr-agentic-kit/ai-plugins",
+  "license": "Unlicense",
+  "keywords": [
+    "resume",
+    "cover-letter",
+    "job-search",
+    "senior-engineer",
+    "ats"
+  ]
+}

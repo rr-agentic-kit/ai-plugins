@@ -59,7 +59,12 @@ def _workspace(data: dict[str, Any], roots: list[str]) -> Path:
 
 
 def _payload_roots(data: dict[str, Any]) -> list[str]:
-    roots = data.get("workspace_roots") or data.get("workspaceRoots") or []
+    roots = (
+        data.get("workspace_roots")
+        or data.get("workspaceRoots")
+        or data.get("workspacePaths")
+        or []
+    )
     if isinstance(roots, str):
         roots = [roots]
     cwd = data.get("cwd")
@@ -95,12 +100,12 @@ def _is_tool_event(name: str, runtime: str) -> bool:
 
 
 def _reentry_blocked(data: dict[str, Any], state: dict[str, Any]) -> bool:
-    """Consumed marker, stop_hook_active, or loop_count ≥ 1 → no second inject."""
+    """Consumed marker, stop_hook_active, continuationActive, or loop_count ≥ 1."""
     if state.get("consumed"):
         return True
-    if data.get("stop_hook_active") is True:
+    if data.get("stop_hook_active") is True or data.get("continuationActive") is True:
         return True
-    loop = data.get("loop_count") or data.get("loopCount")
+    loop = data.get("loop_count") or data.get("loopCount") or data.get("executionNum")
     with contextlib.suppress(TypeError, ValueError):
         if loop is not None and int(loop) >= 1:
             return True
@@ -113,7 +118,12 @@ def _score_session(
     """Score events; payload may carry last user text for the correction signal."""
     last_user_text = state.get("last_user_text")
     if not last_user_text:
-        prompt = data.get("last_user_message") or data.get("user_message") or ""
+        prompt = (
+            data.get("last_user_message")
+            or data.get("user_message")
+            or data.get("lastUserInput")
+            or ""
+        )
         if prompt:
             last_user_text = str(prompt)
     return score_events(events, skill_bound=True, last_user_text=last_user_text)
@@ -164,7 +174,7 @@ def _accumulate_tool_event(
 ) -> None:
     failed = _is_tool_failure(event, data)
     user_text = None
-    for key in ("user_message", "last_user_message", "prompt"):
+    for key in ("user_message", "last_user_message", "lastUserInput", "prompt"):
         if data.get(key):
             user_text = str(data[key])
             break
@@ -180,13 +190,18 @@ def _accumulate_tool_event(
 
 def _has_tool_fields(data: dict[str, Any]) -> bool:
     return bool(
-        data.get("tool_name")
+        isinstance(data.get("toolCall"), dict)
+        or data.get("tool_name")
         or data.get("toolName")
         or data.get("tool_input")
         or data.get("toolInput")
         or data.get("file_path")
         or data.get("filePath")
     )
+
+
+def _silent(runtime: str) -> str | None:
+    return "{}" if runtime == "antigravity" else None
 
 
 def _handle_stop(
@@ -201,23 +216,23 @@ def _handle_stop(
         workspace=workspace, session_id=session_id, data=data, roots=roots
     )
     if result is None:
-        return None
+        return _silent(runtime)
     message, _hits = result
     try:
         if not mark_consumed(session_dir(workspace, session_id)):
-            return None
+            return _silent(runtime)
     except OSError:
-        return None
+        return _silent(runtime)
     return json.dumps(emit_stop_payload(runtime, message))
 
 
 def run_hook(*, runtime: str, stdin_text: str) -> str | None:
-    """Return inject JSON string, or None for silent (fail-open)."""
-    if runtime not in ("cursor", "claude"):
+    """Return inject JSON string, or None/`{}` for silent (fail-open)."""
+    if runtime not in ("cursor", "claude", "antigravity"):
         return None
     data = parse_hook_payload(stdin_text)
     if data is None:
-        return None
+        return _silent(runtime)
 
     roots = default_workspace_roots(
         _payload_roots(data),
@@ -234,7 +249,7 @@ def run_hook(*, runtime: str, stdin_text: str) -> str | None:
     if _is_session_end(event):
         with contextlib.suppress(OSError):
             delete_session(workspace, session_id)
-        return None
+        return _silent(runtime)
 
     if _is_stop_event(event):
         return _handle_stop(runtime, workspace, session_id, data, roots)
@@ -250,7 +265,7 @@ def run_hook(*, runtime: str, stdin_text: str) -> str | None:
                 event=event,
             )
         except OSError:
-            return None
-        return None
+            return _silent(runtime)
+        return _silent(runtime)
 
-    return None
+    return _silent(runtime)

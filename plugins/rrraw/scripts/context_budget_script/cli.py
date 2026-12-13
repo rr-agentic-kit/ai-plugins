@@ -136,8 +136,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--runtime",
-        choices=("cursor", "claude"),
-        help="Required with --hook: emit cursor or claude inject shape",
+        choices=("cursor", "claude", "antigravity"),
+        help="Required with --hook: emit cursor, claude, or antigravity inject shape",
     )
     return parser
 
@@ -148,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.hook:
         if args.runtime is None:
-            parser.error("--hook requires --runtime cursor|claude")
+            parser.error("--hook requires --runtime cursor|claude|antigravity")
         return run_hook_mode(args.runtime)
     if args.file is not None:
         return run_file(args.file.resolve())

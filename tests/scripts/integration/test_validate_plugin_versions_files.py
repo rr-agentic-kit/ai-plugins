@@ -16,9 +16,11 @@ def test_manifest_paths_lists_all_runtimes(mini_repo):
         "plugins/bar/.cursor-plugin/plugin.json",
         "plugins/bar/.claude-plugin/plugin.json",
         "plugins/bar/.codex-plugin/plugin.json",
+        "plugins/bar/.antigravity-plugin/plugin.json",
         "plugins/foo/.cursor-plugin/plugin.json",
         "plugins/foo/.claude-plugin/plugin.json",
         "plugins/foo/.codex-plugin/plugin.json",
+        "plugins/foo/.antigravity-plugin/plugin.json",
     ]
 
 
@@ -26,7 +28,7 @@ def test_collect_versions_aligned(mini_repo):
     root = mini_repo(pyproject_version="0.2.0", plugins={"foo": "0.2.0"})
     versions = m.collect_versions(root)
     assert set(versions.values()) == {"0.2.0"}
-    assert len(versions) == 4
+    assert len(versions) == 5
 
 
 def test_collect_versions_mismatch_via_main(mini_repo, monkeypatch):

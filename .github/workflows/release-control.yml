@@ -186,7 +186,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          git add pyproject.toml uv.lock plugins/*/.cursor-plugin/plugin.json plugins/*/.claude-plugin/plugin.json
+          git add pyproject.toml uv.lock plugins/*/.cursor-plugin/plugin.json plugins/*/.claude-plugin/plugin.json plugins/*/.codex-plugin/plugin.json plugins/*/.antigravity-plugin/plugin.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No version files changed"
@@ -335,7 +335,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          git add pyproject.toml uv.lock plugins/*/.cursor-plugin/plugin.json plugins/*/.claude-plugin/plugin.json
+          git add pyproject.toml uv.lock plugins/*/.cursor-plugin/plugin.json plugins/*/.claude-plugin/plugin.json plugins/*/.codex-plugin/plugin.json plugins/*/.antigravity-plugin/plugin.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0

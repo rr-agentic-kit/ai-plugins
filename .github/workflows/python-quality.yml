@@ -32,7 +32,7 @@ jobs:
       - name: Validate plugin versions
         run: just validate-versions
 
-      - name: Validate plugins (Claude CLI + Cursor + Codex manifests)
+      - name: Validate plugins (Claude CLI + Cursor + Codex + Antigravity)
         run: just validate-plugins
 
       - name: Ruff
@@ -58,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runtime: [claude, cursor, codex]
+        runtime: [claude, cursor, codex, antigravity]
     steps:
       - uses: actions/checkout@v4
 
