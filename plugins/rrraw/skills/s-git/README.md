@@ -8,7 +8,7 @@ Agents mutate local git history and worktrees without silent `--force`, accident
 
 ## What
 
-Owns repo-root resolution, **merge from parent or `--target`**, **`--fix-conflicts`** (no merge), **`--update` / `--bump`** unmerged local branches, destructive-git safety, **commit tip branch** (protected divert and optional **`--new-branch`** / `--commit-new-branch`) with `<type>/<slug>` naming, worktree lifecycle, local squash onto base, **`--clean`** merged local branches, conflict-resolution routing, and version-field conflict auto-resolve (latest semver). Default **auto on** (`--manual` for confirm-heavy runs).
+Owns repo-root resolution, **merge from parent or `--target`**, **`--fix-conflicts`** (no merge), **`--update` / `--bump`** unmerged local branches, destructive-git safety, **commit tip branch** (protected divert and optional **`--new-branch`** / `--commit-new-branch`) with `<type>/<slug>` naming, worktree lifecycle, local squash onto base, **`--clean`** merged local branches, conflict-resolution routing, and version-field conflict auto-resolve (latest semver). Also owns **change context** for other skills: one script resolves a git target and returns changed files, blast radius, callers, and impacted tests from a local code graph ([refs/change-context.md](refs/change-context.md)). Default **auto on** (`--manual` for confirm-heavy runs).
 
 **Out of scope:** Forge PR/MR lifecycle, CI/publish/deploy, and application code implement/review (owned by sibling skills).
 

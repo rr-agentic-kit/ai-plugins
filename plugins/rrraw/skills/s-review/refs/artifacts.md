@@ -52,6 +52,7 @@ Optional Steps pointer on `{NNNN}.md`: `→ review: \`{NNNN}-{step}.review.md\``
   fixing-plan.md                 # when outcome=fix and scope is large
   report.md                      # scratch merge; overwritten each endless epoch
   scope-preflight.json           # ci only; json exception to *.md
+  change-context.json            # scope MR; change_context.py review --out (json exception)
   code-assess-challenge.md       # {assess-stem}-challenge.md
   test-assess-challenge.md
   security-audit-challenge.md

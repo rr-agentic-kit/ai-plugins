@@ -20,7 +20,7 @@
 
 ## L2 work (per task)
 
-1. Research code/docs/web as needed for posture.
+1. Research code/docs/web as needed for posture. Brownfield code: start from **s-git** `change_context.py overview` (modules, coupling, warnings) and `callers --symbol <path::name>` / `callers --symbol <file>` for the symbols and modules the task will touch, before reading files (contract + install-confirm gate: `skills/s-git/refs/change-context.md`). Greenfield (no source yet) → skip.
 2. Force-mint ADR if blocked by `pending_tech` and irreversible.
 3. Write `docs/rr/tasks/{slice_id}/{NNNN}.md`.
 4. Run compatibility gate — FAIL → do not mark `detailed`.

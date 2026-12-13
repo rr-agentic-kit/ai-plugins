@@ -1,0 +1,54 @@
+{
+  "status": "ok",
+  "summary": "Found 11 node(s) with >= 80 lines (kind=Function) matching 'plugins/rrraw/skills', showing 3 of 11:",
+  "total_found": 11,
+  "total": 11,
+  "result_count": 11,
+  "results_omitted": 8,
+  "truncated": true,
+  "min_lines": 80,
+  "results": [
+    {
+      "id": 2508,
+      "kind": "Function",
+      "name": "main",
+      "qualified_name": "/repo/plugins/rrraw/skills/s-ci/scripts/pull_dependabot.py::main",
+      "file_path": "/repo/plugins/rrraw/skills/s-ci/scripts/pull_dependabot.py",
+      "line_start": 221,
+      "line_end": 437,
+      "language": "python",
+      "parent_name": null,
+      "is_test": false,
+      "line_count": 217,
+      "relative_path": "plugins/rrraw/skills/s-ci/scripts/pull_dependabot.py"
+    },
+    {
+      "id": 2509,
+      "kind": "Function",
+      "name": "action",
+      "qualified_name": "/repo/plugins/rrraw/skills/s-ci/scripts/pull_dependabot.py::action",
+      "file_path": "/repo/plugins/rrraw/skills/s-ci/scripts/pull_dependabot.py",
+      "line_start": 228,
+      "line_end": 435,
+      "language": "python",
+      "parent_name": null,
+      "is_test": false,
+      "line_count": 208,
+      "relative_path": "plugins/rrraw/skills/s-ci/scripts/pull_dependabot.py"
+    },
+    {
+      "id": 2929,
+      "kind": "Function",
+      "name": "_parse",
+      "qualified_name": "/repo/plugins/rrraw/skills/s-tester/scripts/resolve_input.py::_parse",
+      "file_path": "/repo/plugins/rrraw/skills/s-tester/scripts/resolve_input.py",
+      "line_start": 106,
+      "line_end": 308,
+      "language": "python",
+      "parent_name": null,
+      "is_test": false,
+      "line_count": 203,
+      "relative_path": "plugins/rrraw/skills/s-tester/scripts/resolve_input.py"
+    }
+  ]
+}

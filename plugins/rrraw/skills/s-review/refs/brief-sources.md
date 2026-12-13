@@ -9,6 +9,7 @@
 3. **In-repo docs** — README, ARCHITECTURE, ADR, catalog usage; rank by relevance to **`FILES`** / diff.
 4. **Linked wiki / Confluence** — URLs from sources above only.
 5. **Sibling PR/MR / repository links** — named by sources 1–4.
+6. **Change context** — `change_context.py review` output (`CHANGE_CONTEXT_PATH`); feeds **Blast radius** only. Local; never blocked by external misses.
 
 ## Retry and degradation
 

@@ -25,6 +25,7 @@ Steer **local** git operations and which ref to load. Do not replace upstream Gi
 - Delete merged **local** branches (`--clean`)
 - Catch up **unmerged** local branches (`--update` / `--bump`)
 - Any `git` mutation when **not** opening or updating a PR/MR
+- Change context for a git target (changed files, blast radius, callers, impacted tests) — other skills Load [refs/change-context.md](refs/change-context.md)
 
 ## When not to use
 
@@ -50,6 +51,7 @@ TodoWrite `merge: false` with ids `resolve`, `resolve-root`, `load-ref`, `execut
 | Local squash onto base (forge without native squash-on-merge) | | [refs/squash-before-merge.md](refs/squash-before-merge.md) |
 | Delete merged local branches | `--clean` | [refs/clean-local-branches.md](refs/clean-local-branches.md) |
 | Update unmerged local branches | `--update`, `--bump`, `--update-branches`, `--bump-branches` | [refs/update-local-branches.md](refs/update-local-branches.md) |
+| Change context (files, impact, callers, tests) | (any skill needing diff context) | [refs/change-context.md](refs/change-context.md) |
 
 **Fallback (no matching row):** AskQuestion to classify the task, or load [refs/safety.md](refs/safety.md) before any destructive git.
 
