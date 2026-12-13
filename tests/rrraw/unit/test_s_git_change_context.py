@@ -103,7 +103,8 @@ def test_files_mr_uses_rr_ci_base_and_skips_engine(
         ]
     )
     rc, out = run_view(runner, ["files"], capsys)
-    assert rc == 0 and out["ok"]
+    assert rc == 0
+    assert out["ok"]
     assert out["command"] == "change-context files"
     assert out["result"]["files"] == ["a.py", "y.py"]
     target = out["result"]["target"]
@@ -115,7 +116,8 @@ def test_files_mr_uses_rr_ci_base_and_skips_engine(
         "file_count": 2,
         "deleted": ["old.py", "x.py"],
     }
-    assert not runner.ran("code-review-graph") and not runner.ran(BIN)
+    assert not runner.ran("code-review-graph")
+    assert not runner.ran(BIN)
 
 
 def test_files_mr_passes_base_and_narrows_paths(
@@ -243,7 +245,8 @@ def test_all_target_and_not_a_repo(capsys: pytest.CaptureFixture[str]) -> None:
     bad = FakeRunner([])
     bad.routes[0] = ("git rev-parse --show-toplevel", done(rc=128))
     rc, out = run_view(bad, ["files"], capsys)
-    assert rc == 1 and "not a git work tree" in out["error"]["message"]
+    assert rc == 1
+    assert "not a git work tree" in out["error"]["message"]
 
 
 # --- engine gate ------------------------------------------------------------
@@ -336,7 +339,8 @@ def test_update_failures(
         ]
     )
     rc, out = run_view(runner, ["overview"], capsys)
-    assert rc == 1 and out["error"]["code"] == code
+    assert rc == 1
+    assert out["error"]["code"] == code
 
 
 @pytest.mark.parametrize(
@@ -347,7 +351,8 @@ def test_graph_query_failed(
 ) -> None:
     runner = FakeRunner([*engine_routes(), (f"{BIN} status", response)])
     rc, out = run_view(runner, ["ensure"], capsys)
-    assert rc == 1 and out["error"]["code"] == "graph_query_failed"
+    assert rc == 1
+    assert out["error"]["code"] == "graph_query_failed"
 
 
 def test_find_binary_order(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -444,7 +449,8 @@ def test_review_empty_target(
 ) -> None:
     runner = FakeRunner([*mr_routes(""), *engine_routes()])
     rc, out = run_view(runner, ["review"], capsys)
-    assert rc == 1 and out["error"]["code"] == "empty_target"
+    assert rc == 1
+    assert out["error"]["code"] == "empty_target"
 
 
 def test_callers_by_symbol(
@@ -468,7 +474,8 @@ def test_callers_by_symbol(
     )
     assert ambiguous["status"] == "ambiguous"
     assert "scripts/bump_plugins_version.py::_rel" in ambiguous["candidates"]
-    assert missing["status"] == "not_found" and "No node found" in missing["message"]
+    assert missing["status"] == "not_found"
+    assert "No node found" in missing["message"]
     assert out["result"]["caller_files"] == [
         "plugins/rrraw/skills/s-review/scripts/chunk_scope.py"
     ]
@@ -525,7 +532,8 @@ def test_callers_needs_diff_target(
     rc, out = run_view(
         runner, ["callers", "--target", "paths", "--paths", "a.py"], capsys
     )
-    assert rc == 1 and "needs --symbol" in out["error"]["message"]
+    assert rc == 1
+    assert "needs --symbol" in out["error"]["message"]
 
 
 def test_tests_view(engine_bin: None, capsys: pytest.CaptureFixture[str]) -> None:
@@ -705,12 +713,14 @@ def test_overview_and_out_file(
         "to": "unit-missing",
         "edges": 836,
     }
-    assert saved["files"] == 393 and len(saved["warnings"]) == 2
+    assert saved["files"] == 393
+    assert len(saved["warnings"]) == 2
 
 
 def test_usage_error_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner([])
     with pytest.raises(SystemExit) as exc:
-        change_context.main(["nope"], runner=FakeRunner([]))
+        change_context.main(["nope"], runner=runner)
     assert exc.value.code == 2
 
 
@@ -736,11 +746,13 @@ def test_normalizer_edges(tmp_path: Path) -> None:
     norm = change_context.Normalizer(tmp_path)
     assert norm.path(str(tmp_path)) == "."
     assert norm.path("/elsewhere/a.py") == "/elsewhere/a.py"
-    assert norm.path(None) is None and norm.qualified(None) is None
+    assert norm.path(None) is None
+    assert norm.qualified(None) is None
     assert norm.qualified(f"{tmp_path}/a.py::f") == "a.py::f"
     assert change_context._symbols(norm, ["plain"], 5) == ["plain"]
 
 
 def test_run_cmd_executes() -> None:
     res = change_context.run_cmd([sys.executable, "-c", "print('hi')"], ROOT)
-    assert res.returncode == 0 and res.stdout.strip() == "hi"
+    assert res.returncode == 0
+    assert res.stdout.strip() == "hi"
