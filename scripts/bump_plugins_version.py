@@ -96,7 +96,11 @@ def write_manifest_version(path: Path, version: str) -> None:
     if not isinstance(data, dict):
         raise ValueError(f"manifest is not an object: {path}")
     data["version"] = version
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    # Same rendering as codex_plugins / antigravity_plugins `_render`, so a
+    # version bump leaves generated manifests byte-identical to `--check`.
+    path.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 _UV_ARG_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
