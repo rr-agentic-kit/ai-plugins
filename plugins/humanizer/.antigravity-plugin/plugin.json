@@ -2,11 +2,11 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "humanizer",
   "displayName": "Humanizer",
-  "version": "0.3.0-rc-13",
+  "version": "0.3.0-rc-14",
   "description": "Draft or rewrite human-read prose without AI tells.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Rewrite this draft so it reads naturally without AI clichés",
+    "Rewrite this draft so it reads naturally without AI clich\u00e9s",
     "Polish this README or announcement into direct human-read prose",
     "Audit this document for AI writing tells and tighten the phrasing"
   ],
