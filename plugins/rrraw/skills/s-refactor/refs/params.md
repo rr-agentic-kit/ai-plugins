@@ -50,13 +50,13 @@ Accept one effective scope selector. Repeated equivalent selectors normalize to 
 
 **Paths:** Positional `paths…` always narrow after scope resolution. With no `--scope`, default `scope: MR` then apply narrowers (e.g. `rr-builder --refactor src/foo/` → MR diff restricted to `src/foo/`).
 
-**MR recipe** (same as **s-review** report/fix scope): run from the target repo (script path is under the rrraw plugin root):
+**MR recipe** (same as **s-review** report/fix scope): run from the target repo (script path is under the rrraw plugin root); contract: `skills/s-git/refs/change-context.md`:
 
 ```bash
-uv run --project skills/s-ci/scripts rr-ci resolve-base [--base <branch>]
+python3 skills/s-git/scripts/change_context.py files --target mr [--base <branch>] [--paths <narrowers…>]
 ```
 
-Set `MERGE_BASE` = `result.merge_base`, then `git diff --name-only "$MERGE_BASE"..HEAD`. Positional paths narrow further. Announce `result.base_ref` and `result.source`. `ok: false` → stop with `error.message`; do not pick a base by hand.
+Candidates = `result.files`; `MERGE_BASE` = `result.target.merge_base`. Announce `result.target.base_ref` and `result.target.source`. `ok: false` → stop with `error.message`; do not pick a base by hand.
 
 **Production source filter:** Exclude test roots, generated output, vendored/third-party trees, and build artifacts from the resolved file list unless a positional path explicitly targets them.
 
