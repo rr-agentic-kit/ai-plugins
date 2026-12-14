@@ -6,7 +6,7 @@
   "description": "Draft or rewrite human-read prose without AI tells.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Rewrite this draft so it reads naturally without AI clich\u00e9s",
+    "Rewrite this draft so it reads naturally without AI clichés",
     "Polish this README or announcement into direct human-read prose",
     "Audit this document for AI writing tells and tighten the phrasing"
   ],

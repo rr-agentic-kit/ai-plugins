@@ -2,7 +2,7 @@
   "name": "rrraw",
   "displayName": "RRRaw",
   "version": "0.3.0-rc-14",
-  "description": "Discover (ES\u2192BRD + business-case) + Plan (PRD+) + build/test/review + local git + forge-agnostic CI",
+  "description": "Discover (ES→BRD + business-case) + Plan (PRD+) + build/test/review + local git + forge-agnostic CI",
   "license": "Unlicense",
   "keywords": [
     "discovery",
