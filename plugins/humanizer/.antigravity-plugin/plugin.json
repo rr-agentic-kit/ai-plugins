@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "humanizer",
   "displayName": "Humanizer",
-  "version": "0.3.0-rc-13",
+  "version": "0.3.0-rc-14",
   "description": "Draft or rewrite human-read prose without AI tells.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
