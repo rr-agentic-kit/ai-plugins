@@ -1,0 +1,12 @@
+[
+  {
+    "name": "_rule_tail2",
+    "qualified_name": "/repo/plugins/rrraw/skills/s-refactor/scripts/tool_seed.py::_rule_tail2",
+    "kind": "Function",
+    "file": "/repo/plugins/rrraw/skills/s-refactor/scripts/tool_seed.py",
+    "file_path": "/repo/plugins/rrraw/skills/s-refactor/scripts/tool_seed.py",
+    "relative_path": "plugins/rrraw/skills/s-refactor/scripts/tool_seed.py",
+    "line": 80,
+    "language": "python"
+  }
+]

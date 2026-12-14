@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Normalize Checkstyle / Biome / Spotless output into s-refactor finding JSON.
+"""Normalize Checkstyle / Biome / Spotless / change-context output into finding JSON.
 
   python3 tool_seed.py checkstyle --xml <path> [--repo-root PATH]
   python3 tool_seed.py biome --json <path> [--repo-root PATH]
   python3 tool_seed.py spotless --text <path> [--repo-root PATH]
+  python3 tool_seed.py crg --json <change_context dead-code|hotspots output> [--repo-root PATH]
 
 Stdout: JSON array of findings (artifacts.md finding shape).
 Exit 0 on success; 1 on usage/parse error; 2 on empty/unsupported input shape.
@@ -52,6 +53,9 @@ BIOME_MAP: dict[str, tuple[int, str]] = {
     "noUnusedVariables": (7, "dead_code"),
     "useNamingConvention": (7, "naming"),
 }
+
+# change_context.py hotspots: Class below this size is not a god_class seed.
+GOD_CLASS_MIN_LINES = 300
 
 TYPE_DEFAULT_FIX = frozenset(
     {
@@ -203,6 +207,69 @@ def parse_spotless(text_path: Path, repo_root: Path | None) -> list[dict[str, ob
     return out
 
 
+def _crg_findings(payload: object) -> list[dict[str, object]]:
+    if isinstance(payload, dict) and "result" in payload:
+        if not payload.get("ok", True):
+            raise ValueError("change-context envelope is not ok")
+        payload = payload["result"]
+    if not isinstance(payload, dict) or not isinstance(payload.get("findings"), list):
+        raise ValueError("expected change-context dead-code/hotspots result")
+    return [row for row in payload["findings"] if isinstance(row, dict)]
+
+
+def _as_int(value: object) -> int:
+    return value if isinstance(value, int) else 0
+
+
+def _dead_code_disposition(name: str) -> str:
+    """Private symbols: fix (verify catches dynamic use). Others: uncertain liveness."""
+    private = name.startswith("_") and not name.startswith("__")
+    return "fix" if private else "escalate_human"
+
+
+def parse_crg(json_path: Path, repo_root: Path | None) -> list[dict[str, object]]:
+    rows = _crg_findings(json.loads(json_path.read_text(encoding="utf-8")))
+    out: list[dict[str, object]] = []
+    for row in rows:
+        file = _rel(str(row.get("file") or "."), repo_root)
+        line = _as_int(row.get("line_start"))
+        name = str(row.get("name") or "?")
+        kind = row.get("kind")
+        size = row.get("line_count")
+        if size is None:
+            out.append(
+                _finding(
+                    phase=7,
+                    ftype="dead_code",
+                    file=file,
+                    line=line,
+                    description=f"graph: {kind} `{name}` has no callers or test references",
+                    disposition=_dead_code_disposition(name),
+                )
+            )
+        elif kind == "Function":
+            out.append(
+                _finding(
+                    phase=2,
+                    ftype="god_method",
+                    file=file,
+                    line=line,
+                    description=f"graph: function `{name}` spans {size} lines",
+                )
+            )
+        elif kind == "Class" and _as_int(size) >= GOD_CLASS_MIN_LINES:
+            out.append(
+                _finding(
+                    phase=3,
+                    ftype="god_class",
+                    file=file,
+                    line=line,
+                    description=f"graph: class `{name}` spans {size} lines",
+                )
+            )
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=None)
@@ -217,12 +284,17 @@ def main(argv: list[str] | None = None) -> int:
     p_sp = sub.add_parser("spotless")
     p_sp.add_argument("--text", type=Path, required=True)
 
+    p_crg = sub.add_parser("crg")
+    p_crg.add_argument("--json", type=Path, required=True)
+
     args = parser.parse_args(argv)
     try:
         if args.tool == "checkstyle":
             findings = parse_checkstyle(args.xml, args.repo_root)
         elif args.tool == "biome":
             findings = parse_biome(args.json, args.repo_root)
+        elif args.tool == "crg":
+            findings = parse_crg(args.json, args.repo_root)
         else:
             findings = parse_spotless(args.text, args.repo_root)
     except (OSError, ET.ParseError, json.JSONDecodeError, ValueError) as exc:

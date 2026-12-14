@@ -70,7 +70,7 @@ Convergence status + lean note/summary; parent sets **`step_refactor_done: true`
 ## Design notes
 
 - **Thin parent → this skill** — same pattern as **s-test-endless**; catalog collector under **`agents/refactor/`**; packs + inline fix under **`refs/packs/`** / **`refs/executors/`**.
-- **MR scope:** inline git per **s-review** params (no `scripts/scope/*`).
+- **MR scope:** **s-git** `change_context.py files --target mr` (same as **s-review**); graph seeds (`hotspots`, `dead-code`), rename/caller call sites, and impacted-test verify come from the same script.
 - **Schemas and terminal semantics** live in **`refs/artifacts.md`** — SKILL Convergence is summary + link only.
 
 ## Constraints
