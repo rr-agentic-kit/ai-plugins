@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "rrraw",
   "displayName": "RRRaw",
-  "version": "0.3.0-rc-14",
+  "version": "0.3.0-rc-15",
   "description": "Discover (ES→BRD + business-case) + Plan (PRD+) + build/test/review + local git + forge-agnostic CI",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
