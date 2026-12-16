@@ -48,7 +48,7 @@ Apply edits so the artifact matches **existing** intent **and** leaves no ranked
 ### Step 3: `fix-3-apply`
 
 - **Outcome:** Edits applied to draft; draft would leave **0** ranked-eligible opportunities.
-- **Done when:** All planned fixes applied in memory or working copy—including lexicon companion creates/updates when those ids failed. When absorbing **SCRIPTABLE** fetch/filter/id-keyed or report/scaffold waste, apply `helper-cli.md` (add or extend a thin script with filtered stdout, or **Lean emit + schema + render** for reports) rather than expanding prose scaffolding.
+- **Done when:** Every line deleted as waste has a proof and a surviving-copy check per `improvement-patterns.md` **Token waste**; every **own** choice of a reduced code example is in the draft as a rule line or kept code line; all planned fixes applied in memory or working copy—including lexicon companion creates/updates when those ids failed. When absorbing **SCRIPTABLE** fetch/filter/id-keyed or report/scaffold waste, apply `helper-cli.md` (add or extend a thin script with filtered stdout, or **Lean emit + schema + render** for reports) rather than expanding prose scaffolding.
 
 ### Step 4: `fix-4-gates`
 
@@ -65,7 +65,7 @@ Apply edits so the artifact matches **existing** intent **and** leaves no ranked
 When parent `improve` injects path + failure source from the merge plan (compliance FAIL ids ∪ Ranked Absorb `fix`):
 
 1. Treat `fix-1-read` done-when as satisfied — no AskQuestion for Missing failure source; skip FIX banner and `fix-5-close`.
-2. **Load only:** this file’s Steps 2–3 (`fix-2-plan`, `fix-3-apply`) plus `fix-intake.md` Mapping rule; type design/frontmatter/readme/lexicon refs only if a planned edit touches that surface.
+2. **Load only:** this file’s Steps 2–3 (`fix-2-plan`, `fix-3-apply`) plus `fix-intake.md` Mapping rule, and `improvement-patterns.md` **Token waste** when a planned edit deletes waste; type design/frontmatter/readme/lexicon refs only if a planned edit touches that surface.
 3. **Do not** TodoWrite `fix-*` step ids — parent owns `improve-1…6` only.
 4. **Gates:** If redesign lane is empty, parent runs `shared-write-gates.md` once on this draft; else return draft to parent for combine — do not run `fix-4-gates` yourself.
 

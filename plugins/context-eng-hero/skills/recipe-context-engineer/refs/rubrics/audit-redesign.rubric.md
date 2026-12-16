@@ -64,7 +64,7 @@ Evaluate each dimension. Emit 0–N candidates with evidence; omit empty dimensi
 
 | Field | Rule |
 |-------|------|
-| **Look for** | Always-on body bloated; critical constraints buried in refs; refs that should be body (or reverse); always-on sub-skill used only to share static judgment/files |
+| **Look for** | Always-on body bloated; critical constraints buried in refs; refs that should be body (or reverse); always-on sub-skill used only to share static judgment/files; duplicate or inert lines that meet a proof in `improvement-patterns.md` **Token waste**, and every code example, checked choice by choice per its **Code examples** steps (its ranking rule applies) |
 | **Improve when** | Move/compress content without contract change |
 | **Restructure when** | Progressive-disclosure topology is wrong for invoke cost |
 
