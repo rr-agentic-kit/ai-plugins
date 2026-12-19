@@ -10,7 +10,8 @@ All artifacts live under `global.base_dir` from the shared settings file. Settin
 │   ├── master-resume.md                 # master resume (never sent)
 │   ├── master-cover-letter.md           # master cover components (never sent)
 │   ├── {variant}-resume.md              # role-specific base resume
-│   └── {variant}-cover-letter.md        # role-specific base cover letter
+│   ├── {variant}-cover-letter.md        # role-specific base cover letter
+│   └── template/                        # design system + layout sources + README (presentation only)
 └── opportunities/
     └── {opp}/                           # {posted}.{company}.{role}.{countries}
         ├── position-details.md          # posting, from job-search-expert

@@ -10,6 +10,7 @@ Ask or infer from user message and attached files:
 |-------|---------|-------|
 | **Existing resume** | User pastes or points to a formatted resume file | `master-resume.md` → branch `existing` |
 | **Raw notes** | LinkedIn export, bullet fragments, project notes, no resume structure | `master-resume.md` → branch `raw` |
+| **Existing, external source** | Link or file the skill cannot paste-read (claude.ai artifact or canvas, Google Doc, PDF) | `master-resume.md` → branch `existing`, step `master-import-source` first |
 | **Blank** | No career artifacts; user wants to build from scratch | `master-resume.md` → branch `blank` |
 
 **Detection order:**
@@ -37,6 +38,9 @@ If multiple intents, prefer the prerequisite path first (master before tailor).
 ## Role variant classification
 
 **Required before tailor-resume and tailor-cover.** Lock one variant; do not proceed without it.
+
+**Variant set.** The four below are defaults. When the user declares their own (settings `resume.variants` or `search.roles[].variant_slug`, or stated in chat), use that set instead: keyword taxonomy = the closest default below, stated once; none close → Universal SWE.
+**No-evidence variant (stop-rule).** The user says they lack experience for a variant, or the master has no evidence for it → do not draft or offer it; record one line `No <variant> variant: no experience (confirmed <date>)` in the master and continue.
 
 | Variant | When to use | JD signals |
 |---------|-------------|------------|

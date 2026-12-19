@@ -35,7 +35,7 @@ Per unit, in order:
 ### `js-s4` Match
 
 - **Group first.** One posting open in several places is one candidate with several locations. Same company, same role title, and the same posting (one page listing many locations, one ATS id, or identical description text) → group. Different description or level → separate candidates.
-- **Hard filters, per location** (a failing location is removed from `locations`, listed under "Not matching", and counted in `dropped`): country or work mode outside settings; stated pay below `min_comp` in the same currency. **Hard filters, per posting** (drop the whole candidate): excluded company; excluded keyword in title or body; posting date older than `freshness_days` when shown; seniority outside the role's `seniority`. No location left → drop.
+- **Hard filters, per location** (a failing location is removed from `locations`, listed under "Not matching", and counted in `dropped`): country or work mode outside settings (a fully remote posting outside `search.countries` passes when `search.remote_anywhere.enabled` and its stated regions or time zones meet `condition`; eligibility not stated → `unknown`, kept); stated pay below `min_comp` in the same currency. **Hard filters, per posting** (drop the whole candidate): excluded company; excluded keyword in title or body; posting date older than `freshness_days` when shown; seniority outside the role's `seniority`. No location left → drop.
 - **Soft score** → `fit` per location; the file `fit` is the best of its locations:
   - `strong`: title matches a role, seniority matches, and ≥ half of the role `keywords` appear.
   - `partial`: passes hard filters, below `strong`.
