@@ -47,7 +47,8 @@ def test_build_plan_lanes() -> None:
 
 def test_build_plan_empty_inputs() -> None:
     plan = s.build_plan({}, {}, Path("x"))
-    assert plan["fix"] == [] and plan["redesign"] == []
+    assert plan["fix"] == []
+    assert plan["redesign"] == []
 
 
 def _seed(tmp_path: Path) -> Path:

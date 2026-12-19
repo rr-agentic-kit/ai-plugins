@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import Any
 
 import pm_validate as vp
+import pm_validate.ledger as ledger_mod
 import pytest
 from pm_helpers import item, prd_rice
-from pm_validate import ledger as ledger_mod
 
 
 def _error(code: str, message: str, item_id: str | None = None) -> vp.Issue:

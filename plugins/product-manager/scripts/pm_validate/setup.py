@@ -355,23 +355,27 @@ def _config_results(
         version, load_line, body = 0, "", ""
         config_error = str(exc)
     if config_error is not None:
-        results.append(("root SoT load line", "failed", config_error))
-        results.append((AGENT_PLAN_NAME, "failed", config_error))
-        results.append((RRR_STATUS_NAME, "failed", config_error))
-        results.append(("discovery status.yaml", "failed", config_error))
-        results.append(("plan status.yaml", "failed", config_error))
-    else:
-        results.append(("root SoT load line", *setup_root_sot(repo_root, load_line)))
-        results.append((AGENT_PLAN_NAME, *setup_agent_plan(safe_docs, body)))
-        results.append((RRR_STATUS_NAME, *setup_rrr_status(safe_docs, version)))
-        results.append(
-            (
-                "discovery status.yaml",
-                *setup_status(discovery, version, stems=DISCOVERY_STEMS),
-            )
+        results.extend(
+            [
+                ("root SoT load line", "failed", config_error),
+                (AGENT_PLAN_NAME, "failed", config_error),
+                (RRR_STATUS_NAME, "failed", config_error),
+                ("discovery status.yaml", "failed", config_error),
+                ("plan status.yaml", "failed", config_error),
+            ]
         )
-        results.append(
-            ("plan status.yaml", *setup_status(plan, version, stems=PLAN_STEMS))
+    else:
+        results.extend(
+            [
+                ("root SoT load line", *setup_root_sot(repo_root, load_line)),
+                (AGENT_PLAN_NAME, *setup_agent_plan(safe_docs, body)),
+                (RRR_STATUS_NAME, *setup_rrr_status(safe_docs, version)),
+                (
+                    "discovery status.yaml",
+                    *setup_status(discovery, version, stems=DISCOVERY_STEMS),
+                ),
+                ("plan status.yaml", *setup_status(plan, version, stems=PLAN_STEMS)),
+            ]
         )
     return results
 

@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections import defaultdict
 
 import pm_validate as vp
+import pm_validate.checks as checks
 import pytest
 from pm_helpers import item, prd_rice
-from pm_validate import checks
 
 
 def _pairs(issues: list[vp.Issue]) -> list[tuple[str, str | None]]:

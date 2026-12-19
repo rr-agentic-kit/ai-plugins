@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import Any
 
 import pm_validate as vp
+import pm_validate.workspace as ws
 import pytest
 import yaml
-from pm_validate import workspace as ws
 
 _GOOD_SOURCE = "eng:alice/2026-12-01"
 
