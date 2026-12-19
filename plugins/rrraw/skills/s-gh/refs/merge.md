@@ -31,11 +31,11 @@ merge:
 
 ## Without `--fix`
 
-1. **Merge path** (`--merge`, `--smerge`, `*-pull` with merge): run `pre-merge-status` on the PR. If `verdict != ready` → **fail** with `blockers` (draft is not a blocker — undraft next).
+1. **Merge path** (`--merge`, `--smerge`, `*-pull` with merge): when checks are pending (PR just created or pushed) → `gh pr checks <PR#> --watch --exit-status` first (pre-merge-status mid-run misreports). Then run `pre-merge-status` on the PR. If `verdict != ready` → **fail** with `blockers` (draft is not a blocker — undraft next). **Stale-check exception:** when the only blocker is `checks.failing`, read `gh pr view <PR#> --json statusCheckRollup`; a failing name whose latest entry (by `completedAt`) is `SUCCESS` is a superseded/cancelled duplicate run — not a blocker; continue and state it once. Do **not** rerun it.
 2. If PR is draft → `gh pr ready <PR#>`.
 3. **Merge:**
-   - `method: default` → `gh pr merge <PR#>` (omit `--squash`, `--rebase`, `--merge` strategy flags — repo default).
-   - `method: squash` → `gh pr merge <PR#> --squash`.
+   - `method: default` → `gh` has no implicit default non-interactively (errors without a strategy flag). Run `gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed`; exactly one allowed → pass its flag; several → prefer `--merge`, then `--squash`, then `--rebase`; state the chosen flag once.
+   - `method: squash` → `gh pr merge <PR#> --squash` (stop if `squashMergeAllowed` is false).
 4. Stop on blocked merge (protection, checks, conflicts) — no `--admin` unless the user explicitly asked.
 5. **`wait_base_ci: true`** (after successful merge): resolve latest run on **base** branch — `gh run list --branch <base> --limit 1`, then `gh run watch <RUN_ID> --exit-status` ([cli.md](cli.md)). Hard-stop on FAIL or wall timeout (~30 min default, same posture as parent pr-validate wait).
 6. **`pull: true`** (alone or after merge + optional wait): `git fetch origin`, `git checkout <base>`, `git pull` (tracking `origin/<base>`). Dirty working tree → **stop** — do not silent-stash unless **s-git** safety explicitly allows for this scenario.
