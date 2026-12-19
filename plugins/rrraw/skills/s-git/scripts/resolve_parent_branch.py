@@ -12,11 +12,13 @@ Stdout: key=value. Exit 0 on ok; 1 on error.
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
 
 KIND_ORDER = ("upstream", "origin", "local")
+RR_CI = Path(__file__).resolve().parents[2] / "s-ci" / "scripts" / "cli.py"
 
 
 def _emit(**kwargs: object) -> None:
@@ -119,6 +121,34 @@ def _default_base_short(repo: Path) -> str | None:
     return None
 
 
+def _detected_base(repo: Path, branch: str) -> tuple[str | None, str, str]:
+    """Return ``(base short name, source, error message)`` for a local branch.
+
+    Without origin refs, or on an integration branch (``self``), trunk is the
+    parent; otherwise ``rr-ci resolve-base`` decides and its errors are final.
+    """
+    if not _run(repo, "for-each-ref", "refs/remotes/origin/").stdout.strip():
+        return _default_base_short(repo), "default-base", ""
+    command = [sys.executable, str(RR_CI), "resolve-base"]
+    result = subprocess.run(
+        [*command, "--branch", branch, "--no-fetch"],
+        cwd=repo,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    try:
+        envelope = json.loads(result.stdout)
+        if not envelope["ok"]:
+            return None, "resolve-base", envelope["error"]["message"]
+        found = envelope["result"]
+        if found["source"] == "self":
+            return _default_base_short(repo), "default-base", ""
+        return found["base_branch"], "resolve-base", ""
+    except json.JSONDecodeError, KeyError, TypeError:
+        return None, "resolve-base", result.stderr.strip() or "resolve-base failed"
+
+
 def _branch_upstream_ref(repo: Path, short_name: str) -> str | None:
     result = _run(repo, "rev-parse", "--abbrev-ref", f"{short_name}@{{upstream}}")
     if result.returncode != 0:
@@ -174,41 +204,52 @@ def _pick_newest_ref(
     return kind, ref
 
 
+def _resolve_head(
+    repo: Path, branch: str | None
+) -> tuple[str | None, tuple[str, str] | None]:
+    """Return (head, (error_code, message))."""
+    if branch is None:
+        head = _short_branch_name(repo)
+        if not head:
+            return None, ("no_head", "detached HEAD or not a branch checkout")
+        return head, None
+    head = _normalize_short_name(branch.strip())
+    if not head:
+        return None, ("bad_branch", "empty --branch")
+    if not _ref_exists(repo, f"refs/heads/{head}"):
+        return None, ("no_branch", f"local branch {head!r} does not exist")
+    return head, None
+
+
+def _parent_short_name(
+    repo: Path, head: str, explicit_target: str | None
+) -> tuple[str | None, str, str]:
+    """Return (parent_short, source, detect_error)."""
+    if explicit_target:
+        return _normalize_short_name(explicit_target), "explicit", ""
+    upstream = _branch_upstream_short(repo, head)
+    if upstream:
+        return upstream, "upstream", ""
+    return _detected_base(repo, head)
+
+
 def resolve_parent(
     repo: Path,
     explicit_target: str | None,
     branch: str | None = None,
 ) -> tuple[dict[str, str] | None, str | None, str]:
-    if branch is not None:
-        head = _normalize_short_name(branch.strip())
-        if not head:
-            return None, "bad_branch", "empty --branch"
-        if not _ref_exists(repo, f"refs/heads/{head}"):
-            return None, "no_branch", f"local branch {head!r} does not exist"
-    else:
-        head = _short_branch_name(repo)
-        if not head:
-            return None, "no_head", "detached HEAD or not a branch checkout"
+    head, head_error = _resolve_head(repo, branch)
+    if head_error is not None or head is None:
+        code, message = head_error or ("no_head", "unresolved head")
+        return None, code, message
 
-    source: str
-    parent_short: str | None
-
-    if explicit_target:
-        parent_short = _normalize_short_name(explicit_target)
-        source = "explicit"
-    else:
-        parent_short = _branch_upstream_short(repo, head)
-        if parent_short:
-            source = "upstream"
-        else:
-            parent_short = _default_base_short(repo)
-            source = "default-base"
-
+    parent_short, source, detect_error = _parent_short_name(repo, head, explicit_target)
     if not parent_short:
         return (
             None,
             "no_parent",
-            "could not resolve parent branch name (no upstream and no main/master)",
+            detect_error
+            or "could not resolve parent branch name (no upstream and no main/master)",
         )
 
     candidates = _candidates_for_short(repo, parent_short)

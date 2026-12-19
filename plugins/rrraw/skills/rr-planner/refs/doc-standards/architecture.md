@@ -27,7 +27,7 @@
 
 Product-shaped Bind/Prevent/Rule that used to live here as “spine” → **migrate to constitution** (`--optimize` rename/refile — AskQuestion first).
 
-Write Human brief last. Persist only after `compose-prose` → `s-humanize`.
+Write Human brief last. Persist only after `compose-prose` → `humanizer:humanizer`.
 
 ## Id convention
 

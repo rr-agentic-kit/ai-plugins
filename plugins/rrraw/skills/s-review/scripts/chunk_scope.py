@@ -117,6 +117,42 @@ def _rel(repo: Path, path: Path) -> str:
         return str(path)
 
 
+class _MiscBucket:
+    """Accumulates small sibling dirs/files into numbered misc-NN chunks."""
+
+    def __init__(
+        self,
+        repo: Path,
+        tree: Path,
+        parent_id: str,
+        counter: list[int],
+        chunks: list[dict[str, object]],
+    ) -> None:
+        self._repo = repo
+        self._base = parent_id if parent_id else _rel(repo, tree)
+        self._counter = counter
+        self._chunks = chunks
+        self._items: list[Path] = []
+        self._count = 0
+
+    def add(self, items: list[Path], count: int) -> None:
+        if self._count + count > MAX_FILES_PER_FLAT_CHUNK and self._items:
+            self.flush()
+        self._items.extend(items)
+        self._count += count
+
+    def flush(self) -> None:
+        if not self._items:
+            return
+        self._counter[0] += 1
+        nn = f"{self._counter[0]:02d}"
+        cid = f"{self._base}/misc-{nn}" if self._base not in {"", "."} else f"misc-{nn}"
+        prefixes = [_rel(self._repo, p) for p in self._items]
+        self._chunks.append({"chunk_id": cid, "path_prefixes": prefixes})
+        self._items = []
+        self._count = 0
+
+
 def _walk_chunks(
     repo: Path, tree: Path, parent_id: str, misc_counter: list[int]
 ) -> list[dict[str, object]]:
@@ -130,21 +166,7 @@ def _walk_chunks(
         key=lambda p: p.name,
     )
     chunks: list[dict[str, object]] = []
-    misc_bucket: list[Path] = []
-    misc_count = 0
-
-    def flush_misc() -> None:
-        nonlocal misc_bucket, misc_count
-        if not misc_bucket:
-            return
-        misc_counter[0] += 1
-        nn = f"{misc_counter[0]:02d}"
-        base = parent_id if parent_id else _rel(repo, tree)
-        cid = f"{base}/misc-{nn}" if base not in {"", "."} else f"misc-{nn}"
-        prefixes = [_rel(repo, p) for p in misc_bucket]
-        chunks.append({"chunk_id": cid, "path_prefixes": prefixes})
-        misc_bucket = []
-        misc_count = 0
+    misc = _MiscBucket(repo, tree, parent_id, misc_counter, chunks)
 
     for child in children:
         n_c = _count_under(child)
@@ -152,16 +174,13 @@ def _walk_chunks(
             continue
         child_id = _rel(repo, child)
         if n_c >= OVERSIZED_SUBDIR_THRESHOLD:
-            flush_misc()
+            misc.flush()
             chunks.extend(_walk_chunks(repo, child, child_id, misc_counter))
         elif n_c >= MAX_FILES_PER_FLAT_CHUNK:
-            flush_misc()
+            misc.flush()
             chunks.append({"chunk_id": child_id, "path_prefixes": [child_id]})
         else:
-            if misc_count + n_c > MAX_FILES_PER_FLAT_CHUNK and misc_bucket:
-                flush_misc()
-            misc_bucket.append(child)
-            misc_count += n_c
+            misc.add([child], n_c)
 
     # Files directly under tree
     direct = [
@@ -170,12 +189,9 @@ def _walk_chunks(
         if p.is_file() and _is_countable(p) and p.name not in SKIP_DIRS
     ]
     if direct:
-        if misc_count + len(direct) > MAX_FILES_PER_FLAT_CHUNK and misc_bucket:
-            flush_misc()
-        misc_bucket.extend(direct)
-        misc_count += len(direct)
+        misc.add(direct, len(direct))
 
-    flush_misc()
+    misc.flush()
     return chunks
 
 

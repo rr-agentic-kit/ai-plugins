@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build marketplace zip, tag v{version}, and create a GitHub Release with the zip asset.
+# Build marketplace zip and create a GitHub Release with the zip asset.
 # Usage: ci_publish_github_release.sh <version> <publish_ref> <gh_release_target>
 set -euo pipefail
 
@@ -10,10 +10,6 @@ release_target="${3:?gh release --target required}"
 tag="v${version}"
 zip_glob="dist/ai-plugins-*.zip"
 
-if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
-  echo "tag already exists: ${tag}" >&2
-  exit 1
-fi
 if gh release view "${tag}" >/dev/null 2>&1; then
   echo "GitHub release already exists: ${tag}" >&2
   exit 1
@@ -34,9 +30,6 @@ prerelease_line="$(uv run python scripts/build_marketplace_zip.py --version "${v
 if [[ "${prerelease_line}" == "prerelease=true" ]]; then
   prerelease_flag=(--prerelease)
 fi
-
-git tag "${tag}"
-git push origin "${tag}"
 
 gh release create "${tag}" "${zip_path}" \
   --generate-notes \

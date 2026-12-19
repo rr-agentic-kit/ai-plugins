@@ -17,7 +17,7 @@ Map judgment FAILs to labels in `failure-patterns.md` for narrative. Evaluate **
 | id | Severity | PASS when |
 |----|----------|-----------|
 | `skill.discovery.when-clause` | major | `description` states WHAT the skill does and WHEN to use it (third person); quote the clause |
-| `skill.invoke.mode-flags` | major | Invoke mode (Auto / Self / Background) matches `disable-model-invocation` and `user-invocable` per `design/skill.md` |
+| `skill.invoke.mode-flags` | major | Invoke mode (Auto / Self / Background) matches `disable-model-invocation` and `user-invocable` per `design/skill-design.md` |
 | `skill.invoke.no-wrong-lever` | major | Internal/action-like skills do not use `user-invocable: false` **alone**; self-invoke skills have `disable-model-invocation: true` when ambient block intended |
 | `skill.description.invoke-fit` | major | `description` shape matches invoke mode (trigger keywords vs outcome-first); no ambient action verbs on self-invoke |
 | `skill.description.recommended-length` | major | `description` ≤160 characters one sentence, or user explicitly accepted over-budget in this session |

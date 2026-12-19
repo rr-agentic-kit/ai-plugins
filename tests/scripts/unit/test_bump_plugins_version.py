@@ -10,7 +10,9 @@ from pathlib import Path
 import pytest
 from packaging.version import Version
 
+import antigravity_plugins as ap
 import bump_plugins_version as bump
+import codex_plugins as cp
 import validate_plugin_versions as vp
 
 
@@ -244,8 +246,13 @@ def test_lagging_plugin_lifted_to_max_then_bumped_version(lagging_patch):
 
 
 def test_lagging_plugin_lift_stdout_lists_each_manifest(lagging_patch):
-    assert "normalize: lifted 2 source(s) to 0.0.2" in lagging_patch.out
-    for flavor in (".cursor-plugin", ".claude-plugin"):
+    assert "normalize: lifted 4 source(s) to 0.0.2" in lagging_patch.out
+    for flavor in (
+        ".cursor-plugin",
+        ".claude-plugin",
+        ".codex-plugin",
+        ".antigravity-plugin",
+    ):
         line = f"plugins/foo/{flavor}/plugin.json: 0.0.1 -> 0.0.2"
         assert line in lagging_patch.out, f"missing lift line: {line}"
 
@@ -264,8 +271,12 @@ def test_aligned_success_writes_all_manifests(aligned_minor):
     assert _manifest_versions(aligned_minor.root) == {
         "plugins/bar/.cursor-plugin/plugin.json": "1.1.0",
         "plugins/bar/.claude-plugin/plugin.json": "1.1.0",
+        "plugins/bar/.codex-plugin/plugin.json": "1.1.0",
+        "plugins/bar/.antigravity-plugin/plugin.json": "1.1.0",
         "plugins/foo/.cursor-plugin/plugin.json": "1.1.0",
         "plugins/foo/.claude-plugin/plugin.json": "1.1.0",
+        "plugins/foo/.codex-plugin/plugin.json": "1.1.0",
+        "plugins/foo/.antigravity-plugin/plugin.json": "1.1.0",
     }
 
 
@@ -405,7 +416,7 @@ def test_set_lockstep_version_writes_pyproject_and_every_manifest(
     assert returned == "2.5.0"
     assert vp._read_pyproject_version(root / "pyproject.toml") == "2.5.0"
     versions = _manifest_versions(root)
-    assert len(versions) == 4
+    assert len(versions) == 8
     _assert_manifests_at(root, "2.5.0")
     assert uv_calls == [["lock", str(root)]]
 
@@ -433,10 +444,6 @@ def test_write_pyproject_version_raises_when_no_version_line(tmp_path: Path):
     assert path.read_text(encoding="utf-8") == original
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="regex replaces first version= line, not [project].version",
-)
 def test_write_pyproject_version_targets_project_table_not_earlier_table(
     tmp_path: Path,
 ):
@@ -471,6 +478,69 @@ def test_write_manifest_version_rejects_non_object(tmp_path: Path, payload: str)
         bump.write_manifest_version(path, "2.0.0")
     assert str(path) in str(exc.value)
     assert path.read_text(encoding="utf-8") == payload
+
+
+def test_write_manifest_version_keeps_non_ascii_literal(tmp_path: Path):
+    path = tmp_path / "plugin.json"
+    path.write_text(
+        json.dumps({"name": "foo", "version": "1.0.0", "description": "a → b, cliché"}),
+        encoding="utf-8",
+    )
+    bump.write_manifest_version(path, "2.0.0")
+    text = path.read_text(encoding="utf-8")
+    assert "a → b, cliché" in text
+    assert "\\u" not in text
+
+
+def _generated_catalog_repo(root: Path) -> Path:
+    """Repo with a catalog plugin whose manifests carry non-ASCII text.
+
+    Source manifests use escaped JSON (as hand-edited files may); Codex and
+    Antigravity manifests come from their generators.
+    """
+    root.joinpath("pyproject.toml").write_text(
+        '[project]\nname = "test"\nversion = "0.3.0-rc-13"\n', encoding="utf-8"
+    )
+    (root / ".claude-plugin").mkdir()
+    (root / ".claude-plugin" / "marketplace.json").write_text(
+        json.dumps(
+            {
+                "name": "ai-plugins",
+                "plugins": [{"name": "humanizer", "source": "./plugins/humanizer"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    source = {
+        "name": "humanizer",
+        "version": "0.3.0-rc-13",
+        "description": "Draft → human prose without AI clichés",
+        "license": "MIT",
+    }
+    for rel in (".claude-plugin", ".cursor-plugin"):
+        manifest = root / "plugins" / "humanizer" / rel / "plugin.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(json.dumps(source, indent=2) + "\n", encoding="utf-8")
+    assert cp.main([], root) == 0
+    assert ap.main([], root) == 0
+    return root
+
+
+def test_rc_bump_leaves_generated_manifests_current(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    root = _generated_catalog_repo(tmp_path)
+    assert cp.main(["--check"], root) == 0
+    assert ap.main(["--check"], root) == 0
+    monkeypatch.setattr(bump, "run_uv", lambda args, *, cwd: None)
+
+    assert bump.run_bump("rc", root) == "0.3.0-rc-14"
+
+    assert cp.main(["--check"], root) == 0
+    assert ap.main(["--check"], root) == 0
+    _assert_manifests_at(root, "0.3.0-rc-14")
+    codex = root / "plugins" / "humanizer" / ".codex-plugin" / "plugin.json"
+    assert "Draft → human prose" in codex.read_text(encoding="utf-8")
 
 
 # --- run_uv, sync_claude_local, main error mapping ---------------------------

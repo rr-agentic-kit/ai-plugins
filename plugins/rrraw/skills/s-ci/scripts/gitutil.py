@@ -120,8 +120,9 @@ def has_uncommitted_changes() -> bool:
     return bool(result.stdout.strip())
 
 
-def resolve_integration_base() -> str:
-    run_git(["fetch", "origin"], check=False)
+def resolve_integration_base(*, fetch: bool = True) -> str:
+    if fetch:
+        run_git(["fetch", "origin"], check=False)
     for candidate in DEFAULT_INTEGRATION_BRANCHES:
         if (
             run_git(["rev-parse", "--verify", "-q", candidate], check=False).returncode
@@ -161,31 +162,52 @@ def _origin_branch_shorts(*, exclude_short: str | None) -> list[str]:
     return tips
 
 
-def _closest_origin_ancestor(*, exclude_short: str | None) -> str | None:
-    best: str | None = None
-    best_count: int | None = None
-    for short in _origin_branch_shorts(exclude_short=exclude_short):
-        ref = f"origin/{short}"
-        if (
-            run_git(
-                ["merge-base", "--is-ancestor", ref, "HEAD"], check=False
-            ).returncode
-            != 0
-        ):
-            continue
-        count = int(git_output(["rev-list", "--count", f"{ref}..HEAD"]))
-        if best_count is None or count < best_count:
-            best = short
-            best_count = count
-    return best
+def is_integration_branch(short: str) -> bool:
+    return short in (*DEFAULT_LOCAL_BRANCHES, "develop") or short.startswith("release/")
+
+
+def _name_rank(short: str) -> int:
+    if short.startswith("release/"):
+        return 0
+    if short == "develop":
+        return 1
+    return 2 if short in DEFAULT_LOCAL_BRANCHES else 3
+
+
+def _base_distance(short: str, head: str) -> tuple[int, int, int, str] | None:
+    """Sort key for ``origin/<short>`` as base of ``head``; ``None`` if not eligible.
+
+    Eligible: ancestors of ``head``, plus integration branches that have advanced
+    past the fork point. Other diverged branches are siblings, never bases.
+    """
+    ref = f"origin/{short}"
+    if run_git(["merge-base", ref, head], check=False).returncode != 0:
+        return None
+    counts = git_output(["rev-list", "--left-right", "--count", f"{ref}...{head}"])
+    behind, ahead = (int(part) for part in counts.split())
+    is_ancestor = (
+        run_git(["merge-base", "--is-ancestor", ref, head], check=False).returncode == 0
+    )
+    if not is_ancestor and not is_integration_branch(short):
+        return None
+    return ahead, behind, _name_rank(short), short
+
+
+def closest_origin_base(*, exclude_short: str | None, head: str = "HEAD") -> str | None:
+    keys = (
+        _base_distance(short, head)
+        for short in _origin_branch_shorts(exclude_short=exclude_short)
+    )
+    best = min((key for key in keys if key is not None), default=None)
+    return None if best is None else best[-1]
 
 
 def resolve_pr_base(explicit: str | None = None) -> str:
     """Resolve PR/MR merge-target short branch name (no ``origin/`` prefix).
 
-    Order: explicit invoke/handoff → closest ``origin/*`` ancestor of HEAD →
-    trunk via :func:`resolve_integration_base`. Never silently retarget a
-    non-trunk origin ancestor to main/master.
+    Order: explicit invoke/handoff → :func:`closest_origin_base` → trunk via
+    :func:`resolve_integration_base`. Never silently retarget a non-trunk base
+    to main/master.
     """
     if explicit and explicit.strip():
         return short_remote_branch(explicit)
@@ -197,7 +219,7 @@ def resolve_pr_base(explicit: str | None = None) -> str:
     except GitError:
         current = None
 
-    closest = _closest_origin_ancestor(exclude_short=current)
+    closest = closest_origin_base(exclude_short=current)
     if closest is not None:
         return closest
 

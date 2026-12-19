@@ -430,31 +430,12 @@ def test_run_hook_stop_below_bar_is_silent(tmp_path: Path) -> None:
     assert _stop(tmp_path) is None
 
 
-def test_run_hook_stop_mark_consumed_false_still_injects_without_marker(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Pins current behaviour: the False return of mark_consumed is ignored."""
-    session = _drifting_session(tmp_path)
-    monkeypatch.setattr(hook, "mark_consumed", lambda _session: False)
-    out = _stop(tmp_path)
-    assert out is not None
-    assert json.loads(out)["decision"] == "block"
-    assert load_state(session)["consumed"] is False
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "re-inject loop risk: run_hook ignores mark_consumed() == False, so the "
-        "unmarked session injects again on the next Stop (code lane)"
-    ),
-)
 def test_run_hook_stop_mark_consumed_false_must_not_reinject(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _drifting_session(tmp_path)
     monkeypatch.setattr(hook, "mark_consumed", lambda _session: False)
-    assert _stop(tmp_path) is not None
+    assert _stop(tmp_path) is None
     assert _stop(tmp_path) is None
 
 

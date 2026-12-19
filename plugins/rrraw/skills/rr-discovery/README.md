@@ -8,7 +8,7 @@ Prove a product (venture or internal) exists — problem, market, viability, bea
 
 ## What
 
-Owns posture, optional ideation, cascade `executive-summary` → `mrd` → `brd`, reverse-from-code compose, challenge (pre-mortem / red-team), and handoff mint. Compose + challenge are `Task` agents; cascade `.md` persists only after humanize (`compose-prose` → `s-humanize`).
+Owns posture, optional ideation, cascade `executive-summary` → `mrd` → `brd`, reverse-from-code compose, challenge (pre-mortem / red-team), and handoff mint. Compose + challenge are `Task` agents; cascade `.md` persists only after humanize (`compose-prose` → `humanizer:humanizer`).
 
 **Out of scope:** PRD / RICE / stories / research reports / launch calendars / architecture authorship as Discover deliverable.
 

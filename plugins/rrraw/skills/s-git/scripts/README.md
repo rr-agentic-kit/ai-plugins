@@ -37,6 +37,12 @@ bash skills/s-git/scripts/update-unmerged-local-branches.sh --plan
 bash skills/s-git/scripts/update-unmerged-local-branches.sh --apply
 bash skills/s-git/scripts/update-unmerged-local-branches.sh --apply --push
 
+# Change context for a git target (graph-backed; contract: refs/change-context.md)
+python3 skills/s-git/scripts/change_context.py files --target mr
+python3 skills/s-git/scripts/change_context.py review --target mr --out .ai/review/<runId>/change-context.json
+python3 skills/s-git/scripts/change_context.py callers --symbol path/to/mod.py::fn
+python3 skills/s-git/scripts/change_context.py tests --target worktree
+
 # Version-field merge conflicts (latest semver)
 python3 skills/s-git/scripts/resolve_version_conflicts.py --plan
 python3 skills/s-git/scripts/resolve_version_conflicts.py --apply
@@ -73,12 +79,12 @@ Smoke: `bash skills/s-git/scripts/tests/test_resolve_input.sh`.
 
 | Flag | Meaning |
 |------|---------|
-| (none) | Implicit parent from `HEAD` upstream, else default-base (`master` then `main`) |
+| (none) | Implicit parent from a differently named `HEAD` upstream, else `rr-ci resolve-base`; default-base (`master` then `main`) on integration branches or without origin refs |
 | `--target <ref>` | Explicit merge source short name or ref |
 | `--branch <name>` | Resolve parent as if that local branch were HEAD |
 | `--repo <path>` | Git repo root (default: cwd) |
 
-**Stdout:** `status=ok|error`, `head`, `parent` (short name), `target` (ref to merge), `source=explicit|upstream|default-base`, `target_kind=upstream|origin|local`. **Exit:** `0` ok; `1` error.
+**Stdout:** `status=ok|error`, `head`, `parent` (short name), `target` (ref to merge), `source=explicit|upstream|resolve-base|default-base`, `target_kind=upstream|origin|local`. **Exit:** `0` ok; `1` error.
 
 Picks the newest tip among upstream → `origin/<name>` → local `refs/heads/<name>` for the resolved parent short name.
 
@@ -111,7 +117,7 @@ Preflight for **any** effective commit (merge/rebase finish and ordinary commits
 | `--yes` | Skip force-push confirmation |
 | `--auto-cleanup` / `--no-cleanup` | Temp clone cleanup |
 | `--integrate rebase\|none` | Rebase onto origin base before squash (default: none) |
-| `--base <branch>` | Override base (else auto master→main) |
+| `--base <branch>` | Override base (else `rr-ci resolve-base`; required when the source is `main`/`master`/`develop`/`release/*` without an open PR) |
 
 Env: `BASE_BRANCH`, `OUTPUT_BRANCH`, `COMMIT_MSG`, `COMMIT_SUBJECT`.
 
@@ -156,3 +162,11 @@ Auto-resolve **version** fields in unmerged conflict hunks — **latest semver w
 | `--file <path>` | Limit to path (repeatable); default = all unmerged allowed paths |
 
 **Stdout:** `key=value` (`status=ok|partial|error`, `resolved`, `remaining`, `files_applied` / `files_planned`, `files_remaining`, `files_skipped`). **Exit:** `0` clean or nothing to do; `1` error; `2` versions fixed but non-version conflicts remain (continue conflict-resolution workflow).
+
+## change_context.py
+
+Views (`ensure`, `files`, `review`, `callers`, `tests`, `dead-code`, `hotspots`, `rename-preview`, `overview`) over a target (`mr` default, `staged`, `worktree`, `range`, `paths`, `all`). Contract, install-confirm gate, and error handling: [refs/change-context.md](../refs/change-context.md).
+
+The engine is [code-review-graph](https://github.com/tirth8205/code-review-graph) (`>=2.4,<3`), invoked as a CLI from the `CrgCli` class only; `RR_CRG_BIN` overrides the binary path. `--target mr` resolves its base via `skills/s-ci/scripts` `rr-ci resolve-base`.
+
+**Stdout:** `{command, ok, result, error}` JSON. **Exit:** `0` ok; `1` error (`crg_missing`, `install_failed`, `unsupported_version`, `bad_target`, `empty_target`, `graph_busy`, `graph_build_failed`, `graph_query_failed`, `ambiguous_symbol`, `symbol_not_found`); `2` usage. Tests: `tests/rrraw/unit/test_s_git_change_context.py`.

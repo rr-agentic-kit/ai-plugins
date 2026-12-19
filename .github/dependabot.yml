@@ -1,0 +1,19 @@
+version: 2
+updates:
+  # Dependabot has no mise ecosystem: mise.toml pins are bumped by hand
+  # (`mise upgrade --bump && mise lock`).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python-deps:
+        patterns: ["*"]

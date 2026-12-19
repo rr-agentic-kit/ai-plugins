@@ -8,7 +8,7 @@ Code, test, and security assess need one orchestrator that briefs, chunks, Chall
 
 ## What
 
-Parses lanes, mints `runId`, builds brief, chunks large scope via helper, assesses via nested skills, runs Challenge, then branches to report / inline fix / endless fix loop / **s-ci** handoff. Lane rubrics stay in nested skills.
+Parses lanes, mints `runId`, builds brief (with a graph-backed **Blast radius**: out-of-diff dependents, removed symbols, test gaps), chunks large scope via helper, assesses via nested skills, runs Challenge, then branches to report / inline fix / endless fix loop / **s-ci** handoff. Lane rubrics stay in nested skills.
 
 ## When
 
@@ -72,5 +72,5 @@ Flat locked filenames under scratch (see `refs/artifacts.md`); endless uses epoc
 - Scratch: `.ai/review/<runId>/` (`runId` = `yyyymmdd-NN` local)
 - Orchestrate terminal: `docs/rr/tasks/{slice_id}/{NNNN}-{step}.review.md`
 - Handoff terminal (no cursor): `.ai/review/<runId>/report.md`
-- Flag surface under **rr-builder** `--review`: `[--code] [--test] [--security] [--all] [--fix | --ci] [--endless] [--max-epochs <n>] [--scope MR|PR|all|full] [paths…]`. Auto review **and** handoff `--fix` force endless until clear. Report-only: `--review` without `--fix`.
-- Helpers: `scripts/chunk_scope.py`, `scripts/render_review_report.py` (see `scripts/README.md`)
+- Flag surface under **rr-builder** `--review`: `[--code] [--test] [--security] [--all] [--fix | --ci] [--endless] [--max-epochs <n>] [--scope MR|PR|all|full] [--base <branch>] [paths…]`. Auto review **and** handoff `--fix` force endless until clear. Report-only: `--review` without `--fix`.
+- Helpers: `scripts/chunk_scope.py`, `scripts/render_review_report.py` (see `scripts/README.md`); scope + blast radius via **s-git** `scripts/change_context.py` (needs code-review-graph; installed only after the user confirms)

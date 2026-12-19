@@ -5,7 +5,7 @@ from audit_static.report import check
 
 FM_DELIMITERS = "static.frontmatter.delimiters"
 FM_PARSEABLE = "static.frontmatter.parseable"
-_OPTIONAL_FM_TYPES = frozenset(
+OPTIONAL_FM_TYPES = frozenset(
     {
         "workflow",
         "skill-readme",
@@ -20,7 +20,7 @@ _OPTIONAL_FM_TYPES = frozenset(
 
 def run_frontmatter(ctx: AuditContext) -> list[CheckResult]:
     results: list[CheckResult] = []
-    if ctx.artifact_type in _OPTIONAL_FM_TYPES and not ctx.has_fm:
+    if ctx.artifact_type in OPTIONAL_FM_TYPES and not ctx.has_fm:
         label = ctx.artifact_type
         results.append(
             check(

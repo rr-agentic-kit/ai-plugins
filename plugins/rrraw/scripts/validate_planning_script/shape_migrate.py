@@ -381,7 +381,7 @@ def _drop_release_phasing_section(blocks: list[_DocBlock]) -> list[_DocBlock]:
     return out
 
 
-def migrate_prd_shape(text: str, source_file: str) -> tuple[str, list[Issue]]:
+def _migrate_prd_shape(text: str, source_file: str) -> tuple[str, list[Issue]]:
     if not _is_old_prd_shape(text):
         return text, []
     frontmatter, blocks = _split_doc_blocks(text)
@@ -403,15 +403,6 @@ def migrate_prd_shape(text: str, source_file: str) -> tuple[str, list[Issue]]:
             "manually — migration does not invent scores",
         )
     ]
-
-
-def _parse_finding_fields(lines: list[str]) -> dict[str, str]:
-    fields: dict[str, str] = {}
-    for line in lines:
-        match = FINDING_FIELD_RE.match(line.strip())
-        if match:
-            fields[match.group(1).strip().lower()] = match.group(2).strip()
-    return fields
 
 
 def _finding_doc_stem(fields: dict[str, str], heading_doc: str | None) -> str | None:
@@ -606,7 +597,7 @@ def migrate_planning_shapes(planning_dir: Path) -> list[Issue]:
     prd_path = planning_dir / "prd.md"
     if prd_path.is_file():
         text = prd_path.read_text(encoding="utf-8")
-        migrated, migrate_issues = migrate_prd_shape(text, prd_path.name)
+        migrated, migrate_issues = _migrate_prd_shape(text, prd_path.name)
         if migrated != text:
             prd_path.write_text(migrated, encoding="utf-8")
         issues.extend(migrate_issues)

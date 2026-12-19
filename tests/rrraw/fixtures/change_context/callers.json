@@ -1,0 +1,93 @@
+{
+  "status": "ok",
+  "pattern": "callers_of",
+  "target": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::_count_under",
+  "description": "Find all functions that call a given function",
+  "summary": "Found 3 call site(s) across 2 node(s) for callers_of('/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::_count_under')",
+  "result_count": 3,
+  "results_omitted": 0,
+  "results": [
+    {
+      "id": 6630,
+      "kind": "Function",
+      "name": "_walk_chunks",
+      "qualified_name": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::_walk_chunks",
+      "file_path": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py",
+      "line_start": 120,
+      "line_end": 179,
+      "language": "python",
+      "parent_name": null,
+      "is_test": false,
+      "call_site": {
+        "line": 123
+      }
+    },
+    {
+      "id": 6632,
+      "kind": "Function",
+      "name": "chunk_repo",
+      "qualified_name": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::chunk_repo",
+      "file_path": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py",
+      "line_start": 182,
+      "line_end": 221,
+      "language": "python",
+      "parent_name": null,
+      "is_test": false,
+      "call_site": {
+        "line": 202
+      }
+    },
+    {
+      "id": 6630,
+      "kind": "Function",
+      "name": "_walk_chunks",
+      "qualified_name": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::_walk_chunks",
+      "file_path": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py",
+      "line_start": 120,
+      "line_end": 179,
+      "language": "python",
+      "parent_name": null,
+      "is_test": false,
+      "call_site": {
+        "line": 150
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": 39898,
+      "kind": "CALLS",
+      "source": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::_walk_chunks",
+      "target": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::_count_under",
+      "file_path": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py",
+      "line": 123,
+      "confidence": 1.0,
+      "confidence_tier": "EXTRACTED"
+    },
+    {
+      "id": 39934,
+      "kind": "CALLS",
+      "source": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::chunk_repo",
+      "target": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::_count_under",
+      "file_path": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py",
+      "line": 202,
+      "confidence": 1.0,
+      "confidence_tier": "EXTRACTED"
+    },
+    {
+      "id": 39907,
+      "kind": "CALLS",
+      "source": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::_walk_chunks",
+      "target": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::_count_under",
+      "file_path": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py",
+      "line": 150,
+      "confidence": 1.0,
+      "confidence_tier": "EXTRACTED"
+    }
+  ],
+  "distinct_nodes": 2,
+  "resolution_split": {
+    "direct": 3,
+    "unresolved": 0
+  }
+}

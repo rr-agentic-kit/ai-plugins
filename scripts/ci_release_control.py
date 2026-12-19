@@ -16,7 +16,10 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 import bump_plugins_version as bump  # noqa: E402
-from validate_plugin_versions import REPO_ROOT  # noqa: E402
+from validate_plugin_versions import (  # noqa: E402
+    REPO_ROOT,
+    _read_pyproject_version,
+)
 
 RELEASE_BRANCH = re.compile(r"^release/(?P<version>\d+\.\d+\.\d+)$")
 HOTFIX_BRANCH = re.compile(r"^hotfix/(?P<version>\d+\.\d+\.\d+)$")
@@ -128,8 +131,6 @@ def run_next_minor(version: str | None, repo_root: Path) -> int:
     if version:
         current = version.strip()
     else:
-        from validate_plugin_versions import _read_pyproject_version
-
         current = _read_pyproject_version(repo_root / "pyproject.toml")
     next_version = next_minor_version(current)
     _emit(
@@ -186,9 +187,11 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         return _fail(str(exc))
     except SystemExit as exc:
-        if exc.code not in (0, None):
-            return int(exc.code) if isinstance(exc.code, int) else 1
-        raise
+        if exc.code in (0, None):
+            raise
+        if isinstance(exc.code, int):
+            return exc.code
+        return _fail(str(exc.code))
     return _fail(f"unknown command: {args.command}")
 
 

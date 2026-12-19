@@ -46,6 +46,19 @@ When Checkstyle, Biome, or Spotless are configured, run them and map output to p
 **Run**: `mvn spotless:check` or `./gradlew spotlessCheck`  
 **Output**: Format-only; map to phase 7 as polish. Not primary for SRP/DRY.
 
+## Code graph (any language the graph parses)
+
+Run via **s-git** `change_context.py` (`skills/s-git/refs/change-context.md`; install-confirm gate applies), same target as `scope.json`, then `tool_seed.py crg`:
+
+| View | Phase | Notes |
+| ---- | ----- | ----- |
+| `hotspots --min-lines 40` (Function) | **2** | `god_method` |
+| `hotspots --min-lines 300 --kind Class` | **3** | `god_class` (size only — not cohesion) |
+| `dead-code` | **7** | `dead_code`; `escalate_human` unless `_private` — graph misses reflection / DI / entry points |
+
+**Run**: `python3 skills/s-git/scripts/change_context.py hotspots --target <scope> --min-lines 40 --out REFACTOR_DIR/seed-hotspots.json` (likewise `dead-code`, Class hotspots)
+**Output**: change-context result JSON; parse with `tool_seed.py crg`
+
 ## Phase 3 vs 4 (tool boundary)
 
 - **3 (red size):** Coupling / fan-out / >300 LOC — tools above + LLM via `pack-local-struct.md`. Emit `god_class` only here.

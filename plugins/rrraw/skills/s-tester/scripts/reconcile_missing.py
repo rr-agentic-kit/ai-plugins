@@ -34,6 +34,54 @@ def _load(path: Path) -> dict[str, Any]:
     return data
 
 
+def _bucket_signals(assess: dict[str, Any]) -> tuple[set[str], set[str]]:
+    """Return (missing_paths, excluded_paths) from assess signals."""
+    signals = list(assess.get("signals") or [])
+    # Also flatten scopes[].signals when present
+    for scope in assess.get("scopes") or []:
+        if isinstance(scope, dict):
+            signals.extend(scope.get("signals") or [])
+    missing_paths: set[str] = set()
+    excluded_paths: set[str] = set()
+    for sig in signals:
+        if not isinstance(sig, dict):
+            continue
+        path = sig.get("path") or sig.get("production_path") or ""
+        if not path:
+            continue
+        kind = sig.get("kind")
+        if kind in {"missing_test", "missing_coverage"}:
+            missing_paths.add(path)
+        elif kind == "non_testable":
+            excluded_paths.add(path)
+    return missing_paths, excluded_paths
+
+
+def _paths_of(rows: list[Any]) -> set[str]:
+    paths = {
+        (it.get("production_path") or it.get("path") or "")
+        for it in rows
+        if isinstance(it, dict)
+    }
+    paths.discard("")
+    return paths
+
+
+def _cross_check_missing(missing_data: dict[str, Any], errors: list[str]) -> bool:
+    """Append cross-check errors; return False when the equation must fail."""
+    ok = True
+    item_paths = _paths_of(missing_data.get("items") or [])
+    excl_paths = _paths_of(missing_data.get("excluded") or [])
+    if item_paths & excl_paths:
+        errors.append("identify-missing items∩excluded non-empty")
+        ok = False
+    reported_uncovered = list(missing_data.get("uncovered_production_paths") or [])
+    if reported_uncovered:
+        errors.append(f"identify-missing uncovered non-empty: {reported_uncovered}")
+        ok = False
+    return ok
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -53,38 +101,17 @@ def main() -> int:
 
     manifest = assess.get("scope_manifest") or {}
     production = list(manifest.get("production_files") or [])
-    signals = list(assess.get("signals") or [])
-    # Also flatten scopes[].signals when present
-    for scope in assess.get("scopes") or []:
-        if isinstance(scope, dict):
-            signals.extend(scope.get("signals") or [])
-
-    missing_paths: set[str] = set()
-    excluded_paths: set[str] = set()
-    for sig in signals:
-        if not isinstance(sig, dict):
-            continue
-        kind = sig.get("kind")
-        path = sig.get("path") or sig.get("production_path") or ""
-        if not path:
-            continue
-        if kind in {"missing_test", "missing_coverage"}:
-            missing_paths.add(path)
-        elif kind == "non_testable":
-            excluded_paths.add(path)
+    missing_paths, excluded_paths = _bucket_signals(assess)
 
     adequately = [
         p for p in production if p not in missing_paths and p not in excluded_paths
     ]
     # adequately already = production - missing - excluded; uncovered should be empty
-    uncovered: list[str] = []
-    for p in production:
-        in_missing = p in missing_paths
-        in_excluded = p in excluded_paths
-        in_adequate = p in adequately
-        buckets = sum([in_missing, in_excluded, in_adequate])
-        if buckets != 1:
-            uncovered.append(p)
+    uncovered = [
+        p
+        for p in production
+        if sum([p in missing_paths, p in excluded_paths, p in adequately]) != 1
+    ]
 
     left = len(missing_paths) + len(excluded_paths) + len(adequately)
     right = len(production)
@@ -104,26 +131,7 @@ def main() -> int:
             missing_data = _load(args.missing)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             return _fail(str(exc))
-        items = missing_data.get("items") or []
-        excl = missing_data.get("excluded") or []
-        item_paths = {
-            (it.get("production_path") or it.get("path") or "")
-            for it in items
-            if isinstance(it, dict)
-        }
-        item_paths.discard("")
-        excl_paths = {
-            (it.get("production_path") or it.get("path") or "")
-            for it in excl
-            if isinstance(it, dict)
-        }
-        excl_paths.discard("")
-        if item_paths & excl_paths:
-            errors.append("identify-missing items∩excluded non-empty")
-            equation_ok = False
-        reported_uncovered = list(missing_data.get("uncovered_production_paths") or [])
-        if reported_uncovered:
-            errors.append(f"identify-missing uncovered non-empty: {reported_uncovered}")
+        if not _cross_check_missing(missing_data, errors):
             equation_ok = False
 
     payload = {
