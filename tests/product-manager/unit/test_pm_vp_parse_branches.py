@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pm_validate as vp
+import pm_validate.parse as parse_mod
 import pytest
-from pm_validate import parse as parse_mod
 
 
 def _error(code: str, message: str, item_id: str | None = None) -> vp.Issue:
