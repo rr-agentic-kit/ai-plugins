@@ -128,23 +128,3 @@ def test_business_case_missing_fields(tmp_path: Path) -> None:
     )
     issues = vp.check_business_case(tmp_path)
     assert "BUSINESS_CASE_FIELDS" in error_codes(issues)
-
-
-MINIMAL_EXECUTE_SLICE: dict = {
-    "track": "0.1",
-    "docs": "0.1.7",
-    "product": "0.1.0?",
-    "slice_id": "slice-001",
-    "why": "Guest checkout without account friction",
-    "capabilities": ["Guest may pay without account"],
-    "constraints": ["PCI vault via existing payment adapter (deltas/PRD-3.md)"],
-    "non_goals": ["Loyalty rewrite"],
-    "success_signal": "Guest completes payment without creating an account",
-    "pins": {
-        "requirement_ids": ["PRD-3.1"],
-        "parents": ["PRD-3"],
-        "delta_paths": ["deltas/PRD-3.md"],
-        "architecture_rev": "draft",
-        "ac_refs": ["prd.md § Guest checkout AC"],
-    },
-}

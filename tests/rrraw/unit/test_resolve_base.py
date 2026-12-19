@@ -200,7 +200,7 @@ def test_gitlab_target_lookup(
     monkeypatch.setattr(
         resolve_base, "detect", lambda: Remote("gitlab", "gitlab.com", "o", "r")
     )
-    monkeypatch.setattr(resolve_base, "default_glab", lambda: object())
+    monkeypatch.setattr(resolve_base, "default_glab", object)
     monkeypatch.setattr(resolve_base, "opened_mrs_for_branch", lambda _c, _b: mrs)
 
     assert resolve_base._open_request_target("feature/x") == expected
