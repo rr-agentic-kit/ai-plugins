@@ -50,7 +50,7 @@ Per unit, in order:
 
 ### `js-s6` Write results
 
-- Create `opportunities/{opp}/` (name per `refs/shared/settings-schema.md` Opportunity folder name; `{posted}` = publication date from the posting, else `undated`). Write `position-details.md` from `refs/templates/position-details.template.md` and `company-details.md` from `refs/templates/company-details.template.md`. Fill only what the posting or company page states. Run `refs/gates.md` on each file before the next.
+- Create `opportunities/{opp}/` (name per `refs/shared/settings-schema.md` Opportunity folder name; `{posted}` = publication date from the posting, else the found date, today). Write `position-details.md` from `refs/templates/position-details.template.md` and `company-details.md` from `refs/templates/company-details.template.md`. Fill only what the posting or company page states. Run `refs/gates.md` on each file before the next.
 - After each unit: Edit that unit's entry and `seen_urls` in the status file (`refs/search-status.md` Write rules). Set `run.state` to `complete` after the last unit.
 - **Done when:** all units are `done`, `partial`, `failed`, or `skipped`, and the status file matches disk.
 

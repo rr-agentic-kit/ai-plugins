@@ -102,7 +102,7 @@ A role open in several cities or countries is one opportunity folder with a `loc
 
 `{opp}` = `{posted}.{company}.{role}.{countries}`. Dates lead the name so folders sort by age and old ones are easy to delete.
 
-- `{posted}`: the posting's publication date, `YYYY-MM-DD`. Not stated by the posting → `undated`. Never substitute the found date. Frontmatter `posted` in `position-details.md` must match.
+- `{posted}`: the posting's publication date, `YYYY-MM-DD`. Not stated by the posting → the found date (today), as a folder-name fallback only; never write the fallback into frontmatter. Frontmatter `posted` in `position-details.md` is the stated date, else `unknown`.
 - `{countries}`: lowercase ISO codes of the posting's matching locations, sorted, joined by `-` (`pt-de`). More than 3 → `multi`. Remote with no country → `remote`.
 - `{countries}` is fixed when the folder is created. A location found later is added to `position-details.md` (`locations`, `countries`) and the folder name stays; the name is a creation-time label, not a live index.
 - Sent dates live in the file names inside the folder (`resume.sent-2026-12-12.pdf`), so a folder shows when each version went out.

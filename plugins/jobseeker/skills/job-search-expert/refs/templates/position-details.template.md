@@ -8,7 +8,7 @@ sent: unknown            # YYYY-MM-DD of the latest send
 company: {Company}
 role: {Role title exactly as posted}
 level: unknown           # as stated, e.g. Senior, Staff
-posted: unknown          # YYYY-MM-DD; matches the file-name prefix (`undated` there)
+posted: unknown          # YYYY-MM-DD; matches the file-name prefix; when `unknown`, the prefix is the `found` date
 closes: unknown          # application deadline if stated
 found: YYYY-MM-DD
 language: unknown        # posting language
