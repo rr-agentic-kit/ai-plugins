@@ -84,7 +84,7 @@ See `refs/disambiguation.md` → Workflow intent detection.
 
 ## Role variants
 
-Four variants (Staff SWE/Platform, AI Engineer, ML Engineer, Hybrid).
+Defaults: Staff SWE/Platform, AI Engineer, ML Engineer, Hybrid. A user-declared set (`resume.variants`, `search.roles[].variant_slug`) replaces them.
 Lock one before any tailor flow. See `refs/disambiguation.md` → Role variant classification.
 Load keyword taxonomy from `refs/reference/keyword-taxonomies.md` for the locked variant.
 
