@@ -37,7 +37,7 @@ Fields and defaults: `refs/shared/setup.md`. Skill-specific asks:
 | Gate id | Options | When |
 |---------|---------|------|
 | `search-resume` | Continue / Re-search / Start over | Status file exists |
-| `site-approve` | Add / Skip, per researched board | Setup research |
+| `site-approve` | Add / Skip, per researched board; above 4 candidates, one multi-select per evidence tier | Setup research |
 | `browser-optin` | Use browser for this site / Manual links only | Login-walled enabled site without opt-in |
 | `diff-confirm` | Apply / Edit / Cancel | Every settings write |
 | `shortlist` | Shortlist / Reject / Later, per result | After the ranked table |
