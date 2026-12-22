@@ -120,19 +120,8 @@ def test_link_scheme(target: str, expected: str | None) -> None:
     assert link_scheme(target) == expected
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "defect: Windows drive path 'C:\\x' is treated as scheme 'c' so it is "
-        "skipped by link resolution instead of being flagged as non-relative"
-    ),
-)
 def test_link_scheme_windows_drive_is_not_url() -> None:
     assert link_scheme("C:\\x") is None
-
-
-def test_link_scheme_windows_drive_current_behaviour_pinned() -> None:
-    assert link_scheme("C:\\x") == "c"
 
 
 # --- links.resolve_link ---------------------------------------------------------
@@ -191,14 +180,6 @@ def test_resolve_link_non_file_source_resolves_from_plugin_root(
 # --- models.AuditContext.load ---------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=UnicodeDecodeError,
-    reason=(
-        "defect: AuditContext.load reads with read_text(encoding='utf-8') and "
-        "lets UnicodeDecodeError escape instead of returning a critical check"
-    ),
-)
 def test_load_non_utf8_target_returns_failed_check(tmp_path: Path) -> None:
     target = tmp_path / "skills" / "s" / "SKILL.md"
     target.parent.mkdir(parents=True)
@@ -206,12 +187,6 @@ def test_load_non_utf8_target_returns_failed_check(tmp_path: Path) -> None:
     loaded = AuditContext.load(tmp_path, "skills/s/SKILL.md")
     assert isinstance(loaded, list)
     assert loaded[0]["result"] == "FAIL"
-
-
-def test_load_non_utf8_target_current_behaviour_raises(tmp_path: Path) -> None:
-    (tmp_path / "bad.md").write_bytes(b"\xff\xfe\x00")
-    with pytest.raises(UnicodeDecodeError):
-        AuditContext.load(tmp_path, "bad.md")
 
 
 def test_load_directory_target_reports_file_not_found(tmp_path: Path) -> None:

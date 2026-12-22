@@ -55,6 +55,25 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _validated_name(name: str) -> str:
+    if is_reserved_branch_name(name):
+        die(f"refusing reserved branch name: {name}", prog=PROG)
+    if " " in name:
+        die("branch name must not contain spaces", prog=PROG)
+    return name
+
+
+def _ensure_branch_free(git: GitRunner, repo_root: Path, name: str) -> None:
+    with contextlib.suppress(GitError):
+        git.run(
+            ["show-ref", "--verify", "--quiet", f"refs/heads/{name}"], cwd=repo_root
+        )
+        die(f"local branch already exists: {name}", prog=PROG)
+    with contextlib.suppress(GitError):
+        git.run(["ls-remote", "--exit-code", "--heads", "origin", name], cwd=repo_root)
+        die(f"remote branch already exists: origin/{name}", prog=PROG)
+
+
 def main(argv: list[str] | None = None) -> int:
     ns = parse_args(argv)
     if ns.help:
@@ -64,11 +83,7 @@ def main(argv: list[str] | None = None) -> int:
         print(usage())
         return 2
 
-    name = ns.name
-    if is_reserved_branch_name(name):
-        die(f"refusing reserved branch name: {name}", prog=PROG)
-    if " " in name:
-        die("branch name must not contain spaces", prog=PROG)
+    name = _validated_name(ns.name)
 
     repo_root = REPO_ROOT
     gh = GhRunner(ns.repo)
@@ -79,15 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     base = pick_release_branch(branches, ns.base, prog=PROG)
 
     git.run(["fetch", "origin", base], cwd=repo_root)
-    with contextlib.suppress(GitError):
-        git.run(
-            ["show-ref", "--verify", "--quiet", f"refs/heads/{name}"], cwd=repo_root
-        )
-        die(f"local branch already exists: {name}", prog=PROG)
-
-    with contextlib.suppress(GitError):
-        git.run(["ls-remote", "--exit-code", "--heads", "origin", name], cwd=repo_root)
-        die(f"remote branch already exists: origin/{name}", prog=PROG)
+    _ensure_branch_free(git, repo_root, name)
 
     git.run(["checkout", "--no-track", "-b", name, f"origin/{base}"], cwd=repo_root)
     emit("status=created", f"branch={name}", f"base={base}")

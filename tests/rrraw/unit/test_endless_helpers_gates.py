@@ -186,14 +186,6 @@ def test_packing_probes_micro_retry_takes_precedence_over_collision(plans, capsy
     assert capsys.readouterr().out.splitlines()[0] == "probe: micro_packs"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "defect: STEP_LINE_RE is anchored with ^ without re.MULTILINE, so a plan "
-        "that starts with frontmatter never counts any step and micro_packs is "
-        "unreachable for real plans"
-    ),
-)
 def test_packing_probes_micro_packs_detected_on_real_plan_files(plans):
     _plan(plans, "trp-a.md", steps=1, files=["a.py"])
     _plan(plans, "trp-b.md", steps=1, files=["b.py"])

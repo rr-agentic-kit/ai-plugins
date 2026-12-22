@@ -79,20 +79,6 @@ def test_tail_streak_write_tool_ends_tail() -> None:
     assert _tail_explore_streak(events) == 1
 
 
-def test_tail_streak_case_sensitive_pins_current_behaviour() -> None:
-    """Pin: tail streak ignores lowercase names that _explore_streak accepts."""
-    events = [_ev("read"), _ev("read"), _ev("read")]
-    assert _explore_streak(events) == 3
-    assert _tail_explore_streak(events) == 0
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "likely defect: _tail_explore_streak is case-sensitive while "
-        "_explore_streak accepts EXPLORE_TOOLS_LOWER"
-    ),
-)
 def test_tail_streak_parity_with_explore_streak_on_lowercase() -> None:
     events = [_ev("read"), _ev("grep"), _ev("glob")]
     assert _tail_explore_streak(events) == _explore_streak(events)
@@ -138,12 +124,10 @@ def test_thrash_write_in_middle_prevents_hit() -> None:
 
 
 def test_thrash_window_caps_lowercase_streak_at_window_size() -> None:
-    # Lowercase names only count via the windowed streak (tail is case-sensitive).
     events = [_ev("grep") for _ in range(EXTREME_THRASH + 3)]
     hit = score_tool_thrash(events)
     assert hit is not None
-    assert hit.extreme is False
-    assert hit.evidence.startswith(f"{THRASH_WINDOW} consecutive")
+    assert hit.extreme is True
 
 
 # --- score_reread ----------------------------------------------------------

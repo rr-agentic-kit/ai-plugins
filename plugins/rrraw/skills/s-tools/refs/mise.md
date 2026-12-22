@@ -12,7 +12,24 @@
 - **just** = preferred human/hook façade when present (`just test` → `mise run test`).
 - Application deps stay on the project PM (`uv` + `pyproject.toml` here) — mise wraps execution, not duplicate lockfiles.
 
-Pin in `[tools]` anything automation invokes: `uv`, `node`, `bun`, `go`, `rust`, `java`, `maven`, `gradle`, `just`, `lefthook`, linters, agent CLIs (`claude-code`, `cursor-agent`). **`[tasks]` bodies use `mise exec -- <cli>`** for those tools (`mise exec -- go`, `mise exec -- cargo`, `mise exec -- gradle`, `mise exec -- npm`, `mise exec -- uv run …` for Python, etc.) — not system PATH, not `./gradlew` / `./mvnw`.
+Pin in `[tools]` anything automation invokes: `uv`, `node`, `bun`, `go`, `rust`, `java`, `maven`, `gradle`, `just`, `lefthook`, linters, agent CLIs (`claude-code`, `cursor-agent`, `agy`). **`[tasks]` bodies use `mise exec -- <cli>`** for those tools (`mise exec -- go`, `mise exec -- cargo`, `mise exec -- gradle`, `mise exec -- npm`, `mise exec -- uv run …` for Python, etc.) — not system PATH, not `./gradlew` / `./mvnw`.
+
+## Task SoT mode
+
+Each repo picks **one** owner for task bodies; never split bodies across both.
+
+| Mode | Detect | Bodies live in | `mise.toml` holds | Hooks / CI call |
+|------|--------|----------------|-------------------|-----------------|
+| `mise` (default) | `[tasks]` in `mise.toml`, or neither exists | `mise.toml` `[tasks]` | tools + tasks | `just <recipe>` → `mise run <task>`, or `mise run` |
+| `just` | `justfile` recipes contain real bodies and `mise.toml` has no `[tasks]` | `justfile` | `[tools]` + lock only | `just <recipe>` |
+
+On `--setup` with neither present → AskQuestion `mise` | `just`. The sections below describe `mise` mode; in `just` mode apply them with these substitutions:
+
+- Task `a:b` → recipe `a-b` (just names cannot contain `:`): `test-unit`, `test-coverage`.
+- Every tool call inside a recipe is `mise exec -- <cli>` (hooks and CI have no shell activation).
+- Add `set positional-arguments`; dual-mode recipes use a shebang body and forward `"$@"` in **both** branches (invariant 5 / `mi-flags-forwarded` still apply). No `--` hop exists, so the `just` row of *Argument survival* is moot.
+- `ci:sync` → recipe `ci-sync` (`mise install --locked` then `uv sync`); bootstrap docs say `mise install --locked` first, then `just ci-sync`.
+- Checklist ids: `mi-tasks` → "checks exposed as justfile recipes", `mi-wraps-uv` → "`mise exec -- uv run` inside recipes", `mi-args-hop` → n/a, plus **`mi-just-no-tasks`**: `mise.toml` has no `[tasks]`.
 
 ## Task naming convention
 
@@ -29,7 +46,7 @@ Pin in `[tools]` anything automation invokes: `uv`, `node`, `bun`, `go`, `rust`,
 
 ## Invariants / best practices
 
-1. **Commit** `mise.toml` and `mise.lock` when CI uses `mise install --locked`.
+1. **Commit** `mise.toml`, `mise.lock`, and any `.mise/locks/**` sidecars the lock references (npm tools) when CI uses `mise install --locked`.
 2. **Pin** tools that change observable behavior; lock captures resolved versions after `mise install`.
 3. **`[tasks]`** — one body per check; lefthook/just/CI call `mise run <task>` (or `just` → mise).
 4. **Path-arg filters** — when hooks pass config triggers (`pyproject.toml`) alongside sources, formatter tasks keep flags + `*.py` only (exit 0 if none); do not feed TOML/lock to Black.

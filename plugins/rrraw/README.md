@@ -78,6 +78,8 @@ Flags, actions, and gates → each skill’s [README](skills/rr-main/README.md).
 
 Prose gates (cascade docs, PR/MR summaries) require the separate `humanizer` plugin (`humanizer:humanizer`). Claude Code installs it as a declared dependency. Cursor manifests have no dependency field, so Cursor users must install `humanizer` by hand.
 
+Change context (review scope and blast radius, refactor call sites and seeds, impacted-test selection, triage callers, prepare research) comes from [code-review-graph](https://github.com/tirth8205/code-review-graph) `>=2.4,<3` through one script, **s-git** `scripts/change_context.py`. The first skill that needs it asks before running `uv tool install` (or `pipx install`); if you decline or the install fails, that skill stops. It runs locally, sends no telemetry, and keeps its graph in a self-ignoring `.code-review-graph/` at the repo root. It works the same way in Claude Code, Cursor, and Codex because it runs through Bash, not MCP.
+
 ## Install
 
 ### Cursor

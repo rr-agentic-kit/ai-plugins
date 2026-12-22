@@ -16,12 +16,10 @@ from jsonschema import Draft7Validator
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_DIR = Path(__file__).resolve().parent / "schemas" / "cursor"
 
-CURSOR_MARKETPLACE = REPO_ROOT / ".cursor-plugin" / "marketplace.json"
-CLAUDE_MARKETPLACE = REPO_ROOT / ".claude-plugin" / "marketplace.json"
-
 _CURSOR_PLUGIN_JSON = ".cursor-plugin/plugin.json"
 _CLAUDE_PLUGIN_JSON = ".claude-plugin/plugin.json"
 _ROOT_PLUGIN_JSON = "plugin.json"
+_MARKETPLACE_JSON = "marketplace.json"
 
 _MANIFEST_VERSION_PATHS = (
     _CURSOR_PLUGIN_JSON,
@@ -86,6 +84,22 @@ def _as_plugin_list(value: object) -> list[Any]:
     return value if isinstance(value, list) else []
 
 
+def _resolve_plugin_dir(
+    repo_root: Path, name: object, source: object
+) -> tuple[Path | None, str]:
+    """Return (plugin_dir, error); plugin_dir is None when the source is bad."""
+    if not isinstance(source, str) or not source.strip():
+        return None, f'Plugin "{name}": missing source'
+    plugin_dir = (repo_root / source).resolve()
+    try:
+        plugin_dir.relative_to(repo_root.resolve())
+    except ValueError:
+        return None, f'Plugin "{name}": source escapes repo: {source}'
+    if not plugin_dir.is_dir():
+        return None, f'Plugin "{name}": source directory "{source}" does not exist'
+    return plugin_dir, ""
+
+
 def _validate_cursor_plugin_entry(
     *,
     repo_root: Path,
@@ -98,17 +112,9 @@ def _validate_cursor_plugin_entry(
 
     name = entry.get("name", "<unknown>")
     source = entry.get("source")
-    if not isinstance(source, str) or not source.strip():
-        return [f'Plugin "{name}": missing source']
-
-    plugin_dir = (repo_root / source).resolve()
-    try:
-        plugin_dir.relative_to(repo_root.resolve())
-    except ValueError:
-        return [f'Plugin "{name}": source escapes repo: {source}']
-
-    if not plugin_dir.is_dir():
-        return [f'Plugin "{name}": source directory "{source}" does not exist']
+    plugin_dir, source_error = _resolve_plugin_dir(repo_root, name, source)
+    if plugin_dir is None:
+        return [source_error]
 
     plugin_json_path = plugin_dir / _CURSOR_PLUGIN_JSON
     if not plugin_json_path.is_file():
@@ -176,26 +182,37 @@ def _validate_claude_name_parity(
     return errors
 
 
+def _manifest_versions(plugin_dir: Path, repo_root: Path) -> list[tuple[str, str]]:
+    versions: list[tuple[str, str]] = []
+    for rel in _MANIFEST_VERSION_PATHS:
+        path = plugin_dir / rel
+        if not path.is_file():
+            continue
+        data = _load_json(path)
+        version = data.get("version") if isinstance(data, dict) else None
+        if isinstance(version, str):
+            versions.append((path.relative_to(repo_root).as_posix(), version))
+    return versions
+
+
 def _validate_manifest_versions(repo_root: Path, sources: dict[Path, str]) -> list[str]:
     errors: list[str] = []
     for plugin_dir, name in sources.items():
-        versions: list[tuple[str, str]] = []
-        for rel in _MANIFEST_VERSION_PATHS:
-            path = plugin_dir / rel
-            if not path.is_file():
-                continue
-            data = _load_json(path)
-            if not isinstance(data, dict):
-                continue
-            version = data.get("version")
-            if isinstance(version, str):
-                versions.append((path.relative_to(repo_root).as_posix(), version))
-        unique = {v for _, v in versions}
-        if len(unique) > 1:
+        versions = _manifest_versions(plugin_dir, repo_root)
+        if len({v for _, v in versions}) > 1:
             errors.append(f'Plugin "{name}": manifest versions differ:')
-            for rel_path, version in versions:
-                errors.append(f"  {rel_path}: {version}")
+            errors.extend(f"  {rel_path}: {version}" for rel_path, version in versions)
     return errors
+
+
+def _load_claude_plugins(repo_root: Path) -> list[Any]:
+    path = repo_root / ".claude-plugin" / _MARKETPLACE_JSON
+    marketplace: dict[str, Any] = {}
+    if path.is_file():
+        loaded = _load_json(path)
+        if isinstance(loaded, dict):
+            marketplace = loaded
+    return _as_plugin_list(marketplace.get("plugins", []))
 
 
 def validate(repo_root: Path = REPO_ROOT) -> list[str]:
@@ -203,7 +220,7 @@ def validate(repo_root: Path = REPO_ROOT) -> list[str]:
     marketplace_v = _validator("marketplace.schema.json")
     plugin_v = _validator("plugin.schema.json")
 
-    cursor_marketplace_path = repo_root / ".cursor-plugin" / "marketplace.json"
+    cursor_marketplace_path = repo_root / ".cursor-plugin" / _MARKETPLACE_JSON
     if not cursor_marketplace_path.is_file():
         return [".cursor-plugin/marketplace.json not found"]
 
@@ -231,14 +248,7 @@ def validate(repo_root: Path = REPO_ROOT) -> list[str]:
             )
         )
 
-    claude_marketplace: dict[str, Any] = {}
-    claude_marketplace_path = repo_root / ".claude-plugin" / "marketplace.json"
-    if claude_marketplace_path.is_file():
-        loaded = _load_json(claude_marketplace_path)
-        if isinstance(loaded, dict):
-            claude_marketplace = loaded
-
-    claude_plugins = _as_plugin_list(claude_marketplace.get("plugins", []))
+    claude_plugins = _load_claude_plugins(repo_root)
     sources = _collect_sources(repo_root, plugins, claude_plugins)
     errors.extend(_validate_claude_name_parity(repo_root, claude_plugins))
     errors.extend(_validate_manifest_versions(repo_root, sources))

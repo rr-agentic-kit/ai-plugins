@@ -8,16 +8,17 @@ Development tooling applies to the **monorepo checkout** only. Installed plugins
 - **Python 3.14**
 - [just](https://github.com/casey/just) (e.g. `brew install just`) — `ruff` / `black` path SoT in [`justfile`](justfile)
 - [lefthook](https://lefthook.dev/) — pinned in `mise.toml` (with `uv`, agent CLIs)
-- [actionlint](https://github.com/rhysd/actionlint) (e.g. `brew install actionlint`) — runs when staging `.github/workflows/*`
-- [mise](https://mise.jdx.dev/) — pins `uv`, agent CLIs, and **task bodies** (`mise.toml` / `mise.lock`); hooks/CI call `just …` → `mise run …`
+- `actionlint` and `just` are pinned in `mise.toml` (installed by `mise install --locked`); actionlint runs when staging `.github/workflows/*`
+- [mise](https://mise.jdx.dev/) — pins tools only (`uv`, `just`, `actionlint`, `lefthook`, agent CLIs in `mise.toml` / `mise.lock`); **task bodies live in the `justfile`** and call tools via `mise exec --`; hooks/CI call `just …`
 
 ## Setup
 
 From the repository root:
 
 ```bash
-mise run ci:sync
-mise run hooks:install
+mise install --locked   # bootstraps just, uv, lefthook, actionlint
+just ci-sync
+just hooks-install
 ```
 
 **Hook time budgets:** **pre-commit ≤ 30s** wall clock (parallel jobs); **pre-push ≤ 3m**. Exceeding that means shrink `test:unit`, tighten globs, or document a worthwhile-wait exception in [`lefthook.yml`](lefthook.yml) (see s-tools lefthook ref).
@@ -35,7 +36,7 @@ lefthook run pre-push --all-files
 
 ## Quality checks (local)
 
-Same entrypoints as [`.github/workflows/python-quality.yml`](.github/workflows/python-quality.yml) (`just` → `mise run` in [`mise.toml`](mise.toml)):
+Same entrypoints as [`.github/workflows/python-quality.yml`](.github/workflows/python-quality.yml) (recipes in the [`justfile`](justfile)):
 
 ```bash
 just ruff
@@ -65,6 +66,7 @@ Ad-hoc / plugin-scoped (dev only — not hook surface):
 ```bash
 uv run pytest tests/context-eng-hero/ -v
 uv run pytest tests/rrraw/ -v
+uv run pytest tests/product-manager/ -v
 uv run pytest tests/humanizer/ -v
 ```
 
@@ -102,11 +104,11 @@ cd plugins/context-eng-hero
 uv run --project ../.. python scripts/audit_static.py . skills/recipe-context-engineer/SKILL.md
 ```
 
-End users and agents inside the **installed plugin** use plugin-only bootstrap — see `plugins/context-eng-hero/CLAUDE.md` **Python runtime**.
+End users and agents inside the **installed plugin** use plugin-only bootstrap — see `plugins/context-eng-hero/AGENTS.md` **Python runtime**.
 
 ## Version alignment
 
-`pyproject.toml` `[project].version` and each plugin’s `.cursor-plugin/plugin.json` and `.claude-plugin/plugin.json` `version` fields must match. CI and pre-push run:
+`pyproject.toml` `[project].version` and each plugin’s `.cursor-plugin/plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, and `.antigravity-plugin/plugin.json` `version` fields must match. CI and pre-push run:
 
 ```bash
 just validate-versions
@@ -127,10 +129,26 @@ From repo root (`just validate-plugins`):
 - `claude plugin validate` on the repo root and each `plugins/*/` (via mise)
 - `scripts/validate_cursor_plugins.py` — Cursor has no CLI `plugin validate`; this mirrors [cursor/plugins `validate-plugins.mjs`](https://github.com/cursor/plugins/blob/main/scripts/validate-plugins.mjs) (JSON Schema + name/source/version parity + `refs/**/skill.md` case-fold guard)
 
+- `scripts/codex_plugins.py --check` — Codex manifests (`.agents/plugins/marketplace.json`, `plugins/*/.codex-plugin/plugin.json`) are generated from the Claude manifests; run `uv run python scripts/codex_plugins.py` to regenerate after manifest edits
+- `scripts/antigravity_plugins.py --check --validate-cli` — Antigravity manifests (`.agents/plugins.json`, `plugins/*/.antigravity-plugin/plugin.json`) are generated from Claude + Cursor manifests and validated with `agy plugin validate --json` (rejecting all errors and any warning outside known multi-tool files); run `uv run python scripts/antigravity_plugins.py` to regenerate after manifest edits
+
 ```bash
 mise install
-just validate-plugins
+just validate-plugins   # = validate-claude + validate-cursor + validate-codex + validate-antigravity
 ```
+
+### Per-runtime marketplace e2e
+
+Register marketplace / stage plugins → install every catalog plugin → list, in a throwaway config dir (`scripts/e2e_marketplace.py`). Not part of `just test`; CI runs them in the `e2e` matrix job.
+
+| Target | What it does |
+|--------|--------------|
+| `just e2e-claude` | `claude plugin marketplace add/list`, `plugin install/list --json` |
+| `just e2e-codex` | `codex plugin marketplace add/list`, `plugin add/list --json` |
+| `just e2e-antigravity` | Stages clean plugin trees (no `.venv`), runs `agy plugin install` and `agy plugin list --json` in an isolated `HOME` (verifies enabled state, skills, and hooks) |
+| `just e2e-cursor` | Alias of `validate-cursor` (manifest validation). `cursor-agent` has no plugin install/list CLI and its marketplace commands need `CURSOR_API_KEY`, so no register/install flow is run |
+
+`just e2e` runs all four. Cursor install/list gap is tracked here until the CLI adds it.
 
 ## Fork notes
 

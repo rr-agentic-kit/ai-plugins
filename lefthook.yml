@@ -1,4 +1,4 @@
-# Local git hooks. Install: `mise run hooks:install` (pins lefthook in mise.toml)
+# Local git hooks. Install: `just hooks-install` (lefthook pinned in mise.toml; task bodies in justfile)
 # Budget: pre-commit ≤30s wall; pre-push ≤3m wall.
 # Scope: {staged_files}/{push_files} for linters; tight globs skip doc-only/skill-md commits.
 # Tests: glob = product+test Python only; test-unit scopes to touched tests when test-only.
@@ -96,6 +96,10 @@ pre-push:
         - "**/skill.md"
         - "scripts/validate_cursor_plugins.py"
         - "scripts/schemas/cursor/**"
+        - ".agents/plugins/**"
+        - ".agents/plugins.json"
+        - "scripts/codex_plugins.py"
+        - "scripts/antigravity_plugins.py"
         - "mise.toml"
         - "mise.lock"
       run: just validate-plugins

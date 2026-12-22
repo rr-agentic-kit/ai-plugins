@@ -1,0 +1,28 @@
+{
+  "status": "ok",
+  "summary": "Showing 2 of 2 impacted files (best-first).",
+  "changed_files": [
+    "plugins/rrraw/skills/s-refactor/scripts/tool_seed.py",
+    "plugins/rrraw/skills/s-review/scripts/chunk_scope.py"
+  ],
+  "changed_file_count": 2,
+  "changed_files_omitted": 0,
+  "unmatched_files": [],
+  "unmatched_files_total": 0,
+  "unmatched_files_truncated": false,
+  "impacted_files": [
+    "tests/rrraw/unit/test_s_refactor_helpers.py",
+    "tests/rrraw/unit/test_s_review_chunk_scope.py"
+  ],
+  "impacted_file_count": 2,
+  "impacted_files_omitted": 0,
+  "total_impacted": 2,
+  "truncated": false,
+  "resolution": "all",
+  "unresolved_call_sites": 198,
+  "context_savings": {
+    "estimated": true,
+    "saved_tokens": 3770,
+    "saved_percent": 96
+  }
+}

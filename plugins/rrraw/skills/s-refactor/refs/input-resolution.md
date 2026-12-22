@@ -34,7 +34,7 @@ Scope resolution (MR merge-base recipe, production-source filter, positional nar
 
 When builder runs **refactor** stage (not handoff), parent pre-resolves scope:
 
-1. MR file list (s-review recipe — see **`refs/params.md`**).
+1. MR file list (`change_context.py files --target mr` — see **`refs/params.md`**).
 2. Intersect with files touched during current step **build** + **review** (`git diff` since pre-build snapshot or merge-base + step path hints from `{NNNN}-{step}.plan.md`).
 3. Empty intersection → parent **skips** refactor with note; sets `step_refactor_done: true` without loading this skill.
 4. Non-empty → pass as `payload.refactor.paths` + `scope: MR`.

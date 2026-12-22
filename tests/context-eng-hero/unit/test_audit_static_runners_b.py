@@ -154,22 +154,9 @@ def test_orchestrator_dash_separator_rows_are_not_counted() -> None:
     assert _is_orchestrator_skill(text) is False
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "defect: _ACTIONS_SECTION_RE greedy '(.*)' with a '\\Z' alternative in the "
-        "lookahead always consumes to end of text, so table rows from later "
-        "'## ' sections are counted as Actions rows"
-    ),
-)
 def test_orchestrator_rows_after_next_heading_are_not_counted() -> None:
     text = _actions(["a", "b"]) + "\n## Other\n\n| x | 1 |\n| y | 2 |\n| z | 3 |\n"
     assert _is_orchestrator_skill(text) is False
-
-
-def test_orchestrator_rows_after_next_heading_current_behaviour_counted() -> None:
-    text = _actions(["a", "b"]) + "\n## Other\n\n| x | 1 |\n| y | 2 |\n| z | 3 |\n"
-    assert _is_orchestrator_skill(text) is True
 
 
 # --- sections.run_sections: README orchestrator toggle --------------------------

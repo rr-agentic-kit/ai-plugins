@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "path": "plugins",
+      "include_only": [
+        "context-eng-hero",
+        "rrraw",
+        "jobseeker",
+        "humanizer",
+        "product-manager"
+      ]
+    }
+  ]
+}

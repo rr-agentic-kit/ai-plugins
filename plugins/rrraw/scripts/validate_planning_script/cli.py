@@ -105,8 +105,7 @@ def _run_sync_rewrite(args: argparse.Namespace) -> int | None:
     return None
 
 
-def main(argv: list[str] | None = None) -> int:
-    require_python()
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Validate rr-planner markdown item headers, graph, status, "
@@ -180,6 +179,12 @@ def main(argv: list[str] | None = None) -> int:
         f"Default: {{repo-root}}/{DOCS_ROOT_NAME}.",
     )
     parser.add_argument("--schema", type=Path, default=SCHEMA_PATH)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    require_python()
+    parser = _build_parser()
     args = parser.parse_args(argv)
     if args.setup:
         return _run_setup(args)

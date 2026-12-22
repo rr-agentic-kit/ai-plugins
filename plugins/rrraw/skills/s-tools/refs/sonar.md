@@ -10,7 +10,7 @@
 
 ## Coverage export parity
 
-- **Sonar feed SoT:** only **`test:coverage`** (locally `just test-coverage` → `mise run test:coverage`) generates files referenced in `sonar.python.coverage.reportPaths` (e.g. `coverage.xml`).
+- **Sonar feed SoT:** only **`test:coverage`** (locally `just test-coverage`; in `mise` mode that delegates to `mise run test:coverage`) generates files referenced in `sonar.python.coverage.reportPaths` (e.g. `coverage.xml`).
 - **Hooks / pre-push:** use **`test`** with in-process thresholds (`--cov-fail-under`, Vitest `coverage.thresholds`, etc.) — **not** `test:coverage` (`so-no-hook-xml`).
 - CI **quality** job may use `just test` (threshold); **sonarcloud** job alone runs `just test-coverage` then scan.
 
@@ -63,7 +63,7 @@ Comment in-file *why* a path is out of `sonar.sources` (e.g. skill scripts in `c
 | so-tests | `sonar.tests` aligns with test tree layout |
 | so-excl | Exclusions cover venv/cache/fixtures — not prod shortcuts |
 | so-coverage | Report path matches **`test:coverage`** output (`coverage.xml` or documented alt) |
-| so-coverage-task | CI Sonar job invokes `just test-coverage` / `mise run test:coverage`, not hook pytest |
+| so-coverage-task | CI Sonar job invokes `just test-coverage` (`mise` mode: `mise run test:coverage`), not hook pytest |
 | so-no-hook-xml | lefthook/pre-push does not use export task for routine pushes |
 | so-py-ver | Python version property matches project requires-python |
 | so-encoding | `sonar.sourceEncoding=UTF-8` (or project charset) |

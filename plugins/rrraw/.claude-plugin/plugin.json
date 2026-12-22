@@ -1,10 +1,10 @@
 {
   "name": "rrraw",
-  "version": "0.3.0-rc-5",
-  "description": "Discover (ES\u2192BRD + business-case) + Plan (PRD+) + build/test/review + local git + forge-agnostic CI",
+  "version": "0.3.0-rc-16",
+  "description": "Discover (ES→BRD + business-case) + Plan (PRD+) + build/test/review + local git + forge-agnostic CI",
   "license": "Unlicense",
   "author": {
-    "name": "ai-plugins maintainers"
+    "name": "github.com/rubenlr"
   },
   "skills": [
     "./skills/rr-main/",

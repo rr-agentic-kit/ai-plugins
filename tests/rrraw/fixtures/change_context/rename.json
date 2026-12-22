@@ -1,0 +1,73 @@
+{
+  "status": "ok",
+  "summary": "Rename preview: _count_under -> _count_files, 4 edit(s). Use apply_refactor_tool(refactor_id='a51dfb0c') to apply.",
+  "refactor_id": "a51dfb0c",
+  "type": "rename",
+  "old_name": "_count_under",
+  "new_name": "_count_files",
+  "qualified_name": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::_count_under",
+  "edits": [
+    {
+      "file": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py",
+      "line": 63,
+      "column": 5,
+      "old": "_count_under",
+      "new": "_count_files",
+      "site": "definition",
+      "confidence": "high"
+    },
+    {
+      "file": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py",
+      "line": 123,
+      "column": 13,
+      "old": "_count_under",
+      "new": "_count_files",
+      "site": "call",
+      "confidence": "high"
+    },
+    {
+      "file": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py",
+      "line": 150,
+      "column": 15,
+      "old": "_count_under",
+      "new": "_count_files",
+      "site": "call",
+      "confidence": "high"
+    },
+    {
+      "file": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py",
+      "line": 202,
+      "column": 17,
+      "old": "_count_under",
+      "new": "_count_files",
+      "site": "call",
+      "confidence": "high"
+    }
+  ],
+  "stats": {
+    "high": 4,
+    "medium": 0,
+    "low": 0
+  },
+  "created_at": 1797180281.226152,
+  "total": 4,
+  "truncated": false,
+  "_hints": {
+    "next_steps": [
+      {
+        "tool": "query_graph_tool",
+        "suggestion": "Verify call sites before applying a rename"
+      },
+      {
+        "tool": "detect_changes_tool",
+        "suggestion": "Check risk of the refactored code"
+      },
+      {
+        "tool": "semantic_search_nodes_tool",
+        "suggestion": "Find related symbols to also rename"
+      }
+    ],
+    "related": [],
+    "warnings": []
+  }
+}

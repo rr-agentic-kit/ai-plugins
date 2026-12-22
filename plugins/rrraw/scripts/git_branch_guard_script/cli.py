@@ -43,9 +43,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--runtime",
-        choices=("cursor", "claude"),
+        choices=("cursor", "claude", "antigravity"),
         required=True,
-        help="Emit cursor or claude deny shape",
+        help="Emit cursor, claude, or antigravity deny shape",
     )
     return parser
 

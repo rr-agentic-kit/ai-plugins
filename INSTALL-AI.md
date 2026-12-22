@@ -11,7 +11,7 @@ Install or update selected **ai-plugins** marketplace plugins into the user’s 
 | Marketplace name | `ai-plugins` |
 | Repo | `https://github.com/rr-agentic-kit/ai-plugins` |
 | GitHub shorthand | `rr-agentic-kit/ai-plugins` |
-| Catalog plugins | `context-eng-hero`, `rrraw`, `jobseeker`, `humanizer` |
+| Catalog plugins | `context-eng-hero`, `rrraw`, `jobseeker`, `humanizer`, `product-manager` |
 | Scope (Claude CLI) | `user` |
 
 Happy path needs no external doc lookups. If a command fails in a way not covered below, fetch the drift URLs in **Where to re-check for drift**.
@@ -20,10 +20,11 @@ Happy path needs no external doc lookups. If a command fails in a way not covere
 
 Branch on the session:
 
-1. **Claude Code** if any of: `claude` is on `PATH`, the user is in a Claude Code session, or slash commands like `/plugin` are available.
-2. **Cursor** if any of: Cursor Agent / IDE context, `~/.cursor` exists as the product home, or the user is clearly in Cursor.
-3. If both signals appear, prefer the product the user is actively using for this chat. If still ambiguous, run Claude steps when `claude` works; otherwise Cursor steps.
-4. Proceed to **Step 1** (plugin selection), then **Step A** (Claude) or **Step B** (Cursor).
+1. **Antigravity (GUI or CLI)** if any of: running inside Antigravity App / IDE / `agy` CLI, `agy` is on `PATH`, or `~/.gemini/config` is the active agent home.
+2. **Claude Code** if any of: `claude` is on `PATH`, the user is in a Claude Code session, or Claude Code slash commands like `/plugin` are available.
+3. **Cursor** if any of: Cursor Agent / IDE context, `~/.cursor` exists as the product home, or the user is clearly in Cursor.
+4. If multiple signals appear, prefer the product the user is actively using for this chat.
+5. Proceed to **Step 1** (plugin selection), then **Step A** (Claude), **Step B** (Cursor), or **Step C** (Antigravity).
 
 ## Step 1 — ask which plugins; label install vs update
 
@@ -32,6 +33,7 @@ Branch on the session:
 1. Detect which catalog plugins are **already present**:
    - **Claude Code:** `claude plugin list` — treat as present if `name@ai-plugins` (or equivalent) is listed.
    - **Cursor:** present if `~/.cursor/plugins/local/<name>` exists (directory or symlink).
+   - **Antigravity:** run `agy plugin list --json` (if `agy` is on `PATH`) or check whether `~/.gemini/config/plugins/<name>` exists.
 2. Build a plan line per catalog plugin using exactly this format (one line each):
 
    ```text
@@ -39,16 +41,17 @@ Branch on the session:
    rrraw update
    jobseeker install
    humanizer install
+   product-manager install
    ```
 
    Rules:
    - `{plugin name} install` — not present yet.
    - `{plugin name} update` — already present.
-   `rrraw` requires `humanizer`: if the user selects `rrraw`, apply `humanizer` too (Cursor does not resolve this automatically).
+   `rrraw` and `product-manager` require `humanizer`: if the user selects either, apply `humanizer` too (Cursor and Antigravity do not resolve plugin dependencies automatically).
 3. Show that list to the user and ask which plugins to apply (any subset, or all). Wait for the answer.
 4. Operate **only** on the plugins the user selected. For each selected name, use `install` or `update` as labeled above (do not re-label after the user answers unless presence changed).
 
-After selection, go to Step A or Step B.
+After selection, go to Step A, Step B, or Step C.
 
 ## Step A — Claude Code
 
@@ -169,6 +172,40 @@ Ask the user to open **Customize** in the sidebar and confirm the **selected** p
 ls -la ~/.cursor/plugins/local
 ```
 
+## Step C — Antigravity (GUI + CLI)
+
+Plugins placed in `~/.gemini/config/plugins/<name>` sync automatically across Antigravity App (GUI), Antigravity IDE, and Antigravity CLI (`agy`).
+
+Both `install` and `update` replace `~/.gemini/config/plugins/<name>` cleanly (via `agy plugin install` when `agy` is on `PATH`, or direct copy when only the GUI App is installed). Keep the Step 1 labels when reporting.
+
+### C1. Temp clone → install selected → remove clone
+
+Replace `SELECTED` with the space-separated names the user chose:
+
+```bash
+TMP="$(mktemp -d)"
+git clone --depth 1 https://github.com/rr-agentic-kit/ai-plugins.git "$TMP/ai-plugins"
+if command -v agy >/dev/null 2>&1; then
+  for name in SELECTED; do
+    agy plugin install "$TMP/ai-plugins/plugins/$name"
+  done
+else
+  mkdir -p ~/.gemini/config/plugins
+  for name in SELECTED; do
+    rm -rf ~/.gemini/config/plugins/"$name"
+    cp -R "$TMP/ai-plugins/plugins/$name" ~/.gemini/config/plugins/"$name"
+  done
+fi
+rm -rf "$TMP"
+```
+
+**Already in a monorepo checkout (dev only — live-synced, no copies):** run `uv run python scripts/install_antigravity_local.py` (or `--plugin <name>` for a subset) to wire `~/.gemini/config/plugins.json` `inherits` + symlinks into `~/.gemini/config/plugins/` so edits and `git pull` stay in sync automatically across GUI and CLI. Pass `--copy` only if the user explicitly wants standalone copied files.
+
+### C2. Verify
+
+- **CLI:** `agy plugin list --json` confirms each **selected** plugin is enabled with its skills and hooks.
+- **GUI (App / IDE):** open **Customizations > Installed** (no restart required; skills are available on the next turn).
+
 ## Verification checklist
 
 ### Claude Code
@@ -183,6 +220,12 @@ ls -la ~/.cursor/plugins/local
 - [ ] User reloaded the window.
 - [ ] Customize shows the selected plugins.
 
+### Antigravity (GUI + CLI)
+
+- [ ] Each **selected** name exists under `~/.gemini/config/plugins/` (or appears in `agy plugin list`).
+- [ ] Skills appear under **Customizations > Installed** (App/IDE) or `/skills` (CLI).
+- [ ] Never hand-edit `~/.gemini/config/config.json` to enable/disable plugins; use `agy plugin enable/disable` or the **Customizations** UI.
+
 ## Troubleshooting
 
 | Condition | Cause | Fix |
@@ -194,6 +237,8 @@ ls -la ~/.cursor/plugins/local
 | Cursor: plugin missing after copy/symlink | Local imports disabled (Enterprise) or no reload | Confirm **Allow Local Plugin Imports** is not disabled; reload window again |
 | Cursor: marketplace copy shadows local | Marketplace install wins over local folder | Uninstall the marketplace version of that plugin first, keep local under `~/.cursor/plugins/local/` |
 | Cursor: no Teams/Enterprise plan | Dashboard marketplace import unavailable | Use Step B (local folder copy); do not use Team Marketplaces |
+| Antigravity: `agy plugin install` fails with symlink outside plugin dir | Local checkout has `.venv/` symlinks inside `plugins/<name>/` | Use `scripts/install_antigravity_local.py` (stages without `.venv`) or install from a fresh temp clone |
+| Antigravity: plugin installed in GUI or CLI not visible on next turn | Disabled in Customizations UI or CLI needs `/skills reload` | Run `agy plugin enable <name>` or toggle on in **Customizations > Installed**; run `/skills reload` in CLI |
 | Temp clone fails (network/git) | Clone URL or connectivity | Retry HTTPS clone; if blocked, ask user for network/auth help—do not invent alternate remotes |
 
 ## Where to re-check for drift
@@ -204,13 +249,16 @@ If a command errors in a way not covered above, fetch these live and adapt (do n
 - https://code.claude.com/docs/en/plugins-reference.md
 - https://cursor.com/docs/plugins.md
 - https://cursor.com/docs/reference/plugins
+- https://antigravity.google/docs/plugins.md
+- https://antigravity.google/docs/build-plugins.md
+- https://antigravity.google/docs/customization-discovery.md
 
 Human-facing summary: [INSTALL.md](INSTALL.md) in this repo (or the same path on `master`).
 
 ## Never do
 
 - Do not force-push to any remote.
-- Do not edit global Cursor or Claude settings files directly to “fix” install.
+- Do not edit global Cursor, Claude, or Antigravity (`~/.gemini/config/config.json`) settings files directly to “fix” install.
 - Do not fabricate a plugin version bump to work around a cache or “already at latest” message.
 - Do not leave a temporary clone behind after a successful Cursor copy install.
 - Do not install or update any catalog plugin the user did not select in Step 1.

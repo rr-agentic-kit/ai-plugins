@@ -1,15 +1,15 @@
 # ai-plugins — monorepo agent contract
 
-Dual-runtime plugin marketplace (Cursor + Claude Code). Plugins live under `plugins/` and are listed in root `.cursor-plugin/marketplace.json` and `.claude-plugin/marketplace.json`.
+Multi-runtime plugin marketplace (Cursor + Claude Code + Codex + Antigravity GUI & CLI). Plugins live under `plugins/` and are listed in root `.cursor-plugin/marketplace.json`, `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, and `.agents/plugins.json`.
 
 ## Hard rules
 
 - Plugins are **self-contained** under `plugins/`. Do not reference paths outside `plugins/` in plugin markdown unless documenting an explicit cross-plugin dependency.
 - Plugin Python scripts must have tests in `tests/<plugin>/`. Tests are not part of the install artifact; they run in this monorepo and CI only. Tests live only under `tests/<plugin>/` or `tests/scripts/` — never under `plugins/`.
-- **Version alignment:** `pyproject.toml` `[project].version` must match each plugin’s `.cursor-plugin/plugin.json` and `.claude-plugin/plugin.json` `version` fields. Run `just validate-versions` from repo root before committing manifest or version bumps.
-- **Monorepo vs install:** When working inside `plugins/<name>/` as an installed artifact, do not assume `tests/`, repo-root `pyproject.toml`, `uv.lock`, or `../../` exist. In a full monorepo checkout, those paths are available at the repo root—use this file and `CONTRIBUTING.md`, not plugin `CLAUDE.md`, for maintainer workflows.
-- **Dual-runtime parity:** Prefer full Cursor + Claude Code parity for skills, commands, agents, hooks, scripts, and both `plugin.json` manifests. If a capability is runtime-specific, document the gap in the plugin README and leave a tracked follow-up — do not silently ship one-runtime-only behavior for marketplace plugins.
-- **Toolchain sync:** Changes to local hooks, mise tasks, or the hook/CI test ladder must update the **whole bundle** in one change set — do not edit a single file in isolation. See table below. For authoring rules and checklists, **Read** `plugins/rrraw/skills/s-tools/SKILL.md` (or invoke **s-tools** `--validate` / `--setup`) so refs and dogfood stay aligned.
+- **Version alignment:** `pyproject.toml` `[project].version` must match each plugin’s `.cursor-plugin/plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, and `.antigravity-plugin/plugin.json` `version` fields (Codex and Antigravity manifests are generated: `uv run python scripts/codex_plugins.py` and `uv run python scripts/antigravity_plugins.py`). Run `just validate-versions` from repo root before committing manifest or version bumps.
+- **Monorepo vs install:** When working inside `plugins/<name>/` as an installed artifact, do not assume `tests/`, repo-root `pyproject.toml`, `uv.lock`, or `../../` exist. In a full monorepo checkout, those paths are available at the repo root—use this file and `CONTRIBUTING.md`, not plugin `AGENTS.md`, for maintainer workflows.
+- **Multi-runtime parity:** Prefer full Cursor + Claude Code + Antigravity (GUI & CLI) parity for skills, commands, agents, hooks, scripts, and plugin manifests (with Codex skill-bundle parity). If a capability is runtime-specific, document the gap in the plugin README and leave a tracked follow-up — do not silently ship one-runtime-only behavior for marketplace plugins.
+- **Toolchain sync:** Changes to local hooks, justfile recipes, mise tool pins, or the hook/CI test ladder must update the **whole bundle** in one change set — do not edit a single file in isolation. See table below. For authoring rules and checklists, **Read** `plugins/rrraw/skills/s-tools/SKILL.md` (or invoke **s-tools** `--validate` / `--setup`) so refs and dogfood stay aligned.
 
 ## Tech stack
 
@@ -19,7 +19,7 @@ Dual-runtime plugin marketplace (Cursor + Claude Code). Plugins live under `plug
 ## Essential commands (repo root)
 
 ```bash
-mise run ci:sync
+just ci-sync
 just test-unit          # pre-commit hook surface
 just test               # pre-push / CI quality (fail-under, no XML)
 just test-coverage      # CI Sonar job only (coverage.xml)
@@ -27,9 +27,14 @@ just ruff
 just black --check
 just validate-versions
 mise install --locked   # uv, lefthook, agent CLIs (see mise.toml)
-mise run hooks:install  # after clone or lefthook.yml changes
-just validate-plugins   # Claude CLI validate + validate_cursor_plugins.py
+just hooks-install      # after clone or lefthook.yml changes
+just validate-plugins   # validate-claude + validate-cursor + validate-codex + validate-antigravity
+just e2e-claude         # marketplace add/list + install/list (isolated config)
+just e2e-cursor         # = validate-cursor (no usable cursor-agent install/list CLI)
+just e2e-codex          # marketplace add/list + plugin add/list (isolated CODEX_HOME)
+just e2e-antigravity    # stage clean plugins -> agy plugin install/list (isolated HOME)
 uv run python scripts/install_claude_local.py
+just install-antigravity # live-sync checkout via ~/.gemini/config/plugins.json + symlinks (GUI + CLI; --copy for staged copy)
 uv run python scripts/bump_plugins_version.py {major|minor|patch|rc}  # rc also runs install_claude_local
 ```
 
@@ -37,13 +42,13 @@ Full quality matrix (Black, Mypy, Bandit, pip-audit, coverage, Sonar): see `CONT
 
 ### Toolchain bundle (keep in sync)
 
-When touching hooks, `just`↔`mise run`, test tiers (`test:unit` / `test` / `test:coverage`), globs, `{staged_files}` / `{push_files}`, or CI quality jobs, update **all applicable** rows together:
+When touching hooks, test tiers (`test-unit` / `test` / `test-coverage`), globs, `{staged_files}` / `{push_files}`, or CI quality jobs, update **all applicable** rows together:
 
 | Layer | Paths |
 |-------|--------|
 | Hooks | `lefthook.yml` |
-| Task SoT | `mise.toml`, `mise.lock` (when `[tools]` change) |
-| Façade | `justfile` |
+| Tool pins | `mise.toml`, `mise.lock`, `.mise/locks/**` (npm-tool sidecars the lock references; commit them) (tools only; no `[tasks]`) |
+| Task SoT | `justfile` (recipe bodies; tools via `mise exec --`) |
 | Hook helpers | `scripts/hooks/**` (validators, `pytest_scope.py`, lint path helpers) |
 | CI | `.github/workflows/python-quality.yml` |
 | Contributor docs | `CONTRIBUTING.md` (hooks, tests, local vs CI) |
@@ -51,7 +56,7 @@ When touching hooks, `just`↔`mise run`, test tiers (`test:unit` / `test` / `te
 | Sonar feed | `sonar-project.properties` (when coverage export paths change) |
 | s-tools guidance | `plugins/rrraw/skills/s-tools/refs/**` (when patterns/checklists change) |
 
-After edits: `mise run ci:sync`, `lefthook run pre-commit`, `just test-unit`, `just test` (or full CI parity per `CONTRIBUTING.md`).
+After edits: `just ci-sync`, `lefthook run pre-commit`, `just test-unit`, `just test` (or full CI parity per `CONTRIBUTING.md`).
 
 ## Safety
 
@@ -64,7 +69,7 @@ After edits: `mise run ci:sync`, `lefthook run pre-commit`, `just test-unit`, `j
 
 | Working on… | Read first |
 |-------------|------------|
-| Plugin runtime / static audit / PyYAML bootstrap | `plugins/context-eng-hero/CLAUDE.md` |
+| Plugin runtime / static audit / PyYAML bootstrap | `plugins/context-eng-hero/AGENTS.md` |
 | Authoring skills, commands, rubrics | `plugins/context-eng-hero/skills/recipe-context-engineer/SKILL.md` |
 | Static memory / AGENTS packs | `plugins/context-eng-hero/skills/recipe-static-memory/SKILL.md` |
 | Dual-runtime plugin hooks (Cursor + Claude) | `.agents/hooks.md` |
@@ -75,7 +80,7 @@ After edits: `mise run ci:sync`, `lefthook run pre-commit`, `just test-unit`, `j
 
 ## Conventions
 
-- Skill prefixes: `recipe-*` (context-eng-hero, jobseeker); rrraw public `rr-*` (discovery/planner/builder); manual specialists `s-*`
+- Skill prefixes (plugin-specific ones live in that plugin's `AGENTS.md`; context-eng-hero `recipe-*`): rrraw public `rr-*` (discovery/planner/builder); product-manager `pm-*` (discovery/planner); manual specialists `s-*`
 - Commands sub-divisions:
   - `-fix` focuses on adjusting wrong behavior based on previous assessment/review or human input
   - `-design|add|create` for start something new

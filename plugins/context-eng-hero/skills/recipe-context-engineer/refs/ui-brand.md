@@ -97,7 +97,7 @@ User decision required. **31-character** inner width between `║` borders.
 
 **Types:**
 - `CHECKPOINT: Decision Required` → AskQuestion per `gate-prompts.md`
-- `CHECKPOINT: Verification Required` → confirm before write (wraps to two header lines when needed; see Line wrapping)
+- `CHECKPOINT: Verification Required` → show gate evidence before claiming done (wraps to two header lines when needed; see Line wrapping)
 
 ---
 

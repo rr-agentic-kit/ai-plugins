@@ -25,6 +25,26 @@ def _rate(count: int, words: int) -> float:
     return count / words
 
 
+def _classify_voice(
+    you_rate: float, we_rate: float, i_rate: float
+) -> tuple[str, float]:
+    if you_rate >= 0.02 and you_rate >= max(we_rate, i_rate):
+        return "you", min(0.95, 0.6 + you_rate * 10)
+    if we_rate >= 0.02 and we_rate > i_rate:
+        return "keep", 0.75
+    return "active", 0.65 if you_rate < 0.005 and we_rate < 0.005 else 0.55
+
+
+def _classify_tone(hedge_rate: float, contraction_rate: float) -> tuple[str, float]:
+    if hedge_rate >= 0.03:
+        return "plain", 0.6
+    if hedge_rate <= 0.008 and contraction_rate < 0.01:
+        return "firm", min(0.9, 0.7 + (0.01 - hedge_rate) * 20)
+    if contraction_rate >= 0.015:
+        return "warm", min(0.9, 0.65 + contraction_rate * 8)
+    return "plain", 0.7
+
+
 def suggest_register_text(text: str) -> dict[str, Any]:
     words = len(text.split())
     you_count = len(_YOU_PATTERN.findall(text))
@@ -39,30 +59,8 @@ def suggest_register_text(text: str) -> dict[str, Any]:
     hedge_rate = _rate(hedge_count, words)
     contraction_rate = _rate(contraction_count, words)
 
-    # Voice
-    if you_rate >= 0.02 and you_rate >= max(we_rate, i_rate):
-        voice = "you"
-        voice_confidence = min(0.95, 0.6 + you_rate * 10)
-    elif we_rate >= 0.02 and we_rate > i_rate:
-        voice = "keep"
-        voice_confidence = 0.75
-    else:
-        voice = "active"
-        voice_confidence = 0.65 if you_rate < 0.005 and we_rate < 0.005 else 0.55
-
-    # Tone
-    if hedge_rate >= 0.03:
-        tone = "plain"
-        tone_confidence = 0.6
-    elif hedge_rate <= 0.008 and contraction_rate < 0.01:
-        tone = "firm"
-        tone_confidence = min(0.9, 0.7 + (0.01 - hedge_rate) * 20)
-    elif contraction_rate >= 0.015:
-        tone = "warm"
-        tone_confidence = min(0.9, 0.65 + contraction_rate * 8)
-    else:
-        tone = "plain"
-        tone_confidence = 0.7
+    voice, voice_confidence = _classify_voice(you_rate, we_rate, i_rate)
+    tone, tone_confidence = _classify_tone(hedge_rate, contraction_rate)
 
     confidence = round(min(voice_confidence, tone_confidence), 2)
 

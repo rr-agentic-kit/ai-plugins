@@ -30,7 +30,7 @@ Toolchain leaf for **s-test-endless**. Run local **build** / **test** / **test:c
 
 Required: **`STAGE=toolchain`**, **`REPO_ROOT`**, **`PLUGIN_ROOT`**, **`REVIEW_ID`**, **`REVIEW_DIR`** per `skills/s-test-endless/refs/leaf-contract.md`.
 
-- **Phases:** one or more of **build**, **test**, **test:coverage** (caller vocabulary). If unspecified, default **build + test**.
+- **Phases:** one or more of **build**, **test**, **test:impacted**, **test:coverage** (caller vocabulary). If unspecified, default **build + test**. **test:impacted** = `change_context.py tests` per `skills/s-git/refs/change-context.md` (target from the caller, default `mr`) → targeted run per `project-detection.md` § Targeted test run; falls back to full **test** when `selection_complete` is `false`. On `crg_missing`, report **SETUP_REQUIRED** with `install_command` (the leaf cannot ask the user — the orchestrator owns the install-confirm gate). Formal verify (phase 7) always uses full **test**.
 - **Working directory:** **`REPO_ROOT`** unless a subpath is given.
 - Load first: `skills/s-test-endless/refs/leaf-contract.md`, `skills/s-test-endless/refs/project-detection.md`.
 

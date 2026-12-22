@@ -12,6 +12,7 @@
 
 - [ ] Project type known (manifest-first) before choosing runner
 - [ ] Java → Checkstyle; JS/TS → Biome; format → Spotless when configured
+- [ ] Any parsed language → code graph (`change_context.py` `hotspots` + `dead-code` → `tool_seed.py crg`) — always, alongside the above
 - [ ] Coupling / class-size → phase **3** only (`god_class`)
 - [ ] Unused import/variable → phase **7** (`dead_code`); naming/format → **7** polish
 - [ ] Empty tool output ≠ skip mandatory LLM packs for phases **4**, **6**, **7** residual, **8**

@@ -41,6 +41,21 @@ Exclude: `node_modules`, `target`, `build`, `dist`, `.git`, `coverage`.
 
 Prefer repo-documented scripts in `package.json` / `Makefile` / `CONTRIBUTING.md` when they differ.
 
+## Targeted test run
+
+For a test-file list from **s-git** `change_context.py tests` (`result.impacted_tests`):
+
+| Stack | Targeted form |
+| ----- | ------------- |
+| Maven | `mvn -q test -Dtest=<Class1>,<Class2>` (class names from file stems) |
+| npm (vitest / jest) | `npx vitest run <files…>` / `npx jest <files…>` |
+| Gradle | `./gradlew test --tests <fqcn>` per class |
+| Python | `pytest <files…>` |
+| Go | `go test <pkg dirs…>` (packages of the files) |
+| Cargo | `cargo test --test <name>` per integration file; unit tests → `cargo test -p <crate>` |
+
+Empty list while production files changed, or `selection_complete: false` → run the full **Test** command.
+
 ## No test framework
 
 If no manifest with test support is found → report **"No test framework found"** and **hard stop** at pre-flight.

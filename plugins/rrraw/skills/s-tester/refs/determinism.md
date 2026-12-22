@@ -63,7 +63,7 @@ assess → exit? → identify-missing → plan → write → verify → reassess
 - **Reassess:** mandatory after write in complete-missing; must re-run full exhaustive assess (not delta-only).
 - **Carry-over:** only `wontfix` and `fixed` persist across epochs; `flagged` must shrink each epoch or signal stuck skill quality.
 - **write:** Must run test command, validation pipeline, and oracle check before epoch counts as complete.
-- **verify** (fix/migrate/complete-missing): Rerun implicated tests; `exit_code === 0` required.
+- **verify** (fix/migrate/complete-missing): Rerun implicated tests; `exit_code === 0` required. "Implicated" = the tests written/fixed this epoch **plus** `result.impacted_tests` from **s-git** `change_context.py tests --target worktree` (production edits in fix-broken/migrate reach other tests); `selection_complete: false` → full suite. Contract + install-confirm gate: `skills/s-git/refs/change-context.md`.
 
 ## Verify and reassess gates
 

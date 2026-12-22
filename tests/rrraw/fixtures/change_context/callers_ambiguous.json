@@ -1,0 +1,83 @@
+{
+  "status": "ambiguous",
+  "summary": "'_rel' matches 3 node(s). Re-run with a qualified_name from disambiguation.",
+  "candidates": [
+    {
+      "id": 6635,
+      "kind": "Function",
+      "name": "_rel",
+      "qualified_name": "/repo/plugins/rrraw/skills/s-refactor/scripts/tool_seed.py::_rel",
+      "file_path": "/repo/plugins/rrraw/skills/s-refactor/scripts/tool_seed.py",
+      "line_start": 70,
+      "line_end": 77,
+      "language": "python",
+      "parent_name": null,
+      "is_test": false
+    },
+    {
+      "id": 6629,
+      "kind": "Function",
+      "name": "_rel",
+      "qualified_name": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::_rel",
+      "file_path": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py",
+      "line_start": 113,
+      "line_end": 117,
+      "language": "python",
+      "parent_name": null,
+      "is_test": false
+    },
+    {
+      "id": 2955,
+      "kind": "Function",
+      "name": "_rel",
+      "qualified_name": "/repo/scripts/bump_plugins_version.py::_rel",
+      "file_path": "/repo/scripts/bump_plugins_version.py",
+      "line_start": 120,
+      "line_end": 121,
+      "language": "python",
+      "parent_name": null,
+      "is_test": false
+    }
+  ],
+  "disambiguation": [
+    {
+      "id": 6635,
+      "kind": "Function",
+      "name": "_rel",
+      "qualified_name": "/repo/plugins/rrraw/skills/s-refactor/scripts/tool_seed.py::_rel",
+      "file_path": "/repo/plugins/rrraw/skills/s-refactor/scripts/tool_seed.py",
+      "line_start": 70,
+      "line_end": 77,
+      "language": "python",
+      "parent_name": null,
+      "is_test": false
+    },
+    {
+      "id": 6629,
+      "kind": "Function",
+      "name": "_rel",
+      "qualified_name": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py::_rel",
+      "file_path": "/repo/plugins/rrraw/skills/s-review/scripts/chunk_scope.py",
+      "line_start": 113,
+      "line_end": 117,
+      "language": "python",
+      "parent_name": null,
+      "is_test": false
+    },
+    {
+      "id": 2955,
+      "kind": "Function",
+      "name": "_rel",
+      "qualified_name": "/repo/scripts/bump_plugins_version.py::_rel",
+      "file_path": "/repo/scripts/bump_plugins_version.py",
+      "line_start": 120,
+      "line_end": 121,
+      "language": "python",
+      "parent_name": null,
+      "is_test": false
+    }
+  ],
+  "candidate_count": 3,
+  "candidates_truncated": false,
+  "hint": "Use a qualified_name from disambiguation as the target parameter."
+}

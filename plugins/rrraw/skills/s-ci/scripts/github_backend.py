@@ -189,6 +189,44 @@ def _download_github_artifacts(
     client.cli(["run", "download", run_id, "-D", str(dest_dir), *repo_flags])
 
 
+_RUN_FIELDS = "databaseId,status,conclusion,url,displayTitle,headSha"
+
+
+def _latest_branch_run(
+    client: GhClient, repo_flags: list[str]
+) -> dict[str, Any] | None:
+    listing = client.cli(
+        [
+            "run",
+            "list",
+            "--branch",
+            current_branch(),
+            *repo_flags,
+            "--limit",
+            "1",
+            "--json",
+            _RUN_FIELDS,
+        ]
+    )
+    runs = json.loads(listing) if listing.strip() else []
+    return runs[0] if runs else None
+
+
+def _failed_job_log(
+    client: GhClient, run_id: str, job_id: Any, repo_flags: list[str]
+) -> tuple[str, list[str]]:
+    log_args = ["run", "view", run_id, *repo_flags]
+    if job_id:
+        log_args.extend(["--job", str(job_id), "--log"])
+    else:
+        log_args.append("--log-failed")
+    try:
+        full_log = client.cli(log_args)
+        return full_log, filter_error_lines(full_log)
+    except Exception:
+        return "", []
+
+
 def _debug_pipeline(client: GhClient, args: Namespace) -> int:
     command = "debug-pipeline"
     ref = getattr(args, "ref", None)
@@ -205,34 +243,19 @@ def _debug_pipeline(client: GhClient, args: Namespace) -> int:
         return emit.fail(command, exc.code, str(exc))
 
     if not run_id:
-        branch = current_branch()
-        listing = client.cli(
-            [
-                "run",
-                "list",
-                "--branch",
-                branch,
-                *repo_flags,
-                "--limit",
-                "1",
-                "--json",
-                "databaseId,status,conclusion,url,displayTitle,headSha",
-            ]
-        )
-        runs = json.loads(listing) if listing.strip() else []
-        if not runs:
+        run = _latest_branch_run(client, repo_flags)
+        if run is None:
             return emit.succeed(
                 command,
                 {"status": "no_pipeline", "error_lines": [], "failed_job_id": ""},
             )
-        run = runs[0]
         run_id = str(run.get("databaseId", ""))
     else:
         run = _github_run_view(
             client,
             run_id,
             repo_flags=repo_flags,
-            fields="databaseId,status,conclusion,url,displayTitle,headSha",
+            fields=_RUN_FIELDS,
         )
 
     run_url = str(run.get("url") or "")
@@ -268,19 +291,7 @@ def _debug_pipeline(client: GhClient, args: Namespace) -> int:
             },
         )
 
-    full_log = ""
-    error_lines: list[str] = []
-    log_args = ["run", "view", run_id, *repo_flags]
-    if job_id:
-        log_args.extend(["--job", str(job_id), "--log"])
-    else:
-        log_args.append("--log-failed")
-    try:
-        full_log = client.cli(log_args)
-        error_lines = filter_error_lines(full_log)
-    except Exception:
-        error_lines = []
-
+    full_log, error_lines = _failed_job_log(client, run_id, job_id, repo_flags)
     result: dict[str, Any] = {
         "status": "failed_job",
         "error_lines": error_lines,
@@ -494,6 +505,31 @@ def _ci_preflight(client: GhClient, args: Namespace) -> int:
     )
 
 
+def _anchor_files(files_raw: Any, path_filter: frozenset[str]) -> dict[str, list[int]]:
+    files: dict[str, list[int]] = {}
+    for item in files_raw if isinstance(files_raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        path = str(item.get("filename") or "")
+        if not path or (path_filter and path not in path_filter):
+            continue
+        patch = str(item.get("patch") or "")
+        files[path] = parse_unified_diff_plus_lines(patch) if patch else []
+    return files
+
+
+def _anchor_diff_refs(meta: dict[str, Any]) -> dict[str, str]:
+    base_sha = str(meta.get("baseRefOid") or "")
+    head_sha = str(meta.get("headRefOid") or "")
+    diff_refs: dict[str, str] = {}
+    if base_sha:
+        diff_refs["base_sha"] = base_sha
+        diff_refs["start_sha"] = base_sha  # GitHub has no GitLab start_sha; mirror base
+    if head_sha:
+        diff_refs["head_sha"] = head_sha
+    return diff_refs
+
+
 def _inline_anchors(client: GhClient, args: Namespace) -> int:
     """Parse PR file patches for + lines when available; else parity-gap note."""
     pr = getattr(args, "mr_ref", None) or getattr(args, "mr_iid", None)
@@ -528,30 +564,8 @@ def _inline_anchors(client: GhClient, args: Namespace) -> int:
             },
         )
 
-    files_list = files_raw if isinstance(files_raw, list) else []
-    files: dict[str, list[int]] = {}
-    for item in files_list:
-        if not isinstance(item, dict):
-            continue
-        path = str(item.get("filename") or "")
-        if not path:
-            continue
-        if path_filter and path not in path_filter:
-            continue
-        patch = str(item.get("patch") or "")
-        if not patch:
-            files.setdefault(path, [])
-            continue
-        files[path] = parse_unified_diff_plus_lines(patch)
-
-    base_sha = str(meta.get("baseRefOid") or "")
-    head_sha = str(meta.get("headRefOid") or "")
-    diff_refs: dict[str, str] = {}
-    if base_sha:
-        diff_refs["base_sha"] = base_sha
-        diff_refs["start_sha"] = base_sha  # GitHub has no GitLab start_sha; mirror base
-    if head_sha:
-        diff_refs["head_sha"] = head_sha
+    files = _anchor_files(files_raw, path_filter)
+    diff_refs = _anchor_diff_refs(meta)
 
     result: dict[str, Any] = {
         "mr_iid": str(meta.get("number") or number),
@@ -578,6 +592,56 @@ def _unresolved_thread_count(client: GhClient, pr: str) -> int:
     return sum(1 for n in nodes if not n.get("isResolved"))
 
 
+_FAILING_STATES = {"FAILURE", "FAILED", "ERROR", "CANCELLED", "TIMED_OUT"}
+_PENDING_STATES = {"PENDING", "QUEUED", "IN_PROGRESS", "EXPECTED"}
+
+
+def _rollup_status(rollup: Any) -> tuple[str, list[str]]:
+    """Aggregate statusCheckRollup into (status, failing check names)."""
+    if not (isinstance(rollup, list) and rollup):
+        return "no_pipeline", []
+    check_status = "success"
+    failing: list[str] = []
+    for item in rollup:
+        state = str(
+            item.get("conclusion") or item.get("state") or item.get("status") or ""
+        ).upper()
+        if state in _FAILING_STATES:
+            check_status = "failure"
+            failing.append(str(item.get("name") or item.get("context") or "check"))
+        elif state in _PENDING_STATES and check_status != "failure":
+            check_status = "pending"
+    return check_status, failing
+
+
+def _compact_security(client: GhClient) -> tuple[str, bool]:
+    """(security_status, merge_blocked) from open code-scanning alerts."""
+    try:
+        scanning = client.api("repos/{owner}/{repo}/code-scanning/alerts?state=open")
+    except Exception:
+        return "unavailable", False
+    nodes = scanning if isinstance(scanning, list) else []
+    blocking = [
+        n for n in nodes if str(n.get("severity") or "").lower() in {"critical", "high"}
+    ]
+    if blocking:
+        return "blocking_findings", True
+    return ("clean" if nodes else "no_reports"), False
+
+
+def _review_summary(payload: dict[str, Any]) -> dict[str, Any]:
+    decision = str(payload.get("reviewDecision") or "")
+    reviews_raw = payload.get("reviews") or []
+    upper = decision.upper()
+    return {
+        "summary": decision
+        or f"reviews={len(reviews_raw) if isinstance(reviews_raw, list) else 0}",
+        "approved": (upper == "APPROVED") if decision else None,
+        "approvals_required": None,
+        "approvals_left": 1 if upper in {"CHANGES_REQUESTED", "REVIEW_REQUIRED"} else 0,
+    }
+
+
 def _pre_merge(client: GhClient, args: Namespace) -> int:
     pr_ref = getattr(args, "mr_ref", None) or getattr(args, "mr_iid", None)
     number = _pr_number(client, str(pr_ref) if pr_ref else None)
@@ -593,62 +657,15 @@ def _pre_merge(client: GhClient, args: Namespace) -> int:
         )
     )
 
-    rollup = payload.get("statusCheckRollup") or []
-    check_status = "success"
-    failing: list[str] = []
-    if isinstance(rollup, list) and rollup:
-        for item in rollup:
-            state = str(
-                item.get("conclusion") or item.get("state") or item.get("status") or ""
-            ).upper()
-            if state in {"FAILURE", "FAILED", "ERROR", "CANCELLED", "TIMED_OUT"}:
-                check_status = "failure"
-                name = str(item.get("name") or item.get("context") or "check")
-                failing.append(name)
-            elif (
-                state in {"PENDING", "QUEUED", "IN_PROGRESS", "EXPECTED"}
-                and check_status != "failure"
-            ):
-                check_status = "pending"
-    else:
-        check_status = "no_pipeline"
+    check_status, failing = _rollup_status(payload.get("statusCheckRollup") or [])
 
     mergeable = str(payload.get("mergeable") or "").upper()
     has_conflicts = mergeable == "CONFLICTING"
 
-    # Security via same logic as _security, compact
-    security_status = "clean"
-    merge_blocked = False
-    try:
-        scanning = client.api("repos/{owner}/{repo}/code-scanning/alerts?state=open")
-        nodes = scanning if isinstance(scanning, list) else []
-        blocking = [
-            n
-            for n in nodes
-            if str(n.get("severity") or "").lower() in {"critical", "high"}
-        ]
-        merge_blocked = bool(blocking)
-        if merge_blocked:
-            security_status = "blocking_findings"
-        elif not nodes:
-            security_status = "no_reports"
-    except Exception:
-        security_status = "unavailable"
+    security_status, merge_blocked = _compact_security(client)
 
     unresolved = _unresolved_thread_count(client, number)
-    decision = str(payload.get("reviewDecision") or "")
-    reviews_raw = payload.get("reviews") or []
-    approved = decision.upper() == "APPROVED"
-    changes_requested = decision.upper() == "CHANGES_REQUESTED"
-    reviews = {
-        "summary": decision
-        or f"reviews={len(reviews_raw) if isinstance(reviews_raw, list) else 0}",
-        "approved": approved if decision else None,
-        "approvals_required": None,
-        "approvals_left": (
-            1 if changes_requested or (decision.upper() == "REVIEW_REQUIRED") else 0
-        ),
-    }
+    reviews = _review_summary(payload)
 
     snapshot: dict[str, Any] = {
         "checks": {"status": check_status, "failing": failing},

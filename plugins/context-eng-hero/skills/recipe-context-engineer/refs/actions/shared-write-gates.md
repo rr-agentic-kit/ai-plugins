@@ -1,61 +1,56 @@
 # Shared write gates (internal)
 
-Used by **create**, **fix**, **redesign**, **design**, **extract** (file write), and **improve** (combined apply draft) after **draft** content exists **in LLM memory**—**not** after silent mutation of the final approved path. Gates do **not** assume off-path mirrors, a `draft/` tree, or a scratch copy of targets. Each action's gates step runs these four gates in order (**improve** runs them once on the merged fix+redesign draft).
+Used by **create**, **fix**, **redesign**, **design**, **extract** (file write), and **improve** (once, after improve-5). Gates verify the live target paths the hosting action already wrote (SKILL **Write-direct, no git ship**).
 
-Improve may still persist lean diagnosis files under `.ai/learning/ce-improve/<run-id>/` (reports, apply-plan, optional `reflection.json`)—that is **read-budget / diagnosis scratch**, not an artifact draft tree.
+Improve may still persist lean diagnosis files under `.ai/learning/ce-improve/<run-id>/` (reports, apply-plan, optional `reflection.json`)—diagnosis scratch, never an artifact copy.
 
 ## Ref index (Read at gate)
 
 | Ref | When |
 |-----|------|
-| `pre-write-reflection.md` | Pre-write reflection gate |
-| `pre-ship-checklist.md` | Pre-ship gate |
-| `gate-prompts.md` | Write gate (approve-revise-abort) |
 | `ui-brand.md` | Static gate (liveness) |
-| Type rubric in `rubrics/<type>.rubric.md` | Pre-write reflection gate only |
+| `reflection.md` | Reflection gate |
+| Type rubric in `rubrics/<type>.rubric.md` | Reflection gate only |
+| `pre-ship-checklist.md` | Pre-ship gate |
 | `helper-cli.md` | Improve: render reflection / touch-list inventory |
+| `executors/compliance.md`, `executors/opportunity.md` + `templates/improve-*-task.template.md` | Independent verify gate (`auto` only) |
 
 ## Gate order
 
-1. **Pre-write reflection gate** (memory)
-2. **Pre-ship gate** (memory)
-3. **Write gate** — Approve → Write/Edit final paths
-4. **Static gate** (post-write verify on written paths)
+Run on the written paths, in order. A gate FAIL → Edit those paths in place and re-run from **Static gate** — **cap 2** revision cycles across all gates. Still FAIL → emit the named failure (`STATIC FAILED`, `REFLECTION FAILED`, `PRE-SHIP FAILED`, `VERIFY FAILED`) with ids + the written paths in the close packet; **do not claim done**; leave the files for git review.
 
-## Pre-write reflection gate
+1. **Static gate**
+2. **Reflection gate**
+3. **Pre-ship gate**
+4. **Independent verify gate** (`auto` only)
 
-- **Outcome:** Judgment + harness + **opportunity-clean** self-audit passed on the in-memory draft.
-- **Done when:** `pre-write-reflection.md` executed; reflection block per `templates/pre-write-reflection.template.md` shows **PASSED** (judgment + harness + opportunity-clean all PASS); prefer persisting via lean JSON (`templates/reports/reflection.schema.json`) + `scripts/render_ce_report.py reflection` when the hosting action is **improve** (exit 2 → fix JSON, re-run); any FAIL → revise **memory** draft and re-run from **Pre-write reflection gate** (do **not** Write final paths).
-- Applies to **all** hosting write actions including **fix** and improve’s combined draft—same craft bar.
+## Static gate
+
+- **Outcome:** Mechanical checks PASS on the written paths.
+- **Liveness:** Emit `◆ Running static audit (~5–10s)…` per `ui-brand.md` before the shell call.
+- **Done when:** `audit_static.py` (run line: SKILL **Scripts**) run against each written target; all static rows PASS. When written paths include `scripts/` code or tests, run that code's tests + lint in the same gate — FAIL counts as a static FAIL; the packet records `TESTS PASS` or `TESTS SKIPPED: <reason>`. Script missing or erroring after bootstrap → **STATIC SKIPPED** with reason; do not claim done.
+- **Improve:** Audit every path in `touch-list.txt` plus the companions static expects (`ACRONYMS.md` + `GLOSSARY.md`, sibling skill packs referenced by links).
+
+## Reflection gate
+
+- **Outcome:** Judgment + harness + **opportunity-clean** self-audit PASS on the written content.
+- **Done when:** `reflection.md` executed; block per `templates/reflection.template.md` shows **PASSED**. Under **improve**, prefer lean JSON (`templates/reports/reflection.schema.json`) + `render_ce_report.py reflection` (exit 2 → fix JSON, re-run). Same craft bar for every hosting action, including **fix** and improve's combined apply.
 
 ## Pre-ship gate
 
-- **Outcome:** Binary pre-ship checklist verified (memory judgment; no hard dependency on a pre-write `audit_static.py` run).
-- **Done when:** `pre-ship-checklist.md` run; item **1.1** records that static **will** run on written targets before claiming done (schema/frontmatter checks that do not need the script may still be verified here). Any FAIL blocks Write. Judgment depth is owned by reflection—not re-scored here.
+- **Outcome:** Binary pre-ship checklist PASS.
+- **Done when:** `pre-ship-checklist.md` run on the written paths. Judgment depth is owned by reflection—not re-scored here.
 
-## Write gate
+## Independent verify gate (`auto` only)
 
-- **Outcome:** Final artifact delivered or blocked.
-- **Done when:** If reflection and pre-ship both PASSED:
-  - **`auto` mode** (chained from `--learn --auto` / `--auto-learn`, or the user passed `--auto` to the write action): **auto-approve** — Write/Edit intended final paths, emit the packet as a summary, no AskQuestion. Never ask approve / keep / rollback. Reflection or pre-ship FAIL → revise the **memory** draft and re-run from **Pre-write reflection gate**, cap 2 cycles, then draft-only stop (SKILL Exit table); do not Write. Post-write static FAIL follows **Static gate** (cap 2).
-  - Otherwise run **approve-revise-abort** AskQuestion per `gate-prompts.md`.
-  - **Packet (required before AskQuestion, and emitted as the summary in `auto` mode):** lean patch summary + reflection one-liner + links to any diagnosis/apply-plan files that exist for this action (improve: Reports + `apply-plan.md`; optional lean `reflection.json` under report scratch). Missing required improve links → do not ask; repair packet first. Do **not** require a `draft/` dir link.
-  - **Approve** → **Write/Edit intended final path(s) only**; emit patch + reflection summaries.
-    - **Improve only:** After Write, ensure `touch-list.txt` lists every repo-relative path **actually written** (inventory for close narrative). Leave paths **unstaged** — default dirty `git status`. **Never** `git add` / `git commit` / `git add -A`.
-  - **Request changes** → revise **memory** draft; re-run gates from **Pre-write reflection gate**; final paths stay unchanged (no Write this cycle).
-  - **Abort** → **no Write** (or restore final paths only if a Write already happened in a prior failed cycle); discard memory draft; **prior target disk state unchanged** unless that restore applies.
-- If any prior gate FAILED: `PRE-WRITE REFLECTION FAILED` or `PRE-SHIP FAILED` as appropriate; prior target disk state unchanged unless user wants draft-only in chat.
+- **Outcome:** Written paths graded by executors that did not write them — in `auto` no human reads the result before Next Up. Manual mode skips this gate: the user reviews the close packet and the git diff.
+- **Done when:** Spawn `executors/compliance.md` + `executors/opportunity.md` in one turn as `generalPurpose` Tasks (prompts from `templates/improve-compliance-task.template.md` + `templates/improve-opportunity-task.template.md`; `lean_out` under `.ai/learning/ce-verify/<run-id>/`; `scope` = the written `file:line` ranges, or whole files on create). Then run `seed_apply_plan.py .ai/learning/ce-verify/<run-id>` (add `--force` on re-verify cycles): PASS = both lanes empty.
 
-## Static gate (post-write verify)
+## Close packet
 
-- **Outcome:** Static checks PASS on **written** final paths—bytes must be on disk (`audit_static.py` cannot audit memory alone).
-- **Liveness:** Emit `◆ Running static audit (~5–10s)…` per `ui-brand.md` before the shell call.
-- **Done when:** From plugin root, after PyYAML bootstrap if needed (plugin root `CLAUDE.md` **Python runtime**), `python3 scripts/audit_static.py . <relative-path>` run against each written target; all static rows PASS. On FAIL → Edit the written path + re-static (**cap 2** revision cycles). Only after PASS (or user-accepted draft-only) mark the write action done. If script missing or errors after bootstrap: **STATIC SKIPPED** with reason—**do not claim done** until static PASS or user accepts draft-only. In `auto` mode, never ask approve / keep / rollback on static FAIL — revise within the cap, then draft-only stop.
-- **Improve:** Audit the **written** target relatives listed in `touch-list.txt` (and companions the static checks expect: `ACRONYMS.md` + `GLOSSARY.md`, sibling skill packs referenced by links). Map results in the close / AskQuestion packet. Do **not** create a `draft/` overlay for static.
+Emitted after the last gate (PASS or capped FAIL), then the hosting action's post-*-routing (or **Next Up** under `auto`): written paths, git preflight result (SKILL **Write-direct, no git ship**), lean patch summary, one line per gate result, and links to diagnosis/apply-plan files when they exist (improve: Reports + `apply-plan.md`). **Improve:** `touch-list.txt` lists every repo-relative path actually written.
 
 ## Stop (all hosting actions)
 
-- Do **not** treat “draft already written to the final path” as Approve.
-- On Abort, targets must match pre-Write state (restore only if a prior failed cycle already Wrote).
-- Improve: filesystem snapshot / draft tree is **not** a success criterion; after Approve Write, leave touch-list paths **unstaged** (never `git add`). Report scratch under `.ai/learning/ce-improve/<run-id>/` is diagnosis-only—not an artifact overlay.
-- **Anti-cheat:** Do **not** treat “run `--improve` / `audit-redesign` next” as opportunity-clean or write-gate satisfaction. Reflection owns opportunity-clean inline; do not spawn improve/opportunity Tasks as a gate substitute.
+- Never revert or restore target paths on FAIL — report and leave them; rollback is the consumer's git.
+- Do **not** treat “run `--improve` / `audit-redesign` next” as opportunity-clean or gate satisfaction (SKILL **Anti-cheat**).

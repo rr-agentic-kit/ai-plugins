@@ -545,7 +545,7 @@ def test_reflection_failed_result_next_line() -> None:
     assert "- Result: **FAILED**" in lines
     next_lines = [ln for ln in lines if ln.startswith("- FAILED:")]
     assert next_lines == [
-        "- FAILED: revise draft; re-run reflection → pre-ship; "
+        "- FAILED: edit the written paths; re-run from static (cap 2); "
         "do not treat run-improve-next as gate satisfaction"
     ]
     assert not any(ln.startswith("- PASSED:") for ln in lines)
@@ -571,7 +571,7 @@ def test_reflection_empty_sections_render_fallbacks() -> None:
     start = lines.index("### Deep reflect")
     end = lines.index("### Harness summary")
     assert [ln for ln in lines[start + 1 : end] if ln.strip()] == []
-    assert "- PASSED: proceed to pre-ship, then write, then post-write static" in lines
+    assert "- PASSED: proceed to pre-ship (then independent verify under auto)" in lines
 
 
 def test_opportunity_empty_keep_and_ranked_render_none() -> None:
