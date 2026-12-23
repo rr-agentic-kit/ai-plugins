@@ -101,8 +101,9 @@ def test_valid_file_has_no_issues(area: Path):
     assert _check(area, VALID) == []
 
 
-def test_superseded_entry_may_have_no_chosen(area: Path):
-    edit = _all_of(_set("status", "superseded"), _set("chosen", None))
+@pytest.mark.parametrize("chosen", [None, "buy"])
+def test_superseded_entry_may_have_a_chosen_or_not(area: Path, chosen: str | None):
+    edit = _all_of(_set("status", "superseded"), _set("chosen", chosen))
     assert _check(area, _edited(edit)) == []
 
 
@@ -162,6 +163,17 @@ _BAD_VALUES: dict[str, tuple[str, object, str]] = {
         ["a"],
         "must be string or number or boolean, got a list",
     ),
+    "blank-default": ("default", " ", "must match \\S, got ' '"),
+    "blank-chosen": ("chosen", " ", "must match \\S, got ' '"),
+    "chosen-is-a-list": (
+        "chosen",
+        ["a"],
+        "must be string or number or boolean or null, got a list",
+    ),
+    **{
+        f"{field}-is-a-number": (field, 3, "must be string, got 3 (quote it)")
+        for field in ("question", "decider", "rationale_ref")
+    },
     "reversible-is-text": ("reversible", "yes", "must be boolean, got 'yes'"),
     "track-is-a-float": ("track", 0.1, "must be string, got 0.1 (quote it)"),
     "track-is-a-path": ("track", "../x", f"must match {_TRACK}, got '../x'"),
@@ -270,6 +282,13 @@ def test_tagged_list_is_not_expanded_in_the_message(area: Path, tag: str):
     messages = [i.message for i in issues]
     assert "decisions.yaml version: must be 1, got a list" in messages
     assert "decisions.yaml decisions[0]: must be object, got a list" in messages
+
+
+def test_huge_number_as_a_key_is_reported(area: Path):
+    text = f"version: 1\ndecisions: []\npostures:\n  ? 0x{'f' * 5000}\n  : other\n"
+    issues = _check_text(area, text)
+    assert error_codes(issues) == {"DECISIONS_SCHEMA"}
+    assert any("postures[a huge number]: must be" in i.message for i in issues)
 
 
 def test_huge_number_is_reported(area: Path):
@@ -410,6 +429,21 @@ def test_ledger_shared_by_entries_is_read_once(
     assert reads.count("decision-ledger.yaml") == 1
 
 
+def test_each_entry_is_checked_in_its_own_ledger(area: Path):
+    other = area.parent / "requirements" / "_state" / "decision-ledger.yaml"
+    other.parent.mkdir(parents=True)
+    other.write_text("rationales: {}\n", "utf-8")
+    first = VALID["decisions"][0]
+    no_ref = {key: first[key] for key in first if key != "rationale_ref"}
+    entries = [
+        {**no_ref, "id": "dec-001"},
+        {**first, "id": "dec-002", "rationale_ref": "business#r-001"},
+        {**first, "id": "dec-003", "rationale_ref": "requirements#r-001"},
+    ]
+    issues = _check(area, {**VALID, "decisions": entries})
+    assert [(i.code, i.item_id) for i in issues] == [("DECISIONS_RATIONALE", "dec-003")]
+
+
 @pytest.mark.parametrize("chosen", [False, 0])
 def test_falsy_chosen_counts_as_chosen(area: Path, chosen: object):
     assert _check(area, _edited(_set("chosen", chosen))) == []
@@ -491,8 +525,9 @@ def test_validate_dir_reports_the_backlog(tmp_path: Path, name: str):
 
     broken = _edited(_set("class", "tactical"))
     backlog.write_text(yaml.safe_dump(broken), "utf-8")
-    added = [i for i in vp.validate_dir(track / name) if i not in before]
-    assert [i.code for i in added] == ["DECISIONS_SCHEMA"]
+    after = vp.validate_dir(track / name)
+    assert [i for i in after if i.code != "DECISIONS_SCHEMA"] == before
+    assert len(after) == len(before) + 1
 
 
 def test_validate_dir_reports_the_backlog_of_a_stale_area(area: Path):
@@ -570,7 +605,7 @@ def test_checker_agrees_with_jsonschema(data: object):
         {"enum": [0, "a", None]},
         {"type": ["number", "null"]},
         {"type": "array", "items": {"type": "string"}},
-        {"items": {"type": "string"}},
+        {"items": {"type": "number"}},
         {"pattern": "\\S"},
         {"pattern": "^a"},
         {"required": ["a"]},
