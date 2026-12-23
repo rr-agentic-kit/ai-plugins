@@ -95,6 +95,7 @@ The What-phase skill now lives at `plugins/rrraw/skills/rr-requirements/` with n
 - Any behavior or doc-layout change.
 
 ### S2: Artifact-named docs/rr layout and migration
+status: validating
 
 depends: S1
 risk: high
