@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rr-agentic-kit/ai-plugins/plugins/rrraw/refs/planning/schemas/decisions.schema.json",
+  "title": "rrraw decision backlog",
+  "type": "object",
+  "required": ["version", "postures", "decisions"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "postures": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/track" },
+      "additionalProperties": {
+        "type": "string",
+        "enum": ["greenfield", "brownfield"]
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/decision" }
+    }
+  },
+  "$defs": {
+    "track": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "text": { "type": "string", "pattern": "\\S" },
+    "kebab": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+    "decision": {
+      "type": "object",
+      "required": [
+        "id",
+        "question",
+        "class",
+        "due",
+        "decider",
+        "approval",
+        "default",
+        "chosen",
+        "reversible",
+        "status",
+        "track",
+        "owner_skill"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^d-[0-9]{3,}$" },
+        "question": { "$ref": "#/$defs/text" },
+        "class": {
+          "type": "string",
+          "enum": ["structural", "parametric", "evidence"]
+        },
+        "due": {
+          "type": "string",
+          "enum": ["H0", "H1", "H2", "H3", "B0", "B1", "B2", "B3", "B4"]
+        },
+        "decider": {
+          "description": "agent, user, evidence, or a role such as tech-lead",
+          "$ref": "#/$defs/kebab"
+        },
+        "approval": { "type": "string", "enum": ["notify", "confirm"] },
+        "default": {
+          "type": ["string", "number", "boolean"],
+          "pattern": "\\S"
+        },
+        "chosen": {
+          "type": ["string", "number", "boolean", "null"],
+          "pattern": "\\S"
+        },
+        "reversible": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": ["open", "assumed", "decided", "superseded"]
+        },
+        "track": { "$ref": "#/$defs/track" },
+        "owner_skill": { "$ref": "#/$defs/kebab" },
+        "rationale_ref": {
+          "type": "string",
+          "pattern": "^(business|requirements|solution)#r-[0-9]{3,}$"
+        }
+      }
+    }
+  }
+}

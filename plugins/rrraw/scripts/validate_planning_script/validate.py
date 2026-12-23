@@ -24,6 +24,7 @@ from .constants import (
     REQUIREMENTS_DIR,
     SESSION_STATE_NAME,
 )
+from .decisions import check_decisions
 from .ledger import check_rationale, load_ledger
 from .models import Issue, Item
 from .parse import parse_planning_dir
@@ -115,6 +116,7 @@ def validate_dir(
     issues.extend(check_revive(plan_md_items, registry))
     issues.extend(check_baselines(planning_dir, plan_md_items))
     issues.extend(check_execute_slice(planning_dir))
+    issues.extend(check_decisions(planning_dir))
     if require_plan_entry:
         issues.extend(check_plan_entry(planning_dir))
     if json_rows:

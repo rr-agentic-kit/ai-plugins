@@ -1,0 +1,434 @@
+"""Decision backlog: schema, cross-checks, and the validate_dir hook."""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+import validate_planning_script as vp
+import yaml
+from helpers import VALID_FILES, VALID_LEDGER, error_codes, write_planning
+from jsonschema import Draft202012Validator
+from validate_planning_script.schema_check import (
+    UnsupportedSchemaError,
+    check_against_schema,
+)
+
+SCHEMA: dict[str, Any] = json.loads(vp.DECISIONS_SCHEMA_PATH.read_text("utf-8"))
+REF = vp.DECISIONS_SCHEMA_PATH.parents[1] / "decision-horizons.md"
+
+VALID: dict[str, Any] = {
+    "version": 1,
+    "postures": {"0.1": "greenfield", "0.2": "brownfield"},
+    "decisions": [
+        {
+            "id": "d-001",
+            "question": "Buy or build auth?",
+            "class": "structural",
+            "due": "H0",
+            "decider": "user",
+            "approval": "confirm",
+            "default": "buy",
+            "chosen": "buy",
+            "reversible": False,
+            "status": "decided",
+            "track": "0.1",
+            "owner_skill": "rr-requirements",
+            "rationale_ref": "business#r-001",
+        },
+        {
+            "id": "d-002",
+            "question": "How many retries?",
+            "class": "parametric",
+            "due": "B2",
+            "decider": "tech-lead",
+            "approval": "confirm",
+            "default": 3,
+            "chosen": None,
+            "reversible": True,
+            "status": "assumed",
+            "track": "0.2",
+            "owner_skill": "s-prepare",
+        },
+    ],
+}
+
+type Edit = Callable[[dict[str, Any]], object]
+
+
+def _edited(edit: Edit) -> dict[str, Any]:
+    data = copy.deepcopy(VALID)
+    edit(data)
+    return data
+
+
+def _set(field: str, value: object, index: int = 0) -> Edit:
+    return lambda data: data["decisions"][index].update({field: value})
+
+
+def _drop(field: str) -> Edit:
+    return lambda data: data["decisions"][0].pop(field)
+
+
+@pytest.fixture
+def area(tmp_path: Path) -> Path:
+    """A business area whose ledger holds r-001."""
+    path = tmp_path / "docs" / "rr" / "0.1" / "business"
+    (path / "_state").mkdir(parents=True)
+    (path / "_state" / "decision-ledger.yaml").write_text(VALID_LEDGER, "utf-8")
+    return path
+
+
+def _check_text(area: Path, text: str) -> list[vp.Issue]:
+    (area.parents[1] / vp.DECISIONS_NAME).write_text(text, "utf-8")
+    return vp.check_decisions(area)
+
+
+def _check(area: Path, data: object) -> list[vp.Issue]:
+    return _check_text(area, yaml.safe_dump(data, sort_keys=False))
+
+
+def test_valid_file_has_no_issues(area: Path):
+    assert _check(area, VALID) == []
+
+
+def test_empty_backlog_is_valid(area: Path):
+    assert _check(area, {"version": 1, "postures": {}, "decisions": []}) == []
+
+
+# id -> (edit, message fragment, item_id)
+_SCHEMA_CASES: dict[str, tuple[Edit, str, str | None]] = {
+    "bad-class": (
+        _set("class", "tactical"),
+        "decisions[0].class: must be structural|parametric|evidence, got 'tactical'",
+        "d-001",
+    ),
+    "class-is-a-list": (_set("class", ["structural"]), "got a list", "d-001"),
+    "class-is-a-mapping": (_set("class", {"a": 1}), "got a mapping", "d-001"),
+    "unknown-due": (_set("due", "H9"), "decisions[0].due: must be H0|", "d-001"),
+    "missing-decider": (
+        _drop("decider"),
+        "decisions[0]: missing required field 'decider'",
+        "d-001",
+    ),
+    "missing-chosen": (_drop("chosen"), "missing required field 'chosen'", "d-001"),
+    "missing-id": (_drop("id"), "decisions[0]: missing required field 'id'", None),
+    "decider-not-kebab": (_set("decider", "Tech Lead"), "[0].decider:", "d-001"),
+    "bad-approval": (_set("approval", "maybe"), "notify|confirm", "d-001"),
+    "bad-status": (_set("status", "done"), "open|assumed|decided", "d-001"),
+    "bad-id": (_set("id", "D1"), "decisions[0].id: must match", "D1"),
+    "id-is-a-list": (_set("id", ["d-001"]), "decisions[0].id:", None),
+    "blank-question": (_set("question", "  "), "[0].question:", "d-001"),
+    "null-default": (_set("default", None), "[0].default:", "d-001"),
+    "default-is-a-list": (_set("default", ["a"]), "got a list", "d-001"),
+    "reversible-is-text": (
+        _set("reversible", "yes"),
+        "must be boolean, got 'yes'",
+        "d-001",
+    ),
+    "track-is-a-float": (
+        _set("track", 0.1),
+        "decisions[0].track: must be string, got 0.1 (quote it)",
+        "d-001",
+    ),
+    "posture-key-is-a-float": (
+        lambda data: data["postures"].update({0.3: "greenfield"}),
+        "postures: field name must be string, got 0.3 (quote it)",
+        None,
+    ),
+    "posture-not-recordable": (
+        lambda data: data["postures"].update({"0.1": "docs_ahead"}),
+        "postures.0.1: must be greenfield|brownfield, got 'docs_ahead'",
+        None,
+    ),
+    "bad-rationale-ref": (
+        _set("rationale_ref", "r-001"),
+        "[0].rationale_ref: must match",
+        "d-001",
+    ),
+    "extra-entry-field": (_set("owner", "ana"), "unknown field 'owner'", "d-001"),
+    "extra-top-field": (
+        lambda data: data.update({"notes": []}),
+        "unknown field 'notes'",
+        None,
+    ),
+    "version-is-true": (
+        lambda data: data.update({"version": True}),
+        "version: must be 1, got true",
+        None,
+    ),
+    "entry-is-text": (
+        lambda data: data["decisions"].append("d-003"),
+        "decisions[2]: must be object, got 'd-003'",
+        None,
+    ),
+    "decisions-is-a-mapping": (
+        lambda data: data.update({"decisions": {"d-001": {}}}),
+        "decisions: must be array, got a mapping",
+        None,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", _SCHEMA_CASES.values(), ids=_SCHEMA_CASES.keys())
+def test_schema_violation_is_reported(area: Path, case: tuple[Edit, str, str | None]):
+    edit, fragment, item_id = case
+    issues = _check(area, _edited(edit))
+    assert error_codes(issues) == {"DECISIONS_SCHEMA"}
+    assert [i.item_id for i in issues if fragment in i.message] == [item_id]
+
+
+@pytest.mark.parametrize("text", ["", "just text\n", "- d-001\n", "2026-01-01\n"])
+def test_content_that_is_not_a_mapping_is_a_schema_issue(area: Path, text: str):
+    issues = _check_text(area, text)
+    assert [i.code for i in issues] == ["DECISIONS_SCHEMA"]
+    assert "must be object" in issues[0].message
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["decisions: [", "a: 1\n---\nb: 2\n", "due: 2026-99-99\n", "[" * 5000],
+    ids=["unclosed", "two-documents", "bad-date", "deep-nesting"],
+)
+def test_unparseable_yaml_is_one_parse_issue(area: Path, text: str):
+    assert [i.code for i in _check_text(area, text)] == ["DECISIONS_PARSE"]
+
+
+def test_long_value_is_cut_in_the_message(area: Path):
+    issues = _check(area, _edited(_set("class", "x" * 5000)))
+    assert len(issues[0].message) < 250
+
+
+# --- rules the schema cannot express ---------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("index", "due", "expected"),
+    [(0, "B1", "H0|H1|H2|H3"), (1, "H1", "B0|B1|B2|B3|B4")],
+    ids=["brownfield-due-on-greenfield", "greenfield-due-on-brownfield"],
+)
+def test_due_must_belong_to_the_posture(
+    area: Path, index: int, due: str, expected: str
+):
+    issues = _check(area, _edited(_set("due", due, index)))
+    assert [(i.code, i.item_id) for i in issues] == [
+        ("DECISIONS_DUE", f"d-00{index + 1}")
+    ]
+    assert expected in issues[0].message
+
+
+# id -> (edit, code, message fragment)
+_CROSS_CHECK_CASES: dict[str, tuple[Edit, str, str]] = {
+    "track-without-posture": (
+        _set("track", "0.9"),
+        "DECISIONS_POSTURE",
+        "track 0.9 has no entry",
+    ),
+    "duplicate-id": (
+        _set("id", "d-001", 1),
+        "DECISIONS_DUPLICATE_ID",
+        "used by 2 entries",
+    ),
+    "decided-without-chosen": (
+        _set("chosen", None),
+        "DECISIONS_CHOSEN",
+        "needs a chosen",
+    ),
+    "unknown-rationale": (
+        _set("rationale_ref", "business#r-999"),
+        "DECISIONS_RATIONALE",
+        "has no r-999",
+    ),
+    "area-without-ledger": (
+        _set("rationale_ref", "requirements#r-001"),
+        "DECISIONS_RATIONALE",
+        "does not exist",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "case", _CROSS_CHECK_CASES.values(), ids=_CROSS_CHECK_CASES.keys()
+)
+def test_cross_check_is_reported(area: Path, case: tuple[Edit, str, str]):
+    edit, code, fragment = case
+    data = _edited(edit)
+    if code != "DECISIONS_RATIONALE":  # the ref follows the edited track
+        del data["decisions"][0]["rationale_ref"]
+    issues = _check(area, data)
+    assert [(i.code, i.item_id) for i in issues] == [(code, "d-001")]
+    assert fragment in issues[0].message
+
+
+@pytest.mark.parametrize("chosen", [False, 0])
+def test_falsy_chosen_counts_as_chosen(area: Path, chosen: object):
+    assert _check(area, _edited(_set("chosen", chosen))) == []
+
+
+def test_rationale_resolves_on_the_track_of_the_entry(area: Path):
+    issues = _check(area, _edited(_set("rationale_ref", "business#r-001", 1)))
+    assert [(i.code, i.item_id) for i in issues] == [("DECISIONS_RATIONALE", "d-002")]
+
+
+@pytest.mark.parametrize(
+    ("ledger", "fragment"),
+    [
+        (b"rationales: [", "is not valid YAML"),
+        (b"\xff\xfe\xfa", "is not valid YAML"),
+        (b"- r-001\n", "has no r-001"),
+        (b"rationales: [r-001]\n", "has no r-001"),
+    ],
+    ids=["unclosed", "bad-utf8", "list", "rationales-list"],
+)
+def test_broken_ledger_does_not_resolve(area: Path, ledger: bytes, fragment: str):
+    (area / "_state" / "decision-ledger.yaml").write_bytes(ledger)
+    issues = _check(area, VALID)
+    assert [i.code for i in issues] == ["DECISIONS_RATIONALE"]
+    assert fragment in issues[0].message
+
+
+# --- where the file is looked up -------------------------------------------
+
+
+def test_absent_file_has_no_issues(area: Path):
+    assert vp.check_decisions(area) == []
+
+
+def test_dir_outside_the_rr_layout_is_not_checked(tmp_path: Path):
+    (tmp_path / vp.DECISIONS_NAME).write_text("broken", "utf-8")
+    elsewhere = tmp_path / "0.1" / "business"
+    elsewhere.mkdir(parents=True)
+    assert vp.check_decisions(elsewhere) == []
+    assert vp.check_decisions(tmp_path) == []
+
+
+def test_relative_area_dir_finds_the_file(area: Path, monkeypatch: pytest.MonkeyPatch):
+    _check(area, _edited(_set("class", "tactical")))
+    monkeypatch.chdir(area.parent)
+    assert error_codes(vp.check_decisions(Path("business"))) == {"DECISIONS_SCHEMA"}
+
+
+@pytest.mark.parametrize("name", ["business", "requirements"])
+def test_validate_dir_reports_the_backlog(tmp_path: Path, name: str):
+    track = tmp_path / "docs" / "rr" / "0.1"
+    discovery = {k: v for k, v in VALID_FILES.items() if k != "prd.md"}
+    write_planning(track / "business", discovery, ledger=VALID_LEDGER)
+    write_planning(track / "requirements", {"prd.md": VALID_FILES["prd.md"]})
+    before = vp.validate_dir(track / name)
+    assert "DECISIONS_SCHEMA" not in error_codes(before)
+
+    backlog = track.parent / vp.DECISIONS_NAME
+    backlog.write_text(yaml.safe_dump(VALID), "utf-8")
+    assert vp.validate_dir(track / name) == before
+
+    broken = _edited(_set("class", "tactical"))
+    backlog.write_text(yaml.safe_dump(broken), "utf-8")
+    added = [i for i in vp.validate_dir(track / name) if i not in before]
+    assert [i.code for i in added] == ["DECISIONS_SCHEMA"]
+
+
+# --- the ref, the schema and the checker agree ------------------------------
+
+
+def test_example_in_the_ref_passes(area: Path):
+    example = re.search(
+        r"^### Example\n+```yaml\n(.*?)^```", REF.read_text("utf-8"), re.M | re.S
+    )
+    assert example is not None
+    ledger = area.parent / "requirements" / "_state" / "decision-ledger.yaml"
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text("rationales: {r-014: {}}\n", "utf-8")
+    assert _check_text(area, example[1]) == []
+    entries = yaml.safe_load(example[1])["decisions"]
+    fields = SCHEMA["$defs"]["decision"]["properties"]
+    assert {e["class"] for e in entries} == set(fields["class"]["enum"])
+
+
+def test_schema_enums_match_the_horizon_sets():
+    fields = SCHEMA["$defs"]["decision"]["properties"]
+    postures = SCHEMA["properties"]["postures"]["additionalProperties"]["enum"]
+    assert postures == list(vp.HORIZONS_BY_POSTURE)
+    horizons = [h for group in vp.HORIZONS_BY_POSTURE.values() for h in group]
+    assert fields["due"]["enum"] == horizons
+
+
+def test_ref_names_every_code():
+    text = REF.read_text("utf-8")
+    codes = {code for _, code, _ in _CROSS_CHECK_CASES.values()}
+    codes |= {"DECISIONS_PARSE", "DECISIONS_SCHEMA", "DECISIONS_DUE"}
+    assert codes == set(re.findall(r"^\| `(DECISIONS_[A-Z_]+)` \|", text, re.M))
+
+
+def _assert_agreement(data: object, schema: dict[str, Any]) -> None:
+    theirs = {tuple(e.absolute_path) for e in _reference_errors(data, schema)}
+    ours = {violation.path for violation in check_against_schema(data, schema)}
+    assert ours == theirs
+
+
+def _reference_errors(data: object, schema: dict[str, Any]) -> list[Any]:
+    return list(Draft202012Validator(schema).iter_errors(data))
+
+
+def test_schema_file_is_a_valid_json_schema():
+    Draft202012Validator.check_schema(SCHEMA)
+
+
+_AGREEMENT_DATA: dict[str, object] = {
+    "valid": VALID,
+    "null": None,
+    "text": "x",
+    "empty": {},
+    **{name: _edited(case[0]) for name, case in _SCHEMA_CASES.items()},
+    **{name: _edited(case[0]) for name, case in _CROSS_CHECK_CASES.items()},
+}
+
+
+@pytest.mark.parametrize("data", _AGREEMENT_DATA.values(), ids=_AGREEMENT_DATA.keys())
+def test_checker_agrees_with_jsonschema(data: object):
+    _assert_agreement(data, SCHEMA)
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        {"const": 1},
+        {"enum": [0, "a", None]},
+        {"type": ["number", "null"]},
+        {"type": "array", "items": {"type": "string"}},
+        {"properties": {"a": {"const": 1}}, "additionalProperties": True},
+        {"properties": {"a": {}}, "additionalProperties": {"type": "number"}},
+    ],
+    ids=lambda schema: "+".join(schema),
+)
+@pytest.mark.parametrize(
+    "data",
+    [1, 1.0, True, False, 0, None, "a", [], ["a", 1], {"a": 1}, {"a": 2, "b": "x"}],
+    ids=repr,
+)
+def test_checker_agrees_with_jsonschema_on_each_keyword(
+    data: object, schema: dict[str, Any]
+):
+    _assert_agreement(data, schema)
+
+
+@pytest.mark.parametrize(
+    ("schema", "fragment"),
+    [
+        ({"minLength": 1}, "#: unsupported minLength"),
+        ({"properties": {"a": {"oneOf": []}}}, "#/properties/a: unsupported oneOf"),
+        ({"$defs": {"unused": {"format": "date"}}}, "unsupported format"),
+        ({"items": {"type": "integer"}}, "#/items: unknown type 'integer'"),
+        ({"items": True}, "#/items: a schema must be an object"),
+        ({"enum": [["a"]]}, "scalars only"),
+        ({"$ref": "#/$defs/missing"}, "is not an entry of #/$defs"),
+        ({"$ref": "other.json"}, "is not an entry of #/$defs"),
+    ],
+)
+def test_unsupported_schema_is_refused(schema: dict[str, Any], fragment: str):
+    with pytest.raises(UnsupportedSchemaError, match=re.escape(fragment)):
+        check_against_schema({}, schema)

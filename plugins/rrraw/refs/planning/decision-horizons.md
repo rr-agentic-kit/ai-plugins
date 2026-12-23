@@ -1,0 +1,198 @@
+# decision-horizons
+
+**Owner:** Which decisions to ask about, when, and who decides; the backlog `docs/rr/decisions.yaml`.
+
+**Load when:** About to ask the user a question that settles a decision; about to pick a value or a design nobody specified; adding or settling a backlog entry; starting work that a backlog entry may block.
+
+**Not for:** clarifying unclear input (the skill's `goal-anchor.md`), risk acceptance and freeze gates ([challenge-layers.md](challenge-layers.md)), or why a decision holds ([decision-ledger.md](decision-ledger.md)).
+
+## Procedure
+
+1. Read `docs/rr/decisions.yaml` if it exists. **Done when:** you know whether the decision is already there. `decided` is final: use `chosen` and do not ask again without new evidence.
+2. Set class, `due`, decider and approval from the tables below. **Done when:** every field of the entry has a value.
+3. Apply the ask rule. **Done when:** the decision is asked, or its default is recorded.
+4. Write the entry and run `sh scripts/validate_planning.sh <area dir>`. **Done when:** no `DECISIONS_*` error.
+5. At close, list the `assumed` entries of this run under "assumed defaults (change anytime)". **Done when:** the user can see each default and its id.
+
+## Classes
+
+| `class` | What it is | Examples |
+|---------|------------|----------|
+| `structural` | Shapes how the code is organized | Stack, library vs build, data boundaries, auth model, token/component architecture |
+| `parametric` | A value behind a seam: changing it touches one place | Token values, timeouts, retries, names, copy |
+| `evidence` | Needs real use to answer | Anything settled by dogfood or canary metrics |
+
+Class unclear → ask what changes in the code if the answer flips. One value: `parametric`. Module boundaries or data shape: `structural`.
+
+## Horizons
+
+The track's posture selects the set. Order is left to right. `due` is the horizon that cannot be reached without the decision.
+
+| Posture | Horizon | It is reached when |
+|---------|---------|--------------------|
+| `greenfield` | `H0` skeleton | The thinnest end-to-end path runs |
+| | `H1` dogfood | The team uses it for its own work |
+| | `H2` MVP | The first outside users get value from it |
+| | `H3` go-live | It is open to every intended user |
+| `brownfield` | `B0` characterize | Tests or metrics pin today's behavior |
+| | `B1` dark | The new code is deployed and no user depends on it |
+| | `B2` canary | A small share of real use runs on it |
+| | `B3` GA | All use runs on it |
+| | `B4` cleanup | The old path and its flags are gone |
+
+**Current horizon:** the first horizon of the set that the track has not reached yet. No code for the track: `H0` or `B0`.
+
+**Posture:** record it once per track under `postures`, from the posture that **s-prepare** detects (`skills/s-prepare/refs/sequencing.md`):
+
+| s-prepare token | Record |
+|-----------------|--------|
+| `greenfield`, `brownfield` | The same |
+| `docs_ahead` | `brownfield` when a running system already exists, else `greenfield` |
+| `conflict` | Nothing. Resolve the conflict first |
+
+Changing a track's posture means giving a new `due` to all its entries.
+
+## Decider and approval
+
+| `decider` | Decides | `approval` |
+|-----------|---------|------------|
+| `agent` | Anything parametric or reversible | `notify`: act, then list it |
+| `user` | Product-facing, or structural and irreversible | `confirm`: pick from options |
+| a role: `tech-lead`, `sre`, `owning-team`, `designer` | What that role is accountable for | `confirm`: write a short brief (question, options, recommendation, date needed) and block only the tasks that depend on it |
+| `evidence` | A metric threshold with a named owner | `confirm`: the owner, once the metric is in |
+
+`evidence` has no field for the threshold or the owner: name both in `question`, or in the rationale that `rationale_ref` points to.
+
+## Ask rule
+
+Ask only when **all three** hold:
+
+1. `class` is `structural`.
+2. `due` is at or before the current horizon.
+3. A wrong default is expensive to reverse.
+
+Otherwise propose a default, record it as `assumed`, and list it under "assumed defaults (change anytime)". The decider has the final word at any time; the ask rule only says whether to interrupt now.
+
+**Codename rule:** product names and public naming are `parametric`. Work proceeds under a codename; never block on a name.
+
+## Pick from options
+
+Give 2–3 options, the recommended one first, and say what each one implies (cost, what it rules out, how hard it is to reverse).
+
+**Delivery channels:** prefer `AskQuestion`. When the tool is missing, ask the same options as a numbered list in chat. When nobody can answer (an autonomous run), do not stall: leave the entry `open`, continue with the work that does not depend on it, and name it at close.
+
+## File
+
+Path: `{PROJECT_ROOT}/docs/rr/decisions.yaml`. One per project, shared by all tracks and never copied when a track opens. Always YAML. Created with its first entry. Schema: [schemas/decisions.schema.json](schemas/decisions.schema.json).
+
+Skill-owned: skills write it, Task agents (compose, research, challenge) never do. Any skill may add an entry. `owner_skill` is the skill that has to settle it, which may not be the one that added it.
+
+| Field | Rule |
+|-------|------|
+| `id` | `d-NNN`, next free number across all tracks, never reused |
+| `question` | One decision, as a question |
+| `class`, `due`, `decider`, `approval` | Tables above |
+| `default` | The recommended answer; work runs on it while the entry is `assumed`. String, number or boolean |
+| `chosen` | The outcome. `null` until `decided` |
+| `reversible` | `false` when undoing it later means a rewrite, a data migration or a broken public contract |
+| `status` | See below |
+| `track` | Quoted, e.g. `"0.1"`; must have a posture |
+| `owner_skill` | See above |
+| `rationale_ref` | Optional; leave the key out when there is none. `{area}#r-NNN` resolves to `docs/rr/{track}/{area}/_state/decision-ledger.yaml` of the entry's `track` |
+
+All fields except `rationale_ref` are required, and no others are allowed.
+
+### Example
+
+```yaml
+version: 1
+postures:
+  "0.1": greenfield
+  "0.2": brownfield
+decisions:
+  - id: d-001
+    question: "Buy the auth service or build sessions ourselves?"
+    class: structural
+    due: H0
+    decider: user
+    approval: confirm
+    default: "hosted auth provider"
+    chosen: "hosted auth provider"
+    reversible: false
+    status: decided
+    track: "0.1"
+    owner_skill: rr-requirements
+    rationale_ref: requirements#r-014
+  - id: d-002
+    question: "What is the product called?"
+    class: parametric
+    due: H3
+    decider: user
+    approval: confirm
+    default: "bluebird"
+    chosen: null
+    reversible: true
+    status: assumed
+    track: "0.1"
+    owner_skill: rr-discovery
+  - id: d-003
+    question: "Which regions may store customer data?"
+    class: structural
+    due: B1
+    decider: sre
+    approval: confirm
+    default: "eu-west-1 only"
+    chosen: null
+    reversible: false
+    status: open
+    track: "0.2"
+    owner_skill: s-prepare
+  - id: d-004
+    question: "Raise sync retries from 3 to 5? Yes if canary sync failures stay above 1% for a week. Owner: payments lead."
+    class: evidence
+    due: B2
+    decider: evidence
+    approval: confirm
+    default: 3
+    chosen: null
+    reversible: true
+    status: assumed
+    track: "0.2"
+    owner_skill: s-prepare
+```
+
+### Status
+
+| `status` | Meaning | Next |
+|----------|---------|------|
+| `open` | Not settled. Tasks that depend on it wait | `assumed`, `decided`, `superseded` |
+| `assumed` | Work proceeds on `default` | `decided`, `superseded` |
+| `decided` | The decider settled it; `chosen` holds the outcome, also when it equals `default` | `superseded` |
+| `superseded` | Replaced or no longer relevant | Final |
+
+To change a `decided` entry, set it to `superseded` and add a new entry with a new id. Never delete an entry.
+
+## Boundary with the ledger
+
+| File | Holds |
+|------|-------|
+| `docs/rr/decisions.yaml` (this ref) | What to decide, when, who decides, and the outcome |
+| `{area}/_state/decision-ledger.yaml` ([decision-ledger.md](decision-ledger.md)) | Why: evidence, rationale graph, `flips_when` |
+
+Point from an entry to its reasons with `rationale_ref`; do not write reasons into the backlog.
+
+## Validator surface
+
+`validate_planning.sh` checks the whole file on every run for an area under `docs/rr/{track}/`. No file, no issue. All codes are errors.
+
+| Code | Meaning |
+|------|---------|
+| `DECISIONS_PARSE` | Not valid YAML |
+| `DECISIONS_SCHEMA` | Breaks the schema: missing, unknown or badly typed field, value outside its list. Reported alone; the codes below run once the format is right |
+| `DECISIONS_DUPLICATE_ID` | Two entries share an `id` |
+| `DECISIONS_POSTURE` | The entry's `track` is not in `postures` |
+| `DECISIONS_DUE` | `due` is not a horizon of the track's posture |
+| `DECISIONS_CHOSEN` | `decided` without a `chosen` |
+| `DECISIONS_RATIONALE` | `rationale_ref` does not resolve |
+
+Whether the class, default or decider is well chosen is judgment, never a script FAIL.
