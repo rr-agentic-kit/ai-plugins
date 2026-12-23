@@ -1624,6 +1624,14 @@ def test_current_doc_is_never_filed_under_the_track_of_a_fork(tmp_path: Path) ->
             "rr/0.2/discovery/brd.md": "# 2\n",
             "plans/0.2/_state/status.yaml": "levels: {}\n",
         },
+        {
+            "rrr-status.yaml": "track: '0.1'\n",
+            "plans/items.json": "{}\n",
+            "rr/0.1/discovery/brd.md": "# 1\n",
+            "rr/0.2/plan/execute-slice.yaml": SLICE.format(
+                track="0.2", slice_id="s-1"
+            ),
+        },
     ],
 )
 def test_state_files_beside_other_tracks_move_at_once(
