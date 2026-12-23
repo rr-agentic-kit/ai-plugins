@@ -22,9 +22,9 @@ If Gate 7 is `hold` / `pivot` / `kill` → **do not** mint `discovery_complete`.
 
 | Field | Source | Notes |
 |-------|--------|-------|
-| `track` | phase `status.yaml` | Shared `major.minor` at freeze — stamp from status |
-| `docs` | phase `status.yaml` | Docs line after freeze mint (incl. patch++) |
-| `product` | phase `status.yaml` | Product line at handoff (often still `?`) |
+| `track` | `business/_state/status.yaml` | Shared `major.minor` at freeze — stamp from status |
+| `docs` | `business/_state/status.yaml` | Docs line after freeze mint (incl. patch++) |
+| `product` | `business/_state/status.yaml` | Product line at handoff (often still `?`) |
 | `vision` | executive-summary | One durable vision statement |
 | `problem` | executive-summary | Who / severity × frequency / cost of inaction |
 | `premises` | what-must-be-true + claim-class | List; each ties to ledger evidence or explicit `hold` |
@@ -47,7 +47,7 @@ If Gate 7 is `hold` / `pivot` / `kill` → **do not** mint `discovery_complete`.
 | `artifact_refs` | session | Paths to conditional artifacts if present |
 | `ledger_pins` | decision-ledger | Reserved rationale/evidence ids Plan must not recycle |
 
-Version stamps (`track` / `docs` / `product`) must match Discover phase status at mint. Do not invent a parallel SemVer — `refs/planning/baselines.md`.
+Version stamps (`track` / `docs` / `product`) must match the `business/` status at mint. Do not invent a parallel SemVer — `refs/planning/baselines.md`.
 
 ### `stakeholders` shape
 
@@ -75,7 +75,7 @@ Omit keys for techniques that never ran. If a technique **ran** and the file is 
 
 ### `ledger_pins`
 
-List stable ids (`r-…`, evidence ids) that Plan must not recycle. Source of truth remains `decision-ledger.yaml` — pins are the handoff snapshot.
+List stable ids (`r-…`, evidence ids) that Plan must not recycle. Source of truth remains `_state/decision-ledger.yaml` — pins are the handoff snapshot.
 
 ## Freeze failure conditions
 

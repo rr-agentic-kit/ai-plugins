@@ -6,17 +6,20 @@
 
 | Input | Action |
 |-------|--------|
-| Explicit `execute-slice.yaml` path | Load that file |
-| `--prepare` / NL without path | Prefer asking parent for an explicit path. If still omitted: read current track from `docs/rr/rrr-status.yaml` / plan `status.yaml` → open that track’s `docs/rr/{track}/plan/execute-slice.yaml` only if pin-complete → else **Stop** → **rr-requirements**. Emit one `kernel_path` (or empty→stop). **Do not** glob-dump plan trees into context for the LLM to filter. |
+| Explicit `slice.yaml` path | Load that file |
+| `--prepare` / NL without path | Prefer asking parent for an explicit path. If still omitted: read current track from `docs/rr/status.yaml` → `slice.id` from `docs/rr/{track}/requirements/_state/status.yaml` → open `docs/rr/slices/{slice.id}/slice.yaml` only if its `track` matches and it is pin-complete → else **Stop** → **rr-requirements**. Emit one `kernel_path` (or empty→stop). **Do not** glob-dump planning trees into context for the LLM to filter. |
+| Only `docs/rr/{track}/plan/execute-slice.yaml` exists | Project not migrated. **Stop** → `refs/planning/setup.md` § Migrate an older layout; do not write tasks first |
 | Missing or unfrozen | **Stop** → **rr-requirements** (`execute-handoff` / freeze) |
 
 ## Load set (after path resolves)
 
 1. Kernel five fields + `slice_id` + pins (`requirement_ids`, `delta_paths`, constitution/architecture revs, AC refs)
-2. Each `delta_paths` file (must exist)
-3. Constitution INDEX (always-load standing law)
+2. Each `delta_paths` file, relative to `docs/rr/{track}/solution/` (must exist)
+3. Constitution INDEX from `docs/rr/{track}/solution/constitution.md` (always-load standing law)
 4. Cited tech ADRs only (on-demand from architecture.md / `adrs/`)
 5. AC refs named in pins
+
+Task files written before the layout migration may cite old paths: resolve them with the table in `refs/planning/output-formats.md` § Tasks; do not edit them.
 
 Do not load full PRD into context unless a pin forces a specific section.
 

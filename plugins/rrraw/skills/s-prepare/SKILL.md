@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## Purpose
 
-Turn a pin-complete `execute-slice.yaml` into buildable task artifacts under `docs/rr/tasks/` so a later builder run can execute each task without inventing PRD intent, stack/mechanism, or tech law. Tracks and **lazy-writes** tech ADRs. Does **not** implement code.
+Turn a pin-complete `slice.yaml` (execute-slice kernel) into buildable task artifacts under `docs/rr/tasks/` so a later builder run can execute each task without inventing PRD intent, stack/mechanism, or tech law. Tracks and **lazy-writes** tech ADRs. Does **not** implement code.
 
 ## When to use
 

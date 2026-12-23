@@ -13,7 +13,7 @@ Do not copy this taxonomy into [doc-standards/](doc-standards/). Those files own
 | Path | Who | Scope | Output |
 |------|-----|-------|--------|
 | Stage-exit | Skill (inline, not `Task`) | `in_scope` + `inherit_check` for the current Plan surface | Findings merged via re-compose or assumptions; **no** per-level challenge report |
-| `--challenge` | Challenge agent | **One target doc** per invocation; **union** taxonomy + Plan challenge-method | Per-doc `{stem}.challenge.report.md`; parent keeps compact `parent_summary` |
+| `--challenge` | Challenge agent | **One target doc** per invocation; **union** taxonomy + Plan challenge-method | Per-doc `_state/{stem}.challenge.report.md` in the area that holds the doc; parent keeps compact `parent_summary` |
 
 Do **not** spawn the challenge agent per level. Alternatives analysis only for major decisions **in scope at that level**.
 
@@ -48,7 +48,7 @@ One catalog. Category ids are the keys used in the applicability matrix.
 | `economic` | Hidden costs, revenue model gaps, unit economics, cost of inaction, sizing proxies | growth-investor, CFO |
 | `temporal` | Sequencing risks, dependency chains, why-now, approval timing, posture, RICE vs posture legend, Must inflation under `signed_v1` | founder/CEO, seed-investor |
 | `assumption_debt` | Unvalidated assumptions treated as facts | seed-investor, domain-practitioner |
-| `traceability_breaks` | Judgment: compound leaves, inflated MoSCoW, untestable shalls, off-level facts, requirement-explosion → standing delta/spine (not Plan AC into `tech.md`) | head-of-product, staff-engineer |
+| `traceability_breaks` | Judgment: compound leaves, inflated MoSCoW, untestable shalls, off-level facts, requirement-explosion → standing delta/spine (not Plan AC into `inbox/tech.md`) | head-of-product, staff-engineer |
 | `negative_space` | What is explicitly out of scope and why | founder/CEO, head-of-product |
 
 ## Applicability matrix
@@ -57,10 +57,10 @@ Stage-exit scans **only** `in_scope` + `inherit_check` for the current level. `d
 
 | Level | `in_scope` | `inherit_check` | `defer` |
 |-------|------------|-----------------|---------|
-| **executive-summary** | `negative_space`; `temporal` (why now **and** posture); `economic` (cost of inaction); `stakeholder_gaps`; `assumption_debt` | — | Competitive detail → MRD. System failure modes / NFR → PRD when product commitment, else Discover `tech.md` parking / later Plan spine |
+| **executive-summary** | `negative_space`; `temporal` (why now **and** posture); `economic` (cost of inaction); `stakeholder_gaps`; `assumption_debt` | — | Competitive detail → MRD. System failure modes / NFR → PRD when product commitment, else Discover `inbox/tech.md` parking / later Plan spine |
 | **mrd** | `competitive`; `economic`; `stakeholder_gaps`; `temporal`; `assumption_debt` | Exec-summary non-goals still hold | Failure modes / NFR → PRD when product commitment, else parking / Plan spine |
 | **brd** | `stakeholder_gaps`; `economic`; `operational`; `temporal`; `assumption_debt` | Do not re-litigate MRD landscape | Failure modes / NFR / product Won't → PRD when product commitment, else parking / Plan spine |
-| **prd** (technical-plan stage-exit) | `failure_modes`; `non_functional`; `operational`; `negative_space`; `temporal` (RICE vs posture; Effort-without-architecture; selection shrink); `stakeholder_gaps`; `traceability_breaks` (compound stories; smell-fail AC; requirement-explosion → **feature delta / constitution**, not AC→`tech.md`); alternatives on major features | Personas/objectives vs BRD; competitive/economic only for **contradiction** — no new market debate | Mechanism → `constitution.md` / `architecture.md` (tech ADR) / `deltas/`; never author Plan product AC into root `tech.md` |
+| **prd** (technical-plan stage-exit) | `failure_modes`; `non_functional`; `operational`; `negative_space`; `temporal` (RICE vs posture; Effort-without-architecture; selection shrink); `stakeholder_gaps`; `traceability_breaks` (compound stories; smell-fail AC; requirement-explosion → **feature delta / constitution**, not AC→`inbox/tech.md`); alternatives on major features | Personas/objectives vs BRD; competitive/economic only for **contradiction** — no new market debate | Mechanism → `constitution.md` / `architecture.md` (tech ADR) / `deltas/`; never author Plan product AC into `inbox/tech.md` |
 
 ## Alternatives analysis
 
@@ -143,7 +143,7 @@ For each major decision **in scope**:
 | Anonymous vs personalization | `add_constraint`/`reword` — never `demote`. |
 | Legal-risk tier (T6-1) | `flag_risk` only. |
 | `demote`/`scope_change` at ES/MRD/BRD | Never — route to `flag_risk` + `fix_level: prd`. |
-| Plan AC → `tech.md` | Never — refile to PRD WWAS / feature delta / spine. |
+| Plan AC → `inbox/tech.md` | Never — refile to PRD WWAS / feature delta / spine. |
 
 ### Specialized shapes
 
@@ -151,13 +151,13 @@ For each major decision **in scope**:
 
 **Buyer-perception (T6-1b):** Separate MRD finding when yellow/gray/red present.
 
-**Scope misfiling:** Mechanism at wrong altitude → refile to Plan delta/spine or PRD outcome — not Plan AC into `tech.md`.
+**Scope misfiling:** Mechanism at wrong altitude → refile to Plan delta/spine or PRD outcome — not Plan AC into `inbox/tech.md`.
 
 **Requirement explosion:** Decompose; mechanism in `deltas/<feature-id>.md`.
 
 ## Static vs judgment
 
-`refs/planning/success-criteria.md`. Judgment: compound leaves, MoSCoW inflation, vague AC, Effort-without-architecture, AC→`tech.md`.
+`refs/planning/success-criteria.md`. Judgment: compound leaves, MoSCoW inflation, vague AC, Effort-without-architecture, AC→`inbox/tech.md`.
 
 ## Challenge output expectations
 

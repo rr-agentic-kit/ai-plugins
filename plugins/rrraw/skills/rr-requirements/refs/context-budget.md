@@ -20,7 +20,7 @@
 | Piece | Path |
 |-------|------|
 | CLI | `scripts/context_budget.sh` → `context_budget_script` |
-| Modes | `--file <path>` (single); `--plan-dir <dir>` (all plan `.md` + linked); `--hook --runtime cursor\|claude` (adapter) |
+| Modes | `--file <path>` (single); `--plan-dir <dir>` (every `.md` in the track's `requirements/` and `solution/` + linked; `<dir>` may be either area or the track); `--hook --runtime cursor\|claude` (adapter) |
 | Output | JSON `{files:[{path,tokens,tier: ok\|soft\|hard}]}` — **no bodies** |
 | Exit | `0` if no `hard`; `1` if any `hard` (skill gating); hook adapter always fail-open on infra |
 
@@ -63,7 +63,7 @@ Skill detect remains authoritative for Plan cascade gates even when hooks are ab
 **Flag:** `--optimize` → `payload.action: optimize`  
 **NL:** “optimize plan docs”, “context budget”, “split architecture”, rename constitution migrate, etc.
 
-**Scope:** all plan documents under `output_dir` **plus** linked docs the script resolves.
+**Scope:** all Plan documents of the track (`requirements/` and `solution/`) **plus** linked docs the script resolves.
 
 **Procedure (suggest → AskQuestion → apply):**
 
@@ -76,12 +76,14 @@ Skill detect remains authoritative for Plan cascade gates even when hooks are ab
 ## Progressive disclosure (post-optimize target)
 
 ```
-docs/rr/{track}/plan/
-  constitution.md                 # ALWAYS-LOAD: brief + invariant INDEX
-  constitution/invariants/        # ON-DEMAND: full decision-lite bodies (optional)
-  architecture.md or adrs/        # TECH ADRs only (on-demand)
-  deltas/<feature-id>.md          # product-delta / decision-lite (on-demand)
-  prd.md                          # phase-scoped load
+docs/rr/{track}/
+  requirements/
+    prd.md                          # phase-scoped load
+  solution/
+    constitution.md                 # ALWAYS-LOAD: brief + invariant INDEX
+    constitution/invariants/        # ON-DEMAND: full decision-lite bodies (optional)
+    architecture.md or adrs/        # TECH ADRs only (on-demand)
+    deltas/<feature-id>.md          # product-delta / decision-lite (on-demand)
 ```
 
 Pins: dual-read `architecture_rev` during transition; prefer `constitution_rev` once standards land.

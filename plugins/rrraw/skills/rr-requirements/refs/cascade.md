@@ -41,7 +41,7 @@ flowchart TD
 | 8 | `select` | Thin `_status_:` subset for buildable kernel | Selection ≠ delete rows |
 | 9 | `exit-gates` | WWAS + req-smell; Gate 6 stage-exit; Gate 7 if premise-critical | Freeze bar: [execute-handoff.md](execute-handoff.md) |
 | 10 | `tech-challenge` | Standard challenge (cheaper-first ladder first) | Open queues → drain, do not spawn |
-| 11 | `slice-freeze` | Mint `execute-slice.yaml` | Only after challenge clear / risk-accept + goal-likelihood stop |
+| 11 | `slice-freeze` | Mint `docs/rr/slices/{slice_id}/slice.yaml` | Only after challenge clear / risk-accept + goal-likelihood stop |
 | 12 | `write` | session-state + `status.yaml` + Next Up | Always |
 
 ### Side paths (not the happy path)
@@ -127,7 +127,7 @@ Stop / resume: leave drafts on disk; checkpoint `session-state.json` with `check
 | Event | Rule |
 |-------|------|
 | First compose of PRD | Mint dense sibling IDs. Frontmatter `doc_rev: "?"`. |
-| Slice freeze | Primary handoff — `execute-slice.yaml` + `slice:` stamp; constitution/architecture may be `draft`. |
+| Slice freeze | Primary handoff — `docs/rr/slices/{slice_id}/slice.yaml` + `slice:` stamp; constitution/architecture may be `draft`. |
 | Whole-PRD structure lock | Optional — add `prd` to `frozen_levels` + docs-patch mint. |
 | Later insert on frozen PRD | Append next integer. Do not renumber. |
 | Explicit re-compose | Allowed with remap; obligation-preserving → lock-target. |

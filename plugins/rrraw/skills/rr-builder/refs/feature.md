@@ -34,7 +34,7 @@ Load `refs/planning/intake.md`. Run situate; report **stage reached** and **firs
 
 | Signal | `project_kind` |
 |--------|----------------|
-| `docs/rr/` present (prefer `docs/rr/rrr-status.yaml` when present) | `rr` |
+| `docs/rr/` present (prefer `docs/rr/status.yaml` when present) | `rr` |
 | else | `non_rr` |
 
 **Never** create `docs/rr/` under `--feature`.
@@ -52,7 +52,7 @@ When `payload.feature.artifact_root` is set, durable sidecars resolve under that
 
 ### Open slice (rr only)
 
-Read current track/slice from `rrr-status.yaml` / prepare cursor / existing `docs/rr/tasks/{slice_id}/`.
+Read current track/slice from `docs/rr/status.yaml` / prepare cursor / existing `docs/rr/tasks/{slice_id}/`.
 
 | State | Action |
 |-------|--------|

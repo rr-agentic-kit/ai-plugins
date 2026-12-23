@@ -3,7 +3,7 @@
 **Audience: dual** — `refs/planning/doc-standards/dual-audience.md`  
 **Owner:** True **technical** Architecture Decision Records — stack, integration boundaries, data-model standing choices. Plan authors ADRs when Effort drivers need them; **s-prepare** may mint/revise build-blocking `ADR-n` **only when forced** by L1/L2 (lazy — not a pre-pass dump). Product DEC/constitution stay Plan-owned.
 
-**Path:** `docs/rr/{track}/plan/architecture.md` and/or `adrs/`  
+**Path:** `docs/rr/{track}/solution/architecture.md` and/or `docs/rr/{track}/solution/adrs/`  
 **Load when:** On-demand when a capability cites a tech ADR; not the always-load standing law ([constitution.md](constitution.md)).
 
 **Does not:** Hold product UX baselines, Bind/Prevent/Rule product constitution, or feature mechanism. Those live in `constitution.md` / `deltas/`. Does not invite C4 sprawl or ADR catalogs as context dumps.

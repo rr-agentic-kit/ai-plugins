@@ -40,9 +40,9 @@ Owned by the **affected** document, not a global inbox. Same write / load / unlo
 | Load | On that level's entry: interview-load that file (mandatory). |
 | Unload | After that level's compose persist: prune merged/discarded; delete the file if empty. Other levels' files untouched. |
 
-- Sidecar `{output-dir}/{level}.notes.yaml` — always YAML, like raw-history. Not selected by `--format`. Not an item. Not validator input. **File presence means unfinished notes.**
-- `future.md` is not a notes sidecar. Unassigned / beyond-next only (`refs/planning/output-formats.md`). If `status.yaml.next` is already open, park notes for that track in `{level}.notes.yaml` under `docs/rr/{next}/discovery/` — do not duplicate into `future.md`.
-- **PRD notes during Discover** live in the plan phase dir: `docs/rr/{track}/plan/prd.notes.yaml` (`refs/planning/output-formats.md` layout); the index `sidecar` names that plan-dir file.
+- Sidecar `{output_dir}/_state/{level}.notes.yaml` — always YAML, like raw-history. Not selected by `--format`. Not an item. Not validator input. **File presence means unfinished notes.**
+- `inbox/future.md` is not a notes sidecar. Unassigned / beyond-next only (`refs/planning/output-formats.md`). If `status.yaml.next` is already open, park notes for that track in `docs/rr/{next}/business/_state/{level}.notes.yaml` — do not duplicate into `inbox/future.md`.
+- **PRD notes during Discover** live in the requirements area: `docs/rr/{track}/requirements/_state/prd.notes.yaml` (`refs/planning/output-formats.md` layout). The index `sidecar` is relative to the directory of `session-state.json`, so from `business/_state/` it is `../../requirements/_state/prd.notes.yaml`.
 - **Delivery-level holds** (open items whose answer does not change ES / MRD / BRD at business level — thresholds, timeouts, TTLs, retention, certificates, infra prerequisites) park in `prd.notes.yaml`, not `level_facts` or a discovery doc's holds list. The discovery doc keeps one pointer line.
 - Mirror index in `session_state.note_sessions[level][]` for resume (`sh scripts/session_state.sh append-note-index`).
 - Do **not** inject parked prose into composed item headings (closed vocabulary / validator).
@@ -79,7 +79,7 @@ notes:
   "prd": [
     {
       "id": "n-001",
-      "sidecar": "prd.notes.yaml",
+      "sidecar": "../../requirements/_state/prd.notes.yaml",
       "completeness": "partial",
       "captured_during": "executive-summary"
     }
@@ -153,7 +153,7 @@ Freeze: a level cannot freeze while leftover `partial` notes exist unless discar
 
 ## Failure modes this blocks
 
-- Mechanism detail recorded as executive-summary facts instead of `tech.md`
+- Mechanism detail recorded as executive-summary facts instead of `inbox/tech.md`
 - Delivery-level hold lists in ES / MRD / BRD that force a trim re-compose
 - Losing a feature the user mentioned at the wrong time
 - Composing PRD before parents exist because the user volunteered a story

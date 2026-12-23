@@ -4,7 +4,7 @@
 
 **Load when:** Scoring Effort, freezing a slice, or a capability needs a binding mechanism / UX-shape choice.
 
-**Does not:** Dump full stack trees into constitution. Does not author product AC as test code. Does not use root `tech.md` for Plan AC/ADR. Does not own pixels, components, or library calls (Execute). Does not full-load fat architecture on every feature.
+**Does not:** Dump full stack trees into constitution. Does not author product AC as test code. Does not use `inbox/tech.md` for Plan AC/ADR. Does not own pixels, components, or library calls (Execute). Does not full-load fat architecture on every feature.
 
 ## Cost-driver test
 
@@ -54,7 +54,7 @@ Refuse Effort-without-architecture (meaning: without standing/mechanism record).
 - Happy-Path Effort (coding-only; ignore UX or integration cost drivers)
 - **Merged access model** — one Decision that collapses invite ≠ register-tenant ≠ login ≠ IdP ≠ mailbox OAuth
 - Restating the full constitution inside a feature delta
-- Routing Plan AC to `tech.md`
+- Routing Plan AC to `inbox/tech.md`
 - Effort as a PM guess with no system judgment / no Effort drivers cite
 - Execute inventing Plan-altitude shape
 - Hi-fi wireframes / Figma as Plan Definition of Ready
