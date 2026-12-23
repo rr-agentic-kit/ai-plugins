@@ -17,7 +17,7 @@ def _patch(
     status: dict[str, Any] | None,
     *,
     parse_issues: list[Issue] | None = None,
-    status_path: Path | None = Path("status.yaml"),
+    status_path: Path | None = _PHASE / "status.yaml",
     written: list[Any] | None = None,
     dirty_docs: tuple[str, ...] = (),
 ) -> None:

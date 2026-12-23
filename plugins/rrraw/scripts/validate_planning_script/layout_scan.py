@@ -99,11 +99,13 @@ def nested_tracks(docs: Path) -> set[str]:
 
 
 def _is_foreign_dir(track_dir: Path, flat_root: Path) -> bool:
-    leaves = walk(track_dir, skip_tracks=False)
-    files = [src for src, _ in leaves if src.name not in JUNK_NAMES]
-    if not files:
+    leaves = [src for src, _ in walk(track_dir, skip_tracks=False)]
+    if not leaves:
         return False
-    return not is_marked(flat_root) or not any(
+    if not is_marked(flat_root):
+        return True
+    files = [src for src in leaves if src.name not in JUNK_NAMES]
+    return bool(files) and not any(
         is_flat_file(src.relative_to(track_dir).parts) for src in files
     )
 

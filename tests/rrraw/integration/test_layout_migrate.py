@@ -407,6 +407,53 @@ def test_same_inbox_file_in_two_places_is_never_settled_by_a_rerun(
     _assert_stable_conflicts(docs, _migrate(docs))
 
 
+def test_stuck_os_litter_does_not_hold_the_marker(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "plans/prd.md": "# PRD\n",
+            "plans/deltas/f.md": "# F\n",
+            "plans/deltas/.DS_Store": "x\n",
+            "plan/constitution.md": "# C\n",
+            "plan/deltas/.DS_Store": "y\n",
+        },
+    )
+    assert _migrate(docs).status == "fixed"
+    assert (docs / "rr/0.1/requirements/prd.md").is_file()
+
+
+def test_version_dir_with_only_os_litter_is_no_track(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, {"plans/1.0/.DS_Store": "x\n"})
+    assert _cli(tmp_path, "--setup") == 0
+    assert vp.current_track(docs) == "0.1"
+
+
+def test_setup_mints_no_status_beside_a_held_one(tmp_path: Path) -> None:
+    """The minted file would count as evidence for another owner of the held one."""
+    docs = _tree(
+        tmp_path,
+        {
+            "plans/status.yaml": "track: '0.1'\n",
+            "plans/later.md": "old\n",
+            "rr/inbox/later.md": "new\n",
+        },
+    )
+    for _ in range(2):
+        assert _cli(tmp_path, "--setup") == 1
+        assert not list(docs.glob("rr/0.1/*/_state/status.yaml"))
+    (docs / "plans/later.md").unlink()
+    assert _cli(tmp_path, "--setup") == 0
+    assert not (docs / "plans").exists()
+
+
+def test_sync_agent_config_finds_the_project_without_git(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, {"rr/status.yaml": "track: '0.1'\n"})
+    area = docs / "rr/0.1/requirements"
+    area.mkdir(parents=True)
+    vp.main([str(area), "--sync-agent-config"])
+    assert (docs / "rr/agent.plan.md").is_file()
+
+
 def test_old_tripwire_does_not_mark_a_flat_dir(tmp_path: Path) -> None:
     files = {"plans/agent.plan.md": "old\n", "plans/architecture.md": "# theirs\n"}
     docs = _tree(tmp_path, {**files, "rr/agent.plan.md": "new\n"})
@@ -1113,24 +1160,49 @@ def test_session_pointers_resolve_and_other_content_is_unchanged(
     assert data == expected
 
 
-def test_session_pointer_follows_a_note_that_stayed_behind(tmp_path: Path) -> None:
+def test_session_pointer_is_right_once_a_note_conflict_is_settled(
+    tmp_path: Path,
+) -> None:
+    """The session moves first and only once, so it names the note's new place."""
     docs = _tree(
         tmp_path,
         {
             "rr/0.1/discovery/session-state.json": _session(
                 "docs/rr/0.1/discovery", "../plan/prd.notes.yaml"
             ),
-            "rr/0.1/plan/prd.notes.yaml": "old notes\n",
-            "rr/0.1/requirements/_state/raw-history/x.yaml": "x\n",
+            "rr/0.1/plan/prd.notes.yaml": "notes\n",
+            "plan/prd.notes.yaml": "older notes\n",
         },
     )
-    blocker = docs / "rr/0.1/requirements/_state/prd.notes.yaml"
-    blocker.symlink_to(tmp_path / "missing")
-    _migrate(docs)
+    assert _migrate(docs).status == "failed"
+    (docs / "plan/prd.notes.yaml").unlink()
+    assert _migrate(docs).status == "fixed"
     state = docs / "rr/0.1/business/_state"
     data = json.loads((state / "session-state.json").read_text(encoding="utf-8"))
     sidecar = state / data["note_sessions"]["prd"][0]["sidecar"]
-    assert sidecar.resolve().read_text(encoding="utf-8") == "old notes\n"
+    assert sidecar.resolve().read_text(encoding="utf-8") == "notes\n"
+
+
+@pytest.mark.parametrize(
+    "sidecar", ["../requirements/_state/prd.notes.yaml", "../../../notes/x.yaml"]
+)
+def test_session_pointer_to_a_file_that_does_not_move(
+    tmp_path: Path, sidecar: str
+) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/0.1/discovery/session-state.json": _session("elsewhere", sidecar),
+            "rr/0.1/requirements/_state/prd.notes.yaml": "notes\n",
+            "notes/x.yaml": "notes\n",
+        },
+    )
+    before = (docs / "rr/0.1/discovery" / sidecar).resolve()
+    assert _migrate(docs).status == "fixed"
+    state = docs / "rr/0.1/business/_state"
+    data = json.loads((state / "session-state.json").read_text(encoding="utf-8"))
+    after = state / data["note_sessions"]["prd"][0]["sidecar"]
+    assert after.resolve() == before
 
 
 @pytest.mark.parametrize(
@@ -1375,13 +1447,31 @@ def test_cli_migrate_layout_mints_nothing(
 
 @pytest.mark.parametrize("flags", [["--migrate-layout"], ["--setup"]])
 @pytest.mark.parametrize("dry_run", [True, False])
-def test_cli_conflict_exits_1(tmp_path: Path, flags: list[str], dry_run: bool) -> None:
+def test_cli_conflict_is_listed_and_exits_1(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    flags: list[str],
+    dry_run: bool,
+) -> None:
     docs = _tree(
         tmp_path,
         {"rr/0.1/plan/prd.md": "# old\n", "rr/0.1/requirements/prd.md": "# new\n"},
     )
     assert _cli(tmp_path, *flags, *(["--dry-run"] if dry_run else [])) == 1
     assert (docs / "rr/0.1/plan/prd.md").read_text(encoding="utf-8") == "# old\n"
+    rr = docs.resolve() / "rr/0.1"
+    old, new = rr / "plan/prd.md", rr / "requirements/prd.md"
+    lines = capsys.readouterr().out.splitlines()
+    if dry_run:
+        assert lines == [
+            f"conflict\t{old}\t{new}\tdestination exists",
+            "layout migrate\tfailed\tdry run: 0 move(s), 1 conflict(s), "
+            "nothing written",
+        ]
+    else:
+        assert (
+            f"layout migrate\tfailed\tconflict {old} → {new}: destination exists"
+        ) in lines
 
 
 @pytest.mark.parametrize(
@@ -1513,6 +1603,72 @@ def test_resolve_migrate_track(
     tmp_path: Path, files: dict[str, str], expected: str | None
 ) -> None:
     assert scan.resolve_migrate_track(_tree(tmp_path, files)) == expected
+
+
+def test_current_doc_is_never_filed_under_the_track_of_a_fork(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path, {"plan/prd.md": "# now\n", "plan/0.2/research-report.md": "# R\n"}
+    )
+    first = _migrate(docs)
+    assert first.moves == ()
+    _assert_stable_conflicts(docs, first)
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        {"plans/prd.notes.yaml": "a: 1\n", "plans/later.md": "# L\n"},
+        {"plans/items.json": "{}\n", "rr/0.2/discovery/constitution.md": "# C\n"},
+        {
+            "rr/0.1/discovery/brd.md": "# 1\n",
+            "rr/0.2/discovery/brd.md": "# 2\n",
+            "plans/0.2/_state/status.yaml": "levels: {}\n",
+        },
+    ],
+)
+def test_state_files_beside_other_tracks_move_at_once(
+    tmp_path: Path, files: dict[str, str]
+) -> None:
+    docs = _tree(tmp_path, files)
+    result = _migrate(docs)
+    assert result.status == "fixed"
+    assert len(result.moves) == len(files)
+    _assert_settled(docs)
+
+
+def test_foreign_version_dir_does_not_unsettle_the_track(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path, {"plans/1.0/architecture.md": "# theirs\n", "plan/prd.md": "p\n"}
+    )
+    assert _migrate(docs).status == "fixed"
+    assert _files(docs) == {
+        "plans/1.0/architecture.md": "# theirs\n",
+        "rr/0.1/requirements/prd.md": "p\n",
+    }
+
+
+def test_setup_renames_legacy_notes_with_their_doc(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/0.1/discovery/exec-summary.md": "# ES\n",
+            "rr/0.1/discovery/exec-summary.notes.yaml": "a: 1\n",
+        },
+    )
+    _cli(tmp_path, "--setup")
+    area = docs / "rr/0.1/business"
+    assert (area / "executive-summary.md").is_file()
+    assert (area / "_state/executive-summary.notes.yaml").is_file()
+
+
+def test_setup_reports_a_summary_track_it_cannot_use(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    files = {"rr/status.yaml": "track: 0.4.0\n", "rr/0.4/plan/prd.md": "# PRD\n"}
+    docs = _tree(tmp_path, files)
+    assert _cli(tmp_path, "--setup") == 1
+    assert "must look like 0.1" in capsys.readouterr().out
+    assert _files(docs)["rr/status.yaml"] == "track: 0.4.0\n"
 
 
 def test_unclear_track_leaves_trackless_files_in_place(tmp_path: Path) -> None:

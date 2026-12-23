@@ -59,10 +59,16 @@ _PINS_DELTA_PATHS = "pins.delta_paths"
 
 
 def find_repo_root(start: Path) -> Path:
-    for candidate in (start.resolve(), *start.resolve().parents):
+    """Directory with ``.git``, else the parent of the rrraw ``docs/``, else start."""
+    resolved = start.resolve()
+    chain = (resolved, *resolved.parents)
+    for candidate in chain:
         if (candidate / ".git").exists():
             return candidate
-    return start.resolve()
+    for candidate in chain:
+        if candidate.name == DOCS_ROOT_NAME and rr_root(candidate).is_dir():
+            return candidate.parent
+    return resolved
 
 
 def resolve_within_root(path: Path, root: Path) -> Path:
@@ -122,6 +128,11 @@ def scalar_text(value: object) -> str | None:
     if isinstance(value, str | int | float):
         return str(value).strip()
     return None
+
+
+def is_track(value: object) -> bool:
+    """True for a ``major.minor`` track such as ``0.1``."""
+    return TRACK_DIR_RE.fullmatch(scalar_text(value) or "") is not None
 
 
 def docs_root(repo_root: Path, *, override: Path | None = None) -> Path:

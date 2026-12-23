@@ -590,11 +590,9 @@ def archive_frd_to_tech(planning_dir: Path) -> list[Issue]:
         )
     archive = "\n\n".join(part for part in parts if part.strip())
     try:
-        inbox = tech_inbox_path(planning_dir)
-        in_area = inbox.parent == planning_dir
-        # parents[2] of docs/rr/{track}/{area} is docs/.
-        root = planning_dir if in_area else planning_dir.parents[2]
-        tech_path = resolve_within_root(inbox, root)
+        tech_path = resolve_within_root(
+            tech_inbox_path(planning_dir), find_repo_root(planning_dir)
+        )
     except ValueError as exc:
         return [Issue.error("PATH_OUTSIDE_ROOT", f"kept {FRD_STEM} in place: {exc}")]
     tech_path.parent.mkdir(parents=True, exist_ok=True)

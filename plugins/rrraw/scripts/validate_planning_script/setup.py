@@ -37,6 +37,7 @@ from .workspace import (
     find_rrr_status_path,
     find_status_path,
     has_cascade_docs,
+    is_track,
     load_status,
     resolve_within_root,
     rr_root,
@@ -244,6 +245,8 @@ def setup_rrr_status(
         message = issues[0].message if issues else f"invalid {path.name}"
         return "failed", message
     filled_track = not data.get("track")
+    if not filled_track and not is_track(data["track"]):
+        return "failed", f"`track` in {path} must look like 0.1"
     if filled_track:
         data["track"] = track
     if fill_rrr_status_missing(data, injection_version) or filled_track:

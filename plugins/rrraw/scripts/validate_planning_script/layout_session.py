@@ -65,23 +65,25 @@ def _new_output_dir(raw: str, docs: Path, own_dest: Parts) -> str:
 
 
 def _new_sidecar(raw: str, move: Move, docs: Path, own_dest: Parts) -> str:
-    """Repoint one notes sidecar; it follows the file, moved or left behind."""
+    """Repoint one notes sidecar at the place where that file belongs now.
+
+    A note that a conflict still holds back is pointed at its new place too: the
+    session does not move again, so nothing would correct the path later.
+    """
     match = _docs_pointer_re(docs).match(raw)
     if match is not None:
-        rest = Path(match["rest"]).parts
-    else:
-        old = Path(os.path.normpath(move.src.parent / raw))
-        if not old.is_relative_to(docs) or old == docs:
-            return raw
-        rest = old.relative_to(docs).parts
-    new = _new_rel(rest, own_dest)
-    if new is None:
+        new = _new_rel(Path(match["rest"]).parts, own_dest)
+        return raw if new is None else match["prefix"] + "/".join(new)
+    if os.path.isabs(raw):
         return raw
-    old, target = docs.joinpath(*rest), docs.joinpath(*new)
-    if old.is_file() and not target.is_file():
-        target = old
-    if match is not None:
-        return match["prefix"] + target.relative_to(docs).as_posix()
+    target = Path(os.path.normpath(move.src.parent / raw))
+    new = None
+    if target.is_relative_to(docs):
+        new = _new_rel(target.relative_to(docs).parts, own_dest)
+    if new is not None:
+        target = docs.joinpath(*new)
+    elif not target.is_file():
+        return raw
     return Path(os.path.relpath(target, move.dest.parent)).as_posix()
 
 

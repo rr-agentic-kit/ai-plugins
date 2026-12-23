@@ -280,7 +280,10 @@ def _hold_marker(candidates: list[Candidate], docs: Path) -> None:
     for name in FLAT_DIRS:
         inside = [c for c in candidates if c.src.is_relative_to(docs / name)]
         markers = [c for c in inside if c.rank != RANK_UNMARKED]
-        stuck = any(c.rank == RANK_UNMARKED and c.reason for c in inside)
+        stuck = any(
+            c.rank == RANK_UNMARKED and c.reason and c.src.name not in JUNK_NAMES
+            for c in inside
+        )
         if stuck and markers and all(c.reason is None for c in markers):
             markers[-1].reason = WHY_MARKER
 

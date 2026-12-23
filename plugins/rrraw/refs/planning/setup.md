@@ -60,7 +60,7 @@ Procedure:
 1. Run the dry run and show the user the `would move`, `conflict` and `left` lines. Everything inside `discovery/` and `plan/` moves. From `docs/plans/` and `docs/planning/`, which other tools also use, only files with an rrraw name move, and common names (`architecture.md`, `deltas/`, `later.md` and the like) only while one of the files above is there too. `left` lines name the rest, which stay where they are, and an old `agent.plan.md` when `docs/rr/` already has the generated one. **Done-when:** the user has seen the list.
 2. Ask to migrate (`AskQuestion`; text mode: ask in chat). If the user declines or cannot answer, do not migrate and do not write planning files: report the pending migration and stop. **Done-when:** confirmed or stopped.
 3. Run `--migrate-layout` (or `--setup`, which includes it). **Done-when:** exit 0, or conflicts reported.
-4. On conflicts, report each `source → destination: reason` line and let the user decide. Re-run after each fix. **Done-when:** a run prints `already migrated`.
+4. On conflicts, report each `source → destination: reason` line and let the user decide. In `docs/plans/` and `docs/planning/`, settle common names such as `architecture.md` first: once the last file only rrraw writes is gone, they count as another tool's. Re-run after each fix. **Done-when:** a run prints `already migrated`.
 
 | Output | Meaning | Exit |
 |--------|---------|------|
@@ -76,7 +76,7 @@ Procedure:
 | destination exists; more than one source maps to this destination; the same doc exists here under another name or format | Compare the files. Keep one and remove or rename the other |
 | source is a symlink; a destination directory is a symlink | Replace the link with the real files, or move them by hand |
 | `slice_id` missing, unsafe or already used; not valid YAML; `track` field does not match its directory | Fix `slice_id` or `track` in that `execute-slice.yaml` |
-| track is unclear | Write the current track to `docs/rr/status.yaml`, for example `track: "0.1"` |
+| track is unclear | Write the current track to `docs/rr/status.yaml`, for example `track: "0.1"`. When a `rrr-status.yaml` still waits in the list, write it there instead |
 | waits for the other conflicts in its directory | Settle those first, then re-run |
 | cannot tell which area owns this file | Move it by hand to `business/_state/` or `requirements/_state/` of its track |
 

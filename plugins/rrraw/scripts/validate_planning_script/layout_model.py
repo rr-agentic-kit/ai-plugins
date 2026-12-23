@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from .constants import STATUS_NAME
+from .constants import STATE_DIR, STATUS_NAME
 
 WHY_EXISTS = "destination exists"
 WHY_SHARED_DEST = "more than one source maps to this destination"
@@ -82,8 +82,22 @@ class MigrationResult:
     interrupted: bool = False
 
     def blocks(self, path: Path) -> bool:
-        """True when a conflict still waits for ``path`` (do not mint there)."""
-        return any(c.dest == path or c.dest in path.parents for c in self.conflicts)
+        """True when a conflict still waits for ``path`` (do not mint there).
+
+        A held-back state file waits for both areas of its track: a status minted
+        in the other one would count as evidence for a different owner.
+        """
+        return any(
+            c.dest == path
+            or c.dest in path.parents
+            or (
+                c.reason == WHY_MARKER
+                and STATE_DIR in c.dest.parts
+                and path.parent.name == STATE_DIR
+                and path.parents[2] in c.dest.parents
+            )
+            for c in self.conflicts
+        )
 
 
 @dataclass(frozen=True)
