@@ -1,6 +1,6 @@
 {
   "name": "rrraw",
-  "version": "0.3.0-rc-16",
+  "version": "1.0.0-rc-1",
   "description": "Discover (ES→BRD + business-case) + Plan (PRD+) + build/test/review + local git + forge-agnostic CI",
   "license": "Unlicense",
   "author": {
