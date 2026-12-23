@@ -423,6 +423,8 @@ def _print_plan(plan: LayoutPlan) -> int:
             print(f"would remove\t{root}\tempty directory")
     for conflict in plan.conflicts:
         print(f"conflict\t{conflict.src}\t{conflict.dest}\t{conflict.reason}")
+    for path in plan.foreign:
+        print(f"left\t{path}\tnot an rrraw file")
     summary = f"dry run: {len(plan.moves)} move(s), {len(plan.conflicts)} conflict(s)"
     status = "failed" if plan.conflicts else "ok"
     print(f"{_SECTION_MIGRATE}\t{status}\t{summary}, nothing written")

@@ -293,6 +293,45 @@ def test_flat_layout_goes_straight_to_areas(tmp_path: Path, legacy: str) -> None
     assert not (docs / legacy).exists()
 
 
+@pytest.mark.parametrize("legacy", ["plans", "planning"])
+def test_flat_dir_files_of_other_tools_never_move(tmp_path: Path, legacy: str) -> None:
+    foreign = {
+        f"{legacy}/2026-12-23-refactor-login.md": "# someone's plan\n",
+        f"{legacy}/prd.txt": "not a cascade doc\n",
+        f"{legacy}/drafts/prd.md": "# nested draft\n",
+    }
+    docs = _tree(tmp_path, {**foreign, f"{legacy}/prd.md": "# PRD\n"})
+
+    result = _migrate(docs)
+
+    assert result.status == "fixed"
+    assert _files(docs) == {**foreign, "rr/0.1/requirements/prd.md": "# PRD\n"}
+    _assert_settled(docs)
+
+
+def test_flat_dir_without_rrraw_files_is_not_a_legacy_layout(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, {"plans/roadmap.md": "# mine\n"})
+    before = _snapshot(docs)
+
+    result = _migrate(docs)
+
+    assert (result.status, result.message) == ("ok", "nothing to migrate")
+    assert _snapshot(docs) == before
+
+
+def test_cli_dry_run_lists_files_it_leaves_behind(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    docs = _tree(tmp_path, {"plans/roadmap.md": "# mine\n", "plans/prd.md": "p\n"})
+
+    code = vp.main(["--migrate-layout", "--dry-run", "--repo-root", str(docs.parent)])
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert f"left\t{docs / 'plans' / 'roadmap.md'}\tnot an rrraw file" in out
+    assert f"would move\t{docs / 'plans' / 'roadmap.md'}" not in out
+
+
 def test_phase_first_layout_goes_straight_to_areas(tmp_path: Path) -> None:
     docs = _tree(
         tmp_path,

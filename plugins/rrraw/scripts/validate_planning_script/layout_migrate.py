@@ -8,6 +8,8 @@ Safety contract: a file moves only when its destination is free. An occupied
 destination, two sources for one destination, a symlink, or an unclear owner is a
 conflict: the source stays where it is and is reported. Nothing is deleted except
 source directories that end up empty. ``docs/rr/tasks/`` is never read or moved.
+``docs/plans/`` and ``docs/planning/`` are common names, so only files rrraw is
+known to write there move; everything else in them is left alone.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ import yaml
 
 from .constants import (
     AGENT_PLAN_NAME,
+    BUSINESS_CASE_NAME,
     BUSINESS_DIR,
     CHALLENGE_REPORT_SUFFIX,
     DISCOVERY_DIR,
@@ -81,6 +84,21 @@ _RESEARCH_REPORT = "research-report.md"
 _BUSINESS_STEMS = frozenset({*DISCOVERY_STEMS, *LEGACY_DOC_STEMS})
 _CASCADE_STEMS = frozenset({*DOC_STEMS, *LEGACY_DOC_STEMS})
 _DOC_SUFFIXES = frozenset({".md", ".yaml"})
+# Flat dirs are shared with other tools: only names rrraw wrote there may move.
+_FLAT_NAMES = frozenset(
+    {
+        BUSINESS_CASE_NAME,
+        EXECUTE_SLICE_NAME,
+        _RESEARCH_REPORT,
+        "assumptions.md",
+        "opportunity-tree.md",
+        "interview-synthesis.md",
+        "pretotype-brief.md",
+        "challenge-report.md",
+        "frd.md",
+        "frd.yaml",
+    }
+)
 # OS litter: moves with its directory when it can, is never worth a conflict.
 _JUNK_NAMES = frozenset({".DS_Store", "Thumbs.db", "desktop.ini"})
 
@@ -131,6 +149,7 @@ class LayoutPlan:
     source_dirs: tuple[Path, ...] = ()  # deepest first
     empty_roots: tuple[Path, ...] = ()
     has_new_layout: bool = False
+    foreign: tuple[Path, ...] = ()  # files in a flat dir that rrraw did not write
 
 
 @dataclass(frozen=True)
@@ -303,6 +322,23 @@ def _route_flat(parts: Parts) -> Parts | None:
     if parts == (_RESEARCH_REPORT,) or Path(parts[0]).stem in PLAN_STEMS:
         return (REQUIREMENTS_DIR, *parts)
     return (BUSINESS_DIR, *parts)
+
+
+def _is_flat_file(parts: Parts) -> bool:
+    """True when rrraw wrote this file in ``docs/plans/`` or ``docs/planning/``."""
+    in_state, parts = _split_state(parts)
+    if in_state or _sidecar_stem(parts) is not None or _is_shared_state(parts):
+        return True
+    if _is_solution_doc(parts):
+        return True
+    if len(parts) != 1:
+        return False
+    path = Path(parts[0])
+    return (
+        path.name in _FLAT_NAMES
+        or _route_parking(path.name) is not None
+        or (path.stem in _CASCADE_STEMS and path.suffix in _DOC_SUFFIXES)
+    )
 
 
 def _route_parking(name: str, *, nested: bool = False) -> Parts | None:
@@ -508,13 +544,29 @@ def _file_candidate(
     return None if problem is None else _Candidate(src, track_dir, problem)
 
 
+def _legacy_files(source: _Source, docs: Path) -> Iterator[tuple[Path, str | None]]:
+    """(leaf, problem) of every file the migration owns under one source."""
+    for src, problem in _walk(source.root, skip_tracks=source.root.parent == docs):
+        if source.area or _is_flat_file(src.relative_to(source.root).parts):
+            yield src, problem
+
+
+def _foreign_files(source: _Source, docs: Path) -> list[Path]:
+    """Files in a flat dir that belong to someone else. They never move."""
+    owned = {src for src, _ in _legacy_files(source, docs)}
+    leaves = _walk(source.root, skip_tracks=source.root.parent == docs)
+    return [
+        src for src, _ in leaves if src not in owned and src.name not in _JUNK_NAMES
+    ]
+
+
 def _plan_source(
     source: _Source, docs: Path, tracks: set[str]
 ) -> tuple[list[_Candidate], list[Path]]:
     """(candidates, shared state files whose owner still has to be decided)."""
     candidates: list[_Candidate] = []
     shared: list[Path] = []
-    for src, problem in _walk(source.root, skip_tracks=source.root.parent == docs):
+    for src, problem in _legacy_files(source, docs):
         candidate = _file_candidate(source, src, problem, docs, tracks)
         if candidate is None:
             shared.append(src)
@@ -764,6 +816,7 @@ def plan_migration(docs: Path) -> LayoutPlan:
             root for root in roots if not any(_walk(root, skip_tracks=False))
         ),
         has_new_layout=_has_new_layout(docs),
+        foreign=tuple(src for s in sources for src in _foreign_files(s, docs)),
     )
 
 
