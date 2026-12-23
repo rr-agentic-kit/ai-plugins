@@ -45,14 +45,17 @@ def _check_thresholds(kpis: list[Entry]) -> list[Issue]:
     ]
 
 
-def _metric_names(business_case: dict[str, Any]) -> frozenset[str]:
+def _metric_fields(business_case: dict[str, Any]) -> dict[str, object]:
+    """Field -> metric name; only text is a name, and null means unused."""
     inputs = business_case.get("input_metrics")
-    values = [
-        business_case.get("north_star"),
-        business_case.get("omtm"),
-        *(inputs if isinstance(inputs, list) else ()),
-    ]
-    return frozenset(value.strip() for value in values if isinstance(value, str))
+    return {
+        "north_star": business_case.get("north_star"),
+        "omtm": business_case.get("omtm"),
+        **{
+            f"input_metrics[{index}]": value
+            for index, value in enumerate(inputs if isinstance(inputs, list) else ())
+        },
+    }
 
 
 def _check_metric_refs(kpis: list[Entry], area: Path) -> list[Issue]:
@@ -64,8 +67,9 @@ def _check_metric_refs(kpis: list[Entry], area: Path) -> list[Issue]:
             Issue.error("METRICS_REF", f"cannot check metric_ref: {issue.message}")
             for issue in load_issues
         ]
-    names = _metric_names(business_case)
-    return [
+    fields = _metric_fields(business_case)
+    names = {value.strip() for value in fields.values() if isinstance(value, str)}
+    unresolved = [
         Issue.error(
             "METRICS_REF",
             f"metric_ref {show_value(kpi['metric_ref'])} is not the north_star, an "
@@ -74,6 +78,20 @@ def _check_metric_refs(kpis: list[Entry], area: Path) -> list[Issue]:
         )
         for kpi in kpis
         if kpi["metric_ref"].strip() not in names
+    ]
+    return unresolved + (_unreadable_names(fields) if unresolved else [])
+
+
+def _unreadable_names(fields: dict[str, object]) -> list[Issue]:
+    """Why a name that is in the file may not resolve: ``a: b`` is a mapping."""
+    return [
+        Issue.error(
+            "METRICS_REF",
+            f"{field} of {BUSINESS_CASE_NAME} must be text, got {show_value(value)} "
+            "(quote it)",
+        )
+        for field, value in fields.items()
+        if value is not None and not isinstance(value, str)
     ]
 
 
@@ -94,16 +112,16 @@ def _check_event_order(
 ) -> list[Issue]:
     """An event is due no later than the first KPI that needs it."""
     order = {horizon: position for position, horizon in enumerate(horizons)}
-    comparable = [kpi for kpi in kpis if kpi["due"] in order]
+    kpi_due = {kpi["id"]: kpi["due"] for kpi in kpis if kpi["due"] in order}
     issues: list[Issue] = []
     for event in events:
-        fed = [kpi for kpi in comparable if kpi["id"] in event["feeds_kpi"]]
+        fed = [kpi_id for kpi_id in event["feeds_kpi"] if kpi_id in kpi_due]
         if not fed or event["due"] not in order:
             continue
-        first = min(fed, key=lambda kpi: order[kpi["due"]])
-        if order[event["due"]] > order[first["due"]]:
+        first = min(fed, key=lambda kpi_id: order[kpi_due[kpi_id]])
+        if order[event["due"]] > order[kpi_due[first]]:
             message = (
-                f"due {event['due']} is later than {first['due']} of {first['id']}, "
+                f"due {event['due']} is later than {kpi_due[first]} of {first}, "
                 "which it feeds"
             )
             issues.append(Issue.error("METRICS_DUE", message, event["name"]))

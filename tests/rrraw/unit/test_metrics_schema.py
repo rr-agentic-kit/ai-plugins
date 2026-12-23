@@ -539,13 +539,20 @@ def test_unreadable_business_case_is_one_issue(
     assert fragment in issues[0].message
 
 
-def test_nested_lists_in_the_business_case_hold_no_metric(area: Path):
-    nested = [["checkout completion rate"]]
-    _write_business_case(area, {"north_star": nested, "input_metrics": nested})
-    assert _found(_check(area, VALID)) == [
+def test_name_that_is_not_text_is_named_in_an_issue(area: Path):
+    """Unquoted ``rate: buyers who order twice`` is a mapping in yaml."""
+    north_star, inputs = BUSINESS_CASE["north_star"], BUSINESS_CASE["input_metrics"]
+    entries = [*inputs, {"rate": "buyers who order twice"}]
+    _write_business_case(area, {"north_star": north_star, "input_metrics": entries})
+    assert _check(area, VALID) == []
+    issues = _check(area, _edited(_kpi("metric_ref", "rate: buyers who order twice")))
+    assert _found(issues) == [
         ("error", "METRICS_REF", "kpi-guest-completion"),
-        ("error", "METRICS_REF", "kpi-weekly-orders"),
+        ("error", "METRICS_REF", None),
     ]
+    assert issues[1].message == (
+        "input_metrics[2] of business-case.yaml must be text, got a mapping (quote it)"
+    )
 
 
 def test_long_metric_ref_is_cut_in_the_message(area: Path):
