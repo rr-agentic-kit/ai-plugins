@@ -35,6 +35,7 @@ Neither mode merges access axes to save a question: `invite` ≠ `register-tenan
 ```
 objective → capability → story → feature → full requirement set (P1–P3)
          → size (RIC/RICE, Effort S/M/L/XL with assumptions)
+         → measurement (KPIs per feature, or the reason for none)
          → select via _status_ → WWAS AC + req-smell → optional challenge → slice freeze
 ```
 
@@ -44,8 +45,9 @@ The interview may take one sitting or several. No part of it waits for a design 
 2. Name capabilities that deliver objectives, then run [nature-expectation-packs.md](nature-expectation-packs.md): it turns what this kind of product usually owes into proposed defaults. Do not wait for a founder dump; do not dump a universal checklist.
 3. Stories: outcome form default — `As [persona], I can… so that…`. Optional **job story** body for B2B/situation-heavy: `When… I want… so I can…` — not a second backlog.
 4. Features: RICE; stories: RIC ([prioritization-lens.md](prioritization-lens.md)). Propose the Effort size and the assumptions it rests on ([system-design.md](system-design.md)); the user corrects them.
-5. Capture the **full** requirement set; select build-now with `_status_:` — never delete deferred rows. **Before select:** nature-expectation Done-when met.
-6. Narrowing talk is about capabilities and scope — never “fill PRD §6.”
+5. Measurement: for each feature, propose the KPIs and guardrails, or the reason it has none (`refs/planning/measurement.md` § Procedure steps 1–4). Their values are defaults: list them below the questions with the KPI id.
+6. Capture the **full** requirement set; select build-now with `_status_:` — never delete deferred rows. **Before select:** nature-expectation Done-when met.
+7. Narrowing talk is about capabilities and scope — never “fill PRD §6.”
 
 ## Question discipline
 
@@ -57,5 +59,6 @@ The interview may take one sitting or several. No part of it waits for a design 
 - Coach/Fast offered once this session
 - No round had more than 3 decisions, and every decision came with options
 - Assumed defaults listed with their ids
+- Every feature has a proposed KPI or a reason for none
 - Derived-in-scope nature expectations covered
 - Full requirement set retained; selection is status-only

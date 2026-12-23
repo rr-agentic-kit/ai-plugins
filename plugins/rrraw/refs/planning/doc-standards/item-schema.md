@@ -81,7 +81,7 @@ Declared per level. Native priority method is a property of the **document type*
 | executive-summary | `ES` | MoSCoW on functional deliverables only | Why now, success metrics, functional deliverables, constraints (optional `tag`), non-goals, horizons (optional) | **Human brief**, posture, vision, problem, what-must-be-true, viability verdict |
 | mrd | `MRD` | Kano | Customer needs | **Human brief**, market overview, TAM/SAM/SOM (or internal cost-of-inaction), target segments (`**Primary:**` / `**Secondary:**`), competitors, trends, risks |
 | brd | `BRD` | MoSCoW | Objectives, rules, dependencies | **Human brief**, stakeholders (buyer / user / approver in the section), business risks (impact × likelihood bullets) |
-| prd | `PRD` | RICE / RIC / goal-type + requirement P1–P3 | Goals (`primary`/`support`), stories (RIC), features (RICE), requirement leaves (`priority` + `status`), out-of-scope (no score) | **Human brief**, shape, product overview, user personas (named in story bodies), WWAS AC |
+| prd | `PRD` | RICE / RIC / goal-type + requirement P1–P3 | Goals (`primary`/`support`), stories (RIC), features (RICE), requirement leaves (`priority` + `status`), out-of-scope (no score) | **Human brief**, shape, product overview, user personas (named in story bodies), measurement, WWAS AC |
 
 ES functional deliverables are Must-only in practice. ES constraints may carry optional `tag`. MRD segments state primary/secondary in the section (not a rank, not an id). MRD/BRD risks state impact × likelihood in the section. PRD `status` / `priority` are manual leaf fields — not derived from children.
 

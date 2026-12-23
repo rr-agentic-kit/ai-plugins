@@ -38,6 +38,7 @@ Market SemVer: patch = compatible; minor = additive public surface; major = brea
 | Grammar / style; same meaning | **docs patch** (or compose-only if still `rev: ?`) | `docs`++; pins unchanged if digest obligations identical path; else lock-target |
 | Bug fix in code; no behavior contract change | **product patch** | `product`++; track unchanged |
 | New PRD item; upstream BRD still satisfied; no child obligation break | **docs patch** on same track | `docs`++; PRD `rev`++ on freeze/lock-target — **not** `0.1→0.2` |
+| Measurement added or repaired; no obligation change (`--measure`) | **docs patch** (or compose-only if still `rev: ?`) | `docs`++; no item changes, so the digest and pins stay |
 | Same item’s meaning changes so architecture/AC/downstream break | unfreeze or **open-next** (skill confirm) | track minor/major — rare |
 | First implementation of a selected slice ships | product ship ceremony | `product`++; may set `docs_shipped` / lock per below |
 
@@ -219,7 +220,7 @@ ES `pins: {}`. Child pins the immediate parent only. `doc_rev` must match `statu
 
 **Default (version-first):** every track lives under `docs/rr/{track}/`. Discover cascade → `docs/rr/{track}/business/`; Plan → `docs/rr/{track}/requirements/` (PRD) and `docs/rr/{track}/solution/` (standing docs, deltas). Inbox, tripwire, summary, slices and tasks live at `docs/rr/`. When a next major.minor opens, create `docs/rr/{next}/{area}/` — **not** area-subdir forks.
 
-**Copy-on-write on open-next:** only the track's own areas fork — the docs in `business/`, `requirements/` and `solution/` that the next track edits. Never copy `slices/`, `tasks/`, `inbox/`, `decisions.yaml`, `status.yaml` or `agent.plan.md`: they are global, one per project, and a slice, task or decision names its track in a field. Never copy a `_state/` directory as a whole. The next track mints its own `status.yaml` and `session-state.json`, and starts without notes, `raw-history/` and challenge reports. Carry over only what the copied docs point at: their records in `items.json`, and `decision-ledger.yaml` with its `reserved_ids`, so `_rationale_: r-NNN` still resolves and a buried id is never reused.
+**Copy-on-write on open-next:** only the track's own areas fork — the docs in `business/`, `requirements/` and `solution/` that the next track edits. Never copy `slices/`, `tasks/`, `inbox/`, `decisions.yaml`, `status.yaml` or `agent.plan.md`: they are global, one per project, and a slice, task or decision names its track in a field. Never copy a `_state/` directory as a whole. The next track mints its own `status.yaml` and `session-state.json`, and starts without notes, `raw-history/` and challenge reports. Carry over only what the copied docs point at: their records in `items.json`, and `decision-ledger.yaml` with its `reserved_ids`, so `_rationale_: r-NNN` still resolves and a buried id is never reused. `metrics.yaml` goes with a copied `prd.md`, and KPI ids stay the same. When the next track has another posture, give each KPI and event a new `due` ([measurement.md](measurement.md) § Due).
 
 ```
 {PROJECT_ROOT}/docs/
@@ -238,6 +239,7 @@ ES `pins: {}`. Child pins the immediate parent only. `doc_rev` must match `statu
         _state/              # status.yaml (DETAIL — ES/MRD/BRD), session-state.json, items.json, …
       requirements/
         prd.md
+        metrics.yaml         # KPIs and events of the PRD Measurement section
         _state/              # status.yaml (DETAIL — PRD + optional slice), session-state.json, …
       solution/
         constitution.md      # standing law (always-load INDEX)
