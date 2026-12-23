@@ -57,6 +57,7 @@ def _normalize(color: str) -> str:
 
 
 def _linear(channel: int) -> float:
+    """One sRGB channel, 0 to 255, as linear light, as WCAG 2.2 defines it."""
     value = channel / 255
     if value <= 0.04045:
         return value / 12.92
