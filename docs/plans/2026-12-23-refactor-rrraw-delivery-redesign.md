@@ -146,7 +146,7 @@ Update the layout SoT `plugins/rrraw/refs/planning/output-formats.md` (Layout tr
 - `metrics.yaml`, `journeys.md` and `solution-brief.md` content (S5, S6, S7).
 
 ### S3: Decision horizons and decision backlog
-status: validating
+status: done
 
 depends: S2
 
