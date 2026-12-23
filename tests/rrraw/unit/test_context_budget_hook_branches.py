@@ -166,7 +166,7 @@ def test_resolve_action_cwd_fallback_finds_plan(
     monkeypatch.setattr(Path, "cwd", lambda: proj)
     action = resolve_action(
         {
-            "prompt": "run rr-planner",
+            "prompt": "run rr-requirements",
             "cwd": str(empty),
             "workspace_roots": [str(empty)],
         }
@@ -180,7 +180,7 @@ def test_resolve_action_no_roots_uses_cwd_fallback(
     proj = tmp_path / "proj"
     plan = _mkplan(proj)
     monkeypatch.setattr(Path, "cwd", lambda: proj)
-    assert resolve_action({"prompt": "/rr-planner"}) == PlanDirAction(path=plan)
+    assert resolve_action({"prompt": "/rr-requirements"}) == PlanDirAction(path=plan)
 
 
 def test_resolve_action_no_plan_anywhere_is_none(
@@ -193,7 +193,7 @@ def test_resolve_action_no_plan_anywhere_is_none(
     monkeypatch.setattr(Path, "cwd", lambda: other)
     action = resolve_action(
         {
-            "prompt": "run rr-planner",
+            "prompt": "run rr-requirements",
             "cwd": str(empty),
             "workspace_roots": [str(empty)],
         }
@@ -287,7 +287,7 @@ def test_run_hook_default_wiring_soft_file_exact_payload(tmp_path: Path) -> None
         "rrraw context budget: plan doc(s) need attention "
         "(tiktoken cl100k_base; soft≥5k hard≥8k):\n"
         f"- {doc.resolve()}: {tokens} tokens (soft) — needs attention; "
-        "consider rr-planner --optimize"
+        "consider rr-requirements --optimize"
     )
     assert raw is not None
     assert json.loads(raw) == {"additional_context": message, "agent_message": message}
@@ -300,7 +300,7 @@ def test_run_hook_default_wiring_plan_dir_prompt(tmp_path: Path) -> None:
         runtime="claude",
         stdin_text=json.dumps(
             {
-                "prompt": "run rr-planner",
+                "prompt": "run rr-requirements",
                 "cwd": str(tmp_path),
                 "workspace_roots": [str(tmp_path)],
             }
@@ -353,7 +353,7 @@ def test_run_hook_oserror_from_plan_dir_measure_is_silent(tmp_path: Path) -> Non
         runtime="cursor",
         stdin_text=json.dumps(
             {
-                "prompt": "run rr-planner",
+                "prompt": "run rr-requirements",
                 "cwd": str(tmp_path),
                 "workspace_roots": [str(tmp_path)],
             }

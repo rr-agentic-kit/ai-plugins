@@ -1,6 +1,6 @@
 # blind-spots
 
-**Discover scope:** Stage-exit scans **only** executive-summary / mrd / brd rows. PRD lenses are Plan (`rr-planner`) — do not fire them during Discover freeze.
+**Discover scope:** Stage-exit scans **only** executive-summary / mrd / brd rows. PRD lenses are Plan (`rr-requirements`) — do not fire them during Discover freeze.
 
 **Owner:** Global blind-spot taxonomy, per-level applicability, alternatives analysis, and devil's-advocate patterns.
 

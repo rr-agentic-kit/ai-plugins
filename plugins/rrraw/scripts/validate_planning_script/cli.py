@@ -108,7 +108,7 @@ def _run_sync_rewrite(args: argparse.Namespace) -> int | None:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "Validate rr-planner markdown item headers, graph, status, "
+            "Validate rr-requirements markdown item headers, graph, status, "
             "and items.json drift. --setup bootstraps docs/rr/ framework layout."
         )
     )

@@ -2,7 +2,7 @@
 
 **Owner:** Active panel loop during discovery — auto-reflection, search-vs-research split, reflect triggers, and write-time pre-save.
 
-**Load when:** Reflect/explore trigger fires during inline discovery (not during post-composition Plan research (`rr-planner`)). **Also** at write-time pre-save reflection (after stage-exit blind-spots + Gate 7 + success-criteria; all depths; files already on disk). Pre-save does not replace stage-exit blind-spots or Gate 7.
+**Load when:** Reflect/explore trigger fires during inline discovery (not during post-composition Plan research (`rr-requirements`)). **Also** at write-time pre-save reflection (after stage-exit blind-spots + Gate 7 + success-criteria; all depths; files already on disk). Pre-save does not replace stage-exit blind-spots or Gate 7.
 
 Panel seats, verdict ladder, claim classes, evidence loop, and owe-an-alternative: [expert-panel.md](expert-panel.md). Sweep and ledger writes: `refs/planning/decision-ledger.md`. Pre-save block: that ledger's open-queue / binding `hold`/`kill` rule.
 

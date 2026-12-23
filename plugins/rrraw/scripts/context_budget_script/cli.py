@@ -114,7 +114,7 @@ def run_hook_mode(runtime: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="context_budget",
-        description="tiktoken token tiers for rr-planner plan docs",
+        description="tiktoken token tiers for rr-requirements plan docs",
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument(

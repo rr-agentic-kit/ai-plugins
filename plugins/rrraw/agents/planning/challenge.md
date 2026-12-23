@@ -1,6 +1,6 @@
 ---
 name: challenge
-description: Devil's-advocate review of one planning doc. Use when rr-discovery or rr-planner Tasks challenge; caller injects method ref.
+description: Devil's-advocate review of one planning doc. Use when rr-discovery or rr-requirements Tasks challenge; caller injects method ref.
 readonly: true
 ---
 
@@ -40,7 +40,7 @@ Required context:
 - `{level}.notes.yaml` sidecars if present
 - `decision-ledger.yaml` if present (read-only)
 - `payload.static_validation` — script result from the skill (`passed` / `failed` / `skipped`) plus error list
-- **Caller method ref** (orchestrator injects path): Discover → `skills/rr-discovery/refs/challenge-method.md`; Plan → `skills/rr-planner/refs/challenge-method.md`
+- **Caller method ref** (orchestrator injects path): Discover → `skills/rr-discovery/refs/challenge-method.md`; Plan → `skills/rr-requirements/refs/challenge-method.md`
 - **Re-attest payload** (`mode: reattest`): `prior_findings[]` and `changed_ranges[]` pinned by the skill; apply verify mode per injected `challenge-method.md` Re-attest. Return `prior_status[]` and `carried[]`; do not sweep untouched text
 - **Depth mode** from payload (`challenge_depth` or `depth`): **standard** (default) vs **deep** — map: `refs/planning/challenge-layers.md`
 - Load caller skill `refs/blind-spots.md` for taxonomy, union/defer, `fix_action` fences, specialized shapes, severity, **self-check criteria**, and dual-stub field rules
@@ -49,7 +49,7 @@ Required context:
 - Load `refs/planning/doc-standards/item-schema.md` for judgment checks
 - Load `refs/planning/contracts.md` § challenge for output schema (incl. `parent_summary`)
 - Load `refs/planning/challenge-layers.md` for mode coverage bounds
-- Load `skills/rr-planner/refs/context-budget.md` when Plan target
+- Load `skills/rr-requirements/refs/context-budget.md` when Plan target
 
 ## Execution
 

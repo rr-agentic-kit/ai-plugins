@@ -1,4 +1,4 @@
-"""Token budget CLI for rr-planner plan docs (tiktoken, not character guess)."""
+"""Token budget CLI for rr-requirements plan docs (tiktoken, not character guess)."""
 
 from __future__ import annotations
 

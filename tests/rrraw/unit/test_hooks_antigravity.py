@@ -33,7 +33,7 @@ def test_context_budget_antigravity_pre_invocation(tmp_path: Path):
         {
             "hookEventName": "PreInvocation",
             "invocationNum": 0,
-            "lastUserInput": "run /rr-planner on this",
+            "lastUserInput": "run /rr-requirements on this",
             "workspacePaths": [str(tmp_path)],
             "cwd": str(tmp_path),
         }
@@ -55,7 +55,7 @@ def test_context_budget_antigravity_pre_invocation(tmp_path: Path):
         {
             "hookEventName": "PreInvocation",
             "invocationNum": 1,
-            "lastUserInput": "run /rr-planner on this",
+            "lastUserInput": "run /rr-requirements on this",
             "workspacePaths": [str(tmp_path)],
             "cwd": str(tmp_path),
         }

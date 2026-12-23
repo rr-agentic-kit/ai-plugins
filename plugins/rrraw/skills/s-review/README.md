@@ -23,7 +23,7 @@ Parses lanes, mints `runId`, builds brief (with a graph-backed **Blast radius**:
 
 - Standalone PR open or pipeline-only debug → **s-ci** without review
 - Implement-only or test-only without review flags → route to **s-coder** / **s-tester** via parent
-- Cascade planning → **rr-planner**
+- Cascade planning → **rr-requirements**
 - Unresolved PR/MR review threads (triage/reply) → **s-ci** + nested forge skill
 
 ## Philosophy

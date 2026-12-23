@@ -19,12 +19,12 @@ When orient has no role and a short filter helps, AskQuestion once: Founder-PM |
 | `rr-discovery --setup` | Bootstrap / repair `docs/` framework |
 | `rr-discovery --discover` | New or continue Discover through BRD |
 | `rr-discovery --challenge` | Pre-mortem / red-team on Discover stems |
-| `rr-planner --prd` | Compose PRD+ after frozen business-case |
-| `rr-planner --intake` | Absorb idea / coverage into Plan docs+select |
-| `rr-planner --freeze-slice` | Mint buildable `execute-slice.yaml` |
-| `rr-planner --challenge` | Challenge Plan targets |
+| `rr-requirements --prd` | Compose PRD+ after frozen business-case |
+| `rr-requirements --intake` | Absorb idea / coverage into Plan docs+select |
+| `rr-requirements --freeze-slice` | Mint buildable `execute-slice.yaml` |
+| `rr-requirements --challenge` | Challenge Plan targets |
 
-Peer indexes: `skills/rr-discovery/README.md`, `skills/rr-planner/README.md`.
+Peer indexes: `skills/rr-discovery/README.md`, `skills/rr-requirements/README.md`.
 
 ## Engineer
 
@@ -33,7 +33,7 @@ Peer indexes: `skills/rr-discovery/README.md`, `skills/rr-planner/README.md`.
 | `rr-builder` (defaults) | Advance frozen slice (`auto` × `step`) |
 | `rr-builder --feature` | Planned post-pipeline mint → task-validate |
 | `rr-builder --adhoc` | Urgent / unplanned wrap (same gates) |
-| `rr-builder --intake` | Docs→task pipeline walk (peer planner for Plan stages) |
+| `rr-builder --intake` | Docs→task pipeline walk (peer rr-requirements for Plan stages) |
 | `rr-builder --coder` / `--tester` / `--review` / `--refactor` | Single-lane when scoped |
 
 Peer index: `skills/rr-builder/README.md`. Nested lanes are path-loaded by builder; prefer builder flags over raw `@s-*` unless the user already knows the lane.

@@ -22,7 +22,7 @@ Versioning lives on the Discover→Plan→(Execute) spine only: shared track + d
 |-------|------|------|----------|
 | **rr-main** | [`skills/rr-main/`](skills/rr-main/README.md) | Orient / explain / situate / suggest; confirm-before-handoff | No Discover/Plan/Build/CI side effects; not static Spec |
 | **rr-discovery** | [`skills/rr-discovery/`](skills/rr-discovery/README.md) | ES→MRD→BRD cascade + `business-case.yaml` freeze | Not PRD, RICE, stories, or architecture authorship |
-| **rr-planner** | [`skills/rr-planner/`](skills/rr-planner/README.md) | PRD+ / spine / slice freeze from frozen business-case | Entry gate: frozen BRD + handoff; no Discover work |
+| **rr-requirements** | [`skills/rr-requirements/`](skills/rr-requirements/README.md) | PRD+ / spine / slice freeze from frozen business-case | Entry gate: frozen BRD + handoff; no Discover work |
 | **rr-builder** | [`skills/rr-builder/`](skills/rr-builder/README.md) | Slice orchestrate / intake / feature / adhoc / lane handoff | Not cascade planning; forge-only → `s-ci`; local-git-only → `s-git` |
 
 ## Pipeline
@@ -30,7 +30,7 @@ Versioning lives on the Discover→Plan→(Execute) spine only: shared track + d
 ```mermaid
 flowchart LR
   M[rr-main<br/>guide] -.->|confirm handoff| D
-  D[rr-discovery<br/>ES→MRD→BRD] -->|freeze handoff<br/>business-case.yaml| P[rr-planner<br/>PRD+ / slice]
+  D[rr-discovery<br/>ES→MRD→BRD] -->|freeze handoff<br/>business-case.yaml| P[rr-requirements<br/>PRD+ / slice]
   P -->|execute-slice.yaml| B[rr-builder<br/>prepare→delivered]
 ```
 
@@ -54,7 +54,7 @@ rr-discovery --discover
 → Bootstrap `docs/` (plugin-runtime `validate_planning` only — no host CI wire) then run Discover through BRD freeze.
 
 ```
-rr-planner --prd
+rr-requirements --prd
 ```
 → After freeze: compose PRD+ (entry gate must pass).
 
@@ -69,7 +69,7 @@ Flags, actions, and gates → each skill’s [README](skills/rr-main/README.md).
 
 | Kind | Path | Role |
 |------|------|------|
-| Skills | `skills/rr-main/`, `skills/rr-discovery/`, `skills/rr-planner/`, `skills/rr-builder/`, `skills/s-*` | Public flag-driven APIs (+ ops/lanes) |
+| Skills | `skills/rr-main/`, `skills/rr-discovery/`, `skills/rr-requirements/`, `skills/rr-builder/`, `skills/s-*` | Public flag-driven APIs (+ ops/lanes) |
 | Planning agents | `agents/planning/` | Compose, research, challenge Task agents |
 | Test executors | `skills/s-tester/refs/executors/` | Assess, gaps, write, fix, flaky, … (`generalPurpose` Tasks) |
 | Validate | `scripts/validate_planning*` | Planning artifact shape / ledger checks (plugin-runtime; not host CI) |

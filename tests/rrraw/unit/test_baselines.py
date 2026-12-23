@@ -45,7 +45,7 @@ def test_parse_agent_config_body_is_nonempty_template() -> None:
 def test_parse_agent_config_body_names_status_file_and_skill() -> None:
     _, _, body = vp.parse_agent_config()
     assert "rrr-status.yaml" in body
-    assert "rr-planner" in body
+    assert "rr-requirements" in body
 
 
 def test_parse_agent_config_fence_declares_injection_keys(

@@ -2,24 +2,24 @@
 
 **Audience:** Router and nested skills. Prevents loading wrong plugin skills.
 
-## rr-planner
+## rr-requirements
 
 **Owns:** exec-summary → MRD → BRD → PRD cascade, research, challenge, `docs/plans/status.yaml`.
 
 **rr-builder does not:** compose planning docs, run `agents/planning/*`, or validate cascade format.
 
-**`--intake` / `--feature` / `--adhoc` ≠ product Plan authoring:** shared pipeline lives in `refs/planning/intake.md`. Planner `--intake` owns docs+challenge/impact+select (stages 1–4). Builder `--intake` situates then **peer-invokes** `skills/rr-planner/SKILL.md` for stages 2–4 (Task or Read SKILL + purpose) — never thin-patches Plan or `Read`s planner `refs/*`. **`--feature`** = planned stages 5–7 after 2–4 PASS ([feature.md](feature.md)); **`--adhoc`** = urgent wrap of the same runner ([adhoc.md](adhoc.md)). Neither replaces **rr-planner** compose/`--change`. **Retired:** treating cascade/docs edits as task-body obligations so code can start first; builder thin-Plan absorb.
+**`--intake` / `--feature` / `--adhoc` ≠ product Plan authoring:** shared pipeline lives in `refs/planning/intake.md`. rr-requirements `--intake` owns docs+challenge/impact+select (stages 1–4). Builder `--intake` situates then **peer-invokes** `skills/rr-requirements/SKILL.md` for stages 2–4 (Task or Read SKILL + purpose) — never thin-patches Plan or `Read`s rr-requirements `refs/*`. **`--feature`** = planned stages 5–7 after 2–4 PASS ([feature.md](feature.md)); **`--adhoc`** = urgent wrap of the same runner ([adhoc.md](adhoc.md)). Neither replaces **rr-requirements** compose/`--change`. **Retired:** treating cascade/docs edits as task-body obligations so code can start first; builder thin-Plan absorb.
 
 **`--feature` / `--adhoc` ≠ full-slice `--slice`:** stops at task-validate; never slice-validate / delivered on these paths.
 
-**Stop phrase:** "This is planning-only — use **rr-planner**."
+**Stop phrase:** "This is planning-only — use **rr-requirements**."
 ## s-ci
 
 **Owns:** Forge detect, PR/MR title/description, pipeline debug, publish, deploy, inline POST scripts. Disk sidecars under **`.ai/ci/`**.
 
 **When builder hands off:** (1) orchestrate **ship** after planned validate ([ship.md](ship.md) — mid-slice or task-scoped); (2) **pr-validate** wait/fix probes (`pre-merge-status`, `debug-pipeline`, `--fix --sonar`) after forge landing push ([pr-validate.md](pr-validate.md)); when `payload.merge`, post-PASS **`/s-ci --merge-pull` or `--smerge-pull`** (forge `refs/merge.md` — not builder CLI); (3) **slice delivered** residual; (4) **s-review** `--ci`.
 
-**rr-builder owns:** Slice build **orchestration** (drive×scope: `--auto`/`--manual` × `--next`/`--step`/`--task`/`--slice`), **`--intake`** (pipeline walk + peer planner for Plan stages), **`--feature`** / **`--adhoc`** (post-pipeline mint + `scope=task` when gates PASS), and explicit lane **handoffs**. Resolves `Ship.branch` / stacked `base` then **Reads** **s-ci** — does **not** invent forge CLI. **pr-validate:** builder waits/orchestrates; s-ci owns wait probes + Sonar fix.
+**rr-builder owns:** Slice build **orchestration** (drive×scope: `--auto`/`--manual` × `--next`/`--step`/`--task`/`--slice`), **`--intake`** (pipeline walk + peer rr-requirements for Plan stages), **`--feature`** / **`--adhoc`** (post-pipeline mint + `scope=task` when gates PASS), and explicit lane **handoffs**. Resolves `Ship.branch` / stacked `base` then **Reads** **s-ci** — does **not** invent forge CLI. **pr-validate:** builder waits/orchestrates; s-ci owns wait probes + Sonar fix.
 **rr-builder does not:** open MR/PR except by handing off to **s-ci** (ship stage, delivered residual, or review `--ci`); invent forge wait CLI or list Sonar issues itself.
 
 **Stop phrase:** "Ship/CI forge mechanics — use **s-ci**." Builder may **enter** ship and load s-ci when shippable validate hits the Forge/PR gate (or plan declares `ship_after`); it must not skip a planned ship, require PASS-before-ship for that gate, or open the PR itself. After tip push, builder enters **pr-validate** and load s-ci for status/fix — it must not invent wait flags or treat Sonar as ad-hoc outside `--fix --sonar`.
@@ -49,14 +49,14 @@
 
 | Skill | Not a substitute for |
 |-------|----------------------|
-| s-prepare | rr-planner (product Plan/DEC), s-coder (implement); owns tech plan + lazy tech ADR gaps + task WBS under `docs/rr/tasks/`; also orchestrate **prepare** stage |
+| s-prepare | rr-requirements (product Plan/DEC), s-coder (implement); owns tech plan + lazy tech ADR gaps + task WBS under `docs/rr/tasks/`; also orchestrate **prepare** stage |
 | s-coder | s-tester (test strategy), s-security (OWASP depth), s-prepare (task decomposition); plan stage = knowledge only |
 | s-tester | s-coder (production design), s-review orchestration, s-test-endless (multi-epoch loop) |
 | s-test-endless | s-tester (one-off flags), s-review `--test --fix` (MR review) |
 | s-security | s-coder CPNNN, full test coverage |
 | s-review | s-ci POST mechanics, host-specific forge/MR scripts; orchestrate review forces `--fix --all --endless` |
 
-**s-prepare stop phrase:** "Tech plan / task WBS only — use **s-prepare**; product Plan stays **rr-planner**; code stays **s-coder**."
+**s-prepare stop phrase:** "Tech plan / task WBS only — use **s-prepare**; product Plan stays **rr-requirements**; code stays **s-coder**."
 
 **s-test-endless stop phrase:** "Multi-epoch test perfection loop — use **`rr-builder --add-endless-test`**; one-off test work stays **s-tester**; MR test-review stays **s-review**."
 

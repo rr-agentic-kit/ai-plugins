@@ -7,8 +7,8 @@
 | Input | Action |
 |-------|--------|
 | Explicit `execute-slice.yaml` path | Load that file |
-| `--prepare` / NL without path | Prefer asking parent for an explicit path. If still omitted: read current track from `docs/rr/rrr-status.yaml` / plan `status.yaml` → open that track’s `docs/rr/{track}/plan/execute-slice.yaml` only if pin-complete → else **Stop** → **rr-planner**. Emit one `kernel_path` (or empty→stop). **Do not** glob-dump plan trees into context for the LLM to filter. |
-| Missing or unfrozen | **Stop** → **rr-planner** (`execute-handoff` / freeze) |
+| `--prepare` / NL without path | Prefer asking parent for an explicit path. If still omitted: read current track from `docs/rr/rrr-status.yaml` / plan `status.yaml` → open that track’s `docs/rr/{track}/plan/execute-slice.yaml` only if pin-complete → else **Stop** → **rr-requirements**. Emit one `kernel_path` (or empty→stop). **Do not** glob-dump plan trees into context for the LLM to filter. |
+| Missing or unfrozen | **Stop** → **rr-requirements** (`execute-handoff` / freeze) |
 
 ## Load set (after path resolves)
 
@@ -38,5 +38,5 @@ pending_tech: []   # filled in tech gate; [] or list of {topic, blocked_task_ids
 ## Stop conditions
 
 - No freeze / incomplete pins / missing delta files
-- Planning-only request without prepare intent → **rr-planner**
+- Planning-only request without prepare intent → **rr-requirements**
 - Implement intent without prepare → **s-coder** (parent router)

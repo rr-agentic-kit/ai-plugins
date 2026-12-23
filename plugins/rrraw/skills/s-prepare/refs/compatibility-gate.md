@@ -15,7 +15,7 @@
 |--------|--------|
 | Hollow “implement X” without mechanism | Keep `pending`; force tech gate or deepen steps |
 | Missing requirement map | Fix frontmatter / Goal |
-| Invented product intent not in pins/deltas | Stop — route product gap to **rr-planner** |
+| Invented product intent not in pins/deltas | Stop — route product gap to **rr-requirements** |
 | Violates constitution | Rewrite Obligations / Non-goals |
 
 On FAIL: do not mark `detailed`; do not advance to next L2 until fixed or human stops the run.

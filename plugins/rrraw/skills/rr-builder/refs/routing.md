@@ -7,8 +7,8 @@
 When `payload.mode: intake`:
 
 1. **Read** [intake-absorb.md](intake-absorb.md) (shared `refs/planning/intake.md` via wrapper).
-2. Walk pipeline per wrapper; stages 2–4 via peer `skills/rr-planner/SKILL.md` (Task or Read SKILL + purpose) — never planner refs.
-3. On stage-3 block → stop + peer planner/discovery.
+2. Walk pipeline per wrapper; stages 2–4 via peer `skills/rr-requirements/SKILL.md` (Task or Read SKILL + purpose) — never rr-requirements refs.
+3. On stage-3 block → stop + peer rr-requirements/rr-discovery.
 4. When stages 1–6 PASS, continue into [feature.md](feature.md) (default) or [adhoc.md](adhoc.md) (urgent) or AskQuestion offer.
 
 ## Feature mode
@@ -18,7 +18,7 @@ When `payload.mode: feature`:
 1. **Read** [feature.md](feature.md) (pipeline preflight → detect → branch ensure → mint/detail → cursor).
 2. Enter the task run-loop from [slice-pipeline.md](slice-pipeline.md) with forced `scope=task` and durable paths under `payload.feature.artifact_root`.
 3. **Hard stop** at task-validate done-when — do **not** treat as a nested-skill handoff; do **not** advance to slice-validate / delivered.
-4. If preflight stages 2–4 FAIL → stop; peer-invoke planner `--intake` if needed; do **not** enter the run loop.
+4. If preflight stages 2–4 FAIL → stop; peer-invoke rr-requirements `--intake` if needed; do **not** enter the run loop.
 
 ## Adhoc mode
 
@@ -97,7 +97,7 @@ Review orchestration (brief, chunk, Challenge, merge report) stays in **s-review
 - Skipping planned **ship** when shippable validate fails the Forge/PR gate (`ship_after` is not `never`).
 - Shipping only *after* validate PASS when the forge gate is what blocks PASS (wrong order).
 - Serial-loading co-named plan allowlist / build nested `SKILL.md` Reads that [plan-knowledge.md](plan-knowledge.md) / [slice-pipeline.md](slice-pipeline.md) mark for one parallel turn.
-- Using **rr-builder** for exec-summary / PRD authoring → **rr-planner**.
+- Using **rr-builder** for exec-summary / PRD authoring → **rr-requirements**.
 - **`Task`** for refactor fix worker (fix is inline only per `skills/s-refactor/refs/inline-fix.md`).
 
 ### Nested Task (isolation cell)

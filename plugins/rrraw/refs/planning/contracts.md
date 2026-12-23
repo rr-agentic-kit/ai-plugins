@@ -22,13 +22,13 @@ Base envelope passed to every agent (via Task prompt + JSON block).
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `payload` | `NormalizedPayload` | From `skills/rr-planner/refs/input-resolution.md` |
+| `payload` | `NormalizedPayload` | From `skills/rr-requirements/refs/input-resolution.md` |
 | `phase` | string | Current agent phase name |
 | `level` | string | Cascade level (`executive-summary`, `mrd`, `brd`, `prd`) or null for research/challenge |
 | `epoch` | integer | 1-based; 1 for single-shot flows |
 | `round` | integer | Clarification iteration counter within a level (informational; no cap) |
 | `prior_outputs` | object | Keyed by phase name; prior structured outputs in chains |
-| `session_state` | object | Accumulated facts, decisions, assumptions, `item_registry`, `frozen_levels`, `project_posture`, `note_sessions` from `skills/rr-planner/refs/cascade.md` |
+| `session_state` | object | Accumulated facts, decisions, assumptions, `item_registry`, `frozen_levels`, `project_posture`, `note_sessions` from `skills/rr-requirements/refs/cascade.md` |
 
 ### PhaseOutput
 
@@ -83,7 +83,7 @@ Agents **never** prompt the user directly. They return `clarifications_needed[]`
 |----------------|---------|
 | `ask` | `AskQuestion` (≤ `preferences.questions_per_cycle` per address cycle) |
 | `text` | Inline chat — full question prose, context, recommendation, numbered/bulleted options |
-| `auto` | Per-question: skill picks `delivery` (`ask` \| `text`) via heuristic in [goal-anchor.md](../../skills/rr-planner/refs/goal-anchor.md) § Question patterns |
+| `auto` | Per-question: skill picks `delivery` (`ask` \| `text`) via heuristic in [goal-anchor.md](../../skills/rr-requirements/refs/goal-anchor.md) § Question patterns |
 
 Record chosen `delivery` on each surfaced clarification and raw-history turn. Loop until list is empty or user says done.
 
@@ -129,7 +129,7 @@ Item identity, closed `_key_:` markdown, spec/status: [doc-standards/item-schema
 
 `artifacts[]` on the envelope lists paths this agent wrote (`doc_path`, `items.json`, rewritten child docs).
 
-Execution (posture required, notes ingest, sidecar prune): `skills/rr-planner/refs/project-posture.md`, `skills/rr-planner/refs/note-sessions.md`. Must≠MVP / MoSCoW legend: `skills/rr-planner/refs/project-posture.md`. `reserved_ids` / ledger read-only: [decision-ledger.md](decision-ledger.md). Item records: [doc-standards/item-schema.md](doc-standards/item-schema.md).
+Execution (posture required, notes ingest, sidecar prune): `skills/rr-requirements/refs/project-posture.md`, `skills/rr-requirements/refs/note-sessions.md`. Must≠MVP / MoSCoW legend: `skills/rr-requirements/refs/project-posture.md`. `reserved_ids` / ledger read-only: [decision-ledger.md](decision-ledger.md). Item records: [doc-standards/item-schema.md](doc-standards/item-schema.md).
 
 | `status` | When |
 |----------|------|
@@ -238,7 +238,7 @@ Execution (posture required, notes ingest, sidecar prune): `skills/rr-planner/re
 | Caller / target | Inject into Task prompt |
 |-----------------|-------------------------|
 | Discover (`executive-summary` \| `mrd` \| `brd`) | `skills/rr-discovery/refs/challenge-method.md` |
-| Plan (`prd` \| `architecture` \| feature deltas / AC) | `skills/rr-planner/refs/challenge-method.md` (technical pre-mortem **and** red-team) |
+| Plan (`prd` \| `architecture` \| feature deltas / AC) | `skills/rr-requirements/refs/challenge-method.md` (technical pre-mortem **and** red-team) |
 
 Input (on `PhaseInput.payload`, not in this `data` object): `static_validation` = `{ "status": "passed|failed|skipped", "errors": [] }` from `validate_planning.sh`. `PhaseInput.level` = target stem. Static vs judgment: [success-criteria.md](success-criteria.md).
 
@@ -252,4 +252,4 @@ Input (on `PhaseInput.payload`, not in this `data` object): `static_validation` 
 
 ## NormalizedPayload reference
 
-Shape and field rules: `skills/rr-planner/refs/input-resolution.md`. Embedded as `PhaseInput.payload`. Includes `route` (`from-0` / `resume` / `continue-discover` / `start-change` / `continue-change` / `continue-next-track` / `ask`) and `--change` selectors `change_section` / `change_target`.
+Shape and field rules: `skills/rr-requirements/refs/input-resolution.md`. Embedded as `PhaseInput.payload`. Includes `route` (`from-0` / `resume` / `continue-discover` / `start-change` / `continue-change` / `continue-next-track` / `ask`) and `--change` selectors `change_section` / `change_target`.

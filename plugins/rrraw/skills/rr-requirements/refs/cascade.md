@@ -107,7 +107,7 @@ Orchestration owns the skill (SKILL Procedure step 4). For `prd` / `change` / `f
 | `tech-challenge` | Standard challenge (inject Plan [challenge-method.md](challenge-method.md); compact `parent_summary`); cheaper-first ladder first; open queues → drain, do not spawn |
 | `slice-freeze` | [execute-handoff.md](execute-handoff.md) mint; whole-PRD freeze = optional structure lock only |
 
-Stop / resume: leave drafts on disk; checkpoint `session-state.json` with `checkpoint.status: paused`. Resume: `rr-planner --resume --output-dir <same-dir>`. Do not rewrite Discover docs.
+Stop / resume: leave drafts on disk; checkpoint `session-state.json` with `checkpoint.status: paused`. Resume: `rr-requirements --resume --output-dir <same-dir>`. Do not rewrite Discover docs.
 
 ## Per-level completion gates
 

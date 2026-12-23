@@ -91,7 +91,7 @@ Accepting reverse as-is without shaping leaves maturity at `code-extraction` (fr
 ## Non-goals
 
 - Code review, tickets, implementation advice
-- Plan PRD / RICE / stories (`rr-planner`)
+- Plan PRD / RICE / stories (`rr-requirements`)
 - Polish interview to “complete” reverse docs
 - Auto-promotion to `ready` or freeze from reverse alone
-- `rr-planner --from-code` (separate plan)
+- `rr-requirements --from-code` (separate plan)

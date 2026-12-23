@@ -5,8 +5,8 @@
 **Inherits from:** Frozen executive-summary + MRD + BRD + `business-case.yaml`  
 **Narrows to:** Full feature requirement sets, scored backlog, WWAS AC, selection status  
 **Priority method:** RICE on features; RIC on stories; `primary`/`support` on goals; **P1/P2/P3 on requirement leaves** — `refs/planning/doc-standards/item-schema.md`  
-**Panel seats:** Founder dual-lens (product + system) — `skills/rr-planner/refs/plan-interview.md`  
-**Blind-spots (stage-exit):** Scan Plan technical-plan row in `skills/rr-planner/refs/blind-spots.md`. Do not copy the taxonomy here.
+**Panel seats:** Founder dual-lens (product + system) — `skills/rr-requirements/refs/plan-interview.md`  
+**Blind-spots (stage-exit):** Scan Plan technical-plan row in `skills/rr-requirements/refs/blind-spots.md`. Do not copy the taxonomy here.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Define **what** the product will do: full requirement honesty + thin build selec
 
 ## PRD-shape reflection
 
-Before minting structure, recommend `prd_shape` + `scope_mode` (+ optional `arch_doc_mode`, interview mode). User confirms; persist in `session_state.project_posture` and the **Shape** section (`skills/rr-planner/refs/project-posture.md`).
+Before minting structure, recommend `prd_shape` + `scope_mode` (+ optional `arch_doc_mode`, interview mode). User confirms; persist in `session_state.project_posture` and the **Shape** section (`skills/rr-requirements/refs/project-posture.md`).
 
 | Factor | Tips `story_led` / `discovery` | Tips `feature_led` / `closed` |
 |--------|-------------------------------|------------------------------|
@@ -58,7 +58,7 @@ Persist **factors only** — composed `(R×I×C)/E` score is **not stored**.
 | **Confidence** | ✓ | ✓ | `low`→0.5 · `medium`→0.8 · `high`→1.0 |
 | **Effort** | ✓ | — | Fibonacci `1, 2, 3, 5, 8, 13` on **features only** — **refuse** without same-sitting standing record (constitution and/or feature delta) that cites **Effort drivers**; UI-facing also needs UX-shape (or `n/a` + reason) |
 
-Stories score **RIC** (no Effort). Features score full **RICE**. Goals use `primary`/`support` only. Requirement leaves use P1–P3. Out-of-scope items get no RICE factors. Framework choice: `skills/rr-planner/refs/prioritization-lens.md`.
+Stories score **RIC** (no Effort). Features score full **RICE**. Goals use `primary`/`support` only. Requirement leaves use P1–P3. Out-of-scope items get no RICE factors. Framework choice: `skills/rr-requirements/refs/prioritization-lens.md`.
 
 ### Story↔feature alignment
 
@@ -75,7 +75,7 @@ After scoring, validate RICE/RIC consistency and adherence to parent feature int
 
 ## Extraction method (Plan interview)
 
-Follow `skills/rr-planner/refs/plan-interview.md`: objective → capability → story → feature → full requirements → select → AC smell → slice freeze.
+Follow `skills/rr-requirements/refs/plan-interview.md`: objective → capability → story → feature → full requirements → select → AC smell → slice freeze.
 
 1. PRD-shape (+ arch mode) if not confirmed.
 2. For each BRD objective: “what product capability delivers this?”
@@ -83,10 +83,10 @@ Follow `skills/rr-planner/refs/plan-interview.md`: objective → capability → 
 4. Challenge feature requests against executive-summary non-goals. Under `existing`, shipped behavior is a constraint — do not restate as a feature to build.
 5. Score with architecture in the same pass. Incomplete RICE ok on `idea`/`draft` in `discovery` mode.
 6. Capture full requirement set with P1–P3; select via status.
-7. WWAS + `skills/rr-planner/refs/req-smell.md` before slice freeze.
+7. WWAS + `skills/rr-requirements/refs/req-smell.md` before slice freeze.
 8. Write or refresh **Human brief** from locked facts last — claim-check; no invented claims (`refs/planning/doc-standards/dual-audience.md`).
 9. Persist cascade `.md` only after skill `compose-prose` → `humanizer:humanizer`.
-10. Slice freeze → `skills/rr-planner/refs/execute-handoff.md`.
+10. Slice freeze → `skills/rr-requirements/refs/execute-handoff.md`.
 
 ## Traceability (C2-7)
 

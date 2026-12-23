@@ -93,7 +93,7 @@ Vague terms (any level — do not restate per-level Gherkin done-when here):
 - No conflicting facts across levels (per cascade inheritance rules).
 - Decision log in `session-state.json` complete for all user-facing choices (`project_posture` confirmed; `scope_change` / `note_routed` when those paths ran).
 - Verbatim Q&A for those choices is in `raw-history/` (not a substitute for the decision log).
-- No leftover `partial` notes on frozen levels ([note-sessions.md](../../skills/rr-planner/refs/note-sessions.md)).
+- No leftover `partial` notes on frozen levels ([note-sessions.md](../../skills/rr-requirements/refs/note-sessions.md)).
 
 ## Criterion: Decision traceability
 
@@ -112,7 +112,7 @@ Each composed doc passes its doc-standard **done-when** checklist. Do not restat
 | executive-summary | [doc-standards/executive-summary.md](../../skills/rr-discovery/refs/doc-standards/executive-summary.md) |
 | mrd | [doc-standards/mrd.md](../../skills/rr-discovery/refs/doc-standards/mrd.md) |
 | brd | [doc-standards/brd.md](../../skills/rr-discovery/refs/doc-standards/brd.md) |
-| prd | [doc-standards/prd.md](../../skills/rr-planner/refs/doc-standards/prd.md) |
+| prd | [doc-standards/prd.md](../../skills/rr-requirements/refs/doc-standards/prd.md) |
 
 ## Gate output
 
