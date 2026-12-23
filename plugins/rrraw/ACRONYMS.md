@@ -6,8 +6,8 @@
 | MRD | Market Requirements Document | Discover cascade stem |
 | BRD | Business Requirements Document | Discover cascade stem; freeze → Plan handoff |
 | PRD | Product Requirements Document | Plan compose; after Discover freeze |
-| RICE | Reach, Impact, Confidence, Effort | Scoring; Effort honesty in Plan |
-| RIC | Reach, Impact, Confidence | RICE without Effort when Effort deferred |
+| RICE | Reach, Impact, Confidence, Effort | Scoring; Effort is `S`/`M`/`L`/`XL` with stated assumptions |
+| RIC | Reach, Impact, Confidence | RICE without Effort; used for stories |
 | WWAS | When / Who / Action / Success | Acceptance criteria shape |
 | AC | Acceptance Criteria | Often WWAS-shaped |
 | MoSCoW | Must / Should / Could / Won't | Priority method |

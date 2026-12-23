@@ -3,7 +3,7 @@
 | Term | Meaning (this plugin) | Not confused with | Notes |
 |------|----------------------|-------------------|-------|
 | freeze | Lock a cascade stem or slice as authoritative for handoff | Git freeze / feature freeze ceremony | Discover freeze; Plan slice freeze |
-| slice | Buildable Plan kernel (`docs/rr/slices/{slice_id}/slice.yaml`) selected for execute | Arbitrary backlog cut / sprint | Pin-complete; prepare then fused code+test |
+| slice | Frozen Plan kernel: what to build next and what binds it (`docs/rr/slices/{slice_id}/slice.yaml`) | Arbitrary backlog cut / sprint | How decisions may still be open; [output-formats.md](refs/planning/output-formats.md) defines pin-complete |
 | spine | Standing **constitution** INDEX (Bind/Prevent/Rule) across features; not fat architecture | Spinal column metaphor; tech ADR catalog | Prefer “constitution”; architecture = tech ADRs only |
 | area | Artifact directory of a track: `business`, `requirements` or `solution` | Workflow phase (Discover, Plan) | Named by artifact, not by the skill that writes it; machine state in its `_state/` |
 | constitution | Always-load standing law (brief + invariant INDEX) | Legal constitution metaphor only | `docs/rr/{track}/solution/constitution.md` |
@@ -46,7 +46,7 @@
 | Sonar fix | s-ci `--fix --sonar`: scripted issue list + agent remediations; no human issue dump | Cursor sonar-list/fix slash skills; CI `code-quality-reports` | Envelope via `sonar-list-issues` |
 | pull-dependabot | s-ci CLI/skill path: merge `origin/dependabot/**` → verify → delete remotes | Renovate onboarding; ad-hoc chat merge loops; Dependabot security alerts | Invoke `--pull-dependabot`; agent only on exit 2 |
 | INTENT | Plugin-level Spec (Why/What/When/Philosophy/UX/Constraints) | Plugin README overview | [INTENT.md](INTENT.md); UX owns process-ownership |
-| posture | Prepare sequencing stance vs code/docs: `greenfield` \| `brownfield` \| `docs_ahead` \| `conflict` | Soft “tone” / team culture posture | Classified in s-prepare; Conflict → stop or AskQuestion |
+| posture | Prepare sequencing stance vs code/docs: `greenfield` \| `brownfield` \| `docs_ahead` \| `conflict` | Soft “tone” / team culture posture | Classified in s-prepare; Conflict → stop or AskQuestion. A track’s posture (`pins.posture`, `decisions.yaml`) is only `greenfield` or `brownfield` |
 | doc_drift | Mark on task-summary when brownfield code ahead of Plan/ADRs | Generic docs debt / stale README | Reverse-derive mechanism; do not invent parallel greenfield |
 | keep | Challenge disposition: row survives for report/fix/POST | Soft demote without Challenge | Consumers must ignore non-keep rows |
 | auto-reflection | Continuous phase-transition goal-serve check (no formal report) | User `--challenge`; smells | Standing self-challenge; challenge-layers |
@@ -54,7 +54,7 @@
 | risk-accept | Explicit AskQuestion close of open challenge debt for this digest | Silent skip / “move on” | Stamps `dirty-accepted` |
 | solid subset | Cited load-bearing parent facts judged stable enough for work advance | Full parent freeze / pin mint | Work advance OK; mint still needs frozen parent |
 | freeze-suggest | Skill may offer freeze as Next Up | User freeze-by-say-so | Requires standard-clear or risk-accept |
-| nature | Expectation pack / document nature for compose standards | Natural language / personality | Nature-expectation packs |
+| nature | The kind of product, and what that kind usually owes its users | Natural language / personality | Nature-expectation packs turn it into proposed defaults |
 | discover | `rr-discovery` phase: ES→MRD→BRD → business-case | General research / exploration | Before PRD |
 | plan | `rr-requirements` phase: requirements, constitution, slice from frozen case | Project planning ceremony | After Discover freeze |
 | beachhead | Narrow market/entry wedge chosen for focus | Military metaphor only | Market framing |
