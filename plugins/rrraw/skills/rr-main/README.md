@@ -4,7 +4,7 @@ Interactive **plugin guide**: orient, explain, situate, suggest next — and onl
 
 ## Why
 
-Founders, engineers, and operators land in RRRaw without a map: which skill owns Discover vs Plan vs Build vs CI, what is frozen, and what to run next. **rr-main** answers from catalog + live status and never steals the turn into Discover/Plan/Build/CI side effects. Done when the user knows where they are and either stops informed or accepts a confirmed peer handoff.
+Founders, engineers, and operators land in RRRaw without a map: which skill owns Why, What, How, Do and CI, what is frozen, and what to run next. **rr-main** answers from catalog + live status and never steals the turn into Discover/Plan/Build/CI side effects. Done when the user knows where they are and either stops informed or accepts a confirmed peer handoff.
 
 ## What
 

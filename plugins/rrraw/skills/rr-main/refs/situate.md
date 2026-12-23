@@ -21,7 +21,7 @@ If `docs/rr/` or status files are absent: say so plainly. Next Up = `rr-discover
 
 ## Suggest output
 
-From situate facts + role (if known), list ≤5 Next Up options as peer invokes (flag form). Prefer advance/challenge/setup over skip. Do not incentivize freeze-by-say-so or silent build.
+From situate facts + role (if known), list ≤5 Next Up options as peer invokes (flag form). A frozen slice whose tasks are missing or incomplete → `rr-planner`; with complete tasks → `rr-builder`. Prefer advance/challenge/setup over skip. Do not incentivize freeze-by-say-so or silent build.
 
 ## Anti-patterns
 

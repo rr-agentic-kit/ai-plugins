@@ -43,8 +43,6 @@ Constitution index + that feature’s delta when one exists + a cited tech ADR. 
 | Stack fit, build or buy, existing patterns in the repo, foundation the slice needs | `rr-planner --assess` |
 | Foundation slice, design tokens, component kit, app shell, UX-shape | `rr-planner --shape` |
 
-While the installed plugin has no `rr-planner`, `rr-builder --prepare` settles what the slice needs.
-
 ## Anti-patterns
 
 - Holding back a size until a design exists

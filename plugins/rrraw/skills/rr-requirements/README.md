@@ -16,11 +16,11 @@ The skill refuses to start without a frozen BRD, to cut requirements from the ta
 
 Owns the PRD, the user journeys (`journeys.md`, written with `s-ux`), feature sizing, KPIs (PRD Measurement section and `metrics.yaml`), acceptance criteria (WWAS), selection, slice freeze (`docs/rr/slices/{slice_id}/slice.yaml`), and research and challenge on those documents. It also keeps the standing **constitution** (product non-negotiables and existing law) and writes a feature delta when a feature-level decision is already settled. Discover (ES→MRD→BRD + business-case) is `rr-discovery`. Cascade `.md` persists only after `skills/rr-discovery/refs/compose-prose.md` → `humanizer:humanizer`.
 
-**Context budget:** `scripts/context_budget.sh` (tiktoken soft≥5k / hard≥8k). Dual-runtime plugin hooks (Cursor `hooks/cursor.json` + Claude `hooks/hooks.json`) inject soft/hard attention receipts when plan docs grow or the prompt mentions `rr-requirements`. Skill detect after `standing` and before research/challenge; hard → `CONTEXT_BUDGET_EXCEEDED` + scoped load — not auto-rewrite. SoT: [refs/context-budget.md](refs/context-budget.md). Monorepo hook authoring: `.agents/hooks.md`.
+**Context budget:** `scripts/context_budget.sh` (tiktoken soft≥5k / hard≥8k). Dual-runtime plugin hooks (Cursor `hooks/cursor.json` + Claude `hooks/hooks.json`) inject soft/hard attention receipts when plan docs grow or the prompt mentions `rr-requirements` or `rr-planner`. Skill detect after `standing` and before research/challenge; hard → `CONTEXT_BUDGET_EXCEEDED` + scoped load — not auto-rewrite. SoT: [refs/context-budget.md](refs/context-budget.md). Monorepo hook authoring: `.agents/hooks.md`.
 
 **Explicitly no traditional sprints** (no capacity/velocity theater). Sequencing language: **slice / phase / selected requirements**. Release/version bundling of frozen slices is a later Plan add-on — not this skill’s inventiveness.
 
-**Out of scope:** choosing stack, architecture, mechanism or UX-shape (How phase), and preparing tasks, coding, ship checks or ticket writing (**rr-builder**).
+**Out of scope:** choosing stack, architecture, mechanism or UX-shape and preparing tasks (How phase: **rr-planner**); coding, ship checks or ticket writing (**rr-builder**).
 
 ## Actions
 
@@ -55,7 +55,7 @@ Owns the PRD, the user journeys (`journeys.md`, written with `s-ux`), feature si
 - Starting Plan without freeze + handoff (entry gate)
 - Asking for sprint planning / velocity as Plan process
 - Asking this skill to invent a release/version plan this pass
-- Asking which stack, library or UI pattern to use → How phase
+- Asking which stack, library or UI pattern to use → `rr-planner`
 - Asking this skill to code / run `--feature` / `--adhoc` — Next Up peer **rr-builder** after stages 1–4
 - Expecting silent auto-rewrite of fat docs without AskQuestion
 - Expecting the host repo’s Actions to validate planning docs — plugin-runtime only
@@ -94,7 +94,7 @@ PRD with sized features, KPIs, WWAS AC and selection status; `metrics.yaml`; `jo
 
 ### Close
 
-Session-state + status stamps written. **Next Up** per `refs/planning/progress.md`: after `--intake` stages 1–4 PASS → peer **rr-builder** `--feature` (default) or `--adhoc` (urgent) for mint/detail/code (never Plan code; SKILL entry only); offer slice freeze only after standard challenge clear (or risk-accept) + auto-reflection / red-flag / Discover-reopen check ([cascade.md](refs/cascade.md), [execute-handoff.md](refs/execute-handoff.md)); after hard budget → `--optimize`; after freeze → `rr-planner` (How), or `rr-builder --prepare` while the plugin does not have it yet; after compose → research/challenge or goal-likelihood gap work — **not** freeze-by-default after smell-clean. Do not incentivize skip.
+Session-state + status stamps written. **Next Up** per `refs/planning/progress.md`: after `--intake` stages 1–4 PASS → peer **rr-builder** `--feature` (default) or `--adhoc` (urgent) for mint/detail/code (never Plan code; SKILL entry only); offer slice freeze only after standard challenge clear (or risk-accept) + auto-reflection / red-flag / Discover-reopen check ([cascade.md](refs/cascade.md), [execute-handoff.md](refs/execute-handoff.md)); after hard budget → `--optimize`; after freeze → `rr-planner` (How); after compose → research/challenge or goal-likelihood gap work — **not** freeze-by-default after smell-clean. Do not incentivize skip.
 
 ## Technique index
 

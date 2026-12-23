@@ -33,7 +33,7 @@ Ambient detect when the **rrraw** plugin is installed (Cursor + Claude). Shared 
 | Intent | Cursor | Claude |
 |--------|--------|--------|
 | Grow-on-write | `afterFileEdit` → `--file` | `PostToolUse` `Edit\|Write` → `--file` |
-| Entry scan | `beforeSubmitPrompt` if prompt mentions `rr-requirements` → `--plan-dir` | `UserPromptSubmit` same gate |
+| Entry scan | `beforeSubmitPrompt` if prompt mentions `rr-requirements` or `rr-planner` → `--plan-dir` | `UserPromptSubmit` same gate |
 | Unused | `sessionStart` | `SessionStart` |
 
 | Artifact | Role |
@@ -45,7 +45,7 @@ Ambient detect when the **rrraw** plugin is installed (Cursor + Claude). Shared 
 
 **Inject:** receipts only (path / tokens / tier / `--optimize` hint). Cursor: `additional_context` / `agent_message`. Claude: `hookSpecificOutput.additionalContext`. Silent when under budget or filter miss. Fail-open if tiktoken/script missing.
 
-Editing a plan doc is the grow-on-write signal — no `rr-requirements` string required. Entry scan requires `rr-requirements` / `/rr-requirements` in the prompt (case-insensitive).
+Editing a plan doc is the grow-on-write signal — no `rr-requirements` string required. Entry scan requires `rr-requirements` or `rr-planner` in the prompt (case-insensitive): both skills load these docs.
 
 ## Skill detect (cascade)
 
@@ -55,7 +55,7 @@ After `standing` mint/humanize; before research/challenge `Task`; on resume when
 2. Structural smells under budget → link spine-test / challenge-method; no prose duplication here.
 3. Soft → surface attention + Next Up `--optimize`; continue.
 4. Hard → **do not** auto-rewrite; block full-load strategy; emit `CONTEXT_BUDGET_EXCEEDED`; Next Up `--optimize`. Scoped load only (below).
-5. Files with `owner: s-ux` (`journeys.md`, `ux/*.md`) are measured but do not gate: a `hard` on them alone blocks nothing in this skill. Load only the part in scope.
+5. Files with `owner: s-ux` (`journeys.md`, `ux/*.md`) or `owner: rr-planner` (`solution-brief.md`) are measured but do not gate: a `hard` on them alone blocks nothing in this skill. Load only the part in scope.
 
 Skill detect remains authoritative for Plan cascade gates even when hooks are absent.
 
@@ -64,7 +64,7 @@ Skill detect remains authoritative for Plan cascade gates even when hooks are ab
 **Flag:** `--optimize` → `payload.action: optimize`  
 **NL:** “optimize plan docs”, “context budget”, “split architecture”, rename constitution migrate, etc.
 
-**Scope:** all Plan documents of the track (`requirements/` and `solution/`) **plus** linked docs the script resolves. Not the files with `owner: s-ux`: report their size only.
+**Scope:** all Plan documents of the track (`requirements/` and `solution/`) **plus** linked docs the script resolves. Not the files with `owner: s-ux` or `owner: rr-planner`: report their size only.
 
 **Procedure (suggest → AskQuestion → apply):**
 
