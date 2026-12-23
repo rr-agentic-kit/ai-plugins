@@ -37,7 +37,7 @@ Exactly one per run. No flag → take the mode from the request; still unclear �
 |------|-------|--------|
 | `--journeys` | PRD | `docs/rr/{track}/requirements/journeys.md` |
 | `--plan [--slice <slice_id>]` | PRD, journeys, decisions; `structure.md` and inventory when present | `docs/rr/{track}/solution/ux/structure.md`; with a slice also `docs/rr/slices/{slice_id}/ux-flow.md`; settled UX-shape where [structure-template.md](refs/structure-template.md) says |
-| `--evaluate [--scope <what>]` | App, workbench, code | Returns the report, writes no file. Only a choice about external skills is recorded ([external-skills.md](refs/external-skills.md)) |
+| `--evaluate [--scope <what>]` | App, workbench, code; `journeys.md` and `structure.md` when present | Returns the report, writes no file. Only a choice about external skills is recorded ([external-skills.md](refs/external-skills.md)) |
 | `--inventory` | Code, workbench | `docs/rr/{track}/solution/ux/inventory.md` |
 
 `{track}` comes from `docs/rr/status.yaml`. File contracts: `refs/planning/output-formats.md`. No mode edits application source, the PRD or `slice.yaml`.
@@ -82,7 +82,7 @@ TodoWrite `merge: false` with the step names of the mode; N/A when a parent skil
 
 ### `--evaluate`
 
-1. **scope** — Changed components, stories, screens or a slice, as given. Nothing given → the primary tasks of `journeys.md`; without that file, the UI changed on the branch. Done: a list of targets.
+1. **scope** — Changed components, stories, screens or a slice, as given. Nothing given → the primary tasks of `journeys.md`; without that file, the UI changed on the branch. Read `journeys.md` and `structure.md` when present: severity depends on which targets serve a primary task. Cannot tell → treat the target as part of one, and say so. Done: a list of targets, each marked as primary task or not.
 2. **check** — Run every check of [dogfood-bar.md](refs/dogfood-bar.md) that applies, with [wcag-floor.md](refs/wcag-floor.md), [heuristics-nielsen.md](refs/heuristics-nielsen.md) and the other refs marked above. Done: each check has a result, or `not run` with the reason.
 3. **report** — Return the report in the format of dogfood-bar.md. The caller saves it and fixes the findings; a standalone run prints it. Awareness note per [external-skills.md](refs/external-skills.md). Done: verdict stated.
 

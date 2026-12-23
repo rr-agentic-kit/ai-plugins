@@ -83,7 +83,7 @@ One per track, shared by its slices: an update keeps what other slices use. Sect
    | composite | Primitives that work as one unit | form row, dialog, data table |
    | pattern | A composite solution for a recurring task | sign-in form, filterable list |
 
-   Mark each as `reuse` (path or kit name) or `new`. Prefer a component kit over a new primitive.
+   Mark each as `reuse` (path or kit name) or `new`. On an update, a `new` component that the code has by now becomes `reuse` with its path. Prefer a component kit over a new primitive.
 
 5. **State matrix**: § State matrix below.
 6. **Interaction patterns**: the project's choice per topic of [interaction-patterns.md](interaction-patterns.md), and deviations with the reason.

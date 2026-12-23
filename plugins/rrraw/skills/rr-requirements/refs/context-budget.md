@@ -64,7 +64,7 @@ Skill detect remains authoritative for Plan cascade gates even when hooks are ab
 **Flag:** `--optimize` → `payload.action: optimize`  
 **NL:** “optimize plan docs”, “context budget”, “split architecture”, rename constitution migrate, etc.
 
-**Scope:** all Plan documents of the track (`requirements/` and `solution/`) **plus** linked docs the script resolves. Not the files with `owner: s-ux`: report their size, and leave the shortening to **s-ux**.
+**Scope:** all Plan documents of the track (`requirements/` and `solution/`) **plus** linked docs the script resolves. Not the files with `owner: s-ux`: report their size only.
 
 **Procedure (suggest → AskQuestion → apply):**
 
