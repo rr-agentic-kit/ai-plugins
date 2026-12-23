@@ -446,6 +446,15 @@ def test_setup_mints_no_status_beside_a_held_one(tmp_path: Path) -> None:
     assert not (docs / "plans").exists()
 
 
+def test_setup_archives_frd_in_a_custom_docs_dir_without_git(tmp_path: Path) -> None:
+    docs = tmp_path / "documentation"
+    area = docs / "rr/0.1/requirements"
+    _write(area / "frd.md", "spec\n")
+    _write(area / "prd.md", "# PRD\n")
+    assert _cli(tmp_path, "--setup", "--docs-root", str(docs)) == 0
+    assert "spec" in (docs / "rr/inbox/tech.md").read_text(encoding="utf-8")
+
+
 def test_sync_agent_config_finds_the_project_without_git(tmp_path: Path) -> None:
     docs = _tree(tmp_path, {"rr/status.yaml": "track: '0.1'\n"})
     area = docs / "rr/0.1/requirements"

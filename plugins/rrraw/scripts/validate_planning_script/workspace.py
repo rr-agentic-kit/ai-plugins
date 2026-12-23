@@ -59,12 +59,15 @@ _PINS_DELTA_PATHS = "pins.delta_paths"
 
 
 def find_repo_root(start: Path) -> Path:
-    """Directory with ``.git``, else the parent of the rrraw ``docs/``, else start."""
+    """Directory with ``.git``, else the one that holds the rrraw docs, else start."""
     resolved = start.resolve()
     chain = (resolved, *resolved.parents)
     for candidate in chain:
         if (candidate / ".git").exists():
             return candidate
+    for candidate in chain:  # {root}/{docs}/rr/{track}, whatever docs is called
+        if TRACK_DIR_RE.fullmatch(candidate.name) and candidate.parent.name == RR_DIR:
+            return candidate.parent.parent.parent
     for candidate in chain:
         if candidate.name == DOCS_ROOT_NAME and rr_root(candidate).is_dir():
             return candidate.parent
