@@ -1,6 +1,6 @@
 # output-formats
 
-**Owner:** Doc file naming, markdown cascade docs, JSON internals (`items.json`, `session-state.json`), durable `status.yaml` / `agent.plan.md` / `future.md`, and append-only Q&A history.
+**Owner:** Doc file naming, markdown cascade docs, JSON internals (`items.json`, `session-state.json`), durable `status.yaml` / `agent.plan.md` / `inbox/`, and append-only Q&A history.
 
 **Load when:** After compose (cascade docs already on disk); skill persist of `session-state.json` / `status.yaml` / `raw-history/` / notes; first compose (emit `agent.plan.md`); first Q&A.
 
@@ -8,7 +8,13 @@ Item records: [doc-standards/item-schema.md](doc-standards/item-schema.md). Sche
 
 ## Layout
 
-Cascade docs write to `payload.output_dir` (Discover default `{PROJECT_ROOT}/docs/rr/{track}/discovery/`; Plan default `{PROJECT_ROOT}/docs/rr/{track}/plan/`; next-track → `{PROJECT_ROOT}/docs/rr/{next}/{phase}/`). Summary + parking **always** live under `{PROJECT_ROOT}/docs/rr/` (`rrr-status.yaml`, `agent.plan.md`, `future.md`, `tech.md`, `later.md`) — never a second `lines.yaml`. Reject writing operational detail (`levels`, digests, `challenge`, `mint_hash`) into `rrr-status.yaml`.
+Directories are named by **artifact**, not by the phase or skill that writes them. An **area** is one artifact directory of a track: `business`, `requirements` or `solution`. A **phase** is a workflow phase (Discover, Plan); Discover writes `business/`, Plan writes `requirements/` and `solution/`.
+
+Cascade docs write to `payload.output_dir` (Discover default `{PROJECT_ROOT}/docs/rr/{track}/business/`; Plan default `{PROJECT_ROOT}/docs/rr/{track}/requirements/`; next-track → `{PROJECT_ROOT}/docs/rr/{next}/{area}/`). Standing Plan docs write to the sibling `{PROJECT_ROOT}/docs/rr/{track}/solution/`. Machine state of an area (status, checkpoint, item graph, ledger, notes, history, challenge reports) writes to its `_state/` — never next to the docs. Summary, tripwire and inbox **always** live under `{PROJECT_ROOT}/docs/rr/` (`status.yaml`, `agent.plan.md`, `inbox/`) — never a second `lines.yaml`.
+
+Two files are called `status.yaml`: the **summary** `docs/rr/status.yaml` and the **area status** `docs/rr/{track}/{area}/_state/status.yaml`. Reject writing operational detail (`levels`, digests, `challenge`, `mint_hash`) into the summary.
+
+**Older layouts** (`docs/rr/{track}/discovery/` and `plan/`, `docs/rr/rrr-status.yaml`, phase-first or flat trees) are read-only input. Run the migration before the first write: [setup.md](setup.md) § Migrate an older layout.
 
 Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_ROOT}/docs/ACRONYMS.md` — skill-owned, **not** under `docs/rr/`, **not** validator input, distinct from parking. Contract: [project-lexicon.md](project-lexicon.md).
 
@@ -16,14 +22,16 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
 {PROJECT_ROOT}/docs/
   GLOSSARY.md / ACRONYMS.md         # project domain lexicon (skill-owned; not cascade / not validator)
   rr/
-    rrr-status.yaml                 # SUMMARY — phase/track/product/docs glance (not pin input)
+    status.yaml                     # SUMMARY — phase/track/product/docs glance (not pin input)
+    decisions.yaml                  # living decision backlog (reserved name; schema not defined yet — do not write)
     agent.plan.md                   # non-patch tripwire (skill-owned; not cascade input)
-    future.md / tech.md / later.md  # parking (not validator input)
+    inbox/                          # parking (not validator input)
+      future.md / tech.md / later.md
+    slices/                         # global slice kernels (not CoW on open-next)
+      {slice_id}/slice.yaml         # 5-field Execute kernel on slice freeze
     tasks/                          # global task tree — registry.yaml + {slice_id}/ (not CoW on open-next)
     0.1/                            # current track (every track is version-first)
-      discovery/
-        status.yaml                 # DETAIL — ES/MRD/BRD revs/pins/challenge/mint_hash
-        session-state.json
+      business/                     # Discover output
         executive-summary.md
         mrd.md
         brd.md
@@ -32,70 +40,73 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
         opportunity-tree.md         # conditional
         interview-synthesis.md      # conditional
         pretotype-brief.md          # conditional
-        *.notes.yaml
-        items.json
-        decision-ledger.yaml
-        *.challenge.report.md
-        raw-history/
-      plan/
-        status.yaml                 # DETAIL — PRD + optional slice
-        session-state.json
+        _state/
+          status.yaml               # DETAIL — ES/MRD/BRD revs/pins/challenge/mint_hash; owner: rr-discovery
+          session-state.json
+          items.json
+          decision-ledger.yaml
+          *.notes.yaml
+          *.challenge.report.md
+          raw-history/
+      requirements/                 # Plan output — the ask
         prd.md
+        research-report.md
+        _state/
+          status.yaml               # DETAIL — PRD + optional slice; owner: rr-requirements
+          session-state.json
+          items.json
+          decision-ledger.yaml
+          prd.notes.yaml
+          prd.challenge.report.md
+          raw-history/
+      solution/                     # Plan output — standing law and per-feature solutions
         constitution.md             # ALWAYS-LOAD standing law (brief + INDEX)
         architecture.md             # tech ADRs only (on-demand; optional)
         deltas/                     # per-feature decision-lite product-deltas
           <feature-id>.md
-        execute-slice.yaml          # 5-field Execute kernel on slice freeze
-        research-report.md
-        prd.notes.yaml
-        items.json
-        decision-ledger.yaml
-        prd.challenge.report.md
-        constitution.challenge.report.md  # when challenging standing law
-        architecture.challenge.report.md  # when challenging tech ADRs
-        raw-history/
-    0.2/                            # next track once opened (replaces phase-subdir forks)
-      discovery/
-      plan/
+        _state/
+          constitution.challenge.report.md  # when challenging standing law
+          architecture.challenge.report.md  # when challenging tech ADRs
+    0.2/                            # next track once opened (same areas)
 ```
 
 | Doc type | Filename |
 |----------|----------|
-| executive-summary | `{track}/discovery/executive-summary.md` |
-| mrd | `{track}/discovery/mrd.md` |
-| brd | `{track}/discovery/brd.md` |
-| prd | `{track}/plan/prd.md` |
-| architecture (tech ADRs) | `{track}/plan/architecture.md` (on-demand; Plan-owned; humanize) |
-| constitution (standing law) | `{track}/plan/constitution.md` (always-load; `arch_doc_mode: constitution-primary`) |
-| feature delta | `{track}/plan/deltas/<feature-id>.md` (decision-lite product-delta; supersede-only once accepted) |
-| execute slice kernel | `{track}/plan/execute-slice.yaml` (machine; skill-owned on slice freeze; **skip humanize**) |
-| business-case handoff | `{track}/discovery/business-case.yaml` (machine; Discover freeze; Plan entry gate; **skip humanize**) |
-| assumptions map | `{track}/discovery/assumptions.md` (conditional; humanize) |
-| opportunity tree | `{track}/discovery/opportunity-tree.md` (conditional; humanize) |
-| interview synthesis | `{track}/discovery/interview-synthesis.md` (conditional; humanize) |
-| pretotype brief | `{track}/discovery/pretotype-brief.md` (conditional; humanize) |
-| summary status | `rr/rrr-status.yaml` (YAML; skill-owned; **not** pin/digest input) |
-| phase baseline status | `{track}/{discovery\|plan}/status.yaml` (YAML; skill-owned; validator input — mechanical codes only) |
+| executive-summary | `{track}/business/executive-summary.md` |
+| mrd | `{track}/business/mrd.md` |
+| brd | `{track}/business/brd.md` |
+| prd | `{track}/requirements/prd.md` |
+| architecture (tech ADRs) | `{track}/solution/architecture.md` (on-demand; Plan-owned; humanize) |
+| constitution (standing law) | `{track}/solution/constitution.md` (always-load; `arch_doc_mode: constitution-primary`) |
+| feature delta | `{track}/solution/deltas/<feature-id>.md` (decision-lite product-delta; supersede-only once accepted) |
+| execute slice kernel | `rr/slices/{slice_id}/slice.yaml` (machine; skill-owned on slice freeze; **skip humanize**) |
+| business-case handoff | `{track}/business/business-case.yaml` (machine; Discover freeze; Plan entry gate; **skip humanize**) |
+| assumptions map | `{track}/business/assumptions.md` (conditional; humanize) |
+| opportunity tree | `{track}/business/opportunity-tree.md` (conditional; humanize) |
+| interview synthesis | `{track}/business/interview-synthesis.md` (conditional; humanize) |
+| pretotype brief | `{track}/business/pretotype-brief.md` (conditional; humanize) |
+| summary status | `rr/status.yaml` (YAML; skill-owned; **not** pin/digest input) |
+| area baseline status | `{track}/{business\|requirements}/_state/status.yaml` (YAML; skill-owned; validator input — mechanical codes only) |
 | version tripwire | `rr/agent.plan.md` (skill-owned; **not** validator cascade input; pairing SoT is this skill) |
-| future inbox | `rr/future.md` (**not** validator input; no ids; no SEMVER) |
-| tech capture | `rr/tech.md` (**not** validator input; Discover parking only — Plan does not author AC/ADR here) |
-| later parking lot | `rr/later.md` (**not** validator input; no ids; passive; distinct from `{level}.notes.yaml`) |
+| future inbox | `rr/inbox/future.md` (**not** validator input; no ids; no SEMVER) |
+| tech capture | `rr/inbox/tech.md` (**not** validator input; Discover parking only — Plan does not author AC/ADR here) |
+| later parking lot | `rr/inbox/later.md` (**not** validator input; no ids; passive; distinct from `{level}.notes.yaml`) |
 | project glossary | `docs/GLOSSARY.md` (skill-owned; **not** validator input; silent harvest — [project-lexicon.md](project-lexicon.md)) |
 | project acronyms | `docs/ACRONYMS.md` (skill-owned; **not** validator input; silent harvest — [project-lexicon.md](project-lexicon.md)) |
-| off-level notes | `{level}.notes.yaml` under the phase dir (always YAML; same write/load/delete for every level; exists only while unresolved) |
-| item graph | `{track}/{phase}/items.json` (always JSON) |
-| decision ledger | `{track}/{phase}/decision-ledger.yaml` (always YAML; skill-owned; validator input) |
-| session checkpoint | `{track}/{phase}/session-state.json` (always JSON) |
-| Q&A history | `{track}/{phase}/raw-history/{UTC compact ISO-8601}.yaml` |
-| research report | `{track}/plan/research-report.md` |
-| challenge report | `{track}/{phase}/{stem}.challenge.report.md` (one per cascade/standing doc; overwrite on each scan of that stem) |
+| off-level notes | `{track}/{area}/_state/{level}.notes.yaml` (always YAML; same write/load/delete for every level; exists only while unresolved) |
+| item graph | `{track}/{area}/_state/items.json` (always JSON) |
+| decision ledger | `{track}/{area}/_state/decision-ledger.yaml` (always YAML; skill-owned; validator input) |
+| session checkpoint | `{track}/{area}/_state/session-state.json` (always JSON) |
+| Q&A history | `{track}/{area}/_state/raw-history/{UTC compact ISO-8601}.yaml` |
+| research report | `{track}/requirements/research-report.md` |
+| challenge report | `{track}/{area}/_state/{stem}.challenge.report.md` (the area that holds the doc; one per cascade/standing doc; overwrite on each scan of that stem) |
 | tasks | `rr/tasks/registry.yaml` + `rr/tasks/{slice_id}/` — see below |
 
-Create `--output-dir` if it does not exist. Create `raw-history/` on first Q&A. Create `{level}.notes.yaml` on first off-level note for that doc — even if the composed `{level}.md` does not exist yet. File exists only while unresolved notes remain; skill deletes it when empty after compose persist. Create `docs/rr/{next}/{phase}/` only when the skill mints `next` after confirm.
+Create `--output-dir` and its `_state/` if they do not exist. Create `solution/`, `slices/` and `inbox/` on first write to them. Create `raw-history/` on first Q&A. Create `{level}.notes.yaml` on first off-level note for that doc — even if the composed `{level}.md` does not exist yet. File exists only while unresolved notes remain; skill deletes it when empty after compose persist. Create `docs/rr/{next}/{area}/` only when the skill mints `next` after confirm.
 
 ### Tasks (`docs/rr/tasks/`)
 
-Global under `docs/rr/tasks/` — **not** per-track folders. **Never** copy-on-write when opening a next track. Out of cascade validator scope (same class as `future.md`). Authored by **s-prepare** (builder tech plan); not Plan compose.
+Global under `docs/rr/tasks/` — **not** per-track folders. **Never** copy-on-write when opening a next track. Out of cascade validator scope (same class as `inbox/`). Authored by **s-prepare** (builder tech plan); not Plan compose.
 
 ```
 docs/rr/tasks/
@@ -114,8 +125,9 @@ docs/rr/tasks/
 | Filename | Zero-padded four-digit id; frontmatter `id:` integer |
 | Frontmatter | `track`, `slice_id`, kernel/PRD pins, `depends_on` (global task ids) |
 | Supersedes | Former reserved naming `tsk-{NNN}-{intent}/tsk-{NNN}-{desc}.md` |
+| Paths cited in older task files | The layout migration never edits `tasks/`. Resolve `{track}/discovery/<x>` to `{track}/business/<x>`; `{track}/plan/{constitution.md,architecture.md,deltas/…}` to `{track}/solution/…`; any other `{track}/plan/<x>` to `{track}/requirements/<x>`; `{track}/plan/execute-slice.yaml` to `docs/rr/slices/{slice_id}/slice.yaml` |
 
-`--format` allowed value is `md` only. `yaml` and `json` → `UNSUPPORTED_FORMAT` (`skills/rr-discovery/refs/input-resolution.md`). `payload.format` stays `"md"`. `items.json` and `session-state.json` are always JSON. `decision-ledger.yaml` and phase `status.yaml` are always YAML — skill-owned, validator input, not selected by `--format`. `{level}.notes.yaml` is always YAML — not selected by `--format`, not an item, **not validator input**. `future.md`, `agent.plan.md`, `tech.md`, `later.md`, `docs/GLOSSARY.md`, `docs/ACRONYMS.md`, and `rrr-status.yaml` are **not validator cascade input** — do not parse them as cascade docs. Cascade `{stem}.yaml` is stale input for `--rewrite`, not a live format. Do not write `planning-bundle.json`, `session-log.md`, or `lines.yaml`. `decisions.json` is not a user artifact; decisions live in `session-state.json`. Reason-graph bodies live in `decision-ledger.yaml`, not the decision log.
+`--format` allowed value is `md` only. `yaml` and `json` → `UNSUPPORTED_FORMAT` (`skills/rr-discovery/refs/input-resolution.md`). `payload.format` stays `"md"`. `items.json` and `session-state.json` are always JSON. `decision-ledger.yaml` and area `status.yaml` are always YAML — skill-owned, validator input, not selected by `--format`. `{level}.notes.yaml` is always YAML — not selected by `--format`, not an item, **not validator input**. `inbox/*`, `agent.plan.md`, `docs/GLOSSARY.md`, `docs/ACRONYMS.md`, and the summary `docs/rr/status.yaml` are **not validator cascade input** — do not parse them as cascade docs. Cascade `{stem}.yaml` is stale input for `--rewrite`, not a live format. Do not write `planning-bundle.json`, `session-log.md`, or `lines.yaml`. `decisions.json` is not a user artifact; decisions live in `session-state.json`. Reason-graph bodies live in `decision-ledger.yaml`, not the decision log.
 
 ## Markdown doc format
 
@@ -152,7 +164,7 @@ ES `pins: {}`. Unfrozen `doc_rev: "?"`. Optional `maturity: code-extraction` aft
 
 ## `items.json`
 
-Compose merges this file on every invocation (read-modify-write: replace only this `doc`’s records; do not clobber other levels). Must match md `_key_:` headers; drift is a validator FAIL. Graph checks (parent walk, numbering, spec/status) run on this file. Skill reads it after compose to refresh `item_registry` — never copies item records through chat.
+Path: `{output_dir}/_state/items.json`. Compose merges this file on every invocation (read-modify-write: replace only this `doc`’s records; do not clobber other levels). Must match md `_key_:` headers; drift is a validator FAIL. Graph checks (parent walk, numbering, spec/status) run on this file. Skill reads it after compose to refresh `item_registry` — never copies item records through chat.
 
 ```json
 {
@@ -182,7 +194,7 @@ Filename: UTC compact ISO-8601 (`YYYY-MM-DDTHHMMSSZ.yaml`), e.g. `2026-08-15T185
 session:
   started: 2026-08-15T18:52:03Z
   action: discover
-  output_dir: /abs/path/docs/rr/0.1/discovery
+  output_dir: /abs/path/docs/rr/0.1/business
   question_mode: ask   # effective mode this session: ask | text | adaptive
   depth: standard
 turns:
@@ -218,39 +230,39 @@ turns:
 
 Append-only: never rewrite prior turns. Create `raw-history/` on first Q&A. If the session file is missing on resume, create a new timestamped file and update `raw_history_path`.
 
-## `rrr-status.yaml` + phase `status.yaml`
+## Summary `status.yaml` + area `status.yaml`
 
-Summary + detail. Skill-only writers. Schema and mint rules: [baselines.md](baselines.md). Summary lives in `{PROJECT_ROOT}/docs/`; detail in `{PROJECT_ROOT}/docs/{discovery|plan}/` even when cascade docs fork to `{phase}/{next}/`.
+Summary + detail. Skill-only writers. Schema and mint rules: [baselines.md](baselines.md). Summary is `{PROJECT_ROOT}/docs/rr/status.yaml`; detail is `{PROJECT_ROOT}/docs/rr/{track}/{business|requirements}/_state/status.yaml`. `solution/` has no status file.
 
-On first `--setup` / first compose: mint summary defaults + phase detail (`track: "0.1"`, `product`/`docs` as `0.1.0?`, `next: null`, phase stems `rev: "?"`, `challenge: {}`, `next_challenge: {}`, `claude_config_version` from [agent-config.md](agent-config.md), phase `mint_hash` computed). On freeze / lock-target / confirmed major-minor: mint phase detail per baselines, recompute `mint_hash`, refresh summary (`phase`, `discovery_complete`, `summary` line). After compose persist: dirty that doc’s `challenge.status` when it was `clean-shallow`, `clean-deep`, legacy `clean`, or `dirty-accepted`. After challenge persist: stamp per-doc `challenge:` from findings (standard → `clean-shallow`; deep → `clean-deep`). Risk-accept AskQuestion → `dirty-accepted`. Compose never writes these files. Scripts never increment `track`. `challenge` is not a validator FAIL. Freeze **suggest** policy: [challenge-layers.md](challenge-layers.md).
+On first `--setup` / first compose: mint summary defaults + area detail (`owner`, `track: "0.1"`, `product`/`docs` as `0.1.0?`, `next: null`, area stems `rev: "?"`, `challenge: {}`, `next_challenge: {}`, `claude_config_version` from [agent-config.md](agent-config.md), area `mint_hash` computed). On freeze / lock-target / confirmed major-minor: mint area detail per baselines, recompute `mint_hash`, refresh summary (`phase`, `discovery_complete`, `summary` line). After compose persist: dirty that doc’s `challenge.status` when it was `clean-shallow`, `clean-deep`, legacy `clean`, or `dirty-accepted`. After challenge persist: stamp per-doc `challenge:` from findings (standard → `clean-shallow`; deep → `clean-deep`). Risk-accept AskQuestion → `dirty-accepted`. Compose never writes these files. Scripts never increment `track`. `challenge` is not a validator FAIL. Freeze **suggest** policy: [challenge-layers.md](challenge-layers.md).
 
-Validator input for mechanical codes only (`PARENT_UNFROZEN`, `STALE_PIN`, `REV_WHILE_OPEN`, `HAND_BUMP`) — **phase detail only**. Plan validation loads Discovery status for parent BRD pins. Summary is not pin input.
+Validator input for mechanical codes only (`PARENT_UNFROZEN`, `STALE_PIN`, `REV_WHILE_OPEN`, `HAND_BUMP`) — **area detail only**. Validating `requirements/` loads the `business/` status for parent BRD pins. Summary is not pin input.
 
 ## `agent.plan.md`
 
 Always-on tripwire: refuse non-patch version work and protect the root load line. Pairing policy is this skill ([baselines.md](baselines.md)), not this file. Body template: [agent.plan.md](agent.plan.md) (version + load line: [agent-config.md](agent-config.md)). Skill emits/overwrites on first compose, `--setup`, and when `injection.version` advances. **Not** validator cascade input. Lives at `{PROJECT_ROOT}/docs/rr/agent.plan.md`.
 
-Resolve sync (idempotent): append the locked load line to existing root SoT files (`CLAUDE.md`, `AGENTS.md`, and any new root agent SoT). Restore if stripped. Do not create missing SoT files. Do not rewrite their bodies. Set `rrr-status.yaml.claude_config_version`.
+Resolve sync (idempotent): append the locked load line to existing root SoT files (`CLAUDE.md`, `AGENTS.md`, and any new root agent SoT). Restore if stripped. Do not create missing SoT files. Do not rewrite their bodies. Set `claude_config_version` in the summary `docs/rr/status.yaml`.
 
 ```bash
 sh scripts/validate_planning.sh --sync-agent-config --repo-root <PROJECT_ROOT> --docs-root <PROJECT_ROOT>/docs
 ```
 
-## `future.md`
+## `inbox/future.md`
 
-One inbox at `{PROJECT_ROOT}/docs/rr/future.md`. Create on first parked beyond-current note that has **no** owning track yet. **Not validator input.** No item ids. No SEMVER. Meeting residue / no go-nogo.
+One inbox at `{PROJECT_ROOT}/docs/rr/inbox/future.md`. Create on first parked beyond-current note that has **no** owning track yet. **Not validator input.** No item ids. No SEMVER. Meeting residue / no go-nogo.
 
 | Rule | |
 |------|--|
 | Never auto-promote | Opening next **offers** to promote matching sections; user confirms each. |
-| Next track already open | Do **not** duplicate into `future.md`. Notes for that track go to `{level}.notes.yaml` under `docs/rr/{next}/{phase}/`. |
+| Next track already open | Do **not** duplicate into `future.md`. Notes for that track go to `docs/rr/{next}/{area}/_state/{level}.notes.yaml`. |
 | What belongs here | Unassigned, or beyond-next (past the one open next track). |
 
 Rejected: `future/` folder; per-track future files; treating this file as a cascade doc.
 
-## `tech.md`
+## `inbox/tech.md`
 
-One file at `{PROJECT_ROOT}/docs/rr/tech.md`. Same tier as `later.md` / `future.md`. Create on first Discover mechanism append. **Not validator input.** No item ids, no gates, never composed into cascade docs.
+One file at `{PROJECT_ROOT}/docs/rr/inbox/tech.md`. Same tier as `later.md` / `future.md`. Create on first Discover mechanism append. **Not validator input.** No item ids, no gates, never composed into cascade docs.
 
 | Rule | |
 |------|--|
@@ -262,15 +274,15 @@ One file at `{PROJECT_ROOT}/docs/rr/tech.md`. Same tier as `later.md` / `future.
 
 | Artifact | Role |
 |----------|------|
-| `{track}/plan/constitution.md` | Standing **law** — always-load brief + Bind/Prevent/Rule INDEX. |
-| `{track}/plan/architecture.md` | **Tech ADRs only** (`ADR-n`) — on-demand; not product UX baselines. |
-| `{track}/plan/deltas/<feature-id>.md` | Per-feature decision-lite product-delta vs constitution — never restate standing law. Supersede-only once accepted. Ids `DEC-n` / feature revs — not `ADR-*`. |
+| `{track}/solution/constitution.md` | Standing **law** — always-load brief + Bind/Prevent/Rule INDEX. |
+| `{track}/solution/architecture.md` | **Tech ADRs only** (`ADR-n`) — on-demand; not product UX baselines. |
+| `{track}/solution/deltas/<feature-id>.md` | Per-feature decision-lite product-delta vs constitution — never restate standing law. Supersede-only once accepted. Ids `DEC-n` / feature revs — not `ADR-*`. |
 
 Standards: Plan `refs/doc-standards/constitution.md`, `architecture.md`, `feature-delta.md`, `refs/decision-lite.md`. Not item-graph validators (no `PRD-*` ids required). Skill may humanize prose bodies.
 
-## `execute-slice.yaml` (5-field Execute kernel)
+## `slices/{slice_id}/slice.yaml` (5-field Execute kernel)
 
-Skill-owned machine handoff on **slice freeze**. **Skip humanize.** Compact — not a PRD dump. Success = pin-complete kernel Execute can fuse code+test from — not PRD section coverage.
+Global under `docs/rr/slices/`, like `tasks/`: **never** copy-on-write when opening a next track. The `track` field says which track the slice belongs to. Skill-owned machine handoff on **slice freeze**. **Skip humanize.** Compact — not a PRD dump. Success = pin-complete kernel Execute can fuse code+test from — not PRD section coverage.
 
 ```yaml
 track: "0.1"
@@ -288,7 +300,7 @@ success_signal: "observable pass/fail"
 pins:
   requirement_ids: [PRD-3.1, PRD-3.2]
   parents: [PRD-3]
-  delta_paths: [deltas/PRD-3.md]   # files must exist under plan dir
+  delta_paths: [deltas/PRD-3.md]   # relative to {track}/solution/; files must exist
   constitution_rev: draft   # prefer; dual-read architecture_rev during transition
   architecture_rev: draft   # optional during transition; draft ≠ missing Decision/Effort drivers
   ac_refs: ["prd.md § Guest checkout AC"]
@@ -296,18 +308,18 @@ pins:
 
 | Field | Rule |
 |-------|------|
-| `track` / `docs` / `product` | Required stamps from Plan phase status at freeze ([baselines.md](baselines.md)) |
-| `slice_id` | Required stable id for this freeze unit |
+| `track` / `docs` / `product` | Required stamps from the `requirements/` status at freeze ([baselines.md](baselines.md)) |
+| `slice_id` | Required stable id for this freeze unit. Unique across all tracks. Equals the directory name: one path segment of letters, digits, `.`, `_`, `-`, starting with a letter or digit, no `..`, at most 100 characters |
 | Why / Capabilities / Constraints / Non-goals / Success signal | Required kernel — five fields only for prose obligations; Constraints must cite delta/constitution, not only product goals |
-| `pins` | Requirement ids, parents, delta paths (existing files), constitution_rev (prefer) and/or architecture_rev (transition), AC refs |
+| `pins` | Requirement ids, parents, delta paths (existing files, relative to `docs/rr/{track}/solution/`), constitution_rev (prefer) and/or architecture_rev (transition), AC refs |
 | Fail freeze | Smell-fail AC without hold; Effort without standing record or Effort drivers; UI-facing without UX-shape; empty `delta_paths` when mechanism needed; shrinking the full requirement table to “match the slice” |
-| Validator (when file present) | Required-field + `delta_paths` file existence — `EXECUTE_SLICE_*` codes; judgment owns smell/WWAS |
+| Validator (when file present) | Validating `{track}/requirements/` checks every slice of that track: required fields, `slice_id` = directory name, `delta_paths` file existence — `EXECUTE_SLICE_*` codes; judgment owns smell/WWAS |
 
 Kernel contract detail: Plan `skills/rr-requirements/refs/execute-handoff.md`. Execute prep = **s-prepare** (builder lane) — Plan has no separate tech-planning ceremony; thin tech ADRs may be completed at prepare. After prepare, implement via **s-coder** (no auto-chain from prepare).
 
-## `later.md`
+## `inbox/later.md`
 
-One global file at `{PROJECT_ROOT}/docs/later.md`. Create on first user-deferred topic. **Not validator input.** No item ids.
+One global file at `{PROJECT_ROOT}/docs/rr/inbox/later.md`. Create on first user-deferred topic. **Not validator input.** No item ids.
 
 | Rule | |
 |------|--|
@@ -316,7 +328,7 @@ One global file at `{PROJECT_ROOT}/docs/later.md`. Create on first user-deferred
 
 ## Challenge report (per-doc worklist)
 
-One file per cascade stem: `{output_dir}/{stem}.challenge.report.md` (e.g. `executive-summary.challenge.report.md`). Overwrite **only that stem's file** on each challenge persist for that doc — latest scan replaces that doc's worklist; addressed = absent from that file. Do not keep finding-id history or `open_ids` in `status.yaml` (per-run `bs-001` is not stable). Each finding’s `doc` stem drives per-doc `challenge.status` and Address-now routing; keep `doc_ref` for humans. Skill persists from findings JSON; the challenge agent does not write it. Stamp `depth: shallow | deep` in frontmatter (must match `status.yaml` `challenge.<stem>.depth`). Mode map: `shallow` = **standard** challenge; `deep` = `--challenge deep` — [challenge-layers.md](challenge-layers.md). Auto-reflection never writes this file.
+One file per stem, in the `_state/` of the area that holds the doc: `{area}/_state/{stem}.challenge.report.md` (e.g. `business/_state/executive-summary.challenge.report.md`, `solution/_state/constitution.challenge.report.md`). Overwrite **only that stem's file** on each challenge persist for that doc — latest scan replaces that doc's worklist; addressed = absent from that file. Do not keep finding-id history or `open_ids` in `status.yaml` (per-run `bs-001` is not stable). Each finding’s `doc` stem drives per-doc `challenge.status` and Address-now routing; keep `doc_ref` for humans. Skill persists from findings JSON; the challenge agent does not write it. Stamp `depth: shallow | deep` in frontmatter (must match `status.yaml` `challenge.<stem>.depth`). Mode map: `shallow` = **standard** challenge; `deep` = `--challenge deep` — [challenge-layers.md](challenge-layers.md). Auto-reflection never writes this file.
 
 Challenge runs exactly one doc per invocation. Parallel address switches docs but processes one report at a time.
 
@@ -338,13 +350,13 @@ Written on **every stop** and after **each level completion**. Required for `--r
 
 ### Layout decision (T5)
 
-**Keep one JSON file per phase dir** + **Python mutator/projector** (`scripts/session_state.sh`). Rejected for now: shard into many small files + raw `jq` — worse atomicity and migrate cost; context budget is solved by projection either way. Revisit shards only if projector round-trips become the bottleneck.
+**Keep one JSON file per area** (`business/_state/`, `requirements/_state/`) + **Python mutator/projector** (`scripts/session_state.sh`). Rejected for now: shard into many small files + raw `jq` — worse atomicity and migrate cost; context budget is solved by projection either way. Revisit shards only if projector round-trips become the bottleneck.
 
 ### Access budget (stop-rule)
 
 | Do | Do not |
 |----|--------|
-| Run `sh scripts/session_state.sh view\|get\|… --path {output_dir}/session-state.json` | `Read` the whole `session-state.json` into agent context |
+| Run `sh scripts/session_state.sh view\|get\|… --path {output_dir}/_state/session-state.json` | `Read` the whole `session-state.json` into agent context |
 | Parse one JSON stdout envelope | Invent ad-hoc full-file rewrite via editor tools |
 | Use mutator commands for append/patch | `dump --i-know` except rare offline debug |
 
@@ -359,7 +371,7 @@ Invoke contract: `scripts/session_state.README.md` (run scripts; do not load scr
     "depth": "standard",
     "question_mode": "ask",
     "format": "md",
-    "output_dir": "{PROJECT_ROOT}/docs/rr/0.1/discovery/",
+    "output_dir": "{PROJECT_ROOT}/docs/rr/0.1/business/",
     "raw_history_path": "raw-history/2026-08-15T185203Z.yaml",
     "updated": "ISO-8601"
   },
@@ -402,7 +414,7 @@ Invoke contract: `scripts/session_state.README.md` (run scripts; do not load scr
 }
 ```
 
-`raw_history_path` is relative to `output_dir`. Resume loads this file **via the session-state CLI projection**, continues from `checkpoint.current_level`, and appends Q&A to that history file.
+`raw_history_path` is relative to the directory of `session-state.json` (`{output_dir}/_state/`). Resume loads this file **via the session-state CLI projection**, continues from `checkpoint.current_level`, and appends Q&A to that history file.
 
 `composed_docs`: `doc_type` → path relative to `output_dir`. Paths only — never document bodies. Do not stash compose output in session-state; compose writes immediately.
 
@@ -454,7 +466,7 @@ Queue of unresolved founder questions. Skill-owned — agents return `clarificat
 
 `discovery_complete`: `true` after Discover writes a valid `business-case.yaml` and freezes BRD (`skills/rr-discovery/refs/business-case-handoff.md`). Plan refuses entry without frozen BRD + handoff. Never set while any stem is `maturity: code-extraction`.
 
-`note_sessions`: per-level index of parked notes; body is `{level}.notes.yaml` (`skills/rr-discovery/refs/note-sessions.md`). Drop the key when that sidecar is deleted. Sidecars are not `--format` docs and are not parsed by `validate_planning.sh`.
+`note_sessions`: per-level index of parked notes; body is `_state/{level}.notes.yaml` (`skills/rr-discovery/refs/note-sessions.md`). Drop the key when that sidecar is deleted. Sidecars are not `--format` docs and are not parsed by `validate_planning.sh`.
 
 Skill owns `decision-ledger.yaml` ([decision-ledger.md](decision-ledger.md)). Compose and challenge never write it. Validator loads it when present.
 
@@ -462,7 +474,7 @@ Skill owns `decision-ledger.yaml` ([decision-ledger.md](decision-ledger.md)). Co
 
 Discover skill-owned machine handoff after BRD freeze. Field contract: `skills/rr-discovery/refs/business-case-handoff.md`. **Skip humanize.** Not a cascade stem — validator may check presence/required keys for Plan entry fixtures; does not participate in item graph.
 
-Required version stamps on every mint (from Discover phase status): `track`, `docs`, `product` — same SemVer model as [baselines.md](baselines.md).
+Required version stamps on every mint (from the `business/` status): `track`, `docs`, `product` — same SemVer model as [baselines.md](baselines.md).
 
 ## Cascade prose persist
 
@@ -480,12 +492,12 @@ After compose agent draft: orchestrating skill runs `skills/rr-discovery/refs/co
 ## Adapter rules
 
 1. Overwrite confirm: `skills/rr-requirements/refs/cascade.md` per-level discovery step 8. Skip the prompt when `--input` implied refresh.
-2. Always write `session-state.json` on stop or level completion for resume (include `raw_history_path`, `project_posture` once confirmed, `viability[]`, `note_sessions`, `composed_docs` paths). Skill is the only writer of this file — **via `scripts/session_state.sh` mutators** (or equivalent atomic JSON write), not full-file editor dumps into context. Skill is also the only writer of `decision-ledger.yaml`, `status.yaml`, `agent.plan.md`, and `future.md`.
+2. Always write `session-state.json` on stop or level completion for resume (include `raw_history_path`, `project_posture` once confirmed, `viability[]`, `note_sessions`, `composed_docs` paths). Skill is the only writer of this file — **via `scripts/session_state.sh` mutators** (or equivalent atomic JSON write), not full-file editor dumps into context. Skill is also the only writer of `decision-ledger.yaml`, `status.yaml`, `agent.plan.md`, and `inbox/*`.
 3. Compose writes/merges `items.json`. Skill reads it; skill does not write it. Compose reads `reserved_ids` from the ledger and never re-mints those ids. Compose writes frontmatter `track` / `doc_rev` / `pins`; skill mints `status.yaml` after freeze.
 4. Append a raw-history turn after every Q&A; do not wait for stage-exit. Skill owns `raw-history/`.
-5. Write/append `{level}.notes.yaml` when an off-level answer is parked; do not put parked prose in item headings. Skill owns sidecars; prune: `skills/rr-requirements/refs/note-sessions.md`. Next-track notes while `next` is open go to that track's sidecar, not `future.md`.
-6. Research and challenge reports are standalone `.md` files, not merged into cascade docs. Skill persists those reports from findings JSON. Challenge overwrites `{stem}.challenge.report.md` for the challenged stem only (worklist, not history).
-7. Compose writes human cascade docs (`{level}.md` only). Document bodies never travel through chat. Research/challenge still return findings JSON. Compose does not write `status.yaml` / `agent.plan.md` / `future.md`. After compose persist, the skill dirties that doc’s `challenge.status` when it was `clean-shallow`, `clean-deep`, legacy `clean`, or `dirty-accepted`.
-8. After compose Task: parse slim receipt → if clarifications, ask and re-invoke → else read `items.json` to refresh `item_registry` → Gate 3 static ([success-criteria.md](success-criteria.md)). FAIL blocks `final_status: ok`. Sidecars, `future.md`, and `agent.plan.md` are not validator input.
-9. Pause skips pre-save (`skills/rr-requirements/refs/proactivity.md`). Freeze is a `frozen_levels` update plus a docs-patch mint in phase `status.yaml` (+ summary refresh), not a second write of the doc (`skills/rr-requirements/refs/cascade.md`, [baselines.md](baselines.md)).
-10. First compose: write phase `status.yaml`, refresh `rrr-status.yaml`, emit `docs/rr/agent.plan.md`, sync the one-liner on existing root SoT, set `claude_config_version` ([agent-config.md](agent-config.md)).
+5. Write/append `{level}.notes.yaml` when an off-level answer is parked; do not put parked prose in item headings. Skill owns sidecars; prune: `skills/rr-requirements/refs/note-sessions.md`. Next-track notes while `next` is open go to that track's sidecar, not `inbox/future.md`.
+6. Research and challenge reports are standalone `.md` files, not merged into cascade docs. Skill persists those reports from findings JSON. Challenge overwrites `_state/{stem}.challenge.report.md` for the challenged stem only (worklist, not history).
+7. Compose writes human cascade docs (`{level}.md` only). Document bodies never travel through chat. Research/challenge still return findings JSON. Compose does not write `status.yaml` / `agent.plan.md` / `inbox/*`. After compose persist, the skill dirties that doc’s `challenge.status` when it was `clean-shallow`, `clean-deep`, legacy `clean`, or `dirty-accepted`.
+8. After compose Task: parse slim receipt → if clarifications, ask and re-invoke → else read `items.json` to refresh `item_registry` → Gate 3 static ([success-criteria.md](success-criteria.md)). FAIL blocks `final_status: ok`. Sidecars, `inbox/*`, and `agent.plan.md` are not validator input.
+9. Pause skips pre-save (`skills/rr-requirements/refs/proactivity.md`). Freeze is a `frozen_levels` update plus a docs-patch mint in area `status.yaml` (+ summary refresh), not a second write of the doc (`skills/rr-requirements/refs/cascade.md`, [baselines.md](baselines.md)).
+10. First compose: write area `status.yaml`, refresh the summary `docs/rr/status.yaml`, emit `docs/rr/agent.plan.md`, sync the one-liner on existing root SoT, set `claude_config_version` ([agent-config.md](agent-config.md)).

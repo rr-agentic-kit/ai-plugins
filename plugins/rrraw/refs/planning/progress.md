@@ -29,11 +29,12 @@ Map script TSV `created|fixed|ok|failed` → `is created` / `is fixed` / `was ok
 | `--setup` | [setup.md](setup.md) list; TSV from `validate_planning.sh --setup` |
 | Resolve rewrite | `cascade format` |
 | Resolve `--sync-agent-config` | `agent.plan.md`, `root SoT load line` |
+| Migrate an older layout | `layout migrate` |
 | Freeze mint | `status.yaml` |
 | Write `status.yaml` / `agent.plan.md` | those filenames as section names |
 | Intake situate / absorb / challenge / select / mint / detail / ready | `intake situate`, `intake docs`, `intake challenge`, `intake select`, `intake mint`, `intake detail`, `intake ready` |
 
-Section names are locked in [setup.md](setup.md). Do not paraphrase (`plans dir` ≠ `plans directory`).
+Section names are locked in [setup.md](setup.md). Do not paraphrase (`business dir` ≠ `business directory`).
 
 ## Next Up / close (process-ownership)
 

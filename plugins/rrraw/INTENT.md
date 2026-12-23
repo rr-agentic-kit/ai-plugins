@@ -10,7 +10,7 @@ Meta-dev frameworks fail when humans become process owners: freeze-by-say-so wit
 
 ## What
 
-Cross-skill spine: **rr-discovery** (ES→MRD→BRD → `business-case.yaml`) → **rr-requirements** (PRD+ / spine / slice → `execute-slice.yaml`) → future Execute. Side path: **rr-test** (test excellence; no planning versions). Shared runtime law lives under `refs/planning/` (baselines, challenge layers, progress).
+Cross-skill spine: **rr-discovery** (ES→MRD→BRD → `business-case.yaml`) → **rr-requirements** (PRD+ / spine / slice → `slice.yaml`) → future Execute. Side path: **rr-test** (test excellence; no planning versions). Shared runtime law lives under `refs/planning/` (baselines, challenge layers, progress).
 
 **Out of scope:** Company process replacement; stuffing Spec into the plugin overview README; rr-test challenge-layer ownership.
 
@@ -46,7 +46,7 @@ Skills via flags or clear NL. No slash-command process. Bare invoke never silent
 
 ### Intake
 
-Status-first (`rrr-status.yaml` → phase `status.yaml` + session-state). Skill classifies action and emits payload before body work.
+Status-first (summary `docs/rr/status.yaml` → area `_state/status.yaml` + session-state). Skill classifies action and emits payload before body work.
 
 ### Clarify
 
