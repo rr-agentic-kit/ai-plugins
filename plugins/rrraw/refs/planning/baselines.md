@@ -229,7 +229,7 @@ ES `pins: {}`. Child pins the immediate parent only. `doc_rev` must match `statu
     decisions.yaml           # decision backlog (global; not CoW on open-next)
     agent.plan.md            # tripwire
     inbox/                   # future.md / tech.md / later.md
-    slices/{slice_id}/       # slice.yaml — 5-field Execute kernel (global; not CoW on open-next)
+    slices/{slice_id}/       # slice.yaml — slice kernel (global; not CoW on open-next)
     tasks/                   # global ids + {slice_id}/ (not CoW on open-next)
     0.1/
       business/
@@ -322,13 +322,11 @@ Compose does not increment anything. After Gate 6+7 pass for a level **or** afte
 Primary Plan freeze unit is a **selected requirement slice**, not the whole PRD table.
 
 1. Smell-gate AC (`req-smell` + WWAS) pass or explicit hold.
-2. Same-sitting standing record exists for selected capabilities (constitution and/or feature deltas; cited tech ADR when needed) with **Decision** + **Effort drivers**; UI-facing needs **UX-shape** (or `n/a` + reason). Constitution/architecture rev may be `draft` — **draft ≠ missing** Decision/drivers.
-3. Write/overwrite `docs/rr/slices/{slice_id}/slice.yaml` (5-field kernel + pins; Constraints cite delta/constitution obligations; `delta_paths` are relative to `docs/rr/{track}/solution/` and must exist). Never overwrite a slice whose `track` differs: pick a new `slice_id` — [output-formats.md](output-formats.md).
+2. The other rows of the Fail-freeze table are clear: `skills/rr-requirements/refs/execute-handoff.md`. Undecided mechanism, stack and UX-shape do not block. Constitution/architecture rev may be `draft`.
+3. Write/overwrite `docs/rr/slices/{slice_id}/slice.yaml` (field rules: [output-formats.md](output-formats.md)). Never overwrite a slice whose `track` differs: pick a new `slice_id`.
 4. Stamp `requirements/_state/status.yaml` `slice:` with requirement ids + kernel path; do **not** shrink/delete deferred requirement rows.
-5. Unfreeze classify for obligation breaks stays the existing three-path table almost as-is. Execute prep = **s-prepare**; Plan has no separate tech-planning ceremony (thin tech ADRs may complete at prepare).
+5. Unfreeze classify for obligation breaks stays the existing three-path table almost as-is. Tech decisions belong to the How phase and are not a freeze step.
 6. Whole-PRD freeze remains optional structure lock only — not the default handoff to Execute.
-
-Refuse freeze when Effort lacks drivers, UI-facing selected features lack UX-shape, or Constraints only restate product goals. See Plan `skills/rr-requirements/refs/execute-handoff.md`.
 
 Major/minor (`track`, `next`) only on confirm — never on this mint. Challenge attestation is not a **CI** freeze gate. Skill **auto-suggest** freeze still requires standard-clear or risk-accept ([challenge-layers.md](challenge-layers.md)).
 

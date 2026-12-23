@@ -137,7 +137,9 @@ MOSCOW_VALUES = frozenset({"Must", "Should", "Could", "Won't"})
 KANO_VALUES = frozenset({"basic", "performance", "delighter"})
 IMPACT_VALUES = frozenset({"0.25", "0.5", "1", "2", "3"})
 CONFIDENCE_VALUES = frozenset({"low", "medium", "high"})
-EFFORT_VALUES = frozenset({"1", "2", "3", "5", "8", "13"})
+EFFORT_VALUES = frozenset({"S", "M", "L", "XL"})
+# Point values of PRDs written before the T-shirt sizes: readable, never written.
+LEGACY_EFFORT_VALUES = frozenset({"1", "2", "3", "5", "8", "13"})
 GOAL_TYPE_VALUES = frozenset({"primary", "support"})
 STATUS_VALUES = frozenset({"deferred", "selected", "in_progress", "delivered"})
 PRIORITY_VALUES = frozenset({"P1", "P2", "P3"})
@@ -243,6 +245,8 @@ EXECUTE_SLICE_REQUIRED_FIELDS: frozenset[str] = frozenset(
         "pins",
     }
 )
+# Pins added together; a kernel frozen before them has none of the three.
+SLICE_SCOPE_PINS: tuple[str, ...] = ("horizon", "posture", "metrics")
 CHALLENGE_STATUSES = frozenset({"dirty", "clean", "dirty-accepted"})
 CHALLENGE_KEYS = ("challenge", "next_challenge")
 MINT_EXCLUDED_KEYS = frozenset(

@@ -28,6 +28,7 @@ from .constants import (
     EXECUTE_SLICE_REQUIRED_FIELDS,
     FRONTMATTER_KEYS,
     FRONTMATTER_RE,
+    HORIZONS_BY_POSTURE,
     INBOX_DIR,
     ITEMS_NAME,
     LEGACY_AREA_ALIASES,
@@ -41,6 +42,7 @@ from .constants import (
     RRR_STATUS_NAME,
     SESSION_STATE_NAME,
     SLICE_NAME,
+    SLICE_SCOPE_PINS,
     SLICES_DIR,
     SOLUTION_DIR,
     STATE_DIR,
@@ -53,6 +55,7 @@ from .constants import (
     matches_created_ts,
 )
 from .models import Issue, Item
+from .schema_check import show_value
 
 _UNFROZEN_REV = "0.1.0?"
 _PINS_DELTA_PATHS = "pins.delta_paths"
@@ -126,11 +129,14 @@ def scalar_text(value: object) -> str | None:
     """A yaml scalar as text; None for anything else.
 
     A nested value is never formatted: a small file of yaml aliases can expand to
-    gigabytes of text.
+    gigabytes of text. An integer above Python's limit for printing gives None too.
     """
-    if isinstance(value, str | int | float):
+    if not isinstance(value, str | int | float):
+        return None
+    try:
         return str(value).strip()
-    return None
+    except ValueError:
+        return None
 
 
 def is_track(value: object) -> bool:
@@ -1229,6 +1235,15 @@ def _check_slice_pins(
         return [
             Issue.error("EXECUTE_SLICE_PINS", f"{label} pins must be a mapping", "pins")
         ]
+    return [
+        *_check_slice_delta_pin(pins, delta_root, label),
+        *_check_slice_scope_pins(pins, label),
+    ]
+
+
+def _check_slice_delta_pin(
+    pins: dict[str, Any], delta_root: Path, label: str
+) -> list[Issue]:
     delta_paths = pins.get("delta_paths")
     if delta_paths is None:
         problem = "is required"
@@ -1243,6 +1258,48 @@ def _check_slice_pins(
             _PINS_DELTA_PATHS,
         )
     ]
+
+
+def _check_slice_scope_pins(pins: dict[str, Any], label: str) -> list[Issue]:
+    """``horizon``, ``posture`` and ``metrics``: all three, or none on old kernels."""
+    if not any(key in pins for key in SLICE_SCOPE_PINS):
+        names = ", ".join(SLICE_SCOPE_PINS)
+        message = f"{label} was frozen before the pins {names}; a new freeze adds them"
+        return [Issue.warn("EXECUTE_SLICE_LEGACY_PINS", message, "pins")]
+    return [
+        Issue.error(
+            "EXECUTE_SLICE_PINS", f"{label} pins.{key} {problem}", f"pins.{key}"
+        )
+        for key, problem in _scope_pin_problems(pins)
+    ]
+
+
+def _scope_pin_problems(pins: dict[str, Any]) -> list[tuple[str, str]]:
+    problems = [(key, "is required") for key in SLICE_SCOPE_PINS if key not in pins]
+    posture = pins.get("posture")
+    if isinstance(posture, str) and posture in HORIZONS_BY_POSTURE:
+        horizons = HORIZONS_BY_POSTURE[posture]
+        expected = f"{'|'.join(horizons)} on {posture}"
+    else:
+        horizons = tuple(h for group in HORIZONS_BY_POSTURE.values() for h in group)
+        expected = "|".join(horizons)
+        if "posture" in pins:
+            allowed = "|".join(HORIZONS_BY_POSTURE)
+            problems.append(
+                ("posture", f"must be {allowed}, got {show_value(posture)}")
+            )
+    if "horizon" in pins and pins["horizon"] not in horizons:
+        shown = show_value(pins["horizon"])
+        problems.append(("horizon", f"must be {expected}, got {shown}"))
+    if "metrics" in pins and not _is_name_list(pins["metrics"]):
+        problems.append(("metrics", "must be a list of metric names"))
+    return problems
+
+
+def _is_name_list(value: object) -> bool:
+    return isinstance(value, list) and all(
+        isinstance(name, str) and name.strip() for name in value
+    )
 
 
 def _load_slice(path: Path, label: str) -> tuple[dict[str, Any] | None, list[Issue]]:

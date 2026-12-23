@@ -1,6 +1,6 @@
 ---
 name: rr-requirements
-description: /rr-requirements — honest RICE Effort + slice kernel after Discover freeze; PRD compose, freeze-slice, challenge, intake.
+description: /rr-requirements — what to build after Discover freeze; PRD with sized features, slice freeze, challenge, intake. No stack or design questions.
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,9 @@ disable-model-invocation: true
 
 ## Purpose
 
-Produce a **trustworthy Plan** from a **frozen business case**: dual-lens sitting yields **honest RICE Effort** (cost drivers in constitution/delta — tech and/or UX) and a **buildable slice kernel** (`slice.yaml`) so future Execute starts fused code+test without inventing stack, mechanism, or cost-driving UX shape. Artifacts include full feature requirement sets, scored backlog, standing constitution (+ tech ADRs on demand), per-feature deltas, WWAS AC, and compact freeze. **Success** = raises the odds the builder reaches the frozen Discover objective / OMTM — Effort honesty + pin-complete kernel are **necessary preconditions**, not the finish line. Freeze only when further Plan work stops moving that likelihood **and** no open standing red flag / Discover-reopen blocks it — **not** product-doc section coverage or smell-clean ceremony. Discover (ES→MRD→BRD + `business-case.yaml`) is owned by `rr-discovery`. This skill owns Plan Q&A and routing. Compose, research, and challenge run as non-interactive `Task` agents under `agents/planning/*`. Cascade prose persists only after `skills/rr-discovery/refs/compose-prose.md` → `humanizer:humanizer`. Ambient context-budget hooks (Cursor + Claude) inject soft/hard attention when the plugin is installed — [context-budget.md](refs/context-budget.md).
+Settle **what** to build from a **frozen business case**, and hand a slice to the How phase. The skill proposes options and defaults; the user picks. It asks only requirements questions: stack, mechanism, UX-shape and configuration values go to the decision backlog `docs/rr/decisions.yaml` ([altitude-router.md](refs/altitude-router.md)).
+
+Artifacts: full feature requirement sets, a backlog scored with Effort sizes (`S`/`M`/`L`/`XL`, assumptions stated), WWAS AC, standing constitution, deltas for decisions already settled, and a slice kernel (`slice.yaml`). **Success** = raises the odds the builder reaches the frozen Discover objective / OMTM; a pin-complete kernel is a **precondition**, not the finish line. Freeze only when further Plan work stops moving that likelihood **and** no open standing red flag / Discover-reopen blocks it — **not** product-doc section coverage or smell-clean ceremony. Discover (ES→MRD→BRD + `business-case.yaml`) is owned by `rr-discovery`. This skill owns Plan Q&A and routing. Compose, research, and challenge run as non-interactive `Task` agents under `agents/planning/*`. Cascade prose persists only after `skills/rr-discovery/refs/compose-prose.md` → `humanizer:humanizer`. Ambient context-budget hooks (Cursor + Claude) inject soft/hard attention when the plugin is installed — [context-budget.md](refs/context-budget.md).
 
 ## When to use
 
@@ -27,6 +29,7 @@ Produce a **trustworthy Plan** from a **frozen business case**: dual-lens sittin
 - Problem, market, viability, ideation, GTM framing, or BRD work → `rr-discovery`
 - Traditional sprint / capacity / velocity ceremony → refuse; reframe as slice selection
 - Release/version bundling of slices → deferred; do not invent those artifacts this pass
+- Choosing stack, architecture, mechanism or UX-shape → How phase: `rr-planner`, or `rr-builder --prepare` while the installed plugin does not have it
 - Implementation, Execute, ship-check, code review, or ticket writing that is not cascade planning → **rr-builder**
 - Artifact-type advice (skill vs command, process checklist) that is not a product to plan
 - Inventing docs to run research or challenge — those actions require existing docs ([input-resolution.md](refs/input-resolution.md))
@@ -35,7 +38,7 @@ Produce a **trustworthy Plan** from a **frozen business case**: dual-lens sittin
 
 ## Procedure
 
-TodoWrite `merge: false` before step 1 with stable ids matching [cascade.md](refs/cascade.md) Happy path (Plan): `resolve` → `setup?` → `entry-gate` → `posture` → `standing` → `dual-lens` → `requirements` → `compose` → `humanize` → `select` → `exit-gates` → `tech-challenge` → `slice-freeze` → `write`. Mark `completed` before advancing. Omit Plan-body todos when `action` is `research` or `challenge` (only `resolve` → detect → research/challenge → `write`). When `action` is `setup`: only `resolve`, `setup`. When `action` is `optimize`: `resolve` → optimize loop → `write`. When `action` is `freeze-slice` with selection already done: `resolve` → `entry-gate` → `exit-gates` → `tech-challenge?` → `slice-freeze` → `write`. When `action` is `intake`: `resolve` → `entry-gate` → intake-absorb (stages 1–4 + open-task sync) → `write`.
+TodoWrite `merge: false` before step 1 with stable ids matching [cascade.md](refs/cascade.md) Happy path (Plan): `resolve` → `setup?` → `entry-gate` → `posture` → `standing` → `interview` → `requirements` → `compose` → `humanize` → `select` → `exit-gates` → `tech-challenge` → `slice-freeze` → `write`. Mark `completed` before advancing. Omit Plan-body todos when `action` is `research` or `challenge` (only `resolve` → detect → research/challenge → `write`). When `action` is `setup`: only `resolve`, `setup`. When `action` is `optimize`: `resolve` → optimize loop → `write`. When `action` is `freeze-slice` with selection already done: `resolve` → `entry-gate` → `exit-gates` → `tech-challenge?` → `slice-freeze` → `write`. When `action` is `intake`: `resolve` → `entry-gate` → intake-absorb (stages 1–4 + open-task sync) → `write`.
 
 Phrases: `refs/planning/progress.md` on every invocation.
 
@@ -56,13 +59,13 @@ Phrases: `refs/planning/progress.md` on every invocation.
 
 3b. **intake** — When `action: intake`: load [intake-absorb.md](refs/intake-absorb.md). Drive stages 1–4 (situate → docs absorb → challenge/impact → select) + open-task stub sync. **Never code.** Completes `write` with Next Up peer **rr-builder** `--feature` (default) or `--adhoc` (urgent) for stages 5–7 when ready — invoke `skills/rr-builder/SKILL.md` + purpose (Task or Read SKILL); do not Read builder refs. On Discover reopen / unfreeze → route per absorb wrapper (block builder code).
 
-4. **Plan body** — Load [cascade.md](refs/cascade.md) Happy path / Side paths; for `prd` / `change` / `freeze-slice` run phases in that order (truncated per Side paths). Before marking any phase todo `completed`, run [goal-anchor.md](refs/goal-anchor.md) **Standing self-challenge** (auto-reflection — `refs/planning/challenge-layers.md`). Invariants only: dual-lens same sitting; humanize-before-select order per cascade; scoped load per [context-budget.md](refs/context-budget.md); freeze bar per [execute-handoff.md](refs/execute-handoff.md). Done: cascade Advancing vs stopping or pause checkpoint.
+4. **Plan body** — Load [cascade.md](refs/cascade.md) Happy path / Side paths; for `prd` / `change` / `freeze-slice` run phases in that order (truncated per Side paths). Before marking any phase todo `completed`, run [goal-anchor.md](refs/goal-anchor.md) **Standing self-challenge** (auto-reflection — `refs/planning/challenge-layers.md`). Invariants only: interview rounds of at most 3 decisions with options ([plan-interview.md](refs/plan-interview.md)); humanize-before-select order per cascade; scoped load per [context-budget.md](refs/context-budget.md); freeze bar per [execute-handoff.md](refs/execute-handoff.md). Done: cascade Advancing vs stopping or pause checkpoint.
 
 5. **research / challenge** — Load `refs/planning/contracts.md`. Pre-Task: context-budget detect per [context-budget.md](refs/context-budget.md). Research: obey [research-method.md](refs/research-method.md). Challenge: obey Plan [challenge-method.md](refs/challenge-method.md) + [blind-spots.md](refs/blind-spots.md) + `refs/planning/decision-ledger.md` + `refs/planning/challenge-layers.md` (inject challenge-method into challenge `Task`; Discover stems → Discover challenge-method). **Before founder-facing post-report / cheaper-first clarifications:** Read probe `docs/GLOSSARY.md` (+ `docs/ACRONYMS.md` when present) per `refs/planning/project-lexicon.md`. **Dogfood:** classify forks demo-blocking vs volume/edge per challenge-layers § Dogfood scope filter — auto-defer non-demo-blocking with report note; do not queue. **Delivery:** honor **effective** `payload.question_mode` on post-report, cheaper-first, and risk-accept paths (`ask` → `AskQuestion`; `text` → inline; `adaptive` → per-question heuristic in [goal-anchor.md](refs/goal-anchor.md)). Record `delivery` on each clarification. Completes `write`.
 
 5b. **optimize** — Load [context-budget.md](refs/context-budget.md) `--optimize` procedure. Completes `write`.
 
-6. **write** — Apply `refs/planning/success-criteria.md`, pre-save ([proactivity.md](refs/proactivity.md)), persist `session-state.json` **via** `scripts/session_state.sh` mutators + `docs/rr/{track}/requirements/_state/status.yaml` + refresh the summary `docs/rr/status.yaml`. **Pending clarifications:** normalize to `refs/planning/output-formats.md` schema (`question`, `context`, `delivery`, optional `dogfood_recommendation`; `options[]` only when `delivery: ask`); surface per item `delivery` — `text` / auto-long inline in chat, not AskQuestion-shaped queue. Multi-doc absorb → **batch** parallel mutators / compose `Task` (do not serial-invent across many files). First compose: emit `docs/rr/agent.plan.md` + sync root SoT. Next Up / freeze-suggest: `refs/planning/progress.md` + `refs/planning/challenge-layers.md`. Done: session-state + statuses written (no full-file checkpoint `Read`).
+6. **write** — Apply `refs/planning/success-criteria.md`, pre-save ([proactivity.md](refs/proactivity.md)), persist `session-state.json` **via** `scripts/session_state.sh` mutators + `docs/rr/{track}/requirements/_state/status.yaml` + refresh the summary `docs/rr/status.yaml`. **Pending clarifications:** normalize to `refs/planning/output-formats.md` schema (`question`, `context`, `delivery`, optional `dogfood_recommendation`; `options[]` only when `delivery: ask`); surface per item `delivery` — `text` / auto-long inline in chat, not AskQuestion-shaped queue. Multi-doc absorb → **batch** parallel mutators / compose `Task` (do not serial-invent across many files). First compose: emit `docs/rr/agent.plan.md` + sync root SoT. List the `assumed` backlog entries of this run under "assumed defaults (change anytime)". Next Up / freeze-suggest: `refs/planning/progress.md` + `refs/planning/challenge-layers.md`; after a slice freeze → `rr-planner` (How), per [execute-handoff.md](refs/execute-handoff.md) Next Up. Done: session-state + statuses written (no full-file checkpoint `Read`).
 
 ## Shared refs (load on demand)
 
@@ -75,8 +78,10 @@ Phrases: `refs/planning/progress.md` on every invocation.
 | `refs/planning/challenge-layers.md` | Challenge / freeze-suggest / auto-reflection |
 | `refs/planning/setup.md` / `refs/planning/baselines.md` / `refs/planning/agent-config.md` | Setup; **version law** (freeze / open-next / ship); sync |
 | [cascade.md](refs/cascade.md) / [project-posture.md](refs/project-posture.md) | Plan body |
-| [plan-interview.md](refs/plan-interview.md) / [prioritization-lens.md](refs/prioritization-lens.md) / [system-design.md](refs/system-design.md) | `dual-lens` (same sitting) |
-| [nature-expectation-packs.md](refs/nature-expectation-packs.md) | Interview / nature reflection (reflect → derive → elicit; not a pack fire-table) |
+| [altitude-router.md](refs/altitude-router.md) | Before every question to the user; layer and class of each candidate |
+| `refs/planning/decision-horizons.md` | Ask rule; adding or settling an entry in `docs/rr/decisions.yaml` |
+| [plan-interview.md](refs/plan-interview.md) / [prioritization-lens.md](refs/prioritization-lens.md) / [system-design.md](refs/system-design.md) | `interview`: rounds, scoring, scope boundaries + cost risks |
+| [nature-expectation-packs.md](refs/nature-expectation-packs.md) | Interview / nature reflection (reflect → derive → propose defaults; not a pack fire-table) |
 | [doc-standards/prd.md](refs/doc-standards/prd.md) / constitution / architecture / feature-delta | Compose standing + PRD |
 | [decision-lite.md](refs/decision-lite.md) | Co-load with feature-delta / architecture / standing shards |
 | [context-budget.md](refs/context-budget.md) | After standing; pre research/challenge Task; `--optimize`; plugin hooks; scoped-load SoT |

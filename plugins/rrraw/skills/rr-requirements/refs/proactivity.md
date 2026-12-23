@@ -1,6 +1,6 @@
 # proactivity
 
-**Owner:** Active dual-lens loop during Plan — auto-reflection, Effort-without-architecture block, Coach/Fast nudge, write-time pre-save.
+**Owner:** Active reflection loop during Plan — auto-reflection, Coach/Fast nudge, write-time pre-save.
 
 **Load when:** Reflect/explore trigger fires during Plan interview (not post-composition research — see [research-method.md](research-method.md)). **Also** at write-time pre-save (after stage-exit + Gate 7 + success-criteria; files on disk). Pre-save does not replace stage-exit or Gate 7.
 
@@ -10,18 +10,17 @@ Panel seats / verdict ladder: [expert-panel.md](expert-panel.md). Sweep/ledger: 
 
 After each Plan sub-section:
 
-1. **Mirror back** — 2–3 sentences of what was captured (product **and** system lens).
-2. **Sit dual-lens** — Founder product + architecture judgment in one sitting — no role handoff.
-3. **Falsify / evidence / alternatives** — expert-panel evidence loop when seats would block.
-4. **Probe gaps** — One targeted question:
+1. **Mirror back** — 2–3 sentences of what was captured.
+2. **Falsify / evidence / alternatives** — expert-panel evidence loop when seats would block.
+3. **Probe gaps** — Ask yourself:
    - "What happens if [assumption] is wrong?"
    - "Who loses if we succeed?"
    - "What are we explicitly NOT doing?"
-   - "Where does this live in the spine vs a feature delta?"
-5. **Surface risks** — One risk/tradeoff; classify per expert-panel.
-6. **Record** — assumptions/decisions; mint ledger rationale; sweep.
+   - "Which layer owns this?" ([altitude-router.md](altitude-router.md))
 
-**Hard block:** feature RICE Effort or slice freeze without architecture decision for that capability this pass ([system-design.md](system-design.md)).
+   A gap that needs the user goes into the next interview round when it is load-bearing; otherwise record a default ([plan-interview.md](plan-interview.md)).
+4. **Surface risks** — One risk/tradeoff; classify per expert-panel.
+5. **Record** — assumptions/decisions; mint ledger rationale; sweep.
 
 **Stop** per expert-panel evidence-loop stop. Cap at one pass per section after that.
 
@@ -34,7 +33,8 @@ Lightweight devil's-advocate during Plan — not the full `--challenge` agent:
 | Single-stakeholder framing | "Who else is affected but not mentioned?" |
 | Solution-before-problem | "Restate the outcome without the mechanism." |
 | PRD shape confirmed | Run PRD-shape + arch_doc_mode once ([project-posture.md](project-posture.md)). |
-| Effort without architecture | **Block** — force spine/delta before Effort. |
+| Effort without assumptions | "What does this size rest on?" Propose 1–4 assumptions. |
+| Stack, mechanism, UX-shape or a value comes up | Backlog entry, no question ([altitude-router.md](altitude-router.md)). |
 | Happy-path only | "What is the primary failure mode?" |
 | Sprint / capacity language | Refuse; reframe as slice selection. |
 | Coach/Fast not offered this session | Offer once ([plan-interview.md](plan-interview.md)). |
@@ -48,7 +48,7 @@ Lightweight devil's-advocate during Plan — not the full `--challenge` agent:
 |---------------------|----------|
 | Frozen business-case facts | Market/GTM re-debate → `rr-discovery` |
 | Targeted search for NFR/standards cited in AC | Broad competitor landscape (research phase) |
-| Architecture judgment for Effort | Inventing Execute/test code |
+| Boundary and cost-risk judgment for Effort | Inventing Execute/test code |
 
 ## Reflect/explore triggers
 
@@ -60,7 +60,7 @@ Fire reflection when any of:
 - User says "I think", "probably", "maybe" on a blocking fact.
 - Compose returns `clarifications_needed[]` with `severity: high`.
 - PRD shape / arch mode just confirmed.
-- Effort requested without spine/delta.
+- Effort requested without assumptions.
 - Sweep enqueued an item, or a seat issued `hold` / `pivot` / `kill`.
 
 ## Pre-save reflection (write-time)
@@ -70,8 +70,8 @@ Runs **after** stage-exit (Gate 6), Gate 7, and `refs/planning/success-criteria.
 **Block** when ledger open-queue / binding `hold`/`kill` fires. Advisory `hold` at PRD does not block if user accepted it.
 
 1. Run the sweep (trigger 4).
-2. **One pass** over remaining gaps (missing non-goal, smell-fail AC without hold, Effort-without-architecture, compose `sections_incomplete`, open queue, **standing red flag / Discover-reopen candidate open**, **auto-reflection not run this transition**).
-3. Surface at most a handful of questions; user may accept **non-viability** gaps.
+2. **One pass** over remaining gaps (missing non-goal, smell-fail AC without hold, Effort without assumptions, compose `sections_incomplete`, open queue, **standing red flag / Discover-reopen candidate open**, **auto-reflection not run this transition**).
+3. Surface at most one round of questions ([plan-interview.md](plan-interview.md)); user may accept **non-viability** gaps.
 4. **Max one fix cycle** — re-compose once if user supplies fixes.
 5. Then skill writes `session-state.json` only.
 

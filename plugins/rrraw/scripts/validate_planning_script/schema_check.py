@@ -29,7 +29,7 @@ class Violation:
 
     def format(self) -> str:
         where = "".join(
-            f"[{_show(part)}]" if isinstance(part, int) else f".{part}"
+            f"[{show_value(part)}]" if isinstance(part, int) else f".{part}"
             for part in self.path
         ).removeprefix(".")
         return f"{where}: {self.message}" if where else self.message
@@ -56,7 +56,7 @@ _TYPES: dict[str, Callable[[object], bool]] = {
 }
 
 
-def _show(value: object) -> str:
+def show_value(value: object) -> str:
     """Name a value in a message.
 
     A list or mapping is never printed: a small file of yaml aliases can expand to
@@ -94,24 +94,26 @@ def _check_type(value: object, arg: Any, scope: _Scope) -> Iterator[Violation]:
     unquoted = "string" in names and not isinstance(value, dict | list | tuple | None)
     hint = " (quote it)" if unquoted else ""
     yield Violation(
-        scope.path, f"must be {' or '.join(names)}, got {_show(value)}{hint}"
+        scope.path, f"must be {' or '.join(names)}, got {show_value(value)}{hint}"
     )
 
 
 def _check_enum(value: object, arg: Any, scope: _Scope) -> Iterator[Violation]:
     if not any(_equal(value, option) for option in arg):
         options = "|".join(str(option) for option in arg)
-        yield Violation(scope.path, f"must be {options}, got {_show(value)}")
+        yield Violation(scope.path, f"must be {options}, got {show_value(value)}")
 
 
 def _check_const(value: object, arg: Any, scope: _Scope) -> Iterator[Violation]:
     if not _equal(value, arg):
-        yield Violation(scope.path, f"must be {_show(arg)}, got {_show(value)}")
+        yield Violation(
+            scope.path, f"must be {show_value(arg)}, got {show_value(value)}"
+        )
 
 
 def _check_pattern(value: object, arg: Any, scope: _Scope) -> Iterator[Violation]:
     if isinstance(value, str) and re.search(arg, value) is None:
-        yield Violation(scope.path, f"must match {arg}, got {_show(value)}")
+        yield Violation(scope.path, f"must match {arg}, got {show_value(value)}")
 
 
 def _check_required(value: object, arg: Any, scope: _Scope) -> Iterator[Violation]:
@@ -138,7 +140,7 @@ def _check_additional(value: object, arg: Any, scope: _Scope) -> Iterator[Violat
         if name in known:
             continue
         if arg is False:
-            yield Violation(scope.path, f"unknown field {_show(name)}")
+            yield Violation(scope.path, f"unknown field {show_value(name)}")
         else:
             yield from _check(member, arg, scope.root, (*scope.path, name))
 

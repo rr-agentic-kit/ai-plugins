@@ -1,50 +1,61 @@
 # plan-interview
 
-**Owner:** Plan interview flow — objective → capability → story → feature → requirements; Coach vs Fast; same-sitting score+architect.
+**Owner:** Plan interview flow: objective → capability → story → feature → requirements, in pick-from-options rounds. Coach vs Fast.
 
 **Load when:** Plan compose/change after entry gate and posture; every Q&A cycle for Plan.
 
-**Does not:** Re-run Discover ideation/viability. Does not use sprint ceremony. Does not “fill PRD §N” as interview chrome.
+**Does not:** Re-run Discover ideation or viability. Does not ask about stack, mechanism, UX-shape or configuration values ([altitude-router.md](altitude-router.md)). Does not use sprint ceremony. Does not “fill PRD §N” as interview chrome.
 
-## Audience
+## Rounds
 
-One founder, **two lenses in one sitting** (product + system) — no human routing between PM and Architect skills.
+The agent proposes; the user picks. One round is one address cycle.
+
+1. Collect the candidate questions and route them with [altitude-router.md](altitude-router.md). What remains is **load-bearing**: requirements layer, and the ask rule holds (`refs/planning/decision-horizons.md`).
+2. Ask at most **3** load-bearing decisions, the ones that change the most requirements first. Each has 2–3 options, the recommended one first, and what each one implies. Fewer when `questions_per_cycle` is lower; never more than 3.
+3. Below the questions, list the defaults this round assumed: id, decision, default. The user can change any of them, now or later.
+4. Record the answers in the backlog and the facts, then start the next round. Stop when no load-bearing decision is left.
+
+Blocking clarifications ([goal-anchor.md](goal-anchor.md)) take places in the same round.
+
+**Done when:** every load-bearing decision is `decided` or postponed, and every other one is an `assumed` entry the user has seen.
 
 ## Modes (offer once per Plan session start)
 
 | Mode | Behavior |
 |------|----------|
-| **Coaching** (default) | Elicit; one question/cycle default; notes sidecar before questions; after nature reflection, elicit each **derived** expectation |
-| **Fast** | Speed path; mark invented facts with `[ASSUMPTION]` tags. **Stop-rule:** may `[ASSUMPTION]`-tag, but **must not** invent a single merged invite-only (or similar) access model when nature reflection surfaces multiple axes — cover **derived** expectations per-axis or explicit **per-axis** assumptions. Refuse silent conflation. |
+| **Coaching** (default) | One round per capability. Explain the implications and invite changes to the assumed defaults after each round |
+| **Fast** | One pass over all capabilities. Rounds hold only the load-bearing decisions; the assumed defaults are listed once, at the end |
 
 Persist preference on `session_state.project_posture.interview_mode` when confirmed (`coach` \| `fast`).
+
+Neither mode merges access axes to save a question: `invite` ≠ `register-tenant` ≠ `login` ≠ `IdP` ≠ `mailbox OAuth`. One default per axis.
 
 ## Flow
 
 ```
 objective → capability → story → feature → full requirement set (P1–P3)
-         ↘ same-sitting: RIC/RICE Effort + standing (constitution and/or delta)
+         → size (RIC/RICE, Effort S/M/L/XL with assumptions)
          → select via _status_ → WWAS AC + req-smell → optional challenge → slice freeze
 ```
 
-1. Anchor on frozen business-case / BRD objectives — do not reopen market.
-2. Name capabilities that deliver objectives. After capability naming, load [nature-expectation-packs.md](nature-expectation-packs.md) and **run reflect → elicit**: name nature surfaces → derive which expectation classes apply for this project (and which do not) → Coach asks; Fast still covers derived expectations (answer or per-axis `[ASSUMPTION]`). Do not wait for a founder dump; do not dump a universal checklist.
+The interview may take one sitting or several. No part of it waits for a design session.
+
+1. Anchor on frozen business-case / BRD objectives. Do not reopen market.
+2. Name capabilities that deliver objectives, then run [nature-expectation-packs.md](nature-expectation-packs.md): it turns what this kind of product usually owes into proposed defaults. Do not wait for a founder dump; do not dump a universal checklist.
 3. Stories: outcome form default — `As [persona], I can… so that…`. Optional **job story** body for B2B/situation-heavy: `When… I want… so I can…` — not a second backlog.
-4. Features: RICE; stories: RIC ([prioritization-lens.md](prioritization-lens.md)).
-5. **Hard stop:** [system-design.md](system-design.md) same-sitting rule — Decision + **Effort drivers** (+ UX-shape when UI-facing); [decision-lite.md](decision-lite.md) when decision shape applies. Refuse Effort without drivers. Access axes stay separate mechanisms ([domain-routing.md](domain-routing.md)).
-6. Capture the **full** requirement set; select build-now with `_status_:` — never delete deferred rows. **Before select:** confirm nature-expectation Done-when met (or explicit per-axis HOLD) — unmet expectations must not wait until freeze to surface ([nature-expectation-packs.md](nature-expectation-packs.md), [execute-handoff.md](execute-handoff.md)).
-7. Narrowing interview: talk capability/cost drivers — never “fill PRD §6.”
+4. Features: RICE; stories: RIC ([prioritization-lens.md](prioritization-lens.md)). Propose the Effort size and the assumptions it rests on ([system-design.md](system-design.md)); the user corrects them.
+5. Capture the **full** requirement set; select build-now with `_status_:` — never delete deferred rows. **Before select:** nature-expectation Done-when met.
+6. Narrowing talk is about capabilities and scope — never “fill PRD §6.”
 
 ## Question discipline
 
-- Default one AskQuestion per cycle (`preferences.questions_per_cycle`)
 - Notes sidecar before questions for off-level answers ([note-sessions.md](note-sessions.md))
 - Anti-triggers: sprint / capacity / velocity → refuse; reframe as slice selection ([input-resolution.md](input-resolution.md))
-- **Fast + nature reflection:** when reflection surfaces multiple access axes, refuse a single conflated access model; cover derived expectations or state per-axis assumptions (`invite` ≠ `register-tenant` ≠ `login` ≠ `IdP` ≠ `mailbox OAuth`)
 
 ## Done-when
 
 - Coach/Fast offered once this session
-- Same-sitting score+architect honored
-- Derived-in-scope nature expectations covered (elicited, per-axis assumed, or explicit defer)
+- No round had more than 3 decisions, and every decision came with options
+- Assumed defaults listed with their ids
+- Derived-in-scope nature expectations covered
 - Full requirement set retained; selection is status-only

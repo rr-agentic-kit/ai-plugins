@@ -110,7 +110,7 @@ Deep is optional rigor — never required for freeze-suggest. Smell-clean alone 
 
 ## Dogfood scope filter
 
-When slice / session posture is **dogfood** (minimum usable demo — not full MVP or external-pattern slice):
+When the slice or session has **dogfood** scope (minimum usable demo — not full MVP or external-pattern slice):
 
 | Fork class | Plan action |
 |------------|-------------|
@@ -121,7 +121,7 @@ When slice / session posture is **dogfood** (minimum usable demo — not full MV
 
 Under dogfood, post-report probe **does not queue** volume/edge forks — auto-defer with report note regardless of delivery mode. Demo-blocking forks still surface per effective mode.
 
-Judgment signals: user stated dogfood / demo slice / “minimum usable”; `slice.yaml` `why` or session notes cite demo scope; standing constitution marks dogfood posture.
+Judgment signals: user stated dogfood / demo slice / “minimum usable”; `pins.horizon: H1` in `slice.yaml`; its `why` or session notes cite demo scope; the constitution marks dogfood scope.
 
 ## Backward-chain
 

@@ -8,14 +8,14 @@
 |-------|-----------|----------|------|
 | `rr-main` | Orient, explain, situate, suggest; confirm before peer handoff | Doing Discover/Plan/Build/CI work | `skills/rr-main/SKILL.md` |
 | `rr-discovery` | Freeze ES→MRD→BRD to `business-case.yaml`; setup, resume, challenge, from-code | PRD / RICE / stories / architecture authorship | `skills/rr-discovery/SKILL.md` |
-| `rr-requirements` | Honest RICE Effort + slice kernel after Discover freeze; PRD, intake, freeze-slice, challenge | Problem/market/viability; coding / `--feature` | `skills/rr-requirements/SKILL.md` |
+| `rr-requirements` | What to build after Discover freeze: PRD, sized features, slice freeze, intake, challenge | Problem/market/viability; stack, mechanism, UX-shape; coding / `--feature` | `skills/rr-requirements/SKILL.md` |
 | `rr-builder` | Orchestrate slice build or hand off one lane; intake / feature / adhoc | Cascade planning; forge-only without ship handoff; local-git-only | `skills/rr-builder/SKILL.md` |
 
 ## Public `s-*` (builder lanes + ops)
 
 | Skill | One-liner | When not | Peer |
 |-------|-----------|----------|------|
-| `s-prepare` | Decompose pin-complete execute-slice into `docs/rr/tasks/` | Product Plan / implement | `skills/s-prepare/SKILL.md` |
+| `s-prepare` | Settle a frozen slice’s open How decisions and cut it into `docs/rr/tasks/` | Product Plan / implement | `skills/s-prepare/SKILL.md` |
 | `s-coder` | Production implement/refactor standards for scoped change | Test-primary / multi-lane review / CI ship | `skills/s-coder/SKILL.md` |
 | `s-tester` | Flag-driven test excellence via `refs/executors/*` | Planning docs / version mint | `skills/s-tester/SKILL.md` |
 | `s-security` | OWASP audit with confidence gating (report-only) | Auto-fix security findings | `skills/s-security/SKILL.md` |

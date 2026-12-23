@@ -380,6 +380,9 @@ def test_owner_is_filled_once_and_outside_mint_hash() -> None:
 # --- global slices ------------------------------------------------------------
 
 
+_SCOPE_PINS = {"horizon": "H1", "posture": "greenfield", "metrics": []}
+
+
 def _slice(root: Path, slice_id: str, **overrides: Any) -> Path:
     payload: dict[str, Any] = {
         "track": "0.1",
@@ -391,7 +394,7 @@ def _slice(root: Path, slice_id: str, **overrides: Any) -> Path:
         "constraints": ["b"],
         "non_goals": ["c"],
         "success_signal": "visible",
-        "pins": {"delta_paths": ["deltas/PRD-3.md"]},
+        "pins": {"delta_paths": ["deltas/PRD-3.md"], **_SCOPE_PINS},
         **overrides,
     }
     path = root.resolve() / "docs" / "rr" / "slices" / slice_id / "slice.yaml"
@@ -444,11 +447,26 @@ def test_slice_without_readable_track_is_reported_everywhere(
 
 def test_slice_id_must_match_its_directory(tmp_path: Path) -> None:
     requirements = _area(tmp_path, "requirements")
-    path = _slice(tmp_path, "slice-004", pins={"delta_paths": []})
+    path = _slice(tmp_path, "slice-004", pins={"delta_paths": [], **_SCOPE_PINS})
     path.parent.rename(path.parent.with_name("other"))
     issues = ws.check_execute_slice(requirements)
     assert [(i.code, i.item_id) for i in issues] == [
         ("EXECUTE_SLICE_FIELDS", "slice_id")
+    ]
+
+
+def test_kernel_frozen_before_the_scope_pins_only_warns(tmp_path: Path) -> None:
+    requirements = _area(tmp_path, "requirements")
+    _slice(tmp_path, "slice-006", pins={"delta_paths": []})
+    issues = ws.check_execute_slice(requirements)
+    assert [(i.severity, i.code, i.message, i.item_id) for i in issues] == [
+        (
+            "warning",
+            "EXECUTE_SLICE_LEGACY_PINS",
+            "slices/slice-006/slice.yaml was frozen before the pins "
+            "horizon, posture, metrics; a new freeze adds them",
+            "pins",
+        )
     ]
 
 

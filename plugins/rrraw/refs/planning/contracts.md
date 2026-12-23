@@ -221,7 +221,7 @@ Execution (posture required, notes ingest, sidecar prune): `skills/rr-requiremen
 | `findings[].doc_ref` | Human locator (`prd.md § 3.2`). Keep even when `doc` is set. |
 | `findings[].fix_action` | `reword` · `refile` · `demote` · `add_constraint` · `park_notes` · `park_later` · `flag_risk` · `scope_change`. Per-lens × per-level fences in blind-spots.md. `demote`/`scope_change` are recommendations — user confirms before ledger write. |
 | `findings[].fix_level` | Level/artifact that should absorb the fix. |
-| `findings[].target_artifact` | `doc` \| `notes` \| `later`. Park actions set this; inline doc edits use `doc`. |
+| `findings[].target_artifact` | `doc` \| `notes` \| `later` \| `backlog` (Plan only: the skill adds or corrects an entry in `docs/rr/decisions.yaml`). Park actions set this; inline doc edits use `doc`. |
 | `findings[].paired_finding_id` | When fix ≠ symptom doc, id for the orchestrator-mirrored stub in the partner report. |
 | `findings[].legal_risk_tier` | Optional. `green` \| `yellow` \| `gray` \| `red` — T6-1 shape under `assumption_debt`/`economic`. |
 | `findings[].litigation_cost_benefit` | Optional. T6-1 litigation cost/benefit note, independent of legal merit. |

@@ -22,7 +22,7 @@ Versioning lives on the Discover→Plan→(Execute) spine only: shared track + d
 |-------|------|------|----------|
 | **rr-main** | [`skills/rr-main/`](skills/rr-main/README.md) | Orient / explain / situate / suggest; confirm-before-handoff | No Discover/Plan/Build/CI side effects; not static Spec |
 | **rr-discovery** | [`skills/rr-discovery/`](skills/rr-discovery/README.md) | ES→MRD→BRD cascade + `business-case.yaml` freeze | Not PRD, RICE, stories, or architecture authorship |
-| **rr-requirements** | [`skills/rr-requirements/`](skills/rr-requirements/README.md) | PRD+ / spine / slice freeze from frozen business-case | Entry gate: frozen BRD + handoff; no Discover work |
+| **rr-requirements** | [`skills/rr-requirements/`](skills/rr-requirements/README.md) | What to build: PRD, sized features and a frozen slice from the business case | Needs a frozen BRD and handoff. Does not pick stack or design; those questions wait in `docs/rr/decisions.yaml` |
 | **rr-builder** | [`skills/rr-builder/`](skills/rr-builder/README.md) | Slice orchestrate / intake / feature / adhoc / lane handoff | Not cascade planning; forge-only → `s-ci`; local-git-only → `s-git` |
 
 ## Pipeline

@@ -17,7 +17,7 @@ The cut follows Marty Cagan's four product risks:
 | Usability (can people use it) | Designer | The PM states the **UX-shape** (flows, states, patterns); visual design is out |
 | Feasibility (can we build it, how, at what cost) | Engineering | Out. Handed off as questions; Effort comes back with provenance |
 
-That matches the common working split in which the PM defines the why and the what and engineering decides the how. One practical consequence: rrraw's rr-requirements wouldn't accept a RICE Effort score without an architecture pass in the same sitting, which is engineering work. Here, Effort is an input from engineering, recorded as `eng:<who>/<YYYY-MM-DD>`. Features rank on R×I×C until it arrives, and a slice can't freeze without it.
+That matches the common working split in which the PM defines the why and the what and engineering decides the how. One practical consequence: at extraction time, rrraw's rr-requirements wouldn't accept a RICE Effort score without an architecture pass in the same sitting, which is engineering work. Here, Effort is an input from engineering, recorded as `eng:<who>/<YYYY-MM-DD>`. Features rank on R×I×C until it arrives, and a slice can't freeze without it.
 
 Sources:
 

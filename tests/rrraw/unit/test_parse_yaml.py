@@ -31,7 +31,7 @@ items:
     Reach: 40% of monthly active users
     Impact: "2"
     Confidence: medium
-    Effort: "5"
+    Effort: M
     Status: delivered
 """
     items, issues = vp.parse_yaml_doc(yaml_text, "prd.yaml")

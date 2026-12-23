@@ -7,17 +7,22 @@
 | Input | Action |
 |-------|--------|
 | Explicit `slice.yaml` path | Load that file |
-| `--prepare` / NL without path | Prefer asking parent for an explicit path. If still omitted: read current track from `docs/rr/status.yaml` → `slice.id` from `docs/rr/{track}/requirements/_state/status.yaml` → open `docs/rr/slices/{slice.id}/slice.yaml` only if its `track` matches and it is pin-complete → else **Stop** → **rr-requirements**. Emit one `kernel_path` (or empty→stop). **Do not** glob-dump planning trees into context for the LLM to filter. |
+| `--prepare` / NL without path | Prefer asking parent for an explicit path. If still omitted: read current track from `docs/rr/status.yaml` → `slice.id` from `docs/rr/{track}/requirements/_state/status.yaml` → open `docs/rr/slices/{slice.id}/slice.yaml` only if its `track` matches and it is pin-complete (`refs/planning/output-formats.md` § `slices/{slice_id}/slice.yaml`) → else **Stop** → **rr-requirements**. Emit one `kernel_path` (or empty→stop). **Do not** glob-dump planning trees into context for the LLM to filter. |
 | Only `docs/rr/{track}/plan/execute-slice.yaml` exists | Project not migrated. **Stop** → `refs/planning/setup.md` § Migrate an older layout; do not write tasks first |
 | Missing or unfrozen | **Stop** → **rr-requirements** (`execute-handoff` / freeze) |
 
 ## Load set (after path resolves)
 
-1. Kernel five fields + `slice_id` + pins (`requirement_ids`, `delta_paths`, constitution/architecture revs, AC refs)
-2. Each `delta_paths` file, relative to `docs/rr/{track}/solution/` (must exist)
+1. Kernel prose fields + `slice_id` + pins (`requirement_ids`, `horizon`, `posture`, `metrics`, `delta_paths`, constitution/architecture revs, AC refs). An older kernel without `horizon`, `posture` and `metrics` is fine: use the current horizon and the posture recorded in the backlog
+2. Each `delta_paths` file, relative to `docs/rr/{track}/solution/` (must exist; the list may be empty)
 3. Constitution INDEX from `docs/rr/{track}/solution/constitution.md` (always-load standing law)
 4. Cited tech ADRs only (on-demand from architecture.md / `adrs/`)
 5. AC refs named in pins
+6. Entries of this `track` in `docs/rr/decisions.yaml` (`refs/planning/decision-horizons.md`). No file → none.
+   - `decided` → use `chosen`
+   - `assumed` → apply the ask rule, reading *current horizon* as `pins.horizon`. It holds → set the entry to `open` and treat it as below. It does not → use `default`
+   - `open`, due at or before `pins.horizon` → a topic for the tech gate. Owned by `rr-requirements` or `rr-discovery` → **stop** and route to that owner: it is a product decision
+   - `open`, due later → leave it
 
 Task files written before the layout migration may cite old paths: resolve them with the table in `refs/planning/output-formats.md` § Tasks; do not edit them.
 
@@ -25,7 +30,7 @@ Do not load full PRD into context unless a pin forces a specific section.
 
 ## Posture classify
 
-Apply [sequencing.md](sequencing.md) posture table (tokens `greenfield` \| `brownfield` \| `docs_ahead` \| `conflict`, including **conflict** stop/AskQuestion). Emit exactly one of those four tokens.
+Apply [sequencing.md](sequencing.md) posture table (tokens `greenfield` \| `brownfield` \| `docs_ahead` \| `conflict`, including **conflict** stop/AskQuestion). Emit exactly one of those four tokens. It describes the code this slice touches; `pins.posture` describes the whole track and may differ.
 
 ## Output payload (session)
 
@@ -40,6 +45,6 @@ pending_tech: []   # filled in tech gate; [] or list of {topic, blocked_task_ids
 
 ## Stop conditions
 
-- No freeze / incomplete pins / missing delta files
+- No freeze / kernel not pin-complete / missing delta files. An undecided mechanism, stack or UX-shape is not a stop: [tech-decisions.md](tech-decisions.md)
 - Planning-only request without prepare intent → **rr-requirements**
 - Implement intent without prepare → **s-coder** (parent router)

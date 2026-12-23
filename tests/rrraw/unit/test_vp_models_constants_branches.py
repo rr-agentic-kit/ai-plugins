@@ -145,7 +145,7 @@ def test_apply_leaf_priority_rice_emits_goal_type_and_factors():
         "reach": "40% of monthly active users",
         "impact": "2",
         "confidence": "medium",
-        "effort": "5",
+        "effort": "M",
     }
 
 
@@ -159,17 +159,17 @@ def test_apply_leaf_priority_rice_omits_goal_type_when_unset():
         "reach": "40% of monthly active users",
         "impact": "2",
         "confidence": "medium",
-        "effort": "5",
+        "effort": "M",
     }
 
 
 def test_apply_leaf_priority_rice_emits_only_the_factors_that_are_set():
-    leaf = item("PRD-1", parent="BRD-1", effort="3")
+    leaf = item("PRD-1", parent="BRD-1", effort="S")
     record: dict[str, object] = {}
 
     models._apply_leaf_priority_fields(record, "rice", leaf)
 
-    assert record == {"effort": "3"}
+    assert record == {"effort": "S"}
 
 
 def test_apply_leaf_priority_moscow_and_kano_emit_single_key():

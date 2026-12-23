@@ -38,7 +38,7 @@ _parent_: MRD-1 | _kind_: leaf | _spec_: ready | _moscow_: Must
 _parent_: BRD-1 | _kind_: container | _spec_: draft
 
 ### PRD-1.1: Guest checkout
-_parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: 5
+_parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: M
 
 As a guest, I can complete checkout without an account.
 """,
@@ -110,7 +110,7 @@ items:
     Reach: 40% of monthly active users
     Impact: "2"
     Confidence: medium
-    Effort: "5"
+    Effort: M
     body: |
       As a guest, I can complete checkout without an account.
 """,
@@ -228,7 +228,7 @@ _parent_: MRD-1 | _kind_: leaf | _spec_: ready | _moscow_: Must | _rationale_: r
 _parent_: BRD-1 | _kind_: container | _spec_: draft
 
 ### PRD-1.1: Guest checkout
-_parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: 5 | _rationale_: r-004
+_parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: M | _rationale_: r-004
 
 As a guest, I can complete checkout without an account.
 """,
@@ -305,7 +305,7 @@ items:
     Reach: 40% of monthly active users
     Impact: "2"
     Confidence: medium
-    Effort: "5"
+    Effort: M
     Rationale: r-004
     body: |
       As a guest, I can complete checkout without an account.

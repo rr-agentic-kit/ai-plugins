@@ -45,6 +45,6 @@ Legacy values `combined` / `split`: treat `split` as `constitution-primary`; tre
 
 - Composing PRD without confirmed Discover posture / handoff
 - Running a PRD MoSCoW cut-pass instead of RICE + P-tags on requirements
-- Effort without standing law / dual-lens ([system-design.md](system-design.md))
+- Effort without assumptions ([system-design.md](system-design.md))
 - Re-opening signed BRD Must as Plan inventiveness
 - Misnamed “architecture spine” absorbing product constitution (context bloat)
