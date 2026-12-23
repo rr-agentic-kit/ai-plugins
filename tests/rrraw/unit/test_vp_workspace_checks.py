@@ -375,15 +375,15 @@ def test_slice_scope_pins_come_together(missing: str) -> None:
     ("pin", "value", "problem"),
     [
         ("posture", "docs_ahead", "must be greenfield|brownfield, got 'docs_ahead'"),
-        ("posture", None, "must be greenfield|brownfield, got None"),
+        ("posture", None, "must be greenfield|brownfield, got null"),
         (
             "posture",
             ["brownfield"],
-            "must be greenfield|brownfield, got ['brownfield']",
+            "must be greenfield|brownfield, got a list",
         ),
         ("horizon", "H1", "must be B0|B1|B2|B3|B4 on brownfield, got 'H1'"),
-        ("horizon", {"B1": 1}, "must be B0|B1|B2|B3|B4 on brownfield, got {'B1': 1}"),
-        ("horizon", None, "must be B0|B1|B2|B3|B4 on brownfield, got None"),
+        ("horizon", {"B1": 1}, "must be B0|B1|B2|B3|B4 on brownfield, got a mapping"),
+        ("horizon", None, "must be B0|B1|B2|B3|B4 on brownfield, got null"),
         ("metrics", None, "must be a list of metric names"),
         ("metrics", "activation rate", "must be a list of metric names"),
         ("metrics", ["activation rate", " "], "must be a list of metric names"),
@@ -394,6 +394,15 @@ def test_slice_scope_pin_values(pin: str, value: object, problem: str) -> None:
     assert _scope_issues(**{**_SCOPE_PINS, pin: value}) == [
         ("EXECUTE_SLICE_PINS", f"{pin} {problem}", f"pins.{pin}")
     ]
+
+
+def test_slice_horizon_is_checked_without_a_usable_posture() -> None:
+    any_horizon = "must be H0|H1|H2|H3|B0|B1|B2|B3|B4, got 'H9'"
+    bad = {"posture": "docs_ahead", "horizon": "H9", "metrics": []}
+    horizon_issue = ("EXECUTE_SLICE_PINS", f"horizon {any_horizon}", "pins.horizon")
+    assert horizon_issue in _scope_issues(**bad)
+    assert horizon_issue in _scope_issues(horizon="H9", metrics=[])
+    assert len(_scope_issues(**{**bad, "horizon": "B2"})) == 1
 
 
 def test_slice_pin_problems_are_reported_in_one_run() -> None:

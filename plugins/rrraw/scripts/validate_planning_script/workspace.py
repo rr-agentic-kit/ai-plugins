@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from datetime import UTC, datetime
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +56,7 @@ from .constants import (
     matches_created_ts,
 )
 from .models import Issue, Item
+from .schema_check import show_value
 
 _UNFROZEN_REV = "0.1.0?"
 _PINS_DELTA_PATHS = "pins.delta_paths"
@@ -1273,14 +1275,20 @@ def _check_slice_scope_pins(pins: dict[str, Any], label: str) -> list[Issue]:
 def _scope_pin_problems(pins: dict[str, Any]) -> list[tuple[str, str]]:
     problems = [(key, "is required") for key in SLICE_SCOPE_PINS if key not in pins]
     posture = pins.get("posture")
-    horizons = HORIZONS_BY_POSTURE.get(posture) if isinstance(posture, str) else None
-    if horizons is None:
+    if isinstance(posture, str) and posture in HORIZONS_BY_POSTURE:
+        horizons = HORIZONS_BY_POSTURE[posture]
+        expected = f"{'|'.join(horizons)} on {posture}"
+    else:
+        horizons = tuple(chain.from_iterable(HORIZONS_BY_POSTURE.values()))
+        expected = "|".join(horizons)
         if "posture" in pins:
             allowed = "|".join(HORIZONS_BY_POSTURE)
-            problems.append(("posture", f"must be {allowed}, got {posture!r}"))
-    elif "horizon" in pins and pins["horizon"] not in horizons:
-        expected = f"{'|'.join(horizons)} on {posture}"
-        problems.append(("horizon", f"must be {expected}, got {pins['horizon']!r}"))
+            problems.append(
+                ("posture", f"must be {allowed}, got {show_value(posture)}")
+            )
+    if "horizon" in pins and pins["horizon"] not in horizons:
+        shown = show_value(pins["horizon"])
+        problems.append(("horizon", f"must be {expected}, got {shown}"))
     if "metrics" in pins and not _is_name_list(pins["metrics"]):
         problems.append(("metrics", "must be a list of metric names"))
     return problems
