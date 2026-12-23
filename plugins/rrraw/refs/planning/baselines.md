@@ -304,7 +304,7 @@ Compose does not increment anything. After Gate 6+7 pass for a level **or** afte
 
 ### Whole-doc freeze (Discover stems; optional Plan structure lock)
 
-1. Add the level to `frozen_levels` (`skills/rr-planner/refs/cascade.md` for Plan; Discover cascade for ES/MRD/BRD).
+1. Add the level to `frozen_levels` (`skills/rr-requirements/refs/cascade.md` for Plan; Discover cascade for ES/MRD/BRD).
 2. Set `levels[doc].rev`: `?` → `1` on first freeze; integer stays until lock-target or unfreeze.
 3. Write `digest` from that doc’s items.
 4. Child freeze copies parent `{ rev, digest }` into `pins`.
@@ -323,7 +323,7 @@ Primary Plan freeze unit is a **selected requirement slice**, not the whole PRD 
 5. Unfreeze classify for obligation breaks stays the existing three-path table almost as-is. Execute prep = **s-prepare**; Plan has no separate tech-planning ceremony (thin tech ADRs may complete at prepare).
 6. Whole-PRD freeze remains optional structure lock only — not the default handoff to Execute.
 
-Refuse freeze when Effort lacks drivers, UI-facing selected features lack UX-shape, or Constraints only restate product goals. See Plan `skills/rr-planner/refs/execute-handoff.md`.
+Refuse freeze when Effort lacks drivers, UI-facing selected features lack UX-shape, or Constraints only restate product goals. See Plan `skills/rr-requirements/refs/execute-handoff.md`.
 
 Major/minor (`track`, `next`) only on confirm — never on this mint. Challenge attestation is not a **CI** freeze gate. Skill **auto-suggest** freeze still requires standard-clear or risk-accept ([challenge-layers.md](challenge-layers.md)).
 

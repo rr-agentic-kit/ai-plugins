@@ -90,5 +90,5 @@ Skill cascade gating (non-zero CLI exit on any `hard`) is separate from the hook
 - Cursor hooks: https://cursor.com/docs/hooks
 - Claude Code hooks: https://code.claude.com/docs/en/hooks
 - Antigravity hooks: https://antigravity.google/docs/hooks
-- First dual example: `plugins/rrraw` context-budget (`hooks/` + `scripts/context_budget.sh` → `context_budget_script.hook` + `skills/rr-planner/refs/context-budget.md`)
+- First dual example: `plugins/rrraw` context-budget (`hooks/` + `scripts/context_budget.sh` → `context_budget_script.hook` + `skills/rr-requirements/refs/context-budget.md`)
 - Auto-learn drift: `plugins/context-eng-hero` (`hooks/` + `scripts/auto_learn.sh` → `auto_learn_script` + skill `--auto-learn`)

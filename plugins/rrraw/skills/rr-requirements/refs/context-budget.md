@@ -33,7 +33,7 @@ Ambient detect when the **rrraw** plugin is installed (Cursor + Claude). Shared 
 | Intent | Cursor | Claude |
 |--------|--------|--------|
 | Grow-on-write | `afterFileEdit` → `--file` | `PostToolUse` `Edit\|Write` → `--file` |
-| Entry scan | `beforeSubmitPrompt` if prompt mentions `rr-planner` → `--plan-dir` | `UserPromptSubmit` same gate |
+| Entry scan | `beforeSubmitPrompt` if prompt mentions `rr-requirements` → `--plan-dir` | `UserPromptSubmit` same gate |
 | Unused | `sessionStart` | `SessionStart` |
 
 | Artifact | Role |
@@ -45,7 +45,7 @@ Ambient detect when the **rrraw** plugin is installed (Cursor + Claude). Shared 
 
 **Inject:** receipts only (path / tokens / tier / `--optimize` hint). Cursor: `additional_context` / `agent_message`. Claude: `hookSpecificOutput.additionalContext`. Silent when under budget or filter miss. Fail-open if tiktoken/script missing.
 
-Editing a plan doc is the grow-on-write signal — no `rr-planner` string required. Entry scan requires `rr-planner` / `/rr-planner` in the prompt (case-insensitive).
+Editing a plan doc is the grow-on-write signal — no `rr-requirements` string required. Entry scan requires `rr-requirements` / `/rr-requirements` in the prompt (case-insensitive).
 
 ## Skill detect (cascade)
 

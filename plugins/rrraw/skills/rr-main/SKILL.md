@@ -49,7 +49,7 @@ TodoWrite `merge: false` with ids `resolve`, `load`, `answer` when the run spans
    - For `handoff` or when execute-intent detected: also [refs/handoff.md](refs/handoff.md)
    Done: required refs for `payload.action` loaded. Do **not** Read peer `refs/` to do their job.
 3. **answer** — When `payload.action` is `orient` | `explain` | `situate` | `suggest`: produce answer + optional Next Up / handoff **offer**. **Stop.** No peer Procedure, no writes to `docs/rr/`, no code/CI. Optional offer does not invoke peer until step 4.
-4. **handoff** (optional) — Only when execute-intent is unambiguous **or** user accepted a handoff offer. Load [refs/handoff.md](refs/handoff.md) if not already. Confirm target skill + purpose (AskQuestion / text). On accept: peer SKILL invoke (Task or Read peer `SKILL.md` + purpose — same pattern as planner↔builder); **rr-main stops owning the turn**. On decline → stay in suggest (re-enter answer posture). Anti-trigger: ambient “just build it” without confirm → suggest + offer only.
+4. **handoff** (optional) — Only when execute-intent is unambiguous **or** user accepted a handoff offer. Load [refs/handoff.md](refs/handoff.md) if not already. Confirm target skill + purpose (AskQuestion / text). On accept: peer SKILL invoke (Task or Read peer `SKILL.md` + purpose — same pattern as rr-requirements↔rr-builder); **rr-main stops owning the turn**. On decline → stay in suggest (re-enter answer posture). Anti-trigger: ambient “just build it” without confirm → suggest + offer only.
 
 ## Progressive disclosure
 

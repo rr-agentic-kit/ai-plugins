@@ -1,10 +1,10 @@
 ---
-name: rr-planner
-description: /rr-planner — honest RICE Effort + slice kernel after Discover freeze; PRD compose, freeze-slice, challenge, intake.
+name: rr-requirements
+description: /rr-requirements — honest RICE Effort + slice kernel after Discover freeze; PRD compose, freeze-slice, challenge, intake.
 disable-model-invocation: true
 ---
 
-# rr-planner
+# rr-requirements
 
 **Human overview:** [README.md](README.md)
 

@@ -161,7 +161,7 @@ Do not copy `flips_when`, evidence claims, or graveyard snapshots into this log.
 | Short confirm, single-select ≤3 terse options, yes/no | **AskQuestion** |
 | Multi-paragraph remediation fork (challenge post-report) | **text** (always under auto) |
 
-Plan copy stays in sync: [goal-anchor.md](../../rr-planner/refs/goal-anchor.md) § Question patterns.
+Plan copy stays in sync: [goal-anchor.md](../../rr-requirements/refs/goal-anchor.md) § Question patterns.
 
 After each answer: append raw-history YAML, then update the decision/assumption log in session state, then continue discovery. Off-level answers: classify owner first ([note-sessions.md](note-sessions.md)); `type: note_routed` when parked.
 

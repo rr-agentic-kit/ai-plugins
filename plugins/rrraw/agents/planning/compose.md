@@ -1,6 +1,6 @@
 ---
 name: compose
-description: Renders one cascade planning doc from facts; persists with items.json. Use when rr-discovery or rr-planner Tasks compose a cascade level.
+description: Renders one cascade planning doc from facts; persists with items.json. Use when rr-discovery or rr-requirements Tasks compose a cascade level.
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
@@ -32,14 +32,14 @@ Function-style executor for rendering one planning doc from accumulated facts, p
 Required context:
 
 - `payload.output_dir`, `payload.format`, `payload.depth`
-- `level` / `doc_type`: **Caller skill allowlist only** — Discover (`rr-discovery`): `executive-summary`|`mrd`|`brd`; Plan (`rr-planner`): `prd`. Reject / `status: failed` if `doc_type` is outside the caller's allowlist (do not silently compose cross-skill stems)
+- `level` / `doc_type`: **Caller skill allowlist only** — Discover (`rr-discovery`): `executive-summary`|`mrd`|`brd`; Plan (`rr-requirements`): `prd`. Reject / `status: failed` if `doc_type` is outside the caller's allowlist (do not silently compose cross-skill stems)
 - `session_state.project_posture` — required; `user_confirmed: true`
 - `session_state.note_sessions` for the current `doc_type` only
 - `session_state.level_facts` for current and parent levels
 - `session_state.decisions`, `session_state.assumptions`
 - `session_state.item_registry`, `session_state.frozen_levels`
 - `decision-ledger.yaml` `reserved_ids` (read-only; file may be absent on legacy dirs)
-- Load matching skill `refs/doc-standards/<doc_type>.md` (Discover: `skills/rr-discovery/…`; Plan: `skills/rr-planner/…`)
+- Load matching skill `refs/doc-standards/<doc_type>.md` (Discover: `skills/rr-discovery/…`; Plan: `skills/rr-requirements/…`)
 - Load `refs/planning/doc-standards/item-schema.md` for IDs, split, parent, spec/build, templates, `Rationale`
 - Load `refs/planning/doc-standards/dual-audience.md` for Human brief + reading order
 - Load `refs/planning/decision-ledger.md` for `reserved_ids` and the compose-never-writes boundary
@@ -58,7 +58,7 @@ Stdout JSON envelope: `{ok, assignments, id_remap, items_removed, error}`. Exit 
 
 **doc_type branches (load only the matching branch):**
 
-- **`prd`:** mechanism / AC / priority / Must≠MVP — `skills/rr-planner/refs/project-posture.md` + Plan `refs/doc-standards/prd.md` (and standing AC/architecture pointers those refs name). Do not load Discover hold-parking rules.
+- **`prd`:** mechanism / AC / priority / Must≠MVP — `skills/rr-requirements/refs/project-posture.md` + Plan `refs/doc-standards/prd.md` (and standing AC/architecture pointers those refs name). Do not load Discover hold-parking rules.
 - **`executive-summary` | `mrd` | `brd`:** Discover hold parking / business-vs-delivery — `skills/rr-discovery/refs/note-sessions.md` + Discover posture/doc-standard for this stem. Do not load Plan mechanism/AC placement rules.
 
 ## Execution

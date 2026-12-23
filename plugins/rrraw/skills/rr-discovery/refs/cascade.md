@@ -30,7 +30,7 @@ Fixed sequence — never skip a level in `standard`/`deep` depth (`shallow` trim
 3. brd                — business requirements → freeze + business-case
 ```
 
-PRD is **Plan** (`rr-planner`) — not this cascade. Item identity: `refs/planning/doc-standards/item-schema.md`. Mechanism overflow → `tech.md` (`refs/planning/output-formats.md`).
+PRD is **Plan** (`rr-requirements`) — not this cascade. Item identity: `refs/planning/doc-standards/item-schema.md`. Mechanism overflow → `tech.md` (`refs/planning/output-formats.md`).
 
 ```mermaid
 flowchart TD

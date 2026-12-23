@@ -8,7 +8,7 @@ Execute needs one entry that owns pipeline cursor (prepare → plan → build �
 
 ## What
 
-Owns flag/NL normalization, **orchestrate vs intake vs feature vs adhoc vs handoff** mode, drive×scope run loop, `--feature`/`--adhoc` mint+task-branch ensure, peer planner SKILL for Plan stages under `--intake`, stage→load contracts, plan-stage **feature branch ensure** (`feat/{NNNN}-{step}-{short-desc}`; `feat/{NNNN}-{short-desc}` under Task run), plan **Ship** intent (`ship_after` / stacked `base`), and on-demand load of `s-prepare`, `s-coder`, `s-tester`, `s-security`, `s-review`, `s-refactor`, or **s-ci** on **ship** / **pr-validate**. **Durable** under `docs/rr/tasks/` or feature/adhoc `artifact_root` (`.ai/tasks/{feature_id|adhoc_id}/` when non-rr). **Scratch:** `.ai/review/<runId>/`, `.ai/refactor/<runId>/`.
+Owns flag/NL normalization, **orchestrate vs intake vs feature vs adhoc vs handoff** mode, drive×scope run loop, `--feature`/`--adhoc` mint+task-branch ensure, peer rr-requirements SKILL for Plan stages under `--intake`, stage→load contracts, plan-stage **feature branch ensure** (`feat/{NNNN}-{step}-{short-desc}`; `feat/{NNNN}-{short-desc}` under Task run), plan **Ship** intent (`ship_after` / stacked `base`), and on-demand load of `s-prepare`, `s-coder`, `s-tester`, `s-security`, `s-review`, `s-refactor`, or **s-ci** on **ship** / **pr-validate**. **Durable** under `docs/rr/tasks/` or feature/adhoc `artifact_root` (`.ai/tasks/{feature_id|adhoc_id}/` when non-rr). **Scratch:** `.ai/review/<runId>/`, `.ai/refactor/<runId>/`.
 
 **Out of scope:** squash/worktree/prune (those stay **s-git**); inventing forge CLI (those stay **s-ci**); README tone rewrites. Mis-invocation redirects live under **Avoid when** only.
 
@@ -16,7 +16,7 @@ Owns flag/NL normalization, **orchestrate vs intake vs feature vs adhoc vs hando
 
 | id | outcome | pick when |
 |----|---------|-----------|
-| `intake` | Walk shared pipeline stages 1→7 (peer planner SKILL for 2–4) | `--intake` / idea / coverage / “build X” needing docs |
+| `intake` | Walk shared pipeline stages 1→7 (peer rr-requirements SKILL for 2–4) | `--intake` / idea / coverage / “build X” needing docs |
 | `feature` | Planned mint/detail → task-validate when stages 2–4 PASS (no slice-validate) | `--feature` / planned “implement feature X” |
 | `adhoc` | Urgent wrap of feature runner (same gates; one-session bias) | `--adhoc` / urgent / unplanned / ship-now |
 | `auto` | Orchestrate with `drive=auto` (default `scope=step`) | `--auto` / “full auto” / “chain without asking” |
@@ -50,14 +50,14 @@ Defaults: orchestrate without drive/scope → `auto` × `step`. `--feature`/`--a
 
 ### Avoid when
 
-- Cascade planning (exec-summary → PRD) → **rr-planner**
+- Cascade planning (exec-summary → PRD) → **rr-requirements**
 - Forge POST / pipeline debug without a builder ship or review-ci handoff → **s-ci** directly
 - Local git only (rebase, worktree, squash) → **s-git** (plan-stage / `--feature`/`--adhoc` branch ensure is **not** this case)
 - Docs humanization → **humanizer:humanizer**
 
 ## Philosophy
 
-- **Orchestrate by default; intake / feature / adhoc / handoff on explicit flag** — `--intake` walks pipeline (peer planner for Plan stages); `--feature` planned / `--adhoc` urgent post-pipeline mint + `scope=task`; explicit lane never silently re-enters orchestrate; drive/scope do not mutate handoff lanes
+- **Orchestrate by default; intake / feature / adhoc / handoff on explicit flag** — `--intake` walks pipeline (peer rr-requirements for Plan stages); `--feature` planned / `--adhoc` urgent post-pipeline mint + `scope=task`; explicit lane never silently re-enters orchestrate; drive/scope do not mutate handoff lanes
 - **Task run (`auto` × `task`\|`slice`, default)** — one sequential phase Task at a time (plan, build per unit, refactor, review, validate, pr-validate; same working tree, never parallel); parent owns prepare / dirty-tree gate / ship / slice-validate; cursor and stop boundary are SoT in `refs/task-run.md`
 - **Isolated step run (`auto` × `task`\|`slice`, step-granularity tasks)** — one sequential `generalPurpose` Task per remaining task-step (same working tree; no worktree; never parallel); parent owns prepare / dirty-tree gate / ship / **pr-validate** / task-validate / slice-validate; executor owns plan→build→refactor→review→step-validate (`ok` ≠ CI green); dirty porcelain after a Task → hard-stop (no silent-commit; carry-to-next does not waive this cell)
 - **`--intake` / `--feature` / `--adhoc` stay parent-inline** — not in the isolation cell this pass; feature/adhoc still stop at task-validate
@@ -114,7 +114,7 @@ Stop per drive×scope loop (stage done-when, scope boundary, delivered, hard sto
 - Orchestrate **refactor** stage skips when MR ∩ **build-touched** scope is empty (sets `step_refactor_done: true`)
 - Orchestrate **review** endless max-epochs without clear → hard stop (`step_review_done` unset)
 - Orchestrate **review** success without task `{NNNN}-{step}.review.md` → hard stop (`step_review_done` unset)
-- Planning-only docs without implementation or prepare intent → redirect to **rr-planner**
+- Planning-only docs without implementation or prepare intent → redirect to **rr-requirements**
 
 ## Notes
 

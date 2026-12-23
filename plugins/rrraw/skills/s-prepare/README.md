@@ -22,7 +22,7 @@ Owns tech-decision gate (lazy tech ADR), L1 ordered summary, L2 task detail, L3 
 
 ### Avoid when
 
-- Authoring product Plan docs → **rr-planner**
+- Authoring product Plan docs → **rr-requirements**
 - Implementing code → **s-coder**
 - Opening PR/MR → **s-ci**
 
@@ -58,7 +58,7 @@ Mark prepare complete; stop. Do not chain **s-coder**.
 ## Constraints
 
 - Self-invoke nested skill — parent **Read** only; not in `plugin.json`
-- Missing freeze → stop / **rr-planner**
+- Missing freeze → stop / **rr-requirements**
 - Conflict posture (code vs docs) → stop or AskQuestion; never silent average
 - L1 `depends_on` must be a DAG
 - Out of cascade validator scope

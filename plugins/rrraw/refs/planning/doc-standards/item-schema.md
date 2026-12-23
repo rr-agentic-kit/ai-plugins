@@ -36,7 +36,7 @@ Containers stay unmarked (no MoSCoW / Kano). Index tables show the level’s nat
 - Continuous among **siblings** (`1, 2, 3` — no gaps at compose). Children of item 3 are `3.1`, `3.2`, … not new top-level numbers.
 - Unique across the cascade because of the prefix (`PRD-3` ≠ `BRD-3`).
 - Max depth **2** inside a document (`n.m`). Deeper means the parent is not a real grouping — split the parent into siblings.
-- **Freeze / remap** (when IDs freeze, append-only inserts, re-compose rewrite): `skills/rr-planner/refs/cascade.md`. This ref owns ID shape, sibling density, and max depth.
+- **Freeze / remap** (when IDs freeze, append-only inserts, re-compose rewrite): `skills/rr-requirements/refs/cascade.md`. This ref owns ID shape, sibling density, and max depth.
 
 Rejected: one global `1…N` across all four docs. Rejected: semantic names (`exec-vision`) — not continuous, do not nest.
 
@@ -106,7 +106,7 @@ Do not apply one ranking system to the whole cascade. No 1–5. **No P-tags exce
 
 ### Effort provenance (PRD features)
 
-`_effort_:` is real only when an architecture decision for that capability exists **in the same Plan pass** (standing spine update and/or `docs/rr/{track}/plan/deltas/<feature-id>.md`) **and** that same-sitting entry cites **Effort drivers** (2–5 bullets naming what made Effort = N — tech and/or UX cost drivers). UI-facing features also need **UX-shape** (or explicit `n/a` + reason for pure backend) before Effort is trustworthy for ranking. Refuse Effort-without-architecture. Refuse Effort unless delta/spine cites Effort drivers. Happy-Path / coding-only Effort is invalid. Fibonacci remains a relative size, not sprint capacity. See Plan `skills/rr-planner/refs/system-design.md` and `skills/rr-planner/refs/doc-standards/feature-delta.md`.
+`_effort_:` is real only when an architecture decision for that capability exists **in the same Plan pass** (standing spine update and/or `docs/rr/{track}/plan/deltas/<feature-id>.md`) **and** that same-sitting entry cites **Effort drivers** (2–5 bullets naming what made Effort = N — tech and/or UX cost drivers). UI-facing features also need **UX-shape** (or explicit `n/a` + reason for pure backend) before Effort is trustworthy for ranking. Refuse Effort-without-architecture. Refuse Effort unless delta/spine cites Effort drivers. Happy-Path / coding-only Effort is invalid. Fibonacci remains a relative size, not sprint capacity. See Plan `skills/rr-requirements/refs/system-design.md` and `skills/rr-requirements/refs/doc-standards/feature-delta.md`.
 
 ## Spec (agreement axis)
 

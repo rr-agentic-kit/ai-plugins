@@ -1,4 +1,4 @@
-"""rr-planner static validator package."""
+"""rr-requirements static validator package."""
 
 from __future__ import annotations
 

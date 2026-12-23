@@ -2,15 +2,15 @@
 
 **Audience:** `rr-builder` when `payload.mode: feature`. **SoT** for pipeline preflight → detect → branch ensure → mint → detail → task-scoped run → hard stop at task-validate. Reuses prepare mint templates + [slice-pipeline.md](slice-pipeline.md) — **do not** fork a second stage matrix. [adhoc.md](adhoc.md) thin-wraps this file with urgency bias only.
 
-**Not:** plan-stage [feature-branch.md](feature-branch.md) (per-step `feat/{NNNN}-{step}-*`); product Feature delta / rr-planner Plan; full-slice `--slice`; intake/docs authoring (`refs/planning/intake.md` stages 2–4).
+**Not:** plan-stage [feature-branch.md](feature-branch.md) (per-step `feat/{NNNN}-{step}-*`); product Feature delta / rr-requirements Plan; full-slice `--slice`; intake/docs authoring (`refs/planning/intake.md` stages 2–4).
 
-**Pipeline role:** Stages **5–7 runner** for **planned** work — Plan already has (or just absorbed) the surface. Code only after shared intake stages **1–6 PASS** on rr. If stages **2–4 FAIL** → stop and Next Up `--intake` / peer planner — do **not** build.
+**Pipeline role:** Stages **5–7 runner** for **planned** work — Plan already has (or just absorbed) the surface. Code only after shared intake stages **1–6 PASS** on rr. If stages **2–4 FAIL** → stop and Next Up `--intake` / peer rr-requirements — do **not** build.
 
 ## Flow
 
 ```
 situate + pipeline preflight (stages 1–4)
-  → if FAIL: stop → Next Up --intake / peer planner SKILL
+  → if FAIL: stop → Next Up --intake / peer rr-requirements SKILL
   → AskQuestion origin if branch not task-dedicated
   → mint / ensure task (rr vs .ai) when stage 5 missing
   → detail Goal/Steps when stage 6 thin
@@ -28,7 +28,7 @@ Load `refs/planning/intake.md`. Run situate; report **stage reached** and **firs
 | `rr` | Stages **2–4** must PASS (docs absorb + cohesion/challenge clear or risk-accepted + select/slice posture). Stages **5–6** may be ensured in this mode (mint + detail). Stage **7** = run loop below. |
 | `non_rr` | Collapsed pipeline: situate → mint → detail → code. **Never** invent `docs/rr/`. |
 
-**Refuse and route** when rr stages 2–4 FAIL (docs gap, open cohesion/challenge block, unaddressed impact, no selection/open-slice posture). Do **not** treat missing Plan truth as task-body obligations. Peer Plan work → invoke `skills/rr-planner/SKILL.md` with purpose (`--intake` / `--change` / `--challenge`) — do **not** `Read` planner `refs/*`.
+**Refuse and route** when rr stages 2–4 FAIL (docs gap, open cohesion/challenge block, unaddressed impact, no selection/open-slice posture). Do **not** treat missing Plan truth as task-body obligations. Peer Plan work → invoke `skills/rr-requirements/SKILL.md` with purpose (`--intake` / `--change` / `--challenge`) — do **not** `Read` rr-requirements `refs/*`.
 
 ## Detect (`project_kind`)
 
@@ -104,7 +104,7 @@ Incompatible with lane flags and with `--slice` / `--next` / `--step` (scope for
 
 ## Done-when
 
-- Pipeline preflight PASS (rr: stages 2–4; non_rr: collapsed) or explicit stop + Next Up intake/planner
+- Pipeline preflight PASS (rr: stages 2–4; non_rr: collapsed) or explicit stop + Next Up intake/rr-requirements
 - `project_kind` + `artifact_root` resolved without inventing `docs/rr/` in non_rr repos
 - Task minted/detailed under the correct root (open slice when rr + open)
 - Task branch settled (dedicated name or confirmed Stay)
@@ -118,4 +118,4 @@ Incompatible with lane flags and with `--slice` / `--next` / `--step` (scope for
 - Forking a second pipeline (reuse slice-pipeline stages)
 - Replacing per-step feature-branch ensure (still runs at plan; Stay-friendly on `feat/{NNNN}-*`)
 - Skipping intake when stages 2–4 incomplete
-- Thin-patching Plan docs inside this mode (Plan absorb → peer planner SKILL entry)
+- Thin-patching Plan docs inside this mode (Plan absorb → peer rr-requirements SKILL entry)

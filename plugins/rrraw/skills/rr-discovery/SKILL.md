@@ -23,7 +23,7 @@ Prove a product (venture or internal) exists before naming Plan capabilities. Ow
 
 ## When not to use
 
-- PRD compose, RICE/stories, research reports, feature backlog → `rr-planner`
+- PRD compose, RICE/stories, research reports, feature backlog → `rr-requirements`
 - Implementation, code review, tickets, launch calendars, analytics/CI (except `--from-code` when intent is Discover docs from source)
 - Expecting host-repo PR/Actions to validate `docs/rr/` — that is plugin-runtime only (`validate_planning.sh` when skills run)
 - Architecture / `tech.md` mechanism authorship as Discover deliverable

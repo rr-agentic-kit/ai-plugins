@@ -26,7 +26,7 @@ Plugin Spec (process-ownership UX): [`INTENT.md`](../../INTENT.md).
 | Consumer | Loads versioning? | Why |
 |----------|-------------------|-----|
 | **rr-discovery** (flow) | Yes | Freeze, `--change`, open-next, mint |
-| **rr-planner** (flow) | Yes | Slice freeze, pins across dirs, open-next |
+| **rr-requirements** (flow) | Yes | Slice freeze, pins across dirs, open-next |
 | **Future Execute** (flow) | Yes | Product ship / track lock; same model — do not invent a third |
 | Compose / challenge planning agents | Pins/rev **read-only**; skill mints | Agents do not write `status.yaml` |
 | **humanizer:humanizer** | **No** | Prose pass only |

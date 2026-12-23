@@ -317,7 +317,7 @@ def test_run_hook_mode_end_to_end_soft_plan_file(
         "rrraw context budget: plan doc(s) need attention "
         "(tiktoken cl100k_base; soft≥5k hard≥8k):\n"
         f"- {target.resolve()}: {count_tokens(text)} tokens (soft) — "
-        "needs attention; consider rr-planner --optimize"
+        "needs attention; consider rr-requirements --optimize"
     )
     assert capsys.readouterr().out == json.dumps(emit_payload("cursor", message)) + "\n"
 

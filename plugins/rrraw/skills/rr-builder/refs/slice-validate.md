@@ -70,4 +70,4 @@ Emit chat announce of `docs/rr/tasks/{slice_id}/slice-validate.md`. On **PASS**,
 
 - Per-task Goal/Verify detail → [task-validate.md](task-validate.md)
 - Planned mid-slice / task forge ship → [ship.md](ship.md) + **s-ci**
-- Re-planning product cascade → **rr-planner**
+- Re-planning product cascade → **rr-requirements**

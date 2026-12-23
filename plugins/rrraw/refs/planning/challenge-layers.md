@@ -52,7 +52,7 @@ If only one alternative is above “unlikely,” skill may close with recorded r
 |----------------|---------|
 | `ask` | `AskQuestion` |
 | `text` | Inline chat — full context, recommendation, numbered/bulleted options |
-| `auto` | Per-question heuristic ([goal-anchor.md](../../skills/rr-planner/refs/goal-anchor.md) § Question patterns): long question (>~120 chars) and/or long option label (>~60 chars) and/or ≥3 substantive options → **text**; short confirm / yes-no / ≤3 terse single-select → **AskQuestion**; multi-paragraph remediation fork → **text** always |
+| `auto` | Per-question heuristic ([goal-anchor.md](../../skills/rr-requirements/refs/goal-anchor.md) § Question patterns): long question (>~120 chars) and/or long option label (>~60 chars) and/or ≥3 substantive options → **text**; short confirm / yes-no / ≤3 terse single-select → **AskQuestion**; multi-paragraph remediation fork → **text** always |
 
 Record chosen `delivery` on each clarification and raw-history turn.
 

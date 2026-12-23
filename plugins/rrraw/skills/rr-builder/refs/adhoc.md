@@ -22,7 +22,7 @@ Substitute:
 ## Urgency preflight (before feature.md body)
 
 1. Load `refs/planning/intake.md`; situate; report stage reached / first block.
-2. On rr stages **2–4 FAIL** → **stop** (Next Up `--intake` / peer planner SKILL) — do **not** build; do **not** invent Plan truth as task obligations.
+2. On rr stages **2–4 FAIL** → **stop** (Next Up `--intake` / peer rr-requirements SKILL) — do **not** build; do **not** invent Plan truth as task obligations.
 3. On PASS (or `non_rr` collapse) → continue [feature.md](feature.md) mint/branch/run with `payload.adhoc` fields.
 4. Bias: prefer finishing mint→detail→task-validate in **this** session when unblocked; still never skip challenge/docs.
 

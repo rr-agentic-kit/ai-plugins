@@ -1,4 +1,4 @@
-# rr-planner
+# rr-requirements
 
 Flag-driven **Plan**: honest Effort + buildable slice handoff from a frozen `business-case.yaml`. Human index only — runtime is [SKILL.md](SKILL.md) + [refs/](refs/).
 
@@ -10,7 +10,7 @@ Specify what to build after Discover proved the bet — with system judgment in 
 
 Owns Plan Q&A, PRD compose/change, standing **constitution** (always-load INDEX; Plan-owned tech + global UX baseline), on-demand **tech ADRs** (`architecture.md`), feature deltas (decision-lite mechanism, Effort drivers, UX-shape), WWAS AC, selection status, slice freeze (`execute-slice.yaml`), research, technical challenge (pre-mortem + red-team), and **context-budget detect / `--optimize`**. Discover (ES→MRD→BRD + business-case) is `rr-discovery`. Cascade `.md` persists only after `skills/rr-discovery/refs/compose-prose.md` → `humanizer:humanizer`.
 
-**Context budget:** `scripts/context_budget.sh` (tiktoken soft≥5k / hard≥8k). Dual-runtime plugin hooks (Cursor `hooks/cursor.json` + Claude `hooks/hooks.json`) inject soft/hard attention receipts when plan docs grow or the prompt mentions `rr-planner`. Skill detect after `standing` and before research/challenge; hard → `CONTEXT_BUDGET_EXCEEDED` + scoped load — not auto-rewrite. SoT: [refs/context-budget.md](refs/context-budget.md). Monorepo hook authoring: `.agents/hooks.md`.
+**Context budget:** `scripts/context_budget.sh` (tiktoken soft≥5k / hard≥8k). Dual-runtime plugin hooks (Cursor `hooks/cursor.json` + Claude `hooks/hooks.json`) inject soft/hard attention receipts when plan docs grow or the prompt mentions `rr-requirements`. Skill detect after `standing` and before research/challenge; hard → `CONTEXT_BUDGET_EXCEEDED` + scoped load — not auto-rewrite. SoT: [refs/context-budget.md](refs/context-budget.md). Monorepo hook authoring: `.agents/hooks.md`.
 
 **Explicitly no traditional sprints** (no capacity/velocity theater). Sequencing language: **slice / phase / selected requirements**. Release/version bundling of frozen slices is a later Plan add-on — not this skill’s inventiveness.
 
@@ -114,7 +114,7 @@ Session-state + status stamps written. **Next Up** per `refs/planning/progress.m
 
 ## Constraints
 
-- **Invoke:** Manual `@rr-planner` / slash — `disable-model-invocation: true`; outcome-first description
+- **Invoke:** Manual `@rr-requirements` / slash — `disable-model-invocation: true`; outcome-first description
 - **Gates:** Entry gate (frozen BRD + handoff); humanize before cascade `.md` persist; Effort requires standing record + Effort drivers this pass; smell-fail / hollow kernel blocks freeze; hard context budget blocks full-load (`CONTEXT_BUDGET_EXCEEDED`)
 - **Paths:** Plugin-root relative only — no `..` in skill/ref markdown
 - **Dual-runtime:** Hooks + scripts ship for Cursor and Claude; document any parity gap
@@ -131,6 +131,6 @@ Session-state + status stamps written. **Next Up** per `refs/planning/progress.m
 - Selectors and depth: [refs/input-resolution.md](refs/input-resolution.md)
 - **Version law (Shared):** `refs/planning/baselines.md` — flow skills only; no skill-local version stubs. Non-loaders: humanize, git helpers, rr-test. Index: `refs/planning/README.md`
 - Shared ledger / items / setup: plugin `refs/planning/` (link there directly — no skill stubs)
-- Technique refs above are skill-local under `skills/rr-planner/refs/`
+- Technique refs above are skill-local under `skills/rr-requirements/refs/`
 - `docs/agent.plan.md` is tripwire only — refuse non-patch; route here or `rr-discovery`
 - Lexicon: plugin `GLOSSARY.md` / `ACRONYMS.md` — context budget, DEC, ADR narrowed, spine = constitution
