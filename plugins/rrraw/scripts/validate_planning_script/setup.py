@@ -80,13 +80,16 @@ def parse_agent_config(text: str | None = None) -> tuple[int, str, str]:
     return version, load_line.strip(), body
 
 
-def emit_agent_plan(docs: Path, *, body: str | None = None) -> Path:
+def emit_agent_plan(
+    docs: Path, *, body: str | None = None, repo_root: Path | None = None
+) -> Path:
     """Write ``agent.plan.md`` under ``docs/rr/`` (``docs`` may be docs root or rr)."""
     parking = docs if docs.name == "rr" else rr_root(docs)
-    safe_dir = resolve_within_root(parking, find_repo_root(docs))
+    root = repo_root or find_repo_root(docs)
+    safe_dir = resolve_within_root(parking, root)
     safe_dir.mkdir(parents=True, exist_ok=True)
     text = body if body is not None else parse_agent_config()[2]
-    path = resolve_within_root(safe_dir / AGENT_PLAN_NAME, find_repo_root(docs))
+    path = resolve_within_root(safe_dir / AGENT_PLAN_NAME, root)
     if not text.endswith("\n"):
         text += "\n"
     path.write_text(text, encoding="utf-8")
@@ -136,7 +139,9 @@ def sync_agent_injection(
     except (OSError, ValueError, yaml.YAMLError) as exc:
         return [Issue.error("HAND_BUMP", f"agent-config.md: {exc}")]
     try:
-        emit_agent_plan(docs_root_path, body=body)
+        if status_path is not None:
+            resolve_within_root(status_path, repo_root)
+        emit_agent_plan(docs_root_path, body=body, repo_root=repo_root)
     except ValueError as exc:
         return [Issue.error("PATH_OUTSIDE_ROOT", str(exc))]
     sync_root_sot(repo_root, load_line)
@@ -185,13 +190,15 @@ def setup_root_sot(repo_root: Path, load_line: str) -> tuple[str, str]:
     return "ok", "already present"
 
 
-def setup_agent_plan(docs: Path, body: str) -> tuple[str, str]:
+def setup_agent_plan(
+    docs: Path, body: str, repo_root: Path | None = None
+) -> tuple[str, str]:
     parking = rr_root(docs)
     path = parking / AGENT_PLAN_NAME
     expected = body if body.endswith("\n") else body + "\n"
     if not path.is_file():
         try:
-            emit_agent_plan(docs, body=body)
+            emit_agent_plan(docs, body=body, repo_root=repo_root)
         except (OSError, ValueError) as exc:
             return "failed", str(exc)
         return "created", "wrote template"
@@ -199,7 +206,7 @@ def setup_agent_plan(docs: Path, body: str) -> tuple[str, str]:
     if current == expected:
         return "ok", "matches template"
     try:
-        emit_agent_plan(docs, body=body)
+        emit_agent_plan(docs, body=body, repo_root=repo_root)
     except (OSError, ValueError) as exc:
         return "failed", str(exc)
     return "fixed", "overwrote to template"
@@ -211,13 +218,14 @@ def setup_rrr_status(
     *,
     track: str = "0.1",
     migration: MigrationResult | None = None,
+    repo_root: Path | None = None,
 ) -> tuple[str, str]:
     if migration is not None and migration.track is None:
         return "failed", WHY_TRACK
     found = find_rrr_status_path(docs)
     path = found or rrr_status_path(docs)
     try:
-        resolve_within_root(path, find_repo_root(docs))
+        resolve_within_root(path, repo_root or find_repo_root(docs))
     except ValueError as exc:
         return "failed", str(exc)
     if found is None:
@@ -250,10 +258,11 @@ def setup_status(
     *,
     stems: tuple[str, ...] | None = None,
     migration: MigrationResult | None = None,
+    repo_root: Path | None = None,
 ) -> tuple[str, str]:
     path = state_path(phase_dir, STATUS_NAME)
     try:
-        resolve_within_root(path, find_repo_root(phase_dir))
+        resolve_within_root(path, repo_root or find_repo_root(phase_dir))
     except ValueError as exc:
         return "failed", str(exc)
     level_stems = stems if stems is not None else stems_for_dir(phase_dir)
@@ -397,15 +406,17 @@ def _config_results(
             *(f"{area} {STATUS_NAME}" for area in areas),
         ]
         return [(name, "failed", str(exc)) for name in names]
-    summary = setup_rrr_status(safe_docs, version, track=track, migration=migration)
+    summary = setup_rrr_status(
+        safe_docs, version, track=track, migration=migration, repo_root=repo_root
+    )
     return [
         ("root SoT load line", *setup_root_sot(repo_root, load_line)),
-        (AGENT_PLAN_NAME, *setup_agent_plan(safe_docs, body)),
+        (AGENT_PLAN_NAME, *setup_agent_plan(safe_docs, body, repo_root)),
         (SUMMARY_SECTION, *summary),
         *(
             (
                 f"{area} {STATUS_NAME}",
-                *setup_status(path, version, migration=migration),
+                *setup_status(path, version, migration=migration, repo_root=repo_root),
             )
             for area, path in areas.items()
         ),

@@ -28,11 +28,13 @@ from .constants import (
 from .layout_model import (
     RANK_AREA_STATUS,
     RANK_DOC,
+    RANK_NESTED,
     RANK_STATUS,
     RANK_UNMARKED,
     WHY_EXISTS,
     WHY_FOREIGN,
     WHY_GENERATED,
+    WHY_MARKER,
     WHY_SHARED_DEST,
     WHY_SYMLINK,
     WHY_TRACK,
@@ -46,6 +48,7 @@ from .layout_model import (
 from .layout_ownership import shared_candidates
 from .layout_routes import (
     DOC_SUFFIXES,
+    FLAT_DIRS,
     JUNK_NAMES,
     is_flat_marker,
     possible_routes,
@@ -268,6 +271,20 @@ def _hold_nested(candidates: list[Candidate], docs: Path) -> None:
             item.reason, item.claims = WHY_TRACK, (item.dest,)
 
 
+def _hold_marker(candidates: list[Candidate], docs: Path) -> None:
+    """Keep one marker in a flat dir while a file with a common name is stuck there.
+
+    ``candidates`` is in move order. Without a marker the next run would take the
+    stuck file for another tool's and stop reporting it.
+    """
+    for name in FLAT_DIRS:
+        inside = [c for c in candidates if c.src.is_relative_to(docs / name)]
+        markers = [c for c in inside if c.rank != RANK_UNMARKED]
+        stuck = any(c.rank == RANK_UNMARKED and c.reason for c in inside)
+        if stuck and markers and all(c.reason is None for c in markers):
+            markers[-1].reason = WHY_MARKER
+
+
 def _has_new_layout(docs: Path) -> bool:
     rr = rr_root(docs)
     if rrr_status_path(docs).is_file():
@@ -296,7 +313,11 @@ def plan_migration(docs: Path) -> LayoutPlan:
     candidates, generated = _split_generated([*loose, *routed, *shared], docs)
     _hold_nested(candidates, docs)
     _mark_dest_problems(candidates, docs)
+    for item in candidates:
+        if item.rank != RANK_UNMARKED and is_nested(item.src, docs):
+            item.rank += RANK_NESTED
     candidates.sort(key=lambda item: (item.rank, str(item.src)))
+    _hold_marker(candidates, docs)
     roots = [source.root for source in sources]
     return LayoutPlan(
         track=track,

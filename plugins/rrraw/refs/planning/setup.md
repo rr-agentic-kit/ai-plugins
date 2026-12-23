@@ -48,7 +48,7 @@ Default skill `output_dir`: `rr-discovery` → `docs/rr/{track}/business/`; `rr-
 
 ## Migrate an older layout
 
-**An older layout is present when any of these exist:** `docs/rr/{track}/discovery/` or `docs/rr/{track}/plan/`; `docs/rr/rrr-status.yaml`; `future.md`, `tech.md` or `later.md` directly in `docs/rr/` or `docs/`; `docs/discovery/`, `docs/plan/`; `docs/rrr-status.yaml`; `docs/agent.plan.md`; `docs/plans/` or `docs/planning/`, or a `{track}/` in them, holding a file only rrraw writes: a cascade `{stem}.md` or `{stem}.yaml`, its notes or challenge report, a state file (`status.yaml`, `session-state.json`, `items.json`, ledger, `raw-history/`, `_state/`), `business-case.yaml`, `execute-slice.yaml`, `rrr-status.yaml` or `agent.plan.md`. Many projects keep unrelated plans there: without such a file it is not an rrraw layout and nothing in it moves. When in doubt, run the dry run below: `0 move(s), 0 conflict(s)` means there is no older layout. The scripts still read those paths, but every new write goes to the new layout. A skill that writes first splits the project over two layouts, so migrate before the first write.
+**An older layout is present when any of these exist:** `docs/rr/{track}/discovery/` or `docs/rr/{track}/plan/`; `docs/rr/rrr-status.yaml`; `future.md`, `tech.md` or `later.md` directly in `docs/rr/` or `docs/`; `docs/discovery/`, `docs/plan/`; `docs/rrr-status.yaml`; `docs/agent.plan.md`; `docs/plans/` or `docs/planning/`, or a `{track}/` in them, holding a file only rrraw writes: a cascade `{stem}.md` or `{stem}.yaml`, its notes or challenge report, a state file (`status.yaml`, `session-state.json`, `items.json`, ledger, `raw-history/`, `_state/`), `business-case.yaml`, `execute-slice.yaml` or `rrr-status.yaml`. Many projects keep unrelated plans there: without such a file it is not an rrraw layout and nothing in it moves. When in doubt, run the dry run below: `0 move(s), 0 conflict(s)` means there is no older layout. The scripts still read those paths, but every new write goes to the new layout. A skill that writes first splits the project over two layouts, so migrate before the first write.
 
 ```bash
 sh scripts/validate_planning.sh --migrate-layout --dry-run --repo-root <PROJECT_ROOT>   # list moves, write nothing
@@ -60,7 +60,7 @@ Procedure:
 1. Run the dry run and show the user the `would move`, `conflict` and `left` lines. Everything inside `discovery/` and `plan/` moves. From `docs/plans/` and `docs/planning/`, which other tools also use, only files with an rrraw name move, and common names (`architecture.md`, `deltas/`, `later.md` and the like) only while one of the files above is there too. `left` lines name the rest, which stay where they are, and an old `agent.plan.md` when `docs/rr/` already has the generated one. **Done-when:** the user has seen the list.
 2. Ask to migrate (`AskQuestion`; text mode: ask in chat). If the user declines or cannot answer, do not migrate and do not write planning files: report the pending migration and stop. **Done-when:** confirmed or stopped.
 3. Run `--migrate-layout` (or `--setup`, which includes it). **Done-when:** exit 0, or conflicts reported.
-4. On conflicts, report each `source → destination: reason` line and let the user decide. Settle every line before the re-run: a common name left alone in `docs/plans/` or `docs/planning/` after the rrraw files moved is no longer a conflict, only a `left` line in the dry run. Re-run after each fix. **Done-when:** a run prints `already migrated`.
+4. On conflicts, report each `source → destination: reason` line and let the user decide. Re-run after each fix. **Done-when:** a run prints `already migrated`.
 
 | Output | Meaning | Exit |
 |--------|---------|------|
@@ -77,6 +77,7 @@ Procedure:
 | source is a symlink; a destination directory is a symlink | Replace the link with the real files, or move them by hand |
 | `slice_id` missing, unsafe or already used; not valid YAML; `track` field does not match its directory | Fix `slice_id` or `track` in that `execute-slice.yaml` |
 | track is unclear | Write the current track to `docs/rr/status.yaml`, for example `track: "0.1"` |
+| waits for the other conflicts in its directory | Settle those first, then re-run |
 | cannot tell which area owns this file | Move it by hand to `business/_state/` or `requirements/_state/` of its track |
 
 Never resolve a conflict for the user by deleting, overwriting or merging a file. `--setup` does not mint a status file where a conflict waits for the same path. While the track is unclear it creates no area directories and writes no summary, because a guess would decide the next run.

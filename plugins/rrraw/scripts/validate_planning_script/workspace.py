@@ -1234,7 +1234,7 @@ def _check_slice_pins(
 def _load_slice(path: Path, label: str) -> tuple[dict[str, Any] | None, list[Issue]]:
     try:
         payload = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (yaml.YAMLError, ValueError) as exc:
+    except (yaml.YAMLError, ValueError, RecursionError) as exc:
         return None, [
             Issue.error("EXECUTE_SLICE_PARSE", f"{label} is not valid YAML: {exc}")
         ]

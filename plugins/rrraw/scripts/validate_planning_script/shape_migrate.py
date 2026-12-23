@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -648,7 +649,7 @@ def _rename_legacy_es_files(
         dst = src.with_name(f"{canonical}{suffix}")
         if not src.is_file():
             continue
-        if dst.exists():
+        if os.path.lexists(dst):  # a dangling symlink occupies the name too
             issues.append(
                 Issue.warn(
                     "MIGRATE_ES_STEM_COLLISION",
@@ -670,7 +671,7 @@ def _rename_legacy_es_status(planning_dir: Path, legacy: str, canonical: str) ->
     status_path = state_path(planning_dir, STATUS_NAME)
     if not status_path.is_file():
         return False
-    status_path = resolve_within_root(status_path, find_repo_root(planning_dir))
+    resolve_within_root(status_path, find_repo_root(planning_dir))
     raw = status_path.read_text(encoding="utf-8")
     if legacy not in raw:
         return False
@@ -691,8 +692,10 @@ def migrate_exec_summary_stem(planning_dir: Path) -> list[Issue]:
     legacy = "exec-summary"
     canonical = "executive-summary"
     renamed, issues = _rename_legacy_es_files(planning_dir, legacy, canonical)
-    if _rename_legacy_es_status(planning_dir, legacy, canonical):
-        renamed = True
+    try:
+        renamed |= _rename_legacy_es_status(planning_dir, legacy, canonical)
+    except ValueError as exc:
+        issues.append(Issue.error("PATH_OUTSIDE_ROOT", str(exc)))
     if renamed:
         issues.append(
             Issue.warn(

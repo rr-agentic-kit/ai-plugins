@@ -13,7 +13,13 @@ from .constants import (
     TRACK_DIR_RE,
 )
 from .layout_model import WHY_SPECIAL, WHY_SYMLINK, Candidate, Source
-from .layout_routes import FLAT_DIRS, PHASE_DIRS, is_flat_file, is_flat_marker
+from .layout_routes import (
+    FLAT_DIRS,
+    JUNK_NAMES,
+    PHASE_DIRS,
+    is_flat_file,
+    is_flat_marker,
+)
 from .workspace import (
     load_status,
     rr_root,
@@ -93,7 +99,8 @@ def nested_tracks(docs: Path) -> set[str]:
 
 
 def _is_foreign_dir(track_dir: Path, flat_root: Path) -> bool:
-    files = [src for src, _ in walk(track_dir, skip_tracks=False)]
+    leaves = walk(track_dir, skip_tracks=False)
+    files = [src for src, _ in leaves if src.name not in JUNK_NAMES]
     if not files:
         return False
     return not is_marked(flat_root) or not any(

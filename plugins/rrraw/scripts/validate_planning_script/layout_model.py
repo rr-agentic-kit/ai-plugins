@@ -13,6 +13,10 @@ WHY_TWIN = "the same doc exists here under another name or format: keep one"
 WHY_SYMLINK = "source is a symlink (not followed)"
 WHY_SPECIAL = "source is not a regular file"
 WHY_TRACK = f"track is unclear: set `track` in docs/rr/{STATUS_NAME} and re-run"
+WHY_MARKER = (
+    "waits for the other conflicts in its directory: without this file they would "
+    "no longer be known as rrraw files"
+)
 WHY_FOREIGN = "not an rrraw file"
 WHY_GENERATED = "generated file, docs/rr/ already has one"
 WHY_OWNER = "cannot tell which area owns this file: move it by hand"
@@ -21,7 +25,8 @@ WHY_OWNER = "cannot tell which area owns this file: move it by hand"
 # Move order. Files whose presence decides where others go leave last, so a run
 # that stops part-way still resolves the same destinations next time. Unmarked
 # files of a flat dir leave while a marker is still there; the status of an area
-# dir, which names the track of the files next to it, leaves after them.
+# dir, which names the track of the files next to it, leaves after them. The rest
+# of a nested ``{track}/`` dir, the proof that this track is a later one, goes last.
 (
     RANK_UNMARKED,
     RANK_DEFAULT,
@@ -30,6 +35,7 @@ WHY_OWNER = "cannot tell which area owns this file: move it by hand"
     RANK_DOC,
     RANK_AREA_STATUS,
 ) = range(6)
+RANK_NESTED = 10  # added to the rank
 
 type Parts = tuple[str, ...]
 

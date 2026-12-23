@@ -48,13 +48,12 @@ CASCADE_STEMS = frozenset({*DOC_STEMS, *LEGACY_DOC_STEMS})
 DOC_SUFFIXES = frozenset({".md", ".yaml"})
 # Flat dirs are shared with other tools: only names rrraw wrote there may move.
 # These names are rrraw's own, so one of them marks the directory as an rrraw one.
-_FLAT_MARKERS = frozenset(
-    {BUSINESS_CASE_NAME, EXECUTE_SLICE_NAME, RRR_STATUS_NAME, AGENT_PLAN_NAME}
-)
+_FLAT_MARKERS = frozenset({BUSINESS_CASE_NAME, EXECUTE_SLICE_NAME, RRR_STATUS_NAME})
 # Any tool may use these names: they move only out of a marked directory.
 _FLAT_NAMES = frozenset(
     {
         _RESEARCH_REPORT,
+        AGENT_PLAN_NAME,  # no marker: an old generated copy may stay for good
         "assumptions.md",
         "opportunity-tree.md",
         "interview-synthesis.md",

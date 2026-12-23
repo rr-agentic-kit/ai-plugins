@@ -365,6 +365,75 @@ def test_common_names_in_a_marked_flat_dir_move(
         }
 
 
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"rr/0.1/solution/architecture.md": "# newer\n"},
+        {"rr/0.4/business/brd.md": "# 4\n", "rr/0.5/business/brd.md": "# 5\n"},
+    ],
+)
+def test_stuck_common_name_stays_reported(
+    tmp_path: Path, extra: dict[str, str]
+) -> None:
+    """Its marker waits with it, or run two would call it another tool's file."""
+    docs = _tree(
+        tmp_path,
+        {
+            "plans/prd.md": "# PRD\n",
+            "plans/business-case.yaml": "a: 1\n",
+            "plans/architecture.md": "# old\n",
+            **extra,
+        },
+    )
+    result = _migrate(docs)
+    assert {"plans/architecture.md", "plans/prd.md"} <= {
+        src for src, _, _ in _conflicts(docs, result)
+    }
+    _assert_stable_conflicts(docs, result)
+    (docs / "plans/architecture.md").unlink()
+    if "rr/0.4/business/brd.md" not in extra:
+        assert _migrate(docs).status == "fixed"
+        assert (docs / "rr/0.1/requirements/prd.md").is_file()
+        _assert_settled(docs)
+
+
+def test_same_inbox_file_in_two_places_is_never_settled_by_a_rerun(
+    tmp_path: Path,
+) -> None:
+    docs = _tree(
+        tmp_path,
+        {"plans/prd.md": "p\n", "plans/later.md": "a\n", "later.md": "b\n"},
+    )
+    _assert_stable_conflicts(docs, _migrate(docs))
+
+
+def test_old_tripwire_does_not_mark_a_flat_dir(tmp_path: Path) -> None:
+    files = {"plans/agent.plan.md": "old\n", "plans/architecture.md": "# theirs\n"}
+    docs = _tree(tmp_path, {**files, "rr/agent.plan.md": "new\n"})
+    assert _cli(tmp_path, "--setup") == 0
+    assert files.items() <= _files(docs).items()
+
+
+@pytest.mark.parametrize("foreign", [".DS_Store", "roadmap.md"])
+def test_flat_fork_with_foreign_files_survives_an_interruption(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, foreign: str
+) -> None:
+    files = {
+        "plans/0.2/brd.md": "# next\n",
+        f"plans/0.2/{foreign}": "x\n",
+        "plans/prd.md": "# PRD\n",
+        "rr/0.1/business/brd.md": "# BRD\n",
+    }
+    for call in (1, 2):
+        docs = _tree(tmp_path / str(call), files)
+        with monkeypatch.context() as patch:
+            _fail_rename_at(patch, call)
+            assert _migrate(docs).interrupted
+        assert _migrate(docs).status == "fixed"
+        assert (docs / "rr/0.1/requirements/prd.md").is_file()
+        assert (docs / "rr/0.2/business/brd.md").is_file()
+
+
 def test_generated_tripwire_copy_is_left_and_does_not_block(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -465,6 +534,9 @@ def test_setup_never_writes_through_a_link_that_leaves_the_repo(
         {
             "rr/0.1/requirements/frd.md": "payload\n",
             "rr/0.1/requirements/prd.md": "# PRD\n",
+            **(
+                {} if link == "rr/0.1/business" else {"rr/0.1/business/brd.md": "# B\n"}
+            ),
         },
     )
     outside = tmp_path / "outside"
@@ -484,6 +556,34 @@ def test_setup_never_writes_through_a_link_that_leaves_the_repo(
     assert _snapshot(outside) == before
     if link.startswith("rr/inbox"):
         assert (docs / "rr/0.1/requirements/frd.md").read_text() == "payload\n"
+
+
+def test_setup_reports_every_section_when_a_state_link_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    docs = _tree(tmp_path / "repo", {"rr/0.1/business/brd.md": "# BRD\n"})
+    _write(tmp_path / "outside/status.yaml", "levels: {exec-summary: {}}\n")
+    (docs / "rr/0.1/business/_state").symlink_to(tmp_path / "outside")
+    assert _cli(tmp_path / "repo", "--setup") == 1
+    assert "cascade format\tfailed\t" in capsys.readouterr().out
+
+
+def test_links_inside_the_project_still_work_without_git(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, {"rr/0.1/requirements/prd.md": "# PRD\n"})
+    shared = _write(tmp_path / "shared/status.yaml", "track: '0.1'\n")
+    (docs / "rr/status.yaml").symlink_to(shared)
+    assert _cli(tmp_path, "--setup") == 0
+    assert "claude_config_version" in shared.read_text(encoding="utf-8")
+
+
+def test_sync_agent_config_refuses_a_summary_outside_the_repo(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    docs = _tree(repo, {"rr/0.1/business/brd.md": "# BRD\n"})
+    outside = _write(tmp_path / "outside.yaml", "a: 1  # mine\n")
+    (docs / "rr/status.yaml").symlink_to(outside)
+    issues = vp.sync_agent_injection(docs, repo, force=True)
+    assert [issue.code for issue in issues] == ["PATH_OUTSIDE_ROOT"]
+    assert outside.read_text(encoding="utf-8") == "a: 1  # mine\n"
 
 
 def test_flat_dir_without_rrraw_files_is_not_a_legacy_layout(tmp_path: Path) -> None:
