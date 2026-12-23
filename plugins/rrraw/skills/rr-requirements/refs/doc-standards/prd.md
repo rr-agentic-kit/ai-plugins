@@ -106,7 +106,7 @@ Follow `skills/rr-requirements/refs/plan-interview.md`: objective → capability
 - [ ] User stories are outcome-oriented (fail: implementation detail)
 - [ ] Leaves and AC name properties, not technologies (“secure”, not “SSL” or “SSH”; no file modes, env names, algorithms, ports) unless an external source fixes the technology; mechanism sits in the backlog, delta or ADR (`skills/rr-requirements/refs/req-smell.md` Altitude rule)
 - [ ] Features have RICE factors (or explicit `—` while `idea`/`draft`); every Effort size states its assumptions
-- [ ] Every feature has a Measurement row or a one-line reason; no row is decorative; `metrics.yaml` matches the table and validates without a `METRICS_*` error
+- [ ] Every feature has a Measurement row or a one-line reason (`--change` and `--intake`: every feature they touch); no row is decorative; `metrics.yaml` matches the table and validates without a `METRICS_*` error
 - [ ] No open How question in the text: stack, mechanism, UX-shape and configuration values are in the backlog
 - [ ] Requirement leaves have P1–P3; selection via `_status_` without shrinking the set
 - [ ] WWAS AC smell-clean (or holds) before slice freeze

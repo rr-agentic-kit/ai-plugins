@@ -8,13 +8,15 @@
 
 ## Procedure
 
-1. Read the metrics in `business-case.yaml`, the features in the PRD, `metrics.yaml` if it exists, and the track's posture in `docs/rr/decisions.yaml`. Posture not recorded → record it first ([decision-horizons.md](decision-horizons.md) § Horizons). **Done when:** you know the metric names, the features and the horizon set.
-2. For each feature, name the metrics it moves and drop the decorative links (§ PRD Measurement section). **Done when:** every feature has at least one link or a one-line reason.
-3. Propose the KPI of each link, and on a brownfield track the guardrails. A KPI the feature already has keeps its id. **Done when:** every KPI has a value for every field.
+1. Read the metrics in `business-case.yaml`, the features in the PRD, `metrics.yaml` if it exists, and the track's posture in `docs/rr/decisions.yaml`. Posture not recorded → record it first ([decision-horizons.md](decision-horizons.md) § Horizons). No `business-case.yaml` yet (solid-subset work before Discover freezes) → take the names from the executive-summary draft, do steps 2–5, and leave steps 6 and 7 until the file exists. **Done when:** you know the metric names, the features and the horizon set.
+2. For each feature, name the metrics it moves and drop the decorative links (§ PRD Measurement section). A feature still at `idea` can wait: its reason is `idea; measured when it is specified`. **Done when:** every feature has at least one link or a one-line reason.
+3. Propose the KPI of each link, and on a brownfield track the guardrails with the decision to widen (§ Guardrails). A KPI the feature already has keeps its id. **Done when:** every KPI has a value for every field.
 4. Take the choices to the user under the skill's existing question rules: ask only where the ask rule holds, as a pick from options. List every other value under the assumed defaults with its KPI id. The table row is the record of such a value; it needs no backlog entry. **Done when:** the user has seen every KPI.
 5. Write the PRD section. **Done when:** every feature has a row or a reason.
 6. Write `metrics.yaml` to match it, then add the events. **Done when:** every count in a formula has an event that feeds the KPI. A KPI read from data the product already has needs no event; its formula names the source.
 7. Run `sh scripts/validate_planning.sh docs/rr/{track}/requirements`. **Done when:** no `METRICS_*` or `DECISIONS_*` error.
+
+**Which features:** `--prd` and `--measure` cover every feature. `--change` and `--intake` cover the features they add or change; when others have neither a row nor a reason, name `--measure` at close. A missing row blocks only the freeze of a slice that selects its feature.
 
 ## Names and the chain
 
@@ -34,6 +36,8 @@ slice.yaml pins.parents        feature ids
 
 `pins.metrics` is the list of distinct `metric_ref`s of those KPIs that have a `target`: the metrics the slice moves. Do not go from a slice to KPIs through `pins.metrics` alone: two features can move the same metric.
 
+The list is fixed at freeze: a KPI added or dropped later does not change it. A **rename** in Discover does: put the new name in the PRD rows, in each `metric_ref`, and in `pins.metrics` of every slice of the track. Only the name changes, so a frozen slice stays frozen. When Discover swapped the metric for a different one, propose new KPIs, leave the frozen slices as they are, and name them at close.
+
 | Layer | Owns |
 |-------|------|
 | Discover (`rr-discovery`) | The metric names. Rename a metric there, then repair the references with `rr-requirements --measure` |
@@ -51,7 +55,7 @@ Prose section of `prd.md`, no item ids of its own. One row per feature and KPI. 
 | Feature | Metric | KPI | Formula | Segment | Target / kill threshold | Measurable by |
 |---------|--------|-----|---------|---------|-------------------------|---------------|
 | PRD-3 | checkout completion rate | kpi-guest-completion | checkouts completed / checkouts started | guests on mobile web | >= 62% within 4 weeks / < 45% | B2 |
-| PRD-3 | repeat purchase rate | kpi-repeat-guardrail | buyers with a second order within 30 days / buyers | all buyers | — / < 21% | B0 |
+| PRD-3 | repeat purchase rate | kpi-repeat-guardrail | buyers with a second order within 30 days / buyers | all buyers | — / more than 2 points below the B0 value | B0 |
 
 No measurement:
 
@@ -74,12 +78,12 @@ All fields are required, and no others are allowed.
 
 | KPI field | Rule |
 |-----------|------|
-| `id` | `kpi-<kebab>`, unique in the file. Stable: a new target or wording keeps it, and a removed id is never reused |
+| `id` | `kpi-<kebab>`, unique in the file. Stable: a new target or wording keeps it. Do not give a removed id that a task still cites to another KPI |
 | `formula` | How to compute it, in words or as an expression over events |
 | `metric_ref` | One metric name |
 | `segment` | Whom or what it is computed for; `all users` when nothing is cut |
-| `target` | The value that means it worked, with its time window. String, number or `null` |
-| `kill_threshold` | The value at which you stop or switch off. String, number or `null`. At least one of the two is set |
+| `target` | The value that means it worked, with its time window. String or number; `null` only on a guardrail (§ Guardrails) |
+| `kill_threshold` | The value at which you stop or switch off. String, number, or `null` when only the target matters. A guardrail always has one |
 | `due` | See § Due |
 
 | Event field | Rule |
@@ -115,7 +119,7 @@ kpis:
     metric_ref: "repeat purchase rate"
     segment: "all buyers"
     target: null
-    kill_threshold: "< 21%"
+    kill_threshold: "more than 2 points below the B0 value"
     due: B0
 events:
   - name: checkout_started
@@ -147,7 +151,9 @@ When the track's posture changes, give every KPI and event a new `due`.
 
 A **guardrail** is a business metric the change must not make worse, often one the feature is not meant to move. It is a KPI with `target: null` and a `kill_threshold`. It has its own row, on the feature whose rollout it gates.
 
-`due` is `B2` at the latest. It is `B0` when today's value is not measured yet: without it there is nothing to compare with.
+The metric has to be one that `business-case.yaml` names. For a harm that has no name there, such as refunds or support tickets, use the named metric it would show up in. If there is none, leave it to the How phase as an alert, like error rate and latency, or add it in `rr-discovery` when the business steers by it. No named metric at risk → say so in one line under "No measurement".
+
+`due` is `B2` at the latest. It is `B0` when today's value is not measured yet: without it there is nothing to compare with. Until it is measured, write the threshold relative to it, as in the example, and never an invented number. Then replace it with the real value (`--measure`).
 
 Guardrails gate the rollout at canary (`B2`):
 
@@ -156,7 +162,7 @@ Guardrails gate the rollout at canary (`B2`):
 | Past the `kill_threshold` | Switch the change off |
 | Within it for the whole agreed window | Widen to `B3` |
 
-Record the decision to widen in `docs/rr/decisions.yaml` as a `class: evidence` entry with `due: B3`. Its `question` names the KPI id, the threshold, the window and the owner ([decision-horizons.md](decision-horizons.md) § Decider and approval).
+Whether to widen is an entry in `docs/rr/decisions.yaml`, added together with the guardrail: `class: evidence`, `due: B3`, `decider: evidence`, `approval: confirm`, `default: "stay at canary"`, `chosen: null`, `reversible: true`, `status: assumed`, `owner_skill: rr-planner`. One entry per feature. Its `question` names the KPI ids, the thresholds, the window and the owner ([decision-horizons.md](decision-horizons.md) § Decider and approval). `assumed` lets work go on without widening by default; the owner's reading of the KPIs makes it `decided`.
 
 ## Validator surface
 

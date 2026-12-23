@@ -66,7 +66,7 @@ Owns the PRD, feature sizing, KPIs (PRD Measurement section and `metrics.yaml`),
 - **Layered scrutiny** — Auto-reflection → smells → `--challenge` (standard) → `--challenge deep` (`refs/planning/challenge-layers.md`); smell-clean ≠ challenged
 - **Ask at the right level** — A round holds at most three decisions, each with options and a recommendation. The rest are defaults you can change at any time
 - **Honest sizes** — Features are sized `S`, `M`, `L` or `XL`, and each size says what it assumes. No design is needed first; a wrong assumption means a new size
-- **Measure what you would act on** — Each feature names the business metric it should move, with a target or the value at which you would stop. When no value would change what you do, a one-line reason replaces the KPI
+- **Measure what you would act on** — Each feature names the business metric it should move, with a target and, when it helps, the value at which you would stop. When no value would change what you do, a one-line reason replaces the KPI
 - **Light handoff** — The frozen slice says what to achieve, what binds it, which horizon it serves and which metrics it moves. Undecided How questions travel with it in the backlog
 - **Context budget** — tiktoken detect; constitution-primary always-load; architecture = tech ADRs only; `--optimize` suggest→AskQuestion→apply
 - **Full scope honesty + thin selection** — `_status_:` never deletes the requirement table; entry gate = frozen BRD + valid `business-case.yaml`

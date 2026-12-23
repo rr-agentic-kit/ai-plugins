@@ -45,7 +45,7 @@ Thin ≠ hollow. A slice is hollow when its success signal cannot be observed, o
 |-----------|--------|
 | Smell-fail AC without explicit hold | Refuse |
 | Selected feature without an Effort size, or with a size and no assumptions | Refuse — propose both ([system-design.md](system-design.md)) |
-| Selected feature with neither a Measurement row nor a reason under “No measurement” | Refuse — run `--measure` (inside `--prd` or `--change`: its measurement step), then freeze |
+| Selected feature with neither a Measurement row nor a reason under “No measurement”, or with a row whose KPI is not in `metrics.yaml` | Refuse — run `--measure` (inside `--prd` or `--change`: its measurement step), then freeze |
 | `pins.horizon`, `pins.posture` or `pins.metrics` not settled | Refuse — settle them (Mint step 2) |
 | `open` backlog entry with `owner_skill` `rr-requirements` or `rr-discovery`, due at or before `pins.horizon` | Refuse — settle it (`rr-discovery` entries there), or the user postpones it |
 | Undecided choice that is structural, or that an Effort assumption rests on, with no `dec-NNN` entry | Refuse — record it first; it may stay undecided |
