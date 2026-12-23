@@ -1,4 +1,4 @@
-"""Refresh phase ``status.yaml`` after wording-only absorb (``--sync-status``).
+"""Refresh area ``status.yaml`` after wording-only absorb (``--sync-status``).
 
 Open (``rev: ?``) stems get ``digest`` recomputed from the parsed docs, stale
 ``challenge`` rows go ``dirty``, and ``mint_hash`` is recomputed when it was

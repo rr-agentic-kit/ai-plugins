@@ -1,13 +1,22 @@
-"""Layout migrate: phase-first, track subdirs, legacy docs/plans/."""
+"""Layout migration: every older docs layout to business/requirements/solution.
+
+Scenario tests go through ``_migrate``, which asserts the contract that matters
+most on every run: no file content disappears and ``tasks/`` is untouched.
+"""
 
 from __future__ import annotations
 
+import json
+import os
+from collections import Counter
 from pathlib import Path
 
 import pytest
 import validate_planning_script as vp
 from validate_planning_script import layout_migrate as lm
-from validate_planning_script.layout_migrate import migrate_docs_layout
+from validate_planning_script.layout_migrate import MigrationResult
+
+SLICE = "track: '{track}'\nslice_id: {slice_id}\nwhy: x\n"
 
 
 def _write(path: Path, text: str) -> Path:
@@ -16,216 +25,1095 @@ def _write(path: Path, text: str) -> Path:
     return path
 
 
-def test_migrate_already_ok(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    rr = docs / "rr"
-    rr.mkdir(parents=True)
-    (rr / "rrr-status.yaml").write_text(
-        "track: '0.1'\nphase: discovery\n", encoding="utf-8"
-    )
-    status, message = migrate_docs_layout(docs)
-    assert status == "ok"
-    assert "migrated" in message
+def _tree(root: Path, files: dict[str, str]) -> Path:
+    """Write ``files`` under ``root/docs`` and return the docs dir."""
+    docs = root.resolve() / "docs"
+    docs.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        _write(docs / name, text)
+    return docs
 
 
-def _phase_first_docs(docs: Path) -> None:
-    _write(docs / "discovery" / "brd.md", "# BRD\n")
-    _write(docs / "plan" / "prd.md", "# PRD\n")
-    _write(docs / "rrr-status.yaml", "track: '0.1'\nphase: discovery\nsummary: x\n")
+def _snapshot(root: Path) -> dict[str, bytes | str | None]:
+    """Relative path -> bytes, symlink target, or None for a directory."""
+    found: dict[str, bytes | str | None] = {}
+    for path in sorted(root.rglob("*")):
+        name = path.relative_to(root).as_posix()
+        if path.is_symlink():
+            found[name] = f"-> {os.readlink(path)}"
+        else:
+            found[name] = path.read_bytes() if path.is_file() else None
+    return found
 
 
-def _snapshot(root: Path) -> dict[str, str | None]:
-    """Relative path -> file text (None for directories)."""
+def _files(docs: Path) -> dict[str, str]:
     return {
-        str(p.relative_to(root)): p.read_text(encoding="utf-8") if p.is_file() else None
-        for p in sorted(root.rglob("*"))
+        name: value.decode()
+        for name, value in _snapshot(docs).items()
+        if isinstance(value, bytes)
     }
 
 
-def test_migrate_phase_first_moves_phase_files(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    _write(docs / "discovery" / "brd.md", "# BRD\n")
-    _write(docs / "plan" / "prd.md", "# PRD\n")
-    _write(docs / "rrr-status.yaml", "track: '0.2'\n")
-
-    status, message = migrate_docs_layout(docs)
-
-    rr = docs / "rr"
-    assert status == "fixed"
-    assert message == "; ".join(
-        [
-            f"moved {docs / 'discovery' / 'brd.md'} \u2192 {rr / '0.2' / 'discovery' / 'brd.md'}",
-            f"moved {docs / 'plan' / 'prd.md'} \u2192 {rr / '0.2' / 'plan' / 'prd.md'}",
-            f"moved {docs / 'rrr-status.yaml'} \u2192 {rr / 'rrr-status.yaml'}",
-        ]
-    )
-    assert (rr / "0.2" / "discovery" / "brd.md").read_text(encoding="utf-8") == (
-        "# BRD\n"
-    )
-    assert (rr / "0.2" / "plan" / "prd.md").read_text(encoding="utf-8") == "# PRD\n"
-    assert not (docs / "discovery").exists()
-    assert not (docs / "plan").exists()
+def _contents(docs: Path) -> Counter[bytes | str]:
+    """Multiset of file contents; session-state is compared without pointers."""
+    found: Counter[bytes | str] = Counter()
+    for name, value in _snapshot(docs).items():
+        if value is None:
+            continue
+        if name.endswith("session-state.json") and isinstance(value, bytes):
+            value = _without_pointers(value)
+        found[value] += 1
+    return found
 
 
-@pytest.mark.parametrize("with_phase_dir", [True, False])
-def test_migrate_parking_files_move_into_rr(
-    tmp_path: Path, with_phase_dir: bool
-) -> None:
-    docs = tmp_path / "docs"
-    _write(docs / "rrr-status.yaml", "track: '0.1'\nphase: discovery\nsummary: x\n")
-    _write(docs / "future.md", "# Future\n")
-    if with_phase_dir:
-        (docs / "discovery").mkdir()
-
-    status, message = migrate_docs_layout(docs)
-
-    rr = docs / "rr"
-    assert status == "fixed"
-    assert message == "; ".join(
-        [
-            f"moved {docs / 'rrr-status.yaml'} \u2192 {rr / 'rrr-status.yaml'}",
-            f"moved {docs / 'future.md'} \u2192 {rr / 'future.md'}",
-        ]
-    )
-    assert (rr / "rrr-status.yaml").read_text(encoding="utf-8") == (
-        "track: '0.1'\nphase: discovery\nsummary: x\n"
-    )
-    assert (rr / "future.md").read_text(encoding="utf-8") == "# Future\n"
-    assert not (docs / "rrr-status.yaml").exists()
-    assert not (docs / "future.md").exists()
+def _without_pointers(raw: bytes) -> bytes:
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return raw
+    if not isinstance(data, dict):
+        return raw
+    data.get("metadata", {}).pop("output_dir", None)
+    for rows in data.get("note_sessions", {}).values():
+        for row in rows:
+            row.pop("sidecar", None)
+    return json.dumps(data, sort_keys=True).encode()
 
 
-def test_migrate_phase_first_second_call_is_idempotent(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    _phase_first_docs(docs)
-    _write(docs / "future.md", "# Future\n")
-    assert migrate_docs_layout(docs)[0] == "fixed"
+def _migrate(docs: Path) -> MigrationResult:
+    """Run the migration and assert nothing was lost, whatever the outcome."""
+    before = _contents(docs)
+    tasks_before = _snapshot(docs / "rr" / "tasks")
+    result = lm.migrate_layout(docs)
+    assert _contents(docs) == before
+    assert _snapshot(docs / "rr" / "tasks") == tasks_before
+    return result
+
+
+def _assert_settled(docs: Path) -> None:
+    """A second run reports ``already migrated`` and changes no byte."""
     after_first = _snapshot(docs)
-
-    status, message = migrate_docs_layout(docs)
-
-    assert (status, message) == ("ok", "already migrated")
+    result = _migrate(docs)
+    assert (result.status, result.message) == ("ok", "already migrated")
     assert _snapshot(docs) == after_first
 
 
-def test_migrate_parking_leftovers_only_reports_fixed(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    _write(docs / "rr" / "rrr-status.yaml", "track: '0.1'\n")
-    _write(docs / "future.md", "# Future\n")
+def _assert_stable_conflicts(docs: Path, first: MigrationResult) -> None:
+    after_first = _snapshot(docs)
+    second = _migrate(docs)
+    assert second.status == "failed"
+    assert second.moves == ()
+    assert {c.src for c in second.conflicts} == {c.src for c in first.conflicts}
+    assert _snapshot(docs) == after_first
 
-    status, message = migrate_docs_layout(docs)
 
-    assert status == "fixed"
-    assert message == (f"moved {docs / 'future.md'} \u2192 {docs / 'rr' / 'future.md'}")
-    assert (docs / "rr" / "future.md").read_text(encoding="utf-8") == "# Future\n"
-    assert not (docs / "future.md").exists()
-    assert (docs / "rr" / "rrr-status.yaml").read_text(encoding="utf-8") == (
-        "track: '0.1'\n"
+def _conflicts(docs: Path, result: MigrationResult) -> list[tuple[str, str, str]]:
+    return [
+        (
+            c.src.relative_to(docs).as_posix(),
+            c.dest.relative_to(docs).as_posix(),
+            c.reason,
+        )
+        for c in result.conflicts
+    ]
+
+
+# One track in the layout rrraw 1.0.0-rc wrote.
+RC_TREE = {
+    "GLOSSARY.md": "# Glossary\n",
+    "rr/rrr-status.yaml": "track: '0.1'\nphase: plan\n",
+    "rr/agent.plan.md": "# tripwire\n",
+    "rr/future.md": "# Future\n",
+    "rr/tech.md": "# Tech\n",
+    "rr/later.md": "# Later\n",
+    "rr/tasks/registry.yaml": "next_id: 3\n",
+    "rr/tasks/slice-001/0001.md": "kernel: docs/rr/0.1/plan/execute-slice.yaml\n",
+    "rr/0.1/discovery/status.yaml": "track: '0.1'\nlevels: {}\n",
+    "rr/0.1/discovery/session-state.json": '{"metadata": {"action": "discover"}}\n',
+    "rr/0.1/discovery/items.json": '{"items": []}\n',
+    "rr/0.1/discovery/decision-ledger.yaml": "rationales: {}\n",
+    "rr/0.1/discovery/brd.notes.yaml": "doc_type: brd\n",
+    "rr/0.1/discovery/brd.challenge.report.md": "# Challenge: brd\n",
+    "rr/0.1/discovery/raw-history/2026-08-15T185203Z.yaml": "turns: [1]\n",
+    "rr/0.1/discovery/executive-summary.md": "# ES\n",
+    "rr/0.1/discovery/mrd.md": "# MRD\n",
+    "rr/0.1/discovery/brd.md": "# BRD\n",
+    "rr/0.1/discovery/business-case.yaml": "vision: v\n",
+    "rr/0.1/discovery/assumptions.md": "# Assumptions\n",
+    "rr/0.1/discovery/my own notes.txt": "mine\n",
+    "rr/0.1/plan/status.yaml": "track: '0.1'\nlevels: {prd: {}}\n",
+    "rr/0.1/plan/session-state.json": '{"metadata": {"action": "plan"}}\n',
+    "rr/0.1/plan/items.json": '{"items": [2]}\n',
+    "rr/0.1/plan/decision-ledger.yaml": "rationales: {r-001: {}}\n",
+    "rr/0.1/plan/prd.notes.yaml": "doc_type: prd\n",
+    "rr/0.1/plan/raw-history/2026-09-01T000000Z.yaml": "turns: [2]\n",
+    "rr/0.1/plan/prd.md": "# PRD\n",
+    "rr/0.1/plan/prd.challenge.report.md": "# Challenge: prd\n",
+    "rr/0.1/plan/research-report.md": "# Research\n",
+    "rr/0.1/plan/constitution.md": "# Constitution\n",
+    "rr/0.1/plan/constitution.challenge.report.md": "# Challenge: constitution\n",
+    "rr/0.1/plan/constitution/storage.md": "# Shard\n",
+    "rr/0.1/plan/architecture.md": "# Architecture\n",
+    "rr/0.1/plan/architecture.v2.md": "# Architecture v2\n",
+    "rr/0.1/plan/architecture.notes.yaml": "doc_type: architecture\n",
+    "rr/0.1/plan/adrs/ADR-1.md": "# ADR 1\n",
+    "rr/0.1/plan/deltas/PRD-3.md": "# Delta\n",
+    "rr/0.1/plan/execute-slice.yaml": SLICE.format(track="0.1", slice_id="slice-001"),
+}
+RC_MOVES = {
+    "GLOSSARY.md": "GLOSSARY.md",
+    "rr/rrr-status.yaml": "rr/status.yaml",
+    "rr/agent.plan.md": "rr/agent.plan.md",
+    "rr/future.md": "rr/inbox/future.md",
+    "rr/tech.md": "rr/inbox/tech.md",
+    "rr/later.md": "rr/inbox/later.md",
+    "rr/tasks/registry.yaml": "rr/tasks/registry.yaml",
+    "rr/tasks/slice-001/0001.md": "rr/tasks/slice-001/0001.md",
+    "rr/0.1/discovery/status.yaml": "rr/0.1/business/_state/status.yaml",
+    "rr/0.1/discovery/session-state.json": "rr/0.1/business/_state/session-state.json",
+    "rr/0.1/discovery/items.json": "rr/0.1/business/_state/items.json",
+    "rr/0.1/discovery/decision-ledger.yaml": (
+        "rr/0.1/business/_state/decision-ledger.yaml"
+    ),
+    "rr/0.1/discovery/brd.notes.yaml": "rr/0.1/business/_state/brd.notes.yaml",
+    "rr/0.1/discovery/brd.challenge.report.md": (
+        "rr/0.1/business/_state/brd.challenge.report.md"
+    ),
+    "rr/0.1/discovery/raw-history/2026-08-15T185203Z.yaml": (
+        "rr/0.1/business/_state/raw-history/2026-08-15T185203Z.yaml"
+    ),
+    "rr/0.1/discovery/executive-summary.md": "rr/0.1/business/executive-summary.md",
+    "rr/0.1/discovery/mrd.md": "rr/0.1/business/mrd.md",
+    "rr/0.1/discovery/brd.md": "rr/0.1/business/brd.md",
+    "rr/0.1/discovery/business-case.yaml": "rr/0.1/business/business-case.yaml",
+    "rr/0.1/discovery/assumptions.md": "rr/0.1/business/assumptions.md",
+    "rr/0.1/discovery/my own notes.txt": "rr/0.1/business/my own notes.txt",
+    "rr/0.1/plan/status.yaml": "rr/0.1/requirements/_state/status.yaml",
+    "rr/0.1/plan/session-state.json": "rr/0.1/requirements/_state/session-state.json",
+    "rr/0.1/plan/items.json": "rr/0.1/requirements/_state/items.json",
+    "rr/0.1/plan/decision-ledger.yaml": (
+        "rr/0.1/requirements/_state/decision-ledger.yaml"
+    ),
+    "rr/0.1/plan/prd.notes.yaml": "rr/0.1/requirements/_state/prd.notes.yaml",
+    "rr/0.1/plan/raw-history/2026-09-01T000000Z.yaml": (
+        "rr/0.1/requirements/_state/raw-history/2026-09-01T000000Z.yaml"
+    ),
+    "rr/0.1/plan/prd.md": "rr/0.1/requirements/prd.md",
+    "rr/0.1/plan/prd.challenge.report.md": (
+        "rr/0.1/requirements/_state/prd.challenge.report.md"
+    ),
+    "rr/0.1/plan/research-report.md": "rr/0.1/requirements/research-report.md",
+    "rr/0.1/plan/constitution.md": "rr/0.1/solution/constitution.md",
+    "rr/0.1/plan/constitution.challenge.report.md": (
+        "rr/0.1/solution/_state/constitution.challenge.report.md"
+    ),
+    "rr/0.1/plan/constitution/storage.md": "rr/0.1/solution/constitution/storage.md",
+    "rr/0.1/plan/architecture.md": "rr/0.1/solution/architecture.md",
+    "rr/0.1/plan/architecture.v2.md": "rr/0.1/solution/architecture.v2.md",
+    "rr/0.1/plan/architecture.notes.yaml": (
+        "rr/0.1/solution/_state/architecture.notes.yaml"
+    ),
+    "rr/0.1/plan/adrs/ADR-1.md": "rr/0.1/solution/adrs/ADR-1.md",
+    "rr/0.1/plan/deltas/PRD-3.md": "rr/0.1/solution/deltas/PRD-3.md",
+    "rr/0.1/plan/execute-slice.yaml": "rr/slices/slice-001/slice.yaml",
+}
+
+
+# --- the happy path -----------------------------------------------------------
+
+
+def test_track_phase_layout_moves_to_area_layout(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, RC_TREE)
+
+    result = _migrate(docs)
+
+    assert result.status == "fixed"
+    assert result.conflicts == ()
+    assert _files(docs) == {RC_MOVES[name]: text for name, text in RC_TREE.items()}
+    assert not (docs / "rr" / "0.1" / "discovery").exists()
+    assert not (docs / "rr" / "0.1" / "plan").exists()
+
+
+def test_second_run_reports_already_migrated(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, RC_TREE)
+    _migrate(docs)
+    _assert_settled(docs)
+
+
+def test_message_names_every_move(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, {"rr/0.1/plan/prd.md": "# PRD\n"})
+    result = _migrate(docs)
+    rr = docs / "rr" / "0.1"
+    assert result.message == (
+        f"moved {rr / 'plan' / 'prd.md'} → {rr / 'requirements' / 'prd.md'}"
     )
 
 
-def test_migrate_parking_collision_preserves_both_files(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    _write(docs / "rr" / "rrr-status.yaml", "track: '0.1'\n")
-    _write(docs / "rr" / "future.md", "# curated future\n")
-    _write(docs / "future.md", "# stray future\n")
+def test_tasks_stay_untouched_and_never_appear_in_the_plan(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, RC_TREE)
+    tasks = docs / "rr" / "tasks"
+    _write(tasks / "slice-001" / "plan" / "prd.md", "looks legacy, is not\n")
+    before = _snapshot(tasks)
 
-    status, message = migrate_docs_layout(docs)
+    plan = lm.plan_migration(docs)
+    _migrate(docs)
 
-    assert (status, message) == ("ok", "already migrated")
-    assert (docs / "rr" / "future.md").read_text(encoding="utf-8") == (
-        "# curated future\n"
+    assert _snapshot(tasks) == before
+    assert not any(move.src.is_relative_to(tasks) for move in plan.moves)
+
+
+@pytest.mark.parametrize("legacy", ["plans", "planning"])
+def test_flat_layout_goes_straight_to_areas(tmp_path: Path, legacy: str) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            f"{legacy}/executive-summary.md": "# ES\n",
+            f"{legacy}/prd.md": "# PRD\n",
+            f"{legacy}/architecture.md": "# Arch\n",
+            f"{legacy}/deltas/PRD-1.md": "# Delta\n",
+            f"{legacy}/status.yaml": "track: '0.3'\nlevels: {}\n",
+            f"{legacy}/future.md": "# Future\n",
+            f"{legacy}/0.4/mrd.md": "# MRD next\n",
+            f"{legacy}/0.4/prd.md": "# PRD next\n",
+        },
     )
-    assert (docs / "future.md").read_text(encoding="utf-8") == "# stray future\n"
 
+    assert _migrate(docs).status == "fixed"
 
-def test_migrate_targets_without_moves_report_ok(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    (docs / "discovery").mkdir(parents=True)
-
-    status, message = migrate_docs_layout(docs)
-
-    assert (status, message) == ("ok", "already migrated")
-    assert not (docs / "discovery").exists()
-    assert _snapshot(docs) == {
-        "rr": None,
-        "rr/0.1": None,
-        "rr/0.1/discovery": None,
+    assert _files(docs) == {
+        "rr/0.3/business/executive-summary.md": "# ES\n",
+        "rr/0.3/requirements/prd.md": "# PRD\n",
+        "rr/0.3/solution/architecture.md": "# Arch\n",
+        "rr/0.3/solution/deltas/PRD-1.md": "# Delta\n",
+        "rr/0.3/business/_state/status.yaml": "track: '0.3'\nlevels: {}\n",
+        "rr/inbox/future.md": "# Future\n",
+        "rr/0.4/business/mrd.md": "# MRD next\n",
+        "rr/0.4/requirements/prd.md": "# PRD next\n",
     }
+    assert not (docs / legacy).exists()
 
 
-def test_migrate_empty_docs_dir_reports_nothing_to_migrate(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    docs.mkdir()
-
-    assert migrate_docs_layout(docs) == ("ok", "nothing to migrate")
-
-
-def test_migrate_phase_first_track_subdirs(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    discovery = docs / "discovery"
-    nxt = discovery / "0.2"
-    nxt.mkdir(parents=True)
-    (nxt / "executive-summary.md").write_text("# ES next\n", encoding="utf-8")
-    (discovery / "brd.md").write_text("# BRD\n", encoding="utf-8")
-    (docs / "rrr-status.yaml").write_text(
-        "track: '0.1'\nnext: '0.2'\n", encoding="utf-8"
-    )
-    status, _ = migrate_docs_layout(docs)
-    assert status == "fixed"
-    assert (docs / "rr" / "0.2" / "discovery" / "executive-summary.md").is_file()
-    assert (docs / "rr" / "0.1" / "discovery" / "brd.md").is_file()
-    assert not (docs / "discovery").exists()
-
-
-def test_migrate_legacy_plans(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    plans = docs / "plans"
-    plans.mkdir(parents=True)
-    (plans / "executive-summary.md").write_text("# ES\n", encoding="utf-8")
-    (plans / "prd.md").write_text("# PRD\n", encoding="utf-8")
-    (plans / "architecture.md").write_text("# Arch\n", encoding="utf-8")
-    (plans / "deltas").mkdir()
-    (plans / "deltas" / "PRD-1.md").write_text("# Delta\n", encoding="utf-8")
-    (plans / "status.yaml").write_text("track: '0.1'\nlevels: {}\n", encoding="utf-8")
-    status, _ = migrate_docs_layout(docs)
-    assert status == "fixed"
-    disc = docs / "rr" / "0.1" / "discovery"
-    plan = docs / "rr" / "0.1" / "plan"
-    assert (disc / "executive-summary.md").is_file()
-    assert (plan / "prd.md").is_file()
-    assert (plan / "architecture.md").is_file()
-    assert (plan / "deltas" / "PRD-1.md").is_file()
-    assert (disc / "status.yaml").is_file()
-    assert not plans.exists()
-
-
-def test_find_rrr_status_prefers_rr(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    docs.mkdir()
-    legacy = docs / "rrr-status.yaml"
-    legacy.write_text("track: '0.1'\n", encoding="utf-8")
-    assert vp.find_rrr_status_path(docs) == legacy
-    rr = docs / "rr"
-    rr.mkdir()
-    modern = rr / "rrr-status.yaml"
-    modern.write_text("track: '0.2'\n", encoding="utf-8")
-    assert vp.find_rrr_status_path(docs) == modern
-    assert vp.current_track(docs) == "0.2"
-
-
-def test_track_phase_helpers(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    assert vp.rr_root(docs) == docs / "rr"
-    assert vp.tasks_dir(docs) == docs / "rr" / "tasks"
-    assert vp.rrr_status_path(docs) == docs / "rr" / "rrr-status.yaml"
-    assert (
-        vp.track_phase_dir(docs, "0.1", "discovery")
-        == docs / "rr" / "0.1" / "discovery"
+def test_phase_first_layout_goes_straight_to_areas(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "rrr-status.yaml": "track: '0.1'\nnext: '0.2'\n",
+            "later.md": "# Later\n",
+            "discovery/brd.md": "# BRD\n",
+            "discovery/status.yaml": "track: '0.1'\n",
+            "discovery/0.2/executive-summary.md": "# ES next\n",
+            "plan/prd.md": "# PRD\n",
+            "plan/constitution.md": "# Law\n",
+        },
     )
 
+    assert _migrate(docs).status == "fixed"
 
-# --- _track_from_status_file / resolve_migrate_track -------------------------
+    assert _files(docs) == {
+        "rr/status.yaml": "track: '0.1'\nnext: '0.2'\n",
+        "rr/inbox/later.md": "# Later\n",
+        "rr/0.1/business/brd.md": "# BRD\n",
+        "rr/0.1/business/_state/status.yaml": "track: '0.1'\n",
+        "rr/0.2/business/executive-summary.md": "# ES next\n",
+        "rr/0.1/requirements/prd.md": "# PRD\n",
+        "rr/0.1/solution/constitution.md": "# Law\n",
+    }
+    _assert_settled(docs)
+
+
+def test_several_tracks_migrate_into_their_own_dirs(tmp_path: Path) -> None:
+    tracks = ("0.1", "0.2", "0.10")
+    files = {"rr/rrr-status.yaml": "track: '0.10'\n"}
+    for track in tracks:
+        files[f"rr/{track}/discovery/brd.md"] = f"# BRD {track}\n"
+        files[f"rr/{track}/plan/prd.md"] = f"# PRD {track}\n"
+        files[f"rr/{track}/plan/execute-slice.yaml"] = SLICE.format(
+            track=track, slice_id=f"s-{track}"
+        )
+    docs = _tree(tmp_path, files)
+
+    assert _migrate(docs).status == "fixed"
+
+    after = _files(docs)
+    for track in tracks:
+        assert after[f"rr/{track}/business/brd.md"] == f"# BRD {track}\n"
+        assert after[f"rr/{track}/requirements/prd.md"] == f"# PRD {track}\n"
+        assert f"slice_id: s-{track}\n" in after[f"rr/slices/s-{track}/slice.yaml"]
+    assert len(after) == len(files)
+
+
+def test_partially_migrated_tree_is_completed(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/status.yaml": "track: '0.1'\n",
+            "rr/0.1/business/brd.md": "# BRD\n",
+            "rr/0.1/discovery/mrd.md": "# MRD\n",
+            "rr/0.1/discovery/raw-history/b.yaml": "b\n",
+            "rr/0.1/business/_state/raw-history/a.yaml": "a\n",
+        },
+    )
+
+    assert _migrate(docs).status == "fixed"
+
+    assert _files(docs) == {
+        "rr/status.yaml": "track: '0.1'\n",
+        "rr/0.1/business/brd.md": "# BRD\n",
+        "rr/0.1/business/mrd.md": "# MRD\n",
+        "rr/0.1/business/_state/raw-history/a.yaml": "a\n",
+        "rr/0.1/business/_state/raw-history/b.yaml": "b\n",
+    }
+    _assert_settled(docs)
+
+
+# --- nothing to do ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "files",
+    [{}, {"README.md": "# Docs\n"}, {"rr/tasks/registry.yaml": "next_id: 1\n"}],
+)
+def test_no_layout_reports_nothing_to_migrate(
+    tmp_path: Path, files: dict[str, str]
+) -> None:
+    docs = _tree(tmp_path, files)
+    before = _snapshot(docs)
+    result = _migrate(docs)
+    assert (result.status, result.message) == ("ok", "nothing to migrate")
+    assert _snapshot(docs) == before
+
+
+def test_missing_docs_dir_is_not_created(tmp_path: Path) -> None:
+    result = lm.migrate_layout(tmp_path / "docs")
+    assert (result.status, result.message) == ("ok", "nothing to migrate")
+    assert not (tmp_path / "docs").exists()
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "rr/status.yaml",
+        "rr/0.1/business/brd.md",
+        "rr/0.1/solution/constitution.md",
+        "rr/slices/s-1/slice.yaml",
+        "rr/inbox/later.md",
+    ],
+)
+def test_new_layout_alone_is_already_migrated(tmp_path: Path, name: str) -> None:
+    _assert_settled(_tree(tmp_path, {name: "x\n"}))
+
+
+def test_empty_legacy_dirs_are_removed_once(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, {"rr/status.yaml": "track: '0.1'\n"})
+    (docs / "rr" / "0.1" / "plan" / "deltas").mkdir(parents=True)
+    result = _migrate(docs)
+    assert result.status == "fixed"
+    assert result.message == f"removed empty {docs / 'rr' / '0.1' / 'plan'}"
+    assert not (docs / "rr" / "0.1" / "plan").exists()
+    _assert_settled(docs)
+
+
+# --- conflicts: never overwrite, never lose -----------------------------------
+
+
+def test_existing_destination_is_never_overwritten(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/0.1/plan/prd.md": "# old PRD\n",
+            "rr/0.1/plan/research-report.md": "# Research\n",
+            "rr/0.1/requirements/prd.md": "# curated PRD\n",
+        },
+    )
+
+    result = _migrate(docs)
+
+    assert result.status == "failed"
+    assert _conflicts(docs, result) == [
+        ("rr/0.1/plan/prd.md", "rr/0.1/requirements/prd.md", "destination exists")
+    ]
+    assert _files(docs) == {
+        "rr/0.1/plan/prd.md": "# old PRD\n",
+        "rr/0.1/requirements/prd.md": "# curated PRD\n",
+        "rr/0.1/requirements/research-report.md": "# Research\n",
+    }
+    assert str(docs / "rr/0.1/plan/prd.md") in result.message
+    assert str(docs / "rr/0.1/requirements/prd.md") in result.message
+    _assert_stable_conflicts(docs, result)
+
+
+def test_two_sources_for_one_destination_both_stay(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/rrr-status.yaml": "track: '0.1'\n",
+            "plans/prd.md": "# flat\n",
+            "plan/prd.md": "# phase first\n",
+            "rr/0.1/plan/prd.md": "# track first\n",
+        },
+    )
+
+    result = _migrate(docs)
+
+    dest = "rr/0.1/requirements/prd.md"
+    reason = "more than one source maps to this destination"
+    assert _conflicts(docs, result) == [
+        ("plan/prd.md", dest, reason),
+        ("plans/prd.md", dest, reason),
+        ("rr/0.1/plan/prd.md", dest, reason),
+    ]
+    assert not (docs / dest).exists()
+    _assert_stable_conflicts(docs, result)
+
+
+def test_loose_inbox_copies_conflict_instead_of_picking_one(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "future.md": "# stray\n",
+            "rr/future.md": "# curated\n",
+            "rr/status.yaml": "track: '0.1'\n",
+        },
+    )
+    result = _migrate(docs)
+    assert {src for src, _, _ in _conflicts(docs, result)} == {
+        "future.md",
+        "rr/future.md",
+    }
+    _assert_stable_conflicts(docs, result)
+
+
+@pytest.mark.parametrize("dangling", [True, False])
+def test_symlink_at_destination_counts_as_occupied(
+    tmp_path: Path, dangling: bool
+) -> None:
+    docs = _tree(tmp_path, {"rr/0.1/plan/prd.md": "# PRD\n"})
+    outside = tmp_path / "elsewhere.md"
+    if not dangling:
+        outside.write_text("outside\n", encoding="utf-8")
+    link = docs / "rr" / "0.1" / "requirements" / "prd.md"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(outside)
+
+    result = _migrate(docs)
+
+    assert result.status == "failed"
+    assert link.is_symlink()
+    assert outside.exists() is not dangling
+    assert (docs / "rr/0.1/plan/prd.md").read_text(encoding="utf-8") == "# PRD\n"
+    _assert_stable_conflicts(docs, result)
+
+
+def test_symlinked_source_file_is_reported_and_left(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, {"rr/0.1/plan/prd.md": "# PRD\n"})
+    target = _write(tmp_path / "shared.md", "shared\n")
+    link = docs / "rr" / "0.1" / "plan" / "constitution.md"
+    link.symlink_to(target)
+
+    result = _migrate(docs)
+
+    assert _conflicts(docs, result) == [
+        (
+            "rr/0.1/plan/constitution.md",
+            "rr/0.1/solution/constitution.md",
+            "source is a symlink (not followed)",
+        )
+    ]
+    assert link.is_symlink()
+    assert target.read_text(encoding="utf-8") == "shared\n"
+    assert (docs / "rr/0.1/requirements/prd.md").is_file()
+    _assert_stable_conflicts(docs, result)
+
+
+@pytest.mark.parametrize("link", ["plan", "plans", "rr/0.1/plan", "rr/0.1", "rr"])
+def test_symlinked_source_dir_is_not_followed(tmp_path: Path, link: str) -> None:
+    docs = _tree(tmp_path, {})
+    outside = tmp_path / "outside"
+    inner = {"rr": "0.1/plan/prd.md", "rr/0.1": "plan/prd.md"}.get(link, "prd.md")
+    _write(outside / inner, "# PRD\n")
+    (docs / link).parent.mkdir(parents=True, exist_ok=True)
+    (docs / link).symlink_to(outside, target_is_directory=True)
+
+    result = _migrate(docs)
+
+    assert result.status == "failed"
+    assert [src for src, _, _ in _conflicts(docs, result)] == [link]
+    assert (outside / inner).read_text(encoding="utf-8") == "# PRD\n"
+    assert (docs / link).is_symlink()
+    _assert_stable_conflicts(docs, result)
+
+
+def test_migrated_project_behind_a_symlinked_rr_is_fine(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, {})
+    outside = tmp_path / "outside"
+    _write(outside / "status.yaml", "track: '0.1'\n")
+    (docs / "rr").symlink_to(outside, target_is_directory=True)
+    result = _migrate(docs)
+    assert (result.status, result.message) == ("ok", "already migrated")
+
+
+def test_destination_dir_leading_outside_docs_is_refused(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, {"rr/0.1/plan/prd.md": "# PRD\n"})
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (docs / "rr" / "0.1" / "requirements").symlink_to(outside)
+    result = _migrate(docs)
+    assert result.status == "failed"
+    assert list(outside.iterdir()) == []
+    assert (docs / "rr/0.1/plan/prd.md").is_file()
+
+
+def test_destination_dir_that_is_a_file_is_a_conflict(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path, {"rr/0.1/plan/prd.md": "# PRD\n", "rr/0.1/requirements": "a file\n"}
+    )
+    result = _migrate(docs)
+    assert "is not a directory" in result.conflicts[0].reason
+    _assert_stable_conflicts(docs, result)
+
+
+def test_file_and_directory_wanting_one_name_both_stay(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/rrr-status.yaml": "track: '0.1'\n",
+            "plans/deltas": "a file named deltas\n",
+            "plan/deltas/PRD-1.md": "# Delta\n",
+        },
+    )
+    result = _migrate(docs)
+    assert {src for src, _, _ in _conflicts(docs, result)} == {
+        "plans/deltas",
+        "plan/deltas/PRD-1.md",
+    }
+    _assert_stable_conflicts(docs, result)
+
+
+@pytest.mark.parametrize(
+    ("files", "stays"),
+    [
+        (["plan/prd.md", "plan/prd.yaml"], "plan/prd.yaml"),
+        (["plan/prd.md", "requirements/prd.yaml"], "plan/prd.md"),
+        (["plan/prd.yaml", "requirements/prd.md"], "plan/prd.yaml"),
+        (
+            ["discovery/executive-summary.yaml", "discovery/exec-summary.md"],
+            "discovery/executive-summary.yaml",
+        ),
+        (
+            ["discovery/executive-summary.md", "discovery/exec-summary.md"],
+            "discovery/exec-summary.md",
+        ),
+    ],
+)
+def test_second_copy_of_one_doc_survives_the_canonical_rewrite(
+    tmp_path: Path, files: list[str], stays: str
+) -> None:
+    """``--rewrite`` folds these names into one file, so only one may move in."""
+    docs = _tree(tmp_path, {f"rr/0.1/{name}": f"title: {name}\n" for name in files})
+    result = lm.migrate_layout(docs)
+    assert [src for src, _, _ in _conflicts(docs, result)] == [f"rr/0.1/{stays}"]
+    assert (docs / "rr/0.1" / stays).read_text(encoding="utf-8") == (
+        f"title: {stays}\n"
+    )
+    assert len(_files(docs)) == 2
+
+
+def test_os_litter_never_becomes_a_conflict(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/0.1/plan/prd.md": "# PRD\n",
+            "rr/0.1/plan/.DS_Store": "old\n",
+            "rr/0.1/requirements/.DS_Store": "new\n",
+            "rr/0.1/discovery/.DS_Store": "disc\n",
+        },
+    )
+    result = _migrate(docs)
+    assert result.status == "fixed"
+    after = _files(docs)
+    assert after["rr/0.1/plan/.DS_Store"] == "old\n"
+    assert after["rr/0.1/requirements/.DS_Store"] == "new\n"
+    assert after["rr/0.1/business/.DS_Store"] == "disc\n"
+    _assert_settled(docs)
+
+
+# --- slices -------------------------------------------------------------------
+
+
+def test_same_slice_id_in_two_tracks_stays_in_both(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            f"rr/{track}/plan/execute-slice.yaml": SLICE.format(
+                track=track, slice_id="slice-001"
+            )
+            for track in ("0.1", "0.2")
+        },
+    )
+    result = _migrate(docs)
+    assert [src for src, _, _ in _conflicts(docs, result)] == [
+        "rr/0.1/plan/execute-slice.yaml",
+        "rr/0.2/plan/execute-slice.yaml",
+    ]
+    assert not (docs / "rr" / "slices").exists()
+    _assert_stable_conflicts(docs, result)
+
+
+def test_slice_id_already_taken_is_a_conflict(tmp_path: Path) -> None:
+    taken = SLICE.format(track="0.1", slice_id="slice-001")
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/slices/slice-001/slice.yaml": taken,
+            "rr/0.2/plan/execute-slice.yaml": SLICE.format(
+                track="0.2", slice_id="slice-001"
+            ),
+        },
+    )
+    result = _migrate(docs)
+    assert [reason for _, _, reason in _conflicts(docs, result)] == [
+        "destination exists"
+    ]
+    assert _files(docs)["rr/slices/slice-001/slice.yaml"] == taken
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "track: '0.1'\n",
+        "track: '0.1'\nslice_id:\n",
+        "track: '0.1'\nslice_id: ''\n",
+        "track: '0.1'\nslice_id: ../x\n",
+        "track: '0.1'\nslice_id: /tmp/x\n",
+        "track: '0.1'\nslice_id: a/b\n",
+        "track: '0.1'\nslice_id: 'a\\b'\n",
+        "track: '0.1'\nslice_id: .hidden\n",
+        "track: '0.1'\nslice_id: a..b\n",
+        "track: '0.1'\nslice_id: 'x '\n",
+        "track: '0.1'\nslice_id: 7\n",
+        "track: '0.1'\nslice_id: [a]\n",
+        f"track: '0.1'\nslice_id: {'x' * 300}\n",
+        "- a\n- list\n",
+        "slice_id: [unclosed\n",
+        "slice_id: s-1\nwhen: 2026-13-45\n",
+        "track: '0.2'\nslice_id: s-1\n",
+        "slice_id: s-1\n",
+    ],
+)
+def test_unusable_slice_file_is_left_in_place(tmp_path: Path, content: str) -> None:
+    docs = _tree(tmp_path, {"rr/0.1/plan/execute-slice.yaml": content})
+    outer = _snapshot(tmp_path)
+    result = _migrate(docs)
+    assert result.status == "failed"
+    assert [src for src, _, _ in _conflicts(docs, result)] == [
+        "rr/0.1/plan/execute-slice.yaml"
+    ]
+    assert _snapshot(tmp_path) == outer
+
+
+# --- session-state pointers ---------------------------------------------------
+
+
+def _session(output_dir: str, sidecar: str) -> str:
+    return json.dumps(
+        {
+            "metadata": {
+                "output_dir": output_dir,
+                "raw_history_path": "raw-history/a.yaml",
+                "note": "see docs/rr/0.1/discovery/ and ../plan/prd.notes.yaml",
+            },
+            "note_sessions": {"prd": [{"id": "n-001", "sidecar": sidecar}]},
+            "decisions": [{"text": "naïve → kept"}],
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("output_dir", "expected"),
+    [
+        ("docs/rr/0.1/discovery", "docs/rr/0.1/business"),
+        ("docs/rr/0.1/discovery/", "docs/rr/0.1/business/"),
+        ("/other/clone/docs/rr/0.1/plan/", "/other/clone/docs/rr/0.1/requirements/"),
+        ("{PROJECT_ROOT}/docs/discovery", "{PROJECT_ROOT}/docs/rr/0.1/business"),
+        ("docs/plans", "docs/rr/0.1/business"),
+        ("docs/rr/0.1/business/", "docs/rr/0.1/business/"),
+        ("docs/.", "docs/."),
+        ("out/elsewhere", "out/elsewhere"),
+    ],
+)
+def test_session_output_dir_follows_the_move(
+    tmp_path: Path, output_dir: str, expected: str
+) -> None:
+    docs = _tree(
+        tmp_path,
+        {"rr/0.1/discovery/session-state.json": _session(output_dir, "x.yaml")},
+    )
+    _migrate(docs)
+    moved = docs / "rr/0.1/business/_state/session-state.json"
+    data = json.loads(moved.read_text(encoding="utf-8"))
+    assert data["metadata"]["output_dir"] == expected
+
+
+def test_session_pointers_resolve_and_other_content_is_unchanged(
+    tmp_path: Path,
+) -> None:
+    raw = _session("docs/rr/0.1/discovery", "../plan/prd.notes.yaml")
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/0.1/discovery/session-state.json": raw,
+            "rr/0.1/discovery/raw-history/a.yaml": "turns: []\n",
+            "rr/0.1/plan/prd.notes.yaml": "doc_type: prd\n",
+        },
+    )
+    _migrate(docs)
+    state = docs / "rr/0.1/business/_state"
+    data = json.loads((state / "session-state.json").read_text(encoding="utf-8"))
+    sidecar = data["note_sessions"]["prd"][0]["sidecar"]
+    assert sidecar == "../../requirements/_state/prd.notes.yaml"
+    assert (state / sidecar).resolve().is_file()
+    assert (state / data["metadata"]["raw_history_path"]).is_file()
+    expected = json.loads(raw)
+    expected["metadata"]["output_dir"] = "docs/rr/0.1/business"
+    expected["note_sessions"]["prd"][0]["sidecar"] = sidecar
+    assert data == expected
+
+
+def test_session_pointer_follows_a_note_that_stayed_behind(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/0.1/discovery/session-state.json": _session(
+                "docs/rr/0.1/discovery", "../plan/prd.notes.yaml"
+            ),
+            "rr/0.1/plan/prd.notes.yaml": "old notes\n",
+            "rr/0.1/requirements/_state/raw-history/x.yaml": "x\n",
+        },
+    )
+    blocker = docs / "rr/0.1/requirements/_state/prd.notes.yaml"
+    blocker.symlink_to(tmp_path / "missing")
+    _migrate(docs)
+    state = docs / "rr/0.1/business/_state"
+    data = json.loads((state / "session-state.json").read_text(encoding="utf-8"))
+    sidecar = state / data["note_sessions"]["prd"][0]["sidecar"]
+    assert sidecar.resolve().read_text(encoding="utf-8") == "old notes\n"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "{not json",
+        "[1, 2]",
+        '{"metadata": null, "note_sessions": []}',
+        '{"metadata": {"output_dir": 3}, "note_sessions": {"prd": [{"sidecar": 1}]}}',
+        '{"metadata": {"output_dir": "docs/rr/0.1/plan"}, "a": 1, "a": 2}',
+        '{"metadata":{"output_dir":"elsewhere"}}',
+    ],
+)
+def test_session_without_known_pointers_moves_byte_identical(
+    tmp_path: Path, raw: str
+) -> None:
+    docs = _tree(tmp_path, {"rr/0.1/plan/session-state.json": raw})
+    assert lm.migrate_layout(docs).status == "fixed"
+    assert _files(docs) == {"rr/0.1/requirements/_state/session-state.json": raw}
+
+
+# --- interrupted runs ---------------------------------------------------------
+
+
+def _fail_rename_at(monkeypatch: pytest.MonkeyPatch, call: int) -> None:
+    real = os.rename
+    calls = 0
+
+    def rename(src: object, dest: object) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == call:
+            raise OSError(28, "No space left on device")
+        real(src, dest)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(lm.os, "rename", rename)
+
+
+FLAT_TREE = {
+    "plans/brd.md": "# BRD\n",
+    "plans/prd.md": "# PRD\n",
+    "plans/constitution.md": "# Law\n",
+    "plans/status.yaml": "track: '0.7'\n",
+    "plans/items.json": '{"items": []}\n',
+    "plans/session-state.json": _session("docs/plans", "prd.notes.yaml"),
+    "plans/prd.notes.yaml": "doc_type: prd\n",
+    "plans/notes.txt": "mine\n",
+}
+FLAT_PLAN_ONLY = {
+    name: text for name, text in FLAT_TREE.items() if name != "plans/brd.md"
+}
+
+
+@pytest.mark.parametrize("files", [RC_TREE, FLAT_TREE, FLAT_PLAN_ONLY])
+def test_any_interruption_loses_nothing_and_a_rerun_finishes(
+    tmp_path: Path, files: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reference = _tree(tmp_path / "reference", files)
+    total = len(_migrate(reference).moves)
+    want = _files(reference)
+
+    for call in range(1, total + 1):
+        docs = _tree(tmp_path / f"run-{call}", files)
+        with monkeypatch.context() as patch:
+            _fail_rename_at(patch, call)
+            broken = _migrate(docs)
+        assert broken.status == "failed"
+        assert broken.interrupted
+        assert "No space left" in broken.message
+        assert len(broken.moves) == call - 1
+
+        assert _migrate(docs).status == "fixed"
+        assert _files(docs) == want
+        _assert_settled(docs)
+
+
+def test_session_state_is_restored_when_repointing_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raw = _session("docs/rr/0.1/plan", "x.yaml")
+    docs = _tree(tmp_path, {"rr/0.1/plan/session-state.json": raw})
+
+    def broken(_src: object, _dest: object) -> None:
+        raise OSError("disk error")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(lm.os, "replace", broken)
+        assert lm.migrate_layout(docs).interrupted
+    assert _files(docs) == {"rr/0.1/plan/session-state.json": raw}
+    assert lm.migrate_layout(docs).status == "fixed"
+
+
+def test_unreadable_tree_moves_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    docs = _tree(tmp_path, RC_TREE)
+    before = _snapshot(docs)
+
+    def denied(_docs: Path) -> object:
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(lm, "plan_migration", denied)
+    result = lm.migrate_layout(docs)
+    assert (result.status, result.interrupted) == ("failed", True)
+    assert _snapshot(docs) == before
+
+
+def test_destination_appearing_after_planning_is_not_overwritten(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    docs = _tree(tmp_path, {"rr/0.1/plan/prd.md": "# PRD\n"})
+    plan = lm.plan_migration(docs)
+    _write(docs / "rr/0.1/requirements/prd.md", "# raced\n")
+    monkeypatch.setattr(lm, "plan_migration", lambda _docs: plan)
+    result = _migrate(docs)
+    assert [c.reason for c in result.conflicts] == ["destination exists"]
+
+
+def test_failed_canonical_rewrite_is_reported_after_the_move(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    docs = _tree(tmp_path, {"rr/0.1/plan/prd.md": "# PRD\n"})
+
+    def broken(_dir: Path, *, empty_ok: bool) -> None:
+        raise ValueError("bad frontmatter")
+
+    monkeypatch.setattr(lm, "rewrite_planning_dir", broken)
+    result = _migrate(docs)
+    assert result.status == "failed"
+    assert not result.interrupted
+    assert "bad frontmatter" in result.message
+    assert (docs / "rr/0.1/requirements/prd.md").is_file()
+
+
+def test_rewrite_only_touches_dirs_that_received_cascade_docs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/0.1/plan/prd.md": "# PRD\n",
+            "rr/0.1/plan/constitution.md": "# Law\n",
+            "rr/0.1/discovery/assumptions.md": "# A\n",
+            "rr/0.1/business/brd.md": "# BRD\n",
+            "rr/0.2/requirements/prd.md": "# PRD next\n",
+        },
+    )
+    seen: list[Path] = []
+    monkeypatch.setattr(
+        lm, "rewrite_planning_dir", lambda path, **_kw: seen.append(path)
+    )
+    _migrate(docs)
+    assert seen == [docs / "rr/0.1/requirements"]
+
+
+# --- dry run ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("files", [RC_TREE, FLAT_TREE])
+def test_plan_writes_nothing_and_matches_the_executed_moves(
+    tmp_path: Path, files: dict[str, str]
+) -> None:
+    docs = _tree(tmp_path, files)
+    before = _snapshot(tmp_path)
+
+    plan = lm.plan_migration(docs)
+
+    assert _snapshot(tmp_path) == before
+    assert plan.moves
+    assert _migrate(docs).moves == plan.moves
+
+
+def _cli(root: Path, *flags: str) -> int:
+    return vp.main([*flags, "--repo-root", str(root)])
+
+
+@pytest.mark.parametrize("flag", ["--migrate-layout", "--setup"])
+def test_cli_dry_run_lists_moves_and_leaves_the_tree(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], flag: str
+) -> None:
+    root = tmp_path.resolve()
+    docs = _tree(root, {"rr/0.1/plan/prd.md": "# PRD\n"})
+    before = _snapshot(root)
+
+    assert _cli(root, flag, "--dry-run") == 0
+
+    rr = docs / "rr" / "0.1"
+    assert capsys.readouterr().out.splitlines() == [
+        f"would move\t{rr / 'plan' / 'prd.md'}\t{rr / 'requirements' / 'prd.md'}",
+        f"would rewrite\t{rr / 'requirements'}\tcascade docs to canonical md",
+        "layout migrate\tok\tdry run: 1 move(s), 0 conflict(s), nothing written",
+    ]
+    assert _snapshot(root) == before
+
+
+def test_cli_dry_run_on_a_project_without_docs_creates_nothing(
+    tmp_path: Path,
+) -> None:
+    assert _cli(tmp_path, "--setup", "--dry-run") == 0
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_cli_dry_run_reports_empty_legacy_dir(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = tmp_path.resolve()
+    docs = _tree(root, {})
+    (docs / "discovery").mkdir()
+    assert _cli(root, "--migrate-layout", "--dry-run") == 0
+    assert f"would remove\t{docs / 'discovery'}\t" in capsys.readouterr().out
+    assert (docs / "discovery").is_dir()
+
+
+# --- CLI exit codes and --setup -----------------------------------------------
+
+
+def test_cli_migrate_layout_mints_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    docs = _tree(tmp_path, {"rr/0.1/plan/prd.md": "# PRD\n"})
+    assert _cli(tmp_path, "--migrate-layout") == 0
+    assert capsys.readouterr().out.startswith("layout migrate\tfixed\tmoved ")
+    assert _files(docs) == {"rr/0.1/requirements/prd.md": "# PRD\n"}
+    assert _cli(tmp_path, "--migrate-layout") == 0
+    assert capsys.readouterr().out == "layout migrate\tok\talready migrated\n"
+
+
+@pytest.mark.parametrize("flags", [["--migrate-layout"], ["--setup"]])
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_cli_conflict_exits_1(tmp_path: Path, flags: list[str], dry_run: bool) -> None:
+    docs = _tree(
+        tmp_path,
+        {"rr/0.1/plan/prd.md": "# old\n", "rr/0.1/requirements/prd.md": "# new\n"},
+    )
+    assert _cli(tmp_path, *flags, *(["--dry-run"] if dry_run else [])) == 1
+    assert (docs / "rr/0.1/plan/prd.md").read_text(encoding="utf-8") == "# old\n"
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [["--dry-run"], ["--setup", "--migrate-layout"], ["--rewrite", "--dry-run"]],
+)
+def test_cli_rejects_flag_combinations(tmp_path: Path, flags: list[str]) -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        vp.main([str(tmp_path), *flags])
+    assert excinfo.value.code == 2
+
+
+def test_cli_docs_outside_the_repo_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    outside = _write(tmp_path / "other" / "plan" / "prd.md", "# PRD\n")
+    argv = ["--migrate-layout", "--repo-root", str(repo)]
+    assert vp.main([*argv, "--docs-root", str(outside.parent.parent)]) == 1
+    assert capsys.readouterr().out.startswith("docs root\tfailed\t")
+    assert outside.is_file()
+
+
+def test_setup_stops_before_minting_when_the_migration_is_interrupted(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    docs = _tree(tmp_path, FLAT_TREE)
+    with monkeypatch.context() as patch:
+        _fail_rename_at(patch, 1)
+        assert _cli(tmp_path, "--setup") == 1
+    rows = [line.split("\t")[0] for line in capsys.readouterr().out.splitlines()]
+    assert rows == ["docs root", "rr directory", "layout migrate"]
+    assert _files(docs) == FLAT_TREE
+
+    assert _cli(tmp_path, "--setup") == 0
+    status, _ = vp.load_status(docs / "rr/0.7/business/_state/status.yaml")
+    assert status is not None
+    assert status["track"] == "0.7"
+    assert vp.current_track(docs) == "0.7"
+
+
+def test_setup_does_not_mint_over_a_conflicting_status(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A default here would later pass for the user's real status file."""
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/status.yaml": "track: '0.1'\n",
+            "plan/status.yaml": "track: '0.1'\nproduct: 0.1.3\n",
+            "rr/0.1/plan/status.yaml": "track: '0.1'\nproduct: 0.1.4\n",
+        },
+    )
+    assert _cli(tmp_path, "--setup") == 1
+    out = capsys.readouterr().out
+    assert "requirements status.yaml\tfailed\tnot minted" in out
+    assert "business status.yaml\tcreated\t" in out
+    assert not (docs / "rr/0.1/requirements/_state/status.yaml").exists()
+
+
+def test_setup_keeps_the_legacy_track_when_no_summary_exists(tmp_path: Path) -> None:
+    """The minted summary must not send leftovers to another track next time."""
+    docs = _tree(
+        tmp_path,
+        {
+            "discovery/status.yaml": "track: '0.7'\n",
+            "discovery/brd.md": "# old BRD\n",
+            "rr/0.7/business/brd.md": "# BRD\n",
+        },
+    )
+    assert _cli(tmp_path, "--setup") == 1
+    assert vp.current_track(docs) == "0.7"
+    assert _cli(tmp_path, "--setup") == 1
+    assert (docs / "discovery/brd.md").read_text(encoding="utf-8") == "# old BRD\n"
+    assert not (docs / "rr" / "0.1").exists()
+
+
+# --- which track, which owner -------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -236,6 +1124,8 @@ def test_track_phase_helpers(tmp_path: Path) -> None:
         ("track: '   '\n", None),
         ("track:\n", None),
         ("phase: discovery\n", None),
+        ("track: ../../etc\n", None),
+        ("track: '0.1'\nwhen: 2026-13-45\n", None),
         ("track: ' 0.3 '\n", "0.3"),
         ("track: 0.4\n", "0.4"),
     ],
@@ -251,444 +1141,259 @@ def test_track_from_status_file_missing_file_is_none(tmp_path: Path) -> None:
     assert lm._track_from_status_file(tmp_path / "absent.yaml") is None
 
 
-def test_resolve_migrate_track_skips_blank_track_and_falls_back(
-    tmp_path: Path,
-) -> None:
-    docs = tmp_path / "docs"
-    _write(docs / "rrr-status.yaml", "track: ''\n")
-    _write(docs / "discovery" / "status.yaml", "track: '0.7'\n")
-    assert lm.resolve_migrate_track(docs) == "0.7"
-
-
-def test_resolve_migrate_track_defaults_to_first_track(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    docs.mkdir()
-    assert lm.resolve_migrate_track(docs) == "0.1"
-
-
-# --- _is_migrated -------------------------------------------------------------
-
-
-def test_is_migrated_false_without_rr_dir(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    docs.mkdir()
-    assert lm._is_migrated(docs) is False
-
-
-def test_is_migrated_true_for_versioned_phase_dir_without_rrr_status(
-    tmp_path: Path,
-) -> None:
-    docs = tmp_path / "docs"
-    (docs / "rr" / "0.1" / "discovery").mkdir(parents=True)
-    assert not (docs / "rr" / "rrr-status.yaml").exists()
-    assert lm._is_migrated(docs) is True
-
-
-def test_is_migrated_false_when_rr_has_no_status_and_no_valid_phase_dir(
-    tmp_path: Path,
-) -> None:
-    docs = tmp_path / "docs"
-    (docs / "rr" / "0.1").mkdir(parents=True)  # track dir, no phase dir
-    (docs / "rr" / "notes" / "discovery").mkdir(parents=True)  # not a track name
-    _write(docs / "rr" / "0.2", "file named like a track")
-    assert lm._is_migrated(docs) is False
-
-
-# --- _move_path ---------------------------------------------------------------
-
-
-def test_move_path_missing_source_is_noop(tmp_path: Path) -> None:
-    moves: list[str] = []
-    dest = tmp_path / "out" / "deep" / "file.md"
-    lm._move_path(tmp_path / "absent.md", dest, moves)
-    assert moves == []
-    assert not (tmp_path / "out").exists()
-
-
-def test_move_path_moves_file_and_records_it(tmp_path: Path) -> None:
-    moves: list[str] = []
-    src = _write(tmp_path / "src.md", "payload\n")
-    dest = tmp_path / "out" / "dest.md"
-    lm._move_path(src, dest, moves)
-    assert moves == [f"moved {src} → {dest}"]
-    assert dest.read_text(encoding="utf-8") == "payload\n"
-    assert not src.exists()
-
-
-def test_move_path_merges_directories_recursively(tmp_path: Path) -> None:
-    moves: list[str] = []
-    src = tmp_path / "src"
-    dest = tmp_path / "dest"
-    _write(src / "a.md", "A\n")
-    _write(src / "sub" / "b.md", "B\n")
-    _write(dest / "existing.md", "E\n")
-    _write(dest / "sub" / "c.md", "C\n")
-
-    lm._move_path(src, dest, moves)
-
-    assert _snapshot(dest) == {
-        "a.md": "A\n",
-        "existing.md": "E\n",
-        "sub": None,
-        "sub/b.md": "B\n",
-        "sub/c.md": "C\n",
-    }
-    assert sorted(moves) == sorted(
-        [
-            f"moved {src / 'a.md'} → {dest / 'a.md'}",
-            f"moved {src / 'sub' / 'b.md'} → {dest / 'sub' / 'b.md'}",
-        ]
-    )
-    assert not src.exists()
-
-
-def test_move_path_file_collision_does_not_clobber_user_content(
-    tmp_path: Path,
-) -> None:
-    moves: list[str] = []
-    src = _write(tmp_path / "src" / "note.md", "incoming\n")
-    dest = _write(tmp_path / "dest" / "note.md", "user content\n")
-
-    lm._move_path(src, dest, moves)
-
-    assert moves == []
-    assert dest.read_text(encoding="utf-8") == "user content\n"
-    assert src.read_text(encoding="utf-8") == "incoming\n"
-
-
-def test_move_path_merge_keeps_colliding_file_and_source_dir(tmp_path: Path) -> None:
-    moves: list[str] = []
-    src = tmp_path / "src"
-    dest = tmp_path / "dest"
-    _write(src / "keep.md", "incoming keep\n")
-    _write(src / "new.md", "incoming new\n")
-    _write(dest / "keep.md", "user keep\n")
-
-    lm._move_path(src, dest, moves)
-
-    assert (dest / "keep.md").read_text(encoding="utf-8") == "user keep\n"
-    assert (dest / "new.md").read_text(encoding="utf-8") == "incoming new\n"
-    assert (src / "keep.md").read_text(encoding="utf-8") == "incoming keep\n"
-    assert not (src / "new.md").exists()
-    assert moves == [f"moved {src / 'new.md'} → {dest / 'new.md'}"]
-
-
-@pytest.mark.parametrize("src_is_dir", [True, False])
-def test_move_path_type_mismatch_leaves_both_untouched(
-    tmp_path: Path, src_is_dir: bool
-) -> None:
-    moves: list[str] = []
-    if src_is_dir:
-        src = _write(tmp_path / "src" / "inner.md", "inner\n").parent
-        dest = _write(tmp_path / "dest", "dest is a file\n")
-    else:
-        src = _write(tmp_path / "src.md", "src is a file\n")
-        dest = _write(tmp_path / "dest" / "inner.md", "inner\n").parent
-    before = _snapshot(tmp_path)
-
-    lm._move_path(src, dest, moves)
-
-    assert moves == []
-    assert _snapshot(tmp_path) == before
-
-
-# --- destination routing helpers ---------------------------------------------
-
-
-def _dests(docs: Path) -> tuple[Path, Path]:
-    return (
-        lm.track_phase_dir(docs, "0.1", "discovery"),
-        lm.track_phase_dir(docs, "0.1", "plan"),
-    )
-
-
 @pytest.mark.parametrize(
-    ("stem", "extras", "expected"),
+    ("files", "expected"),
     [
-        ("prd", frozenset(), "plan"),
-        ("brd", frozenset(), "discovery"),
-        ("mrd", frozenset(), "discovery"),
-        ("exec-summary", frozenset(), "discovery"),
-        ("whatever", frozenset(), "discovery"),
-        ("architecture", frozenset(), "discovery"),
-        ("architecture", frozenset({"architecture"}), "plan"),
+        ({}, "0.1"),
+        (
+            {"rr/status.yaml": "track: '0.5'\n", "rrr-status.yaml": "track: '0.6'"},
+            "0.5",
+        ),
+        ({"rrr-status.yaml": "track: ''\n", "plan/status.yaml": "track: '0.7'"}, "0.7"),
+        ({"plans/rrr-status.yaml": "track: '0.8'\n"}, "0.8"),
+        ({"rr/0.4/business/brd.md": "x"}, "0.4"),
+        ({"rr/0.4/business/brd.md": "x", "rr/0.5/business/brd.md": "x"}, None),
+        ({"rr/0.4/business/brd.md": "x", "plan/0.5/prd.md": "x"}, "0.4"),
+        ({"plan/0.5/prd.md": "x"}, None),
+        ({"rr/0.5/business/brd.md": "x", "plan/0.5/prd.md": "x"}, None),
+        ({"plan/status.yaml": "track: '0.5'", "plan/0.5/prd.md": "x"}, None),
+        ({"rr/status.yaml": "track: '0.5'", "plan/0.5/prd.md": "x"}, "0.5"),
     ],
 )
-def test_plan_or_discovery_dest(
-    tmp_path: Path, stem: str, extras: frozenset[str], expected: str
+def test_resolve_migrate_track(
+    tmp_path: Path, files: dict[str, str], expected: str | None
 ) -> None:
-    discovery, plan = _dests(tmp_path / "docs")
-    got = lm._plan_or_discovery_dest(stem, discovery, plan, plan_extras=extras)
-    assert got == {"plan": plan, "discovery": discovery}[expected]
+    assert lm.resolve_migrate_track(_tree(tmp_path, files)) == expected
 
 
-@pytest.mark.parametrize(
-    ("name", "expected"),
-    [
-        ("prd.challenge.report.md", "plan"),
-        ("architecture.challenge.report.md", "plan"),
-        ("constitution.challenge.report.md", "plan"),
-        ("mrd.challenge.report.md", "discovery"),
-        ("exec-summary.challenge.report.md", "discovery"),
-        ("odd.challenge.report.md", "discovery"),
-        ("prd.notes.yaml", "plan"),
-        ("brd.notes.yaml", "discovery"),
-        ("prd.md", None),
-        ("report.challenge.md", None),
-    ],
-)
-def test_dest_for_named_sidecar(
-    tmp_path: Path, name: str, expected: str | None
-) -> None:
-    discovery, plan = _dests(tmp_path / "docs")
-    got = lm._dest_for_named_sidecar(name, discovery, plan)
-    want = (
-        None if expected is None else {"plan": plan, "discovery": discovery}[expected]
+def test_unclear_track_leaves_trackless_files_in_place(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "plan/prd.md": "# PRD\n",
+            "rr/0.1/business/brd.md": "# 1\n",
+            "rr/0.2/plan/research-report.md": "# R\n",
+        },
     )
-    assert got == (None if want is None else want / name)
+    result = _migrate(docs)
+    assert [src for src, _, _ in _conflicts(docs, result)] == ["plan/prd.md"]
+    assert "set `track`" in result.message
+    assert (docs / "rr/0.2/requirements/research-report.md").is_file()
+    assert result.blocks(docs / "rr" / "status.yaml")
+    _assert_stable_conflicts(docs, result)
+
+    _write(docs / "rr" / "status.yaml", "track: '0.2'\n")
+    assert _migrate(docs).status == "fixed"
+    assert (docs / "rr/0.2/requirements/prd.md").is_file()
 
 
-@pytest.mark.parametrize(
-    ("has_discovery", "has_plan", "expected"),
-    [
-        (True, False, "discovery"),
-        (True, True, "discovery"),
-        (False, False, "discovery"),
-        (False, True, "plan"),
-    ],
-)
-@pytest.mark.parametrize(
-    "name",
-    [
-        "items.json",
-        "session-state.json",
-        "decision-ledger.yaml",
-        "business-case.yaml",
-        "status.yaml",
-        "raw-history",
-    ],
-)
-def test_dest_for_shared_flat_routes_by_which_docs_exist(
-    tmp_path: Path, name: str, has_discovery: bool, has_plan: bool, expected: str
-) -> None:
-    discovery, plan = _dests(tmp_path / "docs")
-    got = lm._dest_for_shared_flat(
-        name,
-        discovery_dest=discovery,
-        plan_dest=plan,
-        has_discovery_doc=has_discovery,
-        has_plan_doc=has_plan,
+def test_fork_dir_never_becomes_the_current_track(tmp_path: Path) -> None:
+    """``plan/0.2/`` is a later track; its move must not claim the files beside it."""
+    docs = _tree(
+        tmp_path, {"plan/prd.md": "# current\n", "plan/0.2/prd.md": "# next\n"}
     )
-    assert got == {"plan": plan, "discovery": discovery}[expected] / name
-
-
-def test_dest_for_shared_flat_unknown_name_is_none(tmp_path: Path) -> None:
-    discovery, plan = _dests(tmp_path / "docs")
-    assert (
-        lm._dest_for_shared_flat(
-            "other.json",
-            discovery_dest=discovery,
-            plan_dest=plan,
-            has_discovery_doc=True,
-            has_plan_doc=True,
-        )
-        is None
-    )
-
-
-def _legacy_child_dest(docs: Path, child: Path, *, has_d: bool, has_p: bool) -> Path:
-    discovery, plan = _dests(docs)
-    return lm._dest_for_legacy_flat_child(
-        child,
-        docs=docs,
-        discovery_dest=discovery,
-        plan_dest=plan,
-        has_discovery_doc=has_d,
-        has_plan_doc=has_p,
-    )
-
-
-@pytest.mark.parametrize("name", ["rrr-status.yaml", "agent.plan.md", "future.md"])
-def test_legacy_flat_child_parking_name_goes_to_rr_root(
-    tmp_path: Path, name: str
-) -> None:
-    docs = tmp_path / "docs"
-    child = _write(docs / "plans" / name, "x\n")
-    got = _legacy_child_dest(docs, child, has_d=True, has_p=True)
-    assert got == docs / "rr" / name
-
-
-def test_legacy_flat_child_track_dir_goes_to_versioned_discovery(
-    tmp_path: Path,
-) -> None:
-    docs = tmp_path / "docs"
-    child = docs / "plans" / "0.2"
-    child.mkdir(parents=True)
-    got = _legacy_child_dest(docs, child, has_d=False, has_p=False)
-    assert got == docs / "rr" / "0.2" / "discovery"
-
-
-@pytest.mark.parametrize(
-    "name", ["architecture.md", "constitution.md", "architecture.v2.md"]
-)
-def test_legacy_flat_child_standing_plan_docs_go_to_plan(
-    tmp_path: Path, name: str
-) -> None:
-    docs = tmp_path / "docs"
-    child = _write(docs / "plans" / name, "x\n")
-    _, plan = _dests(docs)
-    assert _legacy_child_dest(docs, child, has_d=True, has_p=False) == plan / name
-
-
-def test_legacy_flat_child_deltas_dir_goes_to_plan(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    child = docs / "plans" / "deltas"
-    child.mkdir(parents=True)
-    _, plan = _dests(docs)
-    assert _legacy_child_dest(docs, child, has_d=True, has_p=False) == plan / "deltas"
-
-
-@pytest.mark.parametrize(
-    ("name", "expected"),
-    [
-        ("prd.challenge.report.md", "plan"),
-        ("mrd.notes.yaml", "discovery"),
-        ("prd.md", "plan"),
-        ("prd.yaml", "plan"),
-        ("mrd.md", "discovery"),
-        ("brd.yaml", "discovery"),
-        ("executive-summary.md", "discovery"),
-        ("exec-summary.md", "discovery"),
-        ("random-notes.txt", "discovery"),
-    ],
-)
-def test_legacy_flat_child_sidecar_stem_and_default_routing(
-    tmp_path: Path, name: str, expected: str
-) -> None:
-    docs = tmp_path / "docs"
-    child = _write(docs / "plans" / name, "x\n")
-    discovery, plan = _dests(docs)
-    want = {"plan": plan, "discovery": discovery}[expected]
-    assert _legacy_child_dest(docs, child, has_d=False, has_p=False) == want / name
-
-
-def test_legacy_flat_child_shared_file_follows_doc_flags(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    child = _write(docs / "plans" / "items.json", "{}\n")
-    discovery, plan = _dests(docs)
-    assert _legacy_child_dest(docs, child, has_d=False, has_p=True) == (
-        plan / "items.json"
-    )
-    assert _legacy_child_dest(docs, child, has_d=True, has_p=True) == (
-        discovery / "items.json"
-    )
-
-
-def test_legacy_flat_child_unknown_directory_defaults_to_discovery(
-    tmp_path: Path,
-) -> None:
-    docs = tmp_path / "docs"
-    child = docs / "plans" / "misc"
-    child.mkdir(parents=True)
-    discovery, _ = _dests(docs)
-    assert _legacy_child_dest(docs, child, has_d=False, has_p=True) == (
-        discovery / "misc"
-    )
-
-
-# --- _migrate_legacy_flat / _migrate_flat_or_parking ---------------------------
-
-
-def test_migrate_legacy_flat_nested_track_dir_is_recorded_as_target(
-    tmp_path: Path,
-) -> None:
-    docs = tmp_path / "docs"
-    flat = docs / "plans"
-    _write(flat / "0.2" / "executive-summary.md", "# ES next\n")
-    _write(flat / "executive-summary.md", "# ES\n")
-    _write(flat / "prd.md", "# PRD\n")
-    moves: list[str] = []
-
-    targets = lm._migrate_legacy_flat(docs, flat, "0.1", moves)
-
-    rr = docs / "rr"
-    assert targets == [
-        rr / "0.2" / "discovery",
-        rr / "0.1" / "discovery",
-        rr / "0.1" / "plan",
+    result = _migrate(docs)
+    assert [src for src, _, _ in _conflicts(docs, result)] == [
+        "plan/prd.md",
+        "plan/0.2/prd.md",
     ]
-    assert (rr / "0.2" / "discovery" / "executive-summary.md").read_text(
-        encoding="utf-8"
-    ) == "# ES next\n"
-    assert (rr / "0.1" / "discovery" / "executive-summary.md").read_text(
-        encoding="utf-8"
-    ) == "# ES\n"
-    assert (rr / "0.1" / "plan" / "prd.md").read_text(encoding="utf-8") == "# PRD\n"
-    assert len(moves) == 3
-    assert not flat.exists()
+    _assert_stable_conflicts(docs, result)
+
+    _write(docs / "rr" / "status.yaml", "track: '0.1'\n")
+    assert _migrate(docs).status == "fixed"
+    after = _files(docs)
+    assert after["rr/0.1/requirements/prd.md"] == "# current\n"
+    assert after["rr/0.2/requirements/prd.md"] == "# next\n"
 
 
-def test_migrate_legacy_flat_omits_empty_plan_dir_for_discovery_only_input(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    "files",
+    [
+        # The first run creates rr/0.2, so the track is no longer obvious.
+        {
+            "plan/research-report.md": "flat\n",
+            "plan/0.2/prd.md": "next\n",
+            "rr/0.1/plan/research-report.md": "track\n",
+        },
+        # The status file that names the track contradicts the fork next to it.
+        {
+            "plan/status.yaml": "track: '0.2'\n",
+            "plan/mrd.yaml": "flat\n",
+            "plan/0.2/mrd.yaml": "next\n",
+            "rr/0.1/plan/items.json": "{}\n",
+        },
+        # Two status files name different tracks.
+        {
+            "plan/status.yaml": "track: '0.2'\n",
+            "discovery/status.yaml": "track: '0.1'\n",
+            "plan/prd.md": "# PRD\n",
+            "rr/0.1/requirements/_state/status.yaml": "track: '0.1'\n",
+        },
+        # A summary inside a fork does not speak for the project.
+        {
+            "discovery/notes.txt": "flat\n",
+            "plans/0.2/rrr-status.yaml": "track: '0.2'\n",
+            "rr/0.1/business/notes.txt": "track\n",
+        },
+        # The slice that shows who owns the state files moves away.
+        {
+            "plans/_state/x": "x\n",
+            "plans/execute-slice.yaml": SLICE.format(track="0.1", slice_id="s-1"),
+            "rr/0.1/discovery/brd.md": "# BRD\n",
+        },
+    ],
+)
+def test_first_run_does_not_change_what_the_second_one_decides(
+    tmp_path: Path, files: dict[str, str]
 ) -> None:
-    docs = tmp_path / "docs"
-    flat = docs / "plans"
-    _write(flat / "executive-summary.md", "# ES\n")
-
-    targets = lm._migrate_legacy_flat(docs, flat, "0.1", [])
-
-    assert targets == [docs / "rr" / "0.1" / "discovery"]
+    docs = _tree(tmp_path, files)
+    result = _migrate(docs)
+    assert result.status == "failed"
+    _assert_stable_conflicts(docs, result)
 
 
-def test_migrate_flat_or_parking_already_migrated_early_exit(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    _write(docs / "rr" / "rrr-status.yaml", "track: '0.1'\n")
-    moves: list[str] = []
+def test_os_litter_beside_a_fork_does_not_hold_it_back(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, {"plan/.DS_Store": "x\n", "plan/0.2/prd.md": "# PRD\n"})
+    assert _migrate(docs).status == "fixed"
+    assert not (docs / "plan").exists()
+    _assert_settled(docs)
 
-    assert lm._migrate_flat_or_parking(docs, "0.1", moves) == (
-        [],
-        ("ok", "already migrated"),
+
+@pytest.mark.parametrize(
+    ("extra", "area"),
+    [
+        ({"plans/brd.md": "b\n", "plans/prd.md": "p\n"}, "business"),
+        ({"plans/brd.md": "b\n"}, "business"),
+        ({"plans/prd.md": "p\n"}, "requirements"),
+        ({"plans/deltas/a.md": "d\n"}, "requirements"),
+        ({}, "business"),
+        ({"rr/0.1/requirements/prd.md": "p\n"}, "requirements"),
+        ({"rr/0.1/business/brd.md": "b\n"}, "business"),
+        ({"rr/0.1/requirements/_state/x": "x\n"}, "requirements"),
+    ],
+)
+def test_flat_state_files_follow_the_docs_they_belong_to(
+    tmp_path: Path, extra: dict[str, str], area: str
+) -> None:
+    shared = {
+        "plans/status.yaml": "track: '0.1'\n",
+        "plans/items.json": "{}\n",
+        "plans/decision-ledger.yaml": "a: 1\n",
+        "plans/raw-history/h.yaml": "h\n",
+    }
+    docs = _tree(tmp_path, {**shared, **extra})
+    assert _migrate(docs).status == "fixed"
+    after = _files(docs)
+    for name, text in shared.items():
+        moved = name.removeprefix("plans/")
+        assert after[f"rr/0.1/{area}/_state/{moved}"] == text
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"plans/prd.md": "p\n", "rr/0.1/business/brd.md": "b\n"},
+        {"rr/0.1/business/brd.md": "b\n", "rr/0.1/requirements/prd.md": "p\n"},
+        {"rr/0.1/business/_state/x": "x\n", "rr/0.1/requirements/_state/x": "y\n"},
+    ],
+)
+def test_flat_state_file_with_unclear_owner_stays(
+    tmp_path: Path, extra: dict[str, str]
+) -> None:
+    docs = _tree(tmp_path, {"plans/items.json": "{}\n", **extra})
+    result = _migrate(docs)
+    assert ("plans/items.json", "rr/0.1") in {
+        (src, dest) for src, dest, _ in _conflicts(docs, result)
+    }
+    _assert_stable_conflicts(docs, result)
+
+
+@pytest.mark.parametrize("docs_file", ["plans/brd.md", "plans/prd.md"])
+def test_conflicting_flat_state_keeps_its_owner_on_rerun(
+    tmp_path: Path, docs_file: str
+) -> None:
+    """The docs that decide the owner are gone on run two; nothing may drift."""
+    docs = _tree(
+        tmp_path,
+        {
+            docs_file: "doc\n",
+            "plans/items.json": "old\n",
+            "rr/0.1/business/_state/items.json": "b\n",
+            "rr/0.1/requirements/_state/items.json": "r\n",
+        },
     )
-    assert moves == []
+    _assert_stable_conflicts(docs, _migrate(docs))
 
 
-def test_migrate_flat_or_parking_nothing_to_migrate_early_exit(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("prd.md", "requirements/prd.md"),
+        ("prd.yaml", "requirements/prd.yaml"),
+        ("mrd.md", "business/mrd.md"),
+        ("brd.yaml", "business/brd.yaml"),
+        ("exec-summary.md", "business/exec-summary.md"),
+        ("business-case.yaml", "business/business-case.yaml"),
+        ("random-notes.txt", "business/random-notes.txt"),
+        ("misc/a.md", "business/misc/a.md"),
+        ("prd.notes.yaml", "requirements/_state/prd.notes.yaml"),
+        ("mrd.notes.yaml", "business/_state/mrd.notes.yaml"),
+        ("prd.challenge.report.md", "requirements/_state/prd.challenge.report.md"),
+        ("odd.challenge.report.md", "business/_state/odd.challenge.report.md"),
+        (
+            "architecture.challenge.report.md",
+            "solution/_state/architecture.challenge.report.md",
+        ),
+        ("constitution.notes.yaml", "solution/_state/constitution.notes.yaml"),
+        ("constitution.md", "solution/constitution.md"),
+        ("architecture.v2.md", "solution/architecture.v2.md"),
+        ("deltas/a.md", "solution/deltas/a.md"),
+        ("_state/prd.notes.yaml", "requirements/_state/prd.notes.yaml"),
+        ("items.json", None),
+        ("raw-history/a.yaml", None),
+        ("_state/anything", None),
+    ],
+)
+def test_route_flat(name: str, expected: str | None) -> None:
+    got = lm._route_flat(tuple(name.split("/")))
+    assert (None if got is None else "/".join(got)) == expected
+
+
+@pytest.mark.parametrize(
+    ("area", "name", "expected"),
+    [
+        ("requirements", "_state/status.yaml", "requirements/_state/status.yaml"),
+        ("requirements", "_state/custom.txt", "requirements/_state/custom.txt"),
+        ("requirements", "tech.md", "requirements/tech.md"),
+        ("requirements", "architecture.png", "requirements/architecture.png"),
+        ("business", "deltas/a.md", "business/deltas/a.md"),
+        ("business", "execute-slice.yaml", "business/execute-slice.yaml"),
+        ("business", "raw-history/x/y.yaml", "business/_state/raw-history/x/y.yaml"),
+    ],
+)
+def test_route_area(area: str, name: str, expected: str) -> None:
+    assert "/".join(lm._route_area(tuple(name.split("/")), area)) == expected
+
+
+# --- workspace helpers for the new layout -------------------------------------
+
+
+def test_find_rrr_status_prefers_the_newest_location(tmp_path: Path) -> None:
     docs = tmp_path / "docs"
-    (docs / "rr").mkdir(parents=True)
-    moves: list[str] = []
+    oldest = _write(docs / "rrr-status.yaml", "track: '0.1'\n")
+    assert vp.find_rrr_status_path(docs) == oldest
+    older = _write(docs / "rr" / "rrr-status.yaml", "track: '0.2'\n")
+    assert vp.find_rrr_status_path(docs) == older
+    current = _write(docs / "rr" / "status.yaml", "track: '0.3'\n")
+    assert vp.find_rrr_status_path(docs) == current
+    assert vp.current_track(docs) == "0.3"
 
-    assert lm._migrate_flat_or_parking(docs, "0.1", moves) == (
-        [],
-        ("ok", "nothing to migrate"),
-    )
-    assert moves == []
 
-
-def test_migrate_flat_or_parking_parking_moves_continue_without_early_exit(
-    tmp_path: Path,
-) -> None:
+def test_layout_path_helpers(tmp_path: Path) -> None:
     docs = tmp_path / "docs"
-    _write(docs / "future.md", "# Future\n")
-    moves: list[str] = []
-
-    assert lm._migrate_flat_or_parking(docs, "0.1", moves) == ([], None)
-    assert moves == [f"moved {docs / 'future.md'} → {docs / 'rr' / 'future.md'}"]
-    assert (docs / "rr" / "future.md").read_text(encoding="utf-8") == "# Future\n"
-
-
-def test_migrate_flat_or_parking_flat_dir_returns_targets_and_moves_parking(
-    tmp_path: Path,
-) -> None:
-    docs = tmp_path / "docs"
-    _write(docs / "plans" / "mrd.md", "# MRD\n")
-    _write(docs / "future.md", "# Future\n")
-    moves: list[str] = []
-
-    targets, early = lm._migrate_flat_or_parking(docs, "0.1", moves)
-
-    assert early is None
-    assert targets == [docs / "rr" / "0.1" / "discovery"]
-    assert (docs / "rr" / "future.md").read_text(encoding="utf-8") == "# Future\n"
-    assert (docs / "rr" / "0.1" / "discovery" / "mrd.md").read_text(
-        encoding="utf-8"
-    ) == "# MRD\n"
+    rr = docs / "rr"
+    assert vp.rr_root(docs) == rr
+    assert vp.tasks_dir(docs) == rr / "tasks"
+    assert vp.slices_dir(docs) == rr / "slices"
+    assert vp.rrr_status_path(docs) == rr / "status.yaml"
+    assert vp.track_phase_dir(docs, "0.1", "business") == rr / "0.1" / "business"

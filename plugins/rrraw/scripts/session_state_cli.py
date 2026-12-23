@@ -3,14 +3,14 @@
 the whole file into agent context.
 
 Invoke (from plugin root, with PYTHONPATH=scripts or via session_state.sh):
-  python3 scripts/session_state_cli.py view --path <phase>/session-state.json
+  python3 scripts/session_state_cli.py view --path <area>/_state/session-state.json
   python3 scripts/session_state_cli.py get --path ... --keys checkpoint,metadata
   python3 scripts/session_state_cli.py append-decision --path ... --json '{...}'
   python3 scripts/session_state_cli.py rename-decision --path ... --from d-1 --to d-2
   python3 scripts/session_state_cli.py replace-level-fact --path ... --level mrd \
       --match 'stale phrase' --text 'corrected fact'
   python3 scripts/session_state_cli.py append-note-index --path ... --level prd \
-      --json '{"id": "n-001", "sidecar": "../plan/prd.notes.yaml"}'
+      --json '{"id": "n-001", "sidecar": "../../requirements/_state/prd.notes.yaml"}'
 
 Stdout: one JSON envelope per call. Agents MUST NOT Read the checkpoint file whole;
 use this CLI (or an equivalent projection). Full dump requires --i-know (anti-pattern).

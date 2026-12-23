@@ -11,21 +11,25 @@ from .constants import (
     AGENT_CONFIG_PATH,
     AGENT_PLAN_NAME,
     AGENT_PLAN_TEMPLATE_PATH,
-    DISCOVERY_DIR,
-    DISCOVERY_STEMS,
+    AREA_DIRS,
     INJECTION_FENCE_RE,
-    PLAN_DIR,
-    PLAN_STEMS,
     ROOT_SOT_FILENAMES,
-    RRR_STATUS_NAME,
     SETUP_SECTIONS,
     STATUS_NAME,
+    SUMMARY_SECTION,
 )
-from .layout_migrate import migrate_docs_layout
+from .layout_migrate import (
+    LayoutPlan,
+    MigrationResult,
+    migrate_layout,
+    plan_migration,
+    rewrite_dirs,
+)
 from .models import Issue, has_errors
 from .parse import parse_planning_dir
 from .rewrite import rewrite_planning_dir
 from .workspace import (
+    area_owner,
     compute_mint_hash,
     current_track,
     default_rrr_status,
@@ -41,6 +45,7 @@ from .workspace import (
     resolve_within_root,
     rr_root,
     rrr_status_path,
+    state_path,
     stems_for_dir,
     tasks_dir,
     track_phase_dir,
@@ -49,6 +54,8 @@ from .workspace import (
 
 _MSG_NO_CASCADE_DOCS = "no cascade docs"
 _MSG_ALREADY_CANONICAL = "already canonical"
+_MSG_NOT_MINTED = "not minted: an unresolved layout conflict may own this file"
+_SECTION_MIGRATE = "layout migrate"
 
 
 def parse_agent_config(text: str | None = None) -> tuple[int, str, str]:
@@ -114,7 +121,7 @@ def sync_agent_injection(
     *,
     force: bool = False,
 ) -> list[Issue]:
-    """Emit docs/rr/agent.plan.md and bump rrr-status claude_config_version."""
+    """Emit docs/rr/agent.plan.md and bump the summary claude_config_version."""
     issues: list[Issue] = []
     parking = rr_root(docs) if docs.name != "rr" else docs
     docs_root_path = parking.parent if parking.name == "rr" else docs
@@ -198,22 +205,29 @@ def setup_agent_plan(docs: Path, body: str) -> tuple[str, str]:
     return "fixed", "overwrote to template"
 
 
-def setup_rrr_status(docs: Path, injection_version: int) -> tuple[str, str]:
-    path = rrr_status_path(docs)
-    if not path.is_file():
-        legacy = docs / RRR_STATUS_NAME
-        if legacy.is_file():
-            path = legacy
-        else:
-            try:
-                rr_root(docs).mkdir(parents=True, exist_ok=True)
-                write_status_yaml(path, default_rrr_status(injection_version))
-            except OSError as exc:
-                return "failed", str(exc)
-            return "created", "minted summary defaults"
+def setup_rrr_status(
+    docs: Path,
+    injection_version: int,
+    *,
+    track: str = "0.1",
+    migration: MigrationResult | None = None,
+) -> tuple[str, str]:
+    path = find_rrr_status_path(docs)
+    if path is None:
+        path = rrr_status_path(docs)
+        if migration is not None and migration.blocks(path):
+            return "failed", _MSG_NOT_MINTED
+        try:
+            rr_root(docs).mkdir(parents=True, exist_ok=True)
+            write_status_yaml(
+                path, {**default_rrr_status(injection_version), "track": track}
+            )
+        except OSError as exc:
+            return "failed", str(exc)
+        return "created", "minted summary defaults"
     data, issues = load_status(path)
     if data is None:
-        message = issues[0].message if issues else f"invalid {RRR_STATUS_NAME}"
+        message = issues[0].message if issues else f"invalid {path.name}"
         return "failed", message
     if fill_rrr_status_missing(data, injection_version):
         write_status_yaml(path, data)
@@ -226,13 +240,21 @@ def setup_status(
     injection_version: int,
     *,
     stems: tuple[str, ...] | None = None,
+    migration: MigrationResult | None = None,
 ) -> tuple[str, str]:
-    path = phase_dir / STATUS_NAME
+    path = state_path(phase_dir, STATUS_NAME)
     level_stems = stems if stems is not None else stems_for_dir(phase_dir)
+    owner = area_owner(phase_dir)
     if not path.is_file():
+        if migration is not None and migration.blocks(path):
+            return "failed", _MSG_NOT_MINTED
         try:
+            path.parent.mkdir(parents=True, exist_ok=True)
             write_status_yaml(
-                path, default_unfrozen_status(injection_version, stems=level_stems)
+                path,
+                default_unfrozen_status(
+                    injection_version, stems=level_stems, owner=owner
+                ),
             )
         except OSError as exc:
             return "failed", str(exc)
@@ -242,7 +264,7 @@ def setup_status(
         message = issues[0].message if issues else "invalid status.yaml"
         return "failed", message
     payload_changed, meta_changed = fill_status_missing(
-        data, injection_version, stems=level_stems
+        data, injection_version, stems=level_stems, owner=owner
     )
     hash_missing = "mint_hash" not in data
     if payload_changed or hash_missing:
@@ -345,42 +367,44 @@ def _merge_cascade_outcomes(
 
 
 def _config_results(
-    safe_docs: Path, repo_root: Path, discovery: Path, plan: Path
+    safe_docs: Path,
+    repo_root: Path,
+    areas: dict[str, Path],
+    track: str,
+    migration: MigrationResult,
 ) -> list[tuple[str, str, str]]:
     """Setup steps that depend on the agent config; all fail together on error."""
-    results: list[tuple[str, str, str]] = []
     try:
         version, load_line, body = parse_agent_config()
-        config_error: str | None = None
     except (OSError, ValueError, yaml.YAMLError) as exc:
-        version, load_line, body = 0, "", ""
-        config_error = str(exc)
-    if config_error is not None:
-        results.append(("root SoT load line", "failed", config_error))
-        results.append((AGENT_PLAN_NAME, "failed", config_error))
-        results.append((RRR_STATUS_NAME, "failed", config_error))
-        results.append(("discovery status.yaml", "failed", config_error))
-        results.append(("plan status.yaml", "failed", config_error))
-    else:
-        results.append(("root SoT load line", *setup_root_sot(repo_root, load_line)))
-        results.append((AGENT_PLAN_NAME, *setup_agent_plan(safe_docs, body)))
-        results.append((RRR_STATUS_NAME, *setup_rrr_status(safe_docs, version)))
-        results.append(
+        names = [
+            "root SoT load line",
+            AGENT_PLAN_NAME,
+            SUMMARY_SECTION,
+            *(f"{area} {STATUS_NAME}" for area in areas),
+        ]
+        return [(name, "failed", str(exc)) for name in names]
+    summary = setup_rrr_status(safe_docs, version, track=track, migration=migration)
+    return [
+        ("root SoT load line", *setup_root_sot(repo_root, load_line)),
+        (AGENT_PLAN_NAME, *setup_agent_plan(safe_docs, body)),
+        (SUMMARY_SECTION, *summary),
+        *(
             (
-                "discovery status.yaml",
-                *setup_status(discovery, version, stems=DISCOVERY_STEMS),
+                f"{area} {STATUS_NAME}",
+                *setup_status(path, version, migration=migration),
             )
-        )
-        results.append(
-            ("plan status.yaml", *setup_status(plan, version, stems=PLAN_STEMS))
-        )
-    return results
+            for area, path in areas.items()
+        ),
+    ]
 
 
 def _print_results(results: list[tuple[str, str, str]]) -> int:
     by_name = {name: (status, message) for name, status, message in results}
     failed = False
     for name in SETUP_SECTIONS:
+        if name not in by_name:  # setup stopped before this section
+            continue
         status, message = by_name[name]
         print(f"{name}\t{status}\t{message}")
         if status == "failed":
@@ -388,8 +412,39 @@ def _print_results(results: list[tuple[str, str, str]]) -> int:
     return 1 if failed else 0
 
 
+def _print_plan(plan: LayoutPlan) -> int:
+    """Dry-run report: one line per move, conflict, and follow-up edit."""
+    for move in plan.moves:
+        print(f"would move\t{move.src}\t{move.dest}")
+    for area_dir in rewrite_dirs(plan.moves):
+        print(f"would rewrite\t{area_dir}\tcascade docs to canonical md")
+    if not plan.moves:
+        for root in plan.empty_roots:
+            print(f"would remove\t{root}\tempty directory")
+    for conflict in plan.conflicts:
+        print(f"conflict\t{conflict.src}\t{conflict.dest}\t{conflict.reason}")
+    summary = f"dry run: {len(plan.moves)} move(s), {len(plan.conflicts)} conflict(s)"
+    status = "failed" if plan.conflicts else "ok"
+    print(f"{_SECTION_MIGRATE}\t{status}\t{summary}, nothing written")
+    return 1 if plan.conflicts else 0
+
+
+def run_migrate(docs: Path, repo_root: Path, *, dry_run: bool = False) -> int:
+    """Layout migration only: no directories, statuses or config minted."""
+    try:
+        safe_docs = resolve_within_root(docs, repo_root)
+        if dry_run:
+            return _print_plan(plan_migration(safe_docs))
+    except (OSError, ValueError) as exc:
+        print(f"{_SECTION_MIGRATE}\tfailed\t{exc}")
+        return 1
+    result = migrate_layout(safe_docs)
+    print(f"{_SECTION_MIGRATE}\t{result.status}\t{result.message}")
+    return 1 if result.status == "failed" else 0
+
+
 def run_setup(docs: Path, repo_root: Path) -> int:
-    """Framework setup: docs/rr/{track}/{phase}/, parking, rrr-status, dual statuses."""
+    """Framework setup: layout migration, area dirs, summary and area statuses."""
     try:
         safe_docs = resolve_within_root(docs, repo_root)
     except ValueError as exc:
@@ -399,22 +454,22 @@ def run_setup(docs: Path, repo_root: Path) -> int:
     results.append(("docs root", *setup_mkdir(safe_docs, repo_root)))
     rr = rr_root(safe_docs)
     results.append(("rr directory", *setup_mkdir(rr, repo_root)))
-    results.append(("layout migrate", *migrate_docs_layout(safe_docs)))
+    migration = migrate_layout(safe_docs)
+    results.append((_SECTION_MIGRATE, migration.status, migration.message))
+    if migration.interrupted:
+        # A default minted now would occupy the place of a file still to be moved.
+        return _print_results(results)
     results.append(("tasks directory", *setup_mkdir(tasks_dir(safe_docs), repo_root)))
-    track = current_track(safe_docs)
-    discovery = track_phase_dir(safe_docs, track, DISCOVERY_DIR)
-    plan = track_phase_dir(safe_docs, track, PLAN_DIR)
-    results.append(("discovery directory", *setup_mkdir(discovery, repo_root)))
-    results.append(("plan directory", *setup_mkdir(plan, repo_root)))
-    results.extend(_config_results(safe_docs, repo_root, discovery, plan))
-    format_outcomes = [
-        setup_cascade_format(discovery),
-        setup_cascade_format(plan),
-    ]
-    version_outcomes = [
-        setup_cascade_versioning(discovery),
-        setup_cascade_versioning(plan),
-    ]
+    if find_rrr_status_path(safe_docs) is not None:
+        track = current_track(safe_docs)
+    else:
+        track = migration.track or current_track(safe_docs)
+    areas = {area: track_phase_dir(safe_docs, track, area) for area in AREA_DIRS}
+    for area, path in areas.items():
+        results.append((f"{area} directory", *setup_mkdir(path, repo_root)))
+    results.extend(_config_results(safe_docs, repo_root, areas, track, migration))
+    format_outcomes = [setup_cascade_format(path) for path in areas.values()]
+    version_outcomes = [setup_cascade_versioning(path) for path in areas.values()]
     results.append(("cascade format", *_merge_cascade_outcomes(format_outcomes)))
     results.append(("cascade versioning", *_merge_cascade_outcomes(version_outcomes)))
     return _print_results(results)

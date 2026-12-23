@@ -12,29 +12,41 @@ from typing import Any
 import yaml
 
 from .constants import (
+    AREA_DIRS,
+    AREA_OWNERS,
+    AREA_STEMS,
     BUSINESS_CASE_NAME,
     BUSINESS_CASE_REQUIRED_FIELDS,
+    BUSINESS_DIR,
     CHALLENGE_KEYS,
+    CHALLENGE_REPORT_SUFFIX,
     DISCOVERY_DIR,
-    DISCOVERY_STEMS,
     DOC_STEMS,
     DOCS_ROOT_NAME,
     EXECUTE_SLICE_NAME,
     EXECUTE_SLICE_REQUIRED_FIELDS,
     FRONTMATTER_KEYS,
     FRONTMATTER_RE,
+    INBOX_DIR,
+    ITEMS_NAME,
+    LEGACY_AREA_ALIASES,
     LEGACY_DOC_STEMS,
     LEGACY_PLANS_DIR,
     MATURITY_VALUES,
     PARENT_DOC,
-    PHASE_DIRS,
     PLAN_DIR,
-    PLAN_STEMS,
+    REQUIREMENTS_DIR,
     RR_DIR,
     RRR_STATUS_NAME,
+    SESSION_STATE_NAME,
+    SLICE_NAME,
+    SLICES_DIR,
+    SOLUTION_DIR,
+    STATE_DIR,
     STATUS_NAME,
     STUB_FRONTMATTER_KEYS,
     TASKS_DIR,
+    TECH_NAME,
     TRACK_DIR_RE,
     canonicalize_doc_stem,
     matches_created_ts,
@@ -77,8 +89,27 @@ def planning_doc_path(planning_dir: Path, stem: str, *, suffix: str = ".md") -> 
     return path
 
 
+def state_path(planning_dir: Path, name: str) -> Path:
+    """Resolve one skill-owned state file of an area.
+
+    ``{area}/_state/{name}`` is canonical. An unmigrated tree keeps the file next
+    to the docs: that path wins only when it exists and the canonical one does not.
+    """
+    canonical = planning_dir / STATE_DIR / name
+    legacy = planning_dir / name
+    if not canonical.exists() and legacy.exists():
+        return legacy
+    return canonical
+
+
 def challenge_report_path(planning_dir: Path, stem: str) -> Path:
-    return planning_doc_path(planning_dir, stem, suffix=".challenge.report.md")
+    if stem not in DOC_STEMS:
+        raise ValueError(f"invalid planning doc stem: {stem!r}")
+    path = state_path(planning_dir, f"{stem}{CHALLENGE_REPORT_SUFFIX}").resolve()
+    root = planning_dir.resolve()
+    if not path.is_relative_to(root):
+        raise ValueError(f"{path} is outside planning dir {root}")
+    return path
 
 
 def docs_root(repo_root: Path, *, override: Path | None = None) -> Path:
@@ -88,35 +119,49 @@ def docs_root(repo_root: Path, *, override: Path | None = None) -> Path:
 
 
 def rr_root(docs: Path) -> Path:
-    """``docs/rr/`` — rrraw-owned tree (parking + versioned phase dirs)."""
+    """``docs/rr/``: rrraw-owned tree (summary, inbox, slices, tasks, tracks)."""
     return docs / RR_DIR
 
 
 def tasks_dir(docs: Path) -> Path:
-    """``docs/rr/tasks/`` — global task tree (registry + slices; not CoW'd)."""
+    """``docs/rr/tasks/``: global task tree (registry + slices; not CoW'd)."""
     return rr_root(docs) / TASKS_DIR
 
 
+def slices_dir(docs: Path) -> Path:
+    """``docs/rr/slices/``: global ``{slice_id}/slice.yaml`` kernels (not CoW'd)."""
+    return rr_root(docs) / SLICES_DIR
+
+
+def inbox_dir(docs: Path) -> Path:
+    """``docs/rr/inbox/``: ``future.md``, ``tech.md``, ``later.md``."""
+    return rr_root(docs) / INBOX_DIR
+
+
 def rrr_status_path(docs: Path) -> Path:
-    """Canonical summary path: ``docs/rr/rrr-status.yaml``."""
-    return rr_root(docs) / RRR_STATUS_NAME
+    """Canonical summary path: ``docs/rr/status.yaml``."""
+    return rr_root(docs) / STATUS_NAME
 
 
-def track_phase_dir(docs: Path, track: str, phase: str) -> Path:
-    """``docs/rr/{track}/{phase}/`` (phase is ``discovery`` or ``plan``)."""
-    return rr_root(docs) / track / phase
+def track_phase_dir(docs: Path, track: str, area: str) -> Path:
+    """``docs/rr/{track}/{area}/`` (``business``, ``requirements``, ``solution``)."""
+    return rr_root(docs) / track / area
 
 
 def find_rrr_status_path(docs: Path) -> Path | None:
-    """Prefer ``docs/rr/rrr-status.yaml``; else legacy ``docs/rrr-status.yaml``."""
-    for path in (rrr_status_path(docs), docs / RRR_STATUS_NAME):
+    """Summary status: ``docs/rr/status.yaml``, else its two legacy locations."""
+    for path in (
+        rrr_status_path(docs),
+        rr_root(docs) / RRR_STATUS_NAME,
+        docs / RRR_STATUS_NAME,
+    ):
         if path.is_file():
             return path
     return None
 
 
 def current_track(docs: Path) -> str:
-    """Track from rrr-status (new or legacy path); default ``0.1``."""
+    """Track from the summary status (new or legacy path); default ``0.1``."""
     path = find_rrr_status_path(docs)
     if path is not None:
         data, _ = load_status(path)
@@ -128,16 +173,19 @@ def current_track(docs: Path) -> str:
 
 
 def phase_root(planning_dir: Path) -> Path:
-    """Phase directory that owns ``status.yaml`` (``discovery/`` or ``plan/``).
+    """Area directory that owns the detail ``status.yaml``.
 
-    Walks up until ``status.yaml`` exists. Under version-first layout the phase
-    parent is a track dir matching ``TRACK_DIR_RE``. Accepts legacy
-    ``docs/plans/`` and phase-first ``docs/{phase}/`` when those still have a
-    local status.yaml.
+    Walks up until ``_state/status.yaml`` (or a legacy in-dir ``status.yaml``)
+    exists. The walk stops at ``docs/rr/``: the ``status.yaml`` there is the
+    project summary, never an area status.
     """
     current = planning_dir.resolve()
     for candidate in (current, *current.parents):
-        if (candidate / STATUS_NAME).is_file():
+        if candidate.name == RR_DIR:
+            break
+        if candidate.name == STATE_DIR:
+            continue
+        if state_path(candidate, STATUS_NAME).is_file():
             return candidate
     return planning_dir
 
@@ -148,7 +196,7 @@ def plans_root(planning_dir: Path) -> Path:
 
 
 def track_for_phase(planning_dir: Path) -> str | None:
-    """Track dir name when phase lives under ``docs/rr/{track}/{phase}/``."""
+    """Track dir name when the area lives under ``docs/rr/{track}/{area}/``."""
     root = phase_root(planning_dir)
     parent = root.parent
     if TRACK_DIR_RE.fullmatch(parent.name):
@@ -157,7 +205,7 @@ def track_for_phase(planning_dir: Path) -> str | None:
 
 
 def find_phase_status_path(phase_dir: Path) -> Path | None:
-    path = phase_root(phase_dir) / STATUS_NAME
+    path = state_path(phase_root(phase_dir), STATUS_NAME)
     return path if path.is_file() else None
 
 
@@ -166,36 +214,46 @@ def find_status_path(planning_dir: Path) -> Path | None:
 
 
 def phase_name(planning_dir: Path) -> str | None:
-    root = phase_root(planning_dir)
-    if root.name in PHASE_DIRS:
-        return root.name
-    if root.name == LEGACY_PLANS_DIR:
+    """Area name; legacy ``discovery``/``plan`` dirs read as their area."""
+    name = phase_root(planning_dir).name
+    if name in AREA_DIRS:
+        return name
+    if name == LEGACY_PLANS_DIR:
         return LEGACY_PLANS_DIR
-    return None
+    return LEGACY_AREA_ALIASES.get(name)
 
 
 def stems_for_dir(planning_dir: Path) -> tuple[str, ...]:
-    name = phase_name(planning_dir)
-    if name == DISCOVERY_DIR:
-        return DISCOVERY_STEMS
-    if name == PLAN_DIR:
-        return PLAN_STEMS
-    return DOC_STEMS
+    return AREA_STEMS.get(phase_name(planning_dir) or "", DOC_STEMS)
 
 
 def discovery_dir_for(planning_dir: Path) -> Path | None:
-    """Sibling discovery phase under the same track (or legacy phase-first).
+    """Business area for a planning dir (itself, or the sibling on its track).
 
-    Version-first: ``docs/rr/{track}/plan`` → ``docs/rr/{track}/discovery``.
-    Legacy phase-first: ``docs/plan`` → ``docs/discovery`` (migration window).
+    A dir and its sibling normally use the same naming generation; the other
+    generation is tried second so a partly migrated track still resolves.
     """
     root = phase_root(planning_dir)
-    if root.name == PLAN_DIR:
-        candidate = root.parent / DISCOVERY_DIR
-        return candidate if candidate.is_dir() else None
-    if root.name == DISCOVERY_DIR:
+    if root.name in (BUSINESS_DIR, DISCOVERY_DIR):
         return root
+    siblings = {
+        REQUIREMENTS_DIR: (BUSINESS_DIR, DISCOVERY_DIR),
+        PLAN_DIR: (DISCOVERY_DIR, BUSINESS_DIR),
+    }.get(root.name, ())
+    for name in siblings:
+        candidate = root.parent / name
+        if candidate.is_dir():
+            return candidate
     return None
+
+
+def tech_inbox_path(planning_dir: Path) -> Path:
+    """``docs/rr/inbox/tech.md`` for a track area; next to the docs elsewhere."""
+    if TRACK_DIR_RE.fullmatch(planning_dir.parent.name):
+        rr = planning_dir.parent.parent
+        if rr.name == RR_DIR:
+            return inbox_dir(rr.parent) / TECH_NAME
+    return planning_dir / TECH_NAME
 
 
 def default_rrr_status(
@@ -221,7 +279,7 @@ def default_rrr_status(
 def load_status(path: Path) -> tuple[dict[str, Any] | None, list[Issue]]:
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, ValueError) as exc:  # ValueError: bad UTF-8 or bad date
         return None, [Issue.error("HAND_BUMP", f"{path.name}: {exc}")]
     if not isinstance(data, dict):
         return None, [Issue.error("HAND_BUMP", f"{path.name} must be a mapping")]
@@ -399,8 +457,17 @@ def has_cascade_docs(
     )
 
 
+def area_owner(planning_dir: Path) -> str | None:
+    """Skill that owns the area's artifacts (``owner:`` in its status.yaml)."""
+    name = LEGACY_AREA_ALIASES.get(planning_dir.name, planning_dir.name)
+    return AREA_OWNERS.get(name)
+
+
 def default_unfrozen_status(
-    injection_version: int, *, stems: tuple[str, ...] | None = None
+    injection_version: int,
+    *,
+    stems: tuple[str, ...] | None = None,
+    owner: str | None = None,
 ) -> dict[str, Any]:
     level_stems = stems if stems is not None else DOC_STEMS
     levels: dict[str, Any] = {
@@ -419,6 +486,8 @@ def default_unfrozen_status(
         "challenge": {},
         "next_challenge": {},
     }
+    if owner is not None:
+        data["owner"] = owner
     data["mint_hash"] = compute_mint_hash(data)
     return data
 
@@ -463,11 +532,15 @@ def fill_status_missing(
     injection_version: int,
     *,
     stems: tuple[str, ...] | None = None,
+    owner: str | None = None,
 ) -> tuple[bool, bool]:
     payload_changed = False
     meta_changed = False
     defaults = default_unfrozen_status(injection_version, stems=stems)
     payload_changed |= _fill_status_payload(data, defaults)
+    if owner is not None and not data.get("owner"):
+        data["owner"] = owner
+        meta_changed = True
     if "product_status" not in data:
         data["product_status"] = defaults["product_status"]
         meta_changed = True
@@ -551,7 +624,7 @@ def _canonical_levels(raw: Any) -> dict[str, Any]:
 
 def canonical_mint_payload(status: dict[str, Any]) -> dict[str, Any]:
     # MINT_EXCLUDED_KEYS (claude_config_version, product_status, challenge,
-    # next_challenge, mint_hash) stay out — unknown top-level keys are ignored.
+    # next_challenge, owner, mint_hash) stay out — unknown top-level keys are ignored.
     return {
         "docs": str(status.get("docs", "")),
         "docs_shipped": bool(status.get("docs_shipped", False)),
@@ -726,9 +799,9 @@ def _levels_for_dir(status: dict[str, Any], planning_dir: Path) -> dict[str, Any
 
 
 def _load_frozen_levels(planning_dir: Path) -> list[str] | None:
-    path = planning_dir / "session-state.json"
+    path = state_path(planning_dir, SESSION_STATE_NAME)
     if not path.is_file() and TRACK_DIR_RE.fullmatch(planning_dir.name):
-        path = planning_dir.parent / "session-state.json"
+        path = state_path(planning_dir.parent, SESSION_STATE_NAME)
     if not path.is_file():
         return None
     try:
@@ -875,14 +948,14 @@ def _items_from_json(items_path: Path, parent: str) -> list[Item]:
 
 
 def _load_parent_items(planning_dir: Path, parent: str) -> list[Item]:
-    """Items for parent digest — local dir first, else discovery sibling items.json."""
+    """Items for parent digest — local dir first, else business sibling items.json."""
     local_md = planning_dir / f"{parent}.md"
     if local_md.is_file():
         return _items_from_markdown(local_md)
     discovery = discovery_dir_for(planning_dir)
     if discovery is None:
         return []
-    items_path = discovery / "items.json"
+    items_path = state_path(discovery, ITEMS_NAME)
     if items_path.is_file():
         return _items_from_json(items_path, parent)
     discovery_md = discovery / f"{parent}.md"
@@ -892,7 +965,7 @@ def _load_parent_items(planning_dir: Path, parent: str) -> list[Item]:
 def _merged_levels_for_pins(
     planning_dir: Path, levels: dict[str, Any]
 ) -> dict[str, Any]:
-    """Merge discovery status levels when Plan pins against BRD across dirs."""
+    """Merge business status levels when the PRD pins against BRD across dirs."""
     merged = dict(levels)
     parent_missing = [
         parent
@@ -1080,137 +1153,147 @@ def check_business_case(planning_dir: Path) -> list[Issue]:
     return issues
 
 
-def _check_execute_slice_empty_fields(payload: dict[str, Any]) -> list[Issue]:
-    return _empty_field_issues(
-        payload,
-        ("why", "success_signal", "slice_id"),
-        code="EXECUTE_SLICE_EMPTY",
-        label=EXECUTE_SLICE_NAME,
-    )
-
-
-def _check_execute_slice_delta_paths(
-    delta_paths: list[Any], planning_dir: Path
+def _check_slice_delta_paths(
+    delta_paths: list[Any], delta_root: Path, label: str
 ) -> list[Issue]:
     issues: list[Issue] = []
-    plan_root = planning_dir.resolve()
+    root = delta_root.resolve()
+
+    def add(message: str, ref: str) -> None:
+        issues.append(
+            Issue.error("EXECUTE_SLICE_DELTA_PATH", f"{label} {message}", ref)
+        )
+
     for raw in delta_paths:
         if not isinstance(raw, str) or not raw.strip():
-            issues.append(
-                Issue.error(
-                    "EXECUTE_SLICE_DELTA_PATH",
-                    f"{EXECUTE_SLICE_NAME} {_PINS_DELTA_PATHS} "
-                    "entry must be a non-empty string",
-                    _PINS_DELTA_PATHS,
-                )
+            add(
+                f"{_PINS_DELTA_PATHS} entry must be a non-empty string",
+                _PINS_DELTA_PATHS,
             )
             continue
         rel = Path(raw)
         if rel.is_absolute() or ".." in rel.parts:
-            issues.append(
-                Issue.error(
-                    "EXECUTE_SLICE_DELTA_PATH",
-                    f"{EXECUTE_SLICE_NAME} delta path must be "
-                    f"relative under plan dir: {raw}",
-                    raw,
-                )
-            )
+            add(f"delta path must be relative under {delta_root.name}/: {raw}", raw)
             continue
-        candidate = (planning_dir / rel).resolve()
-        if not candidate.is_relative_to(plan_root):
-            issues.append(
-                Issue.error(
-                    "EXECUTE_SLICE_DELTA_PATH",
-                    f"{EXECUTE_SLICE_NAME} delta path escapes plan dir: {raw}",
-                    raw,
-                )
-            )
+        candidate = (delta_root / rel).resolve()
+        if not candidate.is_relative_to(root):
+            add(f"delta path escapes {delta_root.name}/: {raw}", raw)
         elif not candidate.is_file():
-            issues.append(
-                Issue.error(
-                    "EXECUTE_SLICE_DELTA_PATH",
-                    f"{EXECUTE_SLICE_NAME} delta path does not exist: {raw}",
-                    raw,
-                )
-            )
+            add(f"delta path does not exist: {raw}", raw)
     return issues
 
 
-def _check_execute_slice_pins(
-    pins: Any, planning_dir: Path, *, pins_present: bool
+def _check_slice_pins(
+    payload: dict[str, Any], delta_root: Path, label: str
 ) -> list[Issue]:
-    if pins_present and not isinstance(pins, dict):
-        return [
-            Issue.error(
-                "EXECUTE_SLICE_PINS",
-                f"{EXECUTE_SLICE_NAME} pins must be a mapping",
-                "pins",
-            )
-        ]
-    if not isinstance(pins, dict):
+    if "pins" not in payload:
         return []
-    issues: list[Issue] = []
+    pins = payload["pins"]
+    if not isinstance(pins, dict):
+        return [
+            Issue.error("EXECUTE_SLICE_PINS", f"{label} pins must be a mapping", "pins")
+        ]
     delta_paths = pins.get("delta_paths")
     if delta_paths is None:
-        issues.append(
-            Issue.error(
-                "EXECUTE_SLICE_PINS",
-                f"{EXECUTE_SLICE_NAME} {_PINS_DELTA_PATHS} is required",
-                _PINS_DELTA_PATHS,
-            )
-        )
+        problem = "is required"
     elif not isinstance(delta_paths, list):
-        issues.append(
-            Issue.error(
-                "EXECUTE_SLICE_PINS",
-                f"{EXECUTE_SLICE_NAME} {_PINS_DELTA_PATHS} must be a list",
-                _PINS_DELTA_PATHS,
-            )
-        )
+        problem = "must be a list"
     else:
-        issues.extend(_check_execute_slice_delta_paths(delta_paths, planning_dir))
-    return issues
+        return _check_slice_delta_paths(delta_paths, delta_root, label)
+    return [
+        Issue.error(
+            "EXECUTE_SLICE_PINS",
+            f"{label} {_PINS_DELTA_PATHS} {problem}",
+            _PINS_DELTA_PATHS,
+        )
+    ]
 
 
-def check_execute_slice(planning_dir: Path) -> list[Issue]:
-    """Validate execute-slice.yaml when present (required fields + delta_paths exist).
-
-    Absent file is OK — not every plan dir has a frozen slice. Judgment owns
-    smell/WWAS; static owns hollow/broken kernel paths only.
-    """
-    path = planning_dir / EXECUTE_SLICE_NAME
-    if not path.is_file():
-        return []
+def _load_slice(path: Path, label: str) -> tuple[dict[str, Any] | None, list[Issue]]:
     try:
         payload = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as exc:
-        return [
-            Issue.error(
-                "EXECUTE_SLICE_PARSE",
-                f"{EXECUTE_SLICE_NAME} is not valid YAML: {exc}",
-            )
+    except (yaml.YAMLError, ValueError) as exc:
+        return None, [
+            Issue.error("EXECUTE_SLICE_PARSE", f"{label} is not valid YAML: {exc}")
         ]
     if not isinstance(payload, dict):
-        return [
-            Issue.error(
-                "EXECUTE_SLICE_SHAPE",
-                f"{EXECUTE_SLICE_NAME} must be a mapping",
-            )
-        ]
+        return None, [Issue.error("EXECUTE_SLICE_SHAPE", f"{label} must be a mapping")]
+    return payload, []
+
+
+def _check_slice_payload(
+    payload: dict[str, Any], delta_root: Path, label: str
+) -> list[Issue]:
     issues: list[Issue] = []
     missing = sorted(EXECUTE_SLICE_REQUIRED_FIELDS - set(payload))
     if missing:
         issues.append(
             Issue.error(
                 "EXECUTE_SLICE_FIELDS",
-                f"{EXECUTE_SLICE_NAME} missing required fields: {', '.join(missing)}",
+                f"{label} missing required fields: {', '.join(missing)}",
             )
         )
-    issues.extend(_check_execute_slice_empty_fields(payload))
-    pins_issues = _check_execute_slice_pins(
-        payload.get("pins"), planning_dir, pins_present="pins" in payload
+    issues.extend(
+        _empty_field_issues(
+            payload,
+            ("why", "success_signal", "slice_id"),
+            code="EXECUTE_SLICE_EMPTY",
+            label=label,
+        )
     )
-    issues.extend(pins_issues)
+    issues.extend(_check_slice_pins(payload, delta_root, label))
+    return issues
+
+
+def _check_track_slices(area_root: Path, track: str) -> list[Issue]:
+    """Validate ``docs/rr/slices/*/slice.yaml`` that belong to ``track``.
+
+    A file that names no readable track cannot be attributed to another one, so
+    it is reported from every requirements area instead of being skipped.
+    """
+    issues: list[Issue] = []
+    track_dir = area_root.parent
+    for path in sorted((track_dir.parent / SLICES_DIR).glob(f"*/{SLICE_NAME}")):
+        label = f"{SLICES_DIR}/{path.parent.name}/{SLICE_NAME}"
+        payload, load_issues = _load_slice(path, label)
+        issues.extend(load_issues)
+        if payload is None:
+            continue
+        slice_track = payload.get("track")
+        if slice_track is not None and str(slice_track) != track:
+            continue
+        issues.extend(_check_slice_payload(payload, track_dir / SOLUTION_DIR, label))
+        slice_id = payload.get("slice_id")
+        if slice_id is not None and slice_id != path.parent.name:
+            issues.append(
+                Issue.error(
+                    "EXECUTE_SLICE_FIELDS",
+                    f"{label} slice_id {slice_id!r} must equal its directory name",
+                    "slice_id",
+                )
+            )
+    return issues
+
+
+def check_execute_slice(planning_dir: Path) -> list[Issue]:
+    """Validate frozen slice kernels: required fields, pins, delta files exist.
+
+    On a requirements area this covers every global slice of the same track. An
+    unmigrated ``plan/`` dir may still hold one ``execute-slice.yaml``, whose
+    deltas sit next to it. No slice at all is OK. Judgment owns smell/WWAS.
+    """
+    issues: list[Issue] = []
+    legacy = planning_dir / EXECUTE_SLICE_NAME
+    if legacy.is_file():
+        payload, load_issues = _load_slice(legacy, EXECUTE_SLICE_NAME)
+        issues.extend(load_issues)
+        if payload is not None:
+            issues.extend(
+                _check_slice_payload(payload, planning_dir, EXECUTE_SLICE_NAME)
+            )
+    track = track_for_phase(planning_dir)
+    if track is not None and phase_name(planning_dir) == REQUIREMENTS_DIR:
+        issues.extend(_check_track_slices(phase_root(planning_dir), track))
     return issues
 
 
@@ -1231,7 +1314,7 @@ def check_plan_entry(planning_dir: Path) -> list[Issue]:
 
     Call when composing/changing PRD or when validating a dir that already
     has ``prd.md``. Discovery-only dirs (ES+MRD+BRD, no PRD) skip this.
-    Looks in ``docs/discovery/`` when ``planning_dir`` is ``docs/plan/``.
+    Looks in the sibling ``business/`` when ``planning_dir`` is ``requirements/``.
     """
     issues: list[Issue] = []
     frozen = _load_frozen_levels(planning_dir)

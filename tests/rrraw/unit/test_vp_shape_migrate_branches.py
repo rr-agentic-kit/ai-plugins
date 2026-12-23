@@ -296,14 +296,32 @@ def test_split_challenge_report_routes_finding_by_heading_doc(tmp_path: Path) ->
     issues = sm.split_challenge_report(tmp_path)
     assert [i.code for i in issues] == ["MIGRATE_CHALLENGE_REPORT"]
     assert not (tmp_path / "challenge-report.md").exists()
-    assert (tmp_path / "mrd.challenge.report.md").read_text(encoding="utf-8") == (
+    assert (tmp_path / "_state" / "mrd.challenge.report.md").read_text(
+        encoding="utf-8"
+    ) == (
         "---\ndoc: mrd\n---\n\n"
         "# Challenge: mrd\n\n"
         "## bs-1 (high)\n\n"
         "Weak claim\n\n\n"
         "- **finding:** Weak claim\n"
     )
-    assert not (tmp_path / "prd.challenge.report.md").exists()
+    assert not (tmp_path / "_state" / "prd.challenge.report.md").exists()
+
+
+def test_split_challenge_report_never_overwrites_a_per_doc_report(
+    tmp_path: Path,
+) -> None:
+    monolith = tmp_path / "challenge-report.md"
+    monolith.write_text(
+        "# Challenge\n\n## bs-1 — mrd (high)\n\n- **finding:** Old\n", encoding="utf-8"
+    )
+    existing = tmp_path / "_state" / "mrd.challenge.report.md"
+    existing.parent.mkdir()
+    existing.write_text("newer report\n", encoding="utf-8")
+    issues = sm.split_challenge_report(tmp_path)
+    assert [i.code for i in issues] == ["MIGRATE_CHALLENGE_COLLISION"]
+    assert monolith.is_file()
+    assert existing.read_text(encoding="utf-8") == "newer report\n"
 
 
 def test_write_split_challenge_reports_no_findings_keeps_source(
@@ -372,6 +390,31 @@ def test_archive_frd_md_and_yaml_are_joined_in_order(tmp_path: Path) -> None:
     )
     assert not (tmp_path / "frd.md").exists()
     assert not (tmp_path / "frd.yaml").exists()
+
+
+def test_archive_frd_in_a_track_area_goes_to_the_inbox(tmp_path: Path) -> None:
+    area = tmp_path / "docs" / "rr" / "0.1" / "requirements"
+    area.mkdir(parents=True)
+    (area / "frd.md").write_text("spec\n", encoding="utf-8")
+    sm.archive_frd_to_tech(area)
+    inbox = tmp_path / "docs" / "rr" / "inbox" / "tech.md"
+    assert "spec" in inbox.read_text(encoding="utf-8")
+    assert list(area.iterdir()) == []
+
+
+def test_archive_frd_keeps_the_source_when_the_archive_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "frd.md"
+    source.write_text("spec\n", encoding="utf-8")
+
+    def full_disk(*_args: object, **_kwargs: object) -> int:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "write_text", full_disk)
+    with pytest.raises(OSError, match="disk full"):
+        sm.archive_frd_to_tech(tmp_path)
+    assert source.read_text(encoding="utf-8") == "spec\n"
 
 
 def test_archive_frd_absent_is_noop(tmp_path: Path) -> None:

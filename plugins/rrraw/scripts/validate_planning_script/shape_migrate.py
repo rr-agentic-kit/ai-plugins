@@ -12,6 +12,7 @@ from .constants import (
     ATX_HEADING_RE,
     BODY_QUOTE_RE,
     CANONICAL_KEY_ORDER,
+    CHALLENGE_REPORT_SUFFIX,
     DOC_STEMS,
     EM_DASH,
     FRONTMATTER_RE,
@@ -19,13 +20,20 @@ from .constants import (
     INLINE_KEY_RE,
     LIST_META_RE,
     META_SPLIT_RE,
+    NOTES_SUFFIX,
     NULL_SENTINELS,
+    STATUS_NAME,
     TECH_NAME,
     YAML_KEY_MAP,
 )
 from .models import Issue
 from .parse import parse_inline_meta_line
-from .workspace import challenge_doc_stem, challenge_report_path
+from .workspace import (
+    challenge_doc_stem,
+    challenge_report_path,
+    state_path,
+    tech_inbox_path,
+)
 
 CHALLENGE_REPORT_NAME = "challenge-report.md"
 FRD_STEM = "frd"
@@ -518,11 +526,24 @@ def _write_split_challenge_reports(
     shared_front: dict[str, str],
     report_path: Path,
 ) -> list[Issue]:
+    targets = {
+        stem: challenge_report_path(planning_dir, stem)
+        for stem, findings in grouped.items()
+        if findings and stem in DOC_STEMS
+    }
+    taken = sorted(path.name for path in targets.values() if path.exists())
+    if taken:
+        return [
+            Issue.warn(
+                "MIGRATE_CHALLENGE_COLLISION",
+                f"{', '.join(taken)} already exist(s); left {CHALLENGE_REPORT_NAME} "
+                "in place",
+            )
+        ]
     written = 0
-    for stem, findings in grouped.items():
-        if not findings or stem not in DOC_STEMS:
-            continue
-        target = challenge_report_path(planning_dir, stem)
+    for stem, target in targets.items():
+        findings = grouped[stem]
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
             _render_per_doc_challenge_report(stem, findings, shared_front),
             encoding="utf-8",
@@ -560,20 +581,22 @@ def archive_frd_to_tech(planning_dir: Path) -> list[Issue]:
     parts: list[str] = []
     if md_path.is_file():
         parts.append(md_path.read_text(encoding="utf-8").strip("\n"))
-        md_path.unlink()
     if yaml_path.is_file():
         parts.append(
             "```yaml\n" + yaml_path.read_text(encoding="utf-8").strip("\n") + "\n```"
         )
-        yaml_path.unlink()
     archive = "\n\n".join(part for part in parts if part.strip())
-    tech_path = planning_dir / TECH_NAME
+    tech_path = tech_inbox_path(planning_dir)
+    tech_path.parent.mkdir(parents=True, exist_ok=True)
     header = f"## Archived from {FRD_STEM}.md\n\n"
     if tech_path.is_file():
         existing = tech_path.read_text(encoding="utf-8").rstrip("\n")
         tech_path.write_text(f"{existing}\n\n{header}{archive}\n", encoding="utf-8")
     else:
         tech_path.write_text(f"# tech\n\n{header}{archive}\n", encoding="utf-8")
+    # Sources go only once the archive is on disk.
+    md_path.unlink(missing_ok=True)
+    yaml_path.unlink(missing_ok=True)
     return [
         Issue.warn(
             "FRD_ARCHIVED",
@@ -609,12 +632,14 @@ def _rename_legacy_es_files(
 ) -> tuple[bool, list[Issue]]:
     issues: list[Issue] = []
     renamed = False
-    for suffix in (".md", ".yaml", ".notes.yaml", ".challenge.report.md"):
+    for suffix in (".md", ".yaml", NOTES_SUFFIX, CHALLENGE_REPORT_SUFFIX):
         src = planning_dir / f"{legacy}{suffix}"
-        dst = planning_dir / f"{canonical}{suffix}"
+        if suffix in {NOTES_SUFFIX, CHALLENGE_REPORT_SUFFIX}:
+            src = state_path(planning_dir, src.name)
+        dst = src.with_name(f"{canonical}{suffix}")
         if not src.is_file():
             continue
-        if dst.is_file():
+        if dst.exists():
             issues.append(
                 Issue.warn(
                     "MIGRATE_ES_STEM_COLLISION",
@@ -633,7 +658,7 @@ def _rename_legacy_es_files(
 
 
 def _rename_legacy_es_status(planning_dir: Path, legacy: str, canonical: str) -> bool:
-    status_path = planning_dir / "status.yaml"
+    status_path = state_path(planning_dir, STATUS_NAME)
     if not status_path.is_file():
         return False
     raw = status_path.read_text(encoding="utf-8")
