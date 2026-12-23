@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
+import yaml
 from validate_planning_script import workspace as ws
 
 
@@ -223,7 +225,7 @@ def test_docs_root_override_outside_repo_rejected(tmp_path: Path) -> None:
 def test_current_track_reads_rr_status(tmp_path: Path) -> None:
     docs = tmp_path / "docs"
     (docs / "rr").mkdir(parents=True)
-    (docs / "rr" / "rrr-status.yaml").write_text("track: '0.2'\n", encoding="utf-8")
+    (docs / "rr" / "status.yaml").write_text("track: '0.2'\n", encoding="utf-8")
     assert ws.current_track(docs) == "0.2"
 
 
@@ -270,3 +272,211 @@ def test_stems_for_phase_dirs(tmp_path: Path) -> None:
         "brd",
         "prd",
     )
+
+
+# --- area layout: _state/, aliases, summary vs area status --------------------
+
+
+def _area(root: Path, name: str, track: str = "0.1") -> Path:
+    path = root.resolve() / "docs" / "rr" / track / name
+    path.mkdir(parents=True)
+    return path
+
+
+def test_state_path_prefers_state_dir_and_reads_legacy(tmp_path: Path) -> None:
+    canonical = tmp_path / "_state" / "items.json"
+    legacy = tmp_path / "items.json"
+    assert ws.state_path(tmp_path, "items.json") == canonical
+    legacy.write_text("{}", encoding="utf-8")
+    assert ws.state_path(tmp_path, "items.json") == legacy
+    canonical.parent.mkdir()
+    canonical.write_text("{}", encoding="utf-8")
+    assert ws.state_path(tmp_path, "items.json") == canonical
+
+
+@pytest.mark.parametrize("name", ["business", "requirements", "plan"])
+def test_summary_status_is_never_taken_for_an_area_status(
+    tmp_path: Path, name: str
+) -> None:
+    area = _area(tmp_path, name)
+    (area.parent.parent / "status.yaml").write_text("track: '0.9'\n", encoding="utf-8")
+    (area.parent.parent.parent / "status.yaml").write_text("x: 1\n", encoding="utf-8")
+    assert ws.phase_root(area) == area
+    assert ws.find_status_path(area) is None
+    assert ws.check_baselines(area, []) == []
+
+
+def test_phase_root_finds_area_status_from_below(tmp_path: Path) -> None:
+    area = _area(tmp_path, "requirements")
+    history = area / "_state" / "raw-history"
+    history.mkdir(parents=True)
+    status = area / "_state" / "status.yaml"
+    status.write_text("track: '0.1'\n", encoding="utf-8")
+    assert ws.phase_root(area) == area
+    assert ws.phase_root(area / "_state") == area
+    assert ws.phase_root(history) == area
+    assert ws.find_status_path(area) == status
+    assert ws.track_for_phase(area) == "0.1"
+
+
+@pytest.mark.parametrize(
+    ("name", "area", "stems"),
+    [
+        ("business", "business", ("executive-summary", "mrd", "brd")),
+        ("discovery", "business", ("executive-summary", "mrd", "brd")),
+        ("requirements", "requirements", ("prd",)),
+        ("plan", "requirements", ("prd",)),
+        ("solution", None, ("executive-summary", "mrd", "brd", "prd")),
+    ],
+)
+def test_area_names_and_legacy_aliases(
+    tmp_path: Path, name: str, area: str | None, stems: tuple[str, ...]
+) -> None:
+    path = _area(tmp_path, name)
+    assert ws.phase_name(path) == area
+    assert ws.stems_for_dir(path) == stems
+
+
+@pytest.mark.parametrize(
+    ("name", "siblings", "expected"),
+    [
+        ("requirements", ["business", "discovery"], "business"),
+        ("requirements", ["discovery"], "discovery"),
+        ("plan", ["business", "discovery"], "discovery"),
+        ("plan", ["business"], "business"),
+        ("requirements", [], None),
+        ("business", [], "business"),
+        ("solution", ["business"], None),
+    ],
+)
+def test_discovery_dir_for_sibling_order(
+    tmp_path: Path, name: str, siblings: list[str], expected: str | None
+) -> None:
+    path = _area(tmp_path, name)
+    for sibling in siblings:
+        _area(tmp_path, sibling)
+    found = ws.discovery_dir_for(path)
+    assert (None if found is None else found.name) == expected
+
+
+def test_tech_inbox_path_is_global_inside_a_track(tmp_path: Path) -> None:
+    area = _area(tmp_path, "business")
+    assert ws.tech_inbox_path(area) == area.parent.parent / "inbox" / "tech.md"
+    assert ws.tech_inbox_path(tmp_path) == tmp_path / "tech.md"
+
+
+def test_owner_is_filled_once_and_outside_mint_hash() -> None:
+    data = ws.default_unfrozen_status(1, stems=("prd",))
+    recorded = data["mint_hash"]
+    args = {"stems": ("prd",), "owner": "rr-requirements"}
+    assert ws.fill_status_missing(data, 1, **args) == (False, True)
+    assert data["owner"] == "rr-requirements"
+    assert ws.compute_mint_hash(data) == recorded
+    data["owner"] = "someone"
+    assert ws.fill_status_missing(data, 1, **args) == (False, False)
+    assert data["owner"] == "someone"
+
+
+# --- global slices ------------------------------------------------------------
+
+
+def _slice(root: Path, slice_id: str, **overrides: Any) -> Path:
+    payload: dict[str, Any] = {
+        "track": "0.1",
+        "docs": "0.1.7",
+        "product": "0.1.0?",
+        "slice_id": slice_id,
+        "why": "because",
+        "capabilities": ["a"],
+        "constraints": ["b"],
+        "non_goals": ["c"],
+        "success_signal": "visible",
+        "pins": {"delta_paths": ["deltas/PRD-3.md"]},
+        **overrides,
+    }
+    path = root.resolve() / "docs" / "rr" / "slices" / slice_id / "slice.yaml"
+    path.parent.mkdir(parents=True)
+    path.write_text(yaml.safe_dump(payload), encoding="utf-8")
+    return path
+
+
+def test_slice_deltas_resolve_under_the_solution_area(tmp_path: Path) -> None:
+    requirements = _area(tmp_path, "requirements")
+    _slice(tmp_path, "slice-001")
+    missing = ws.check_execute_slice(requirements)
+    assert [(i.code, i.message) for i in missing] == [
+        (
+            "EXECUTE_SLICE_DELTA_PATH",
+            "slices/slice-001/slice.yaml delta path does not exist: deltas/PRD-3.md",
+        )
+    ]
+    delta = requirements.parent / "solution" / "deltas" / "PRD-3.md"
+    delta.parent.mkdir(parents=True)
+    delta.write_text("# Delta\n", encoding="utf-8")
+    assert ws.check_execute_slice(requirements) == []
+
+
+def test_slices_are_checked_from_their_own_track_only(tmp_path: Path) -> None:
+    first = _area(tmp_path, "requirements")
+    second = _area(tmp_path, "requirements", track="0.2")
+    _slice(tmp_path, "slice-002", track="0.2", why="")
+    assert ws.check_execute_slice(first) == []
+    assert "EXECUTE_SLICE_EMPTY" in {i.code for i in ws.check_execute_slice(second)}
+    assert ws.check_execute_slice(_area(tmp_path, "business", track="0.2")) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("a: [unclosed", "EXECUTE_SLICE_PARSE"),
+        ("- a\n", "EXECUTE_SLICE_SHAPE"),
+        ("slice_id: slice-003\n", "EXECUTE_SLICE_FIELDS"),
+    ],
+)
+def test_slice_without_readable_track_is_reported_everywhere(
+    tmp_path: Path, text: str, code: str
+) -> None:
+    areas = [_area(tmp_path, "requirements", track=t) for t in ("0.1", "0.2")]
+    _slice(tmp_path, "slice-003").write_text(text, encoding="utf-8")
+    for area in areas:
+        assert [i.code for i in ws.check_execute_slice(area)] == [code]
+
+
+def test_slice_id_must_match_its_directory(tmp_path: Path) -> None:
+    requirements = _area(tmp_path, "requirements")
+    path = _slice(tmp_path, "slice-004", pins={"delta_paths": []})
+    path.parent.rename(path.parent.with_name("other"))
+    issues = ws.check_execute_slice(requirements)
+    assert [(i.code, i.item_id) for i in issues] == [
+        ("EXECUTE_SLICE_FIELDS", "slice_id")
+    ]
+
+
+def test_unmigrated_plan_dir_still_checks_its_execute_slice(tmp_path: Path) -> None:
+    plan = _area(tmp_path, "plan")
+    source = _slice(tmp_path, "slice-005")
+    source.rename(plan / "execute-slice.yaml")
+    assert [i.code for i in ws.check_execute_slice(plan)] == [
+        "EXECUTE_SLICE_DELTA_PATH"
+    ]
+    (plan / "deltas").mkdir()
+    (plan / "deltas" / "PRD-3.md").write_text("# D\n", encoding="utf-8")
+    assert ws.check_execute_slice(plan) == []
+
+
+def test_discovery_dir_for_skips_an_empty_sibling(tmp_path: Path) -> None:
+    path = _area(tmp_path, "requirements")
+    _area(tmp_path, "business")
+    legacy = _area(tmp_path, "discovery")
+    (legacy / "brd.md").write_text("# BRD\n", encoding="utf-8")
+    assert ws.discovery_dir_for(path) == legacy.resolve()
+
+
+def test_tech_inbox_stays_at_the_unmigrated_file(tmp_path: Path) -> None:
+    area = _area(tmp_path, "requirements")
+    rr = area.parent.parent
+    (rr / "tech.md").write_text("# tech\n", encoding="utf-8")
+    assert ws.tech_inbox_path(area) == rr / "tech.md"
+    (rr / "inbox").mkdir()
+    (rr / "inbox" / "tech.md").write_text("# tech\n", encoding="utf-8")
+    assert ws.tech_inbox_path(area) == rr / "inbox" / "tech.md"

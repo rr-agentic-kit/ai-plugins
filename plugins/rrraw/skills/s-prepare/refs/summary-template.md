@@ -8,7 +8,7 @@
 ---
 slice_id: slice-001
 track: "0.1"
-kernel_path: docs/rr/0.1/plan/execute-slice.yaml
+kernel_path: docs/rr/slices/slice-001/slice.yaml
 posture: greenfield   # greenfield | brownfield | docs_ahead | conflict
 prepare_status: l1 | l2 | complete
 builder_stage: null | prepare | plan | build | refactor | review | step_validate | ship | task_validate | slice_validate | delivered

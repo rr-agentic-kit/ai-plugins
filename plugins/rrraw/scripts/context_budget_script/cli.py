@@ -127,7 +127,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--plan-dir",
         type=Path,
         metavar="DIR",
-        help="Audit all plan markdown + linked docs under DIR",
+        help="Audit the requirements/ and solution/ markdown of a track, plus "
+        "linked docs. DIR is the track or one of its areas",
     )
     group.add_argument(
         "--hook",

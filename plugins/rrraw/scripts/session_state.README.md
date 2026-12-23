@@ -3,7 +3,7 @@
 **Run** — do not load this script source into agent context. Lives at plugin-root `scripts/` (not under `skills/*/scripts/`).
 
 ```sh
-sh scripts/session_state.sh view --path docs/rr/0.1/plan/session-state.json
+sh scripts/session_state.sh view --path docs/rr/0.1/requirements/_state/session-state.json
 sh scripts/session_state.sh get --path … --keys checkpoint,metadata
 sh scripts/session_state.sh append-decision --path … --json '…'
 ```

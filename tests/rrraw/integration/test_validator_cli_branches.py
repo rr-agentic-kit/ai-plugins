@@ -87,7 +87,7 @@ def test_setup_legacy_plans_dir_prints_note(tmp_path: Path, monkeypatch, capsys)
     assert rc == 0
     assert calls == [(docs, tmp_path)]
     assert capsys.readouterr().out == (
-        "note\tok\t--setup no longer takes a plans-dir; "
+        "note\tok\t--setup and --migrate-layout take no plans-dir; "
         f"using {docs} (legacy docs/plans/ migrates via layout migrate)\n"
     )
 
@@ -151,7 +151,7 @@ def test_main_without_planning_dir_or_setup_is_parser_error(capsys):
     assert excinfo.value.code == 2
     assert captured.out == ""
     assert captured.err.splitlines()[-1] == (
-        f"{prog}: error: planning_dir is required unless --setup"
+        f"{prog}: error: planning_dir is required unless --setup or --migrate-layout"
     )
 
 

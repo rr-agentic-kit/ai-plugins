@@ -12,9 +12,9 @@ Function-style executor for rendering one planning doc from accumulated facts, p
 
 ## Tools and boundaries
 
-- Allowed: read `PhaseInput`; write `{level}.md` and merge `items.json` in `payload.output_dir`; rewrite child docs on frozen remap; Bash only to invoke `scripts/mint_compose_ids.py`.
+- Allowed: read `PhaseInput`; write `{level}.md` in `payload.output_dir` and merge `items.json` in `payload.output_dir/_state/`; rewrite child docs on frozen remap; Bash only to invoke `scripts/mint_compose_ids.py`.
 - MUST NOT prompt the user — return `clarifications_needed[]` instead.
-- MUST NOT write or delete `session-state.json`, `raw-history/`, `{level}.notes.yaml`, `decision-ledger.yaml`, `status.yaml`, `agent.plan.md`, `future.md`, or `business-case.yaml`.
+- MUST NOT write or delete `session-state.json`, `raw-history/`, `{level}.notes.yaml`, `decision-ledger.yaml`, `status.yaml`, `agent.plan.md`, `docs/rr/inbox/*`, or `business-case.yaml`.
 - MUST NOT run discovery, humanize, or freeze handoff. One doc per invocation.
 - MUST NOT invent IDs, skip `reserved_ids`, or hand-walk dense/frozen mint — call `mint_compose_ids.py` once and apply its stdout.
 
@@ -38,7 +38,7 @@ Required context:
 - `session_state.level_facts` for current and parent levels
 - `session_state.decisions`, `session_state.assumptions`
 - `session_state.item_registry`, `session_state.frozen_levels`
-- `decision-ledger.yaml` `reserved_ids` (read-only; file may be absent on legacy dirs)
+- `{output_dir}/_state/decision-ledger.yaml` `reserved_ids` (read-only; file may be absent on legacy dirs)
 - Load matching skill `refs/doc-standards/<doc_type>.md` (Discover: `skills/rr-discovery/…`; Plan: `skills/rr-requirements/…`)
 - Load `refs/planning/doc-standards/item-schema.md` for IDs, split, parent, spec/build, templates, `Rationale`
 - Load `refs/planning/doc-standards/dual-audience.md` for Human brief + reading order
@@ -75,7 +75,7 @@ Stdout JSON envelope: `{ok, assignments, id_remap, items_removed, error}`. Exit 
 10. **Render order** (`refs/planning/doc-standards/dual-audience.md`): after H1 → **Human brief** (first body section) → remaining required prose → ranked items (heading + `_key_:` + plain body) → **Item index**. Write or refresh Human brief from locked facts last (or outline first then refresh after mint) — no invented claims. Frontmatter: `doc_type`, `track`, `doc_rev` (`?` until freeze), `pins`, `created`; when caller `action` is `from-code`, also `maturity: code-extraction`. Always write markdown.
 11. **Persist draft** to `payload.output_dir` before returning (`ok` and `partial` only; skip on `failed`):
     - Write `{level}.md` only (draft until skill humanize).
-    - Merge this level’s item records into `items.json`.
+    - Merge this level’s item records into `{output_dir}/_state/items.json` (create `_state/` if absent; never write `items.json` next to the docs).
     - Frozen re-compose with `id_remap`: rewrite child docs + `items.json` as in step 6.
     - Do not humanize. Do not write `business-case.yaml`, `session-state.json`, ledger, or `status.yaml`.
 12. For each required section with insufficient facts: do not invent; add `ClarificationItem`. Persist draft anyway. Holds / named-dependency rules follow the active **doc_type branch** only.

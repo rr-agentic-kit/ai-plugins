@@ -19,7 +19,7 @@ Compose never writes this file — same boundary that keeps it out of `session-s
 
 ## File
 
-Always YAML. Path: `{output-dir}/decision-ledger.yaml`. Skill creates it at first rationale mint (typically ES premise test). Missing file → validator `WARN [LEDGER_MISSING]`; rationale checks skipped (legacy dirs). Once present, the skill always writes it and the validator enforces fully.
+Always YAML. Path: `{output_dir}/_state/decision-ledger.yaml`. Skill creates it at first rationale mint (typically ES premise test). Missing file → validator `WARN [LEDGER_MISSING]`; rationale checks skipped (legacy dirs). Once present, the skill always writes it and the validator enforces fully.
 
 ```yaml
 version: 1

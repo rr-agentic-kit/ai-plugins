@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from . import HARD_THRESHOLD, SOFT_THRESHOLD
-from .constants import is_plan_markdown
+from .constants import AREA_NAMES, is_plan_markdown
 
 MeasureFileFn = Callable[[Path], list[dict[str, Any]]]
 MeasurePlanDirFn = Callable[[Path], list[dict[str, Any]]]
@@ -50,12 +50,11 @@ def _prompt_mentions_requirements(prompt: str) -> bool:
 
 
 def _enclosing_plan_dir(cur: Path) -> Path | None:
-    """Walk up from cur looking for a plan/ dir inside a discovery/docs/rr tree."""
+    """Walk up from cur to the requirements/, solution/ or legacy plan/ dir."""
     for _ in range(_PLAN_WALK_UP_DEPTH):
         norm = cur.as_posix().replace("\\", "/").lower()
-        if cur.name == "plan" and (
-            (cur.parent / "discovery").exists() or "/docs/rr/" in norm
-        ):
+        legacy_sibling = cur.name == "plan" and (cur.parent / "discovery").exists()
+        if cur.name in AREA_NAMES and (legacy_sibling or "/docs/rr/" in norm):
             return cur
         if cur.parent == cur:
             break
@@ -65,14 +64,14 @@ def _enclosing_plan_dir(cur: Path) -> Path | None:
 
 def _first_track_plan(candidate: Path) -> Path | None:
     for track in sorted(candidate.iterdir()):
-        plan = track / "plan"
-        if plan.is_dir():
-            return plan
+        for name in AREA_NAMES:
+            if (track / name).is_dir():
+                return track / name
     return None
 
 
 def _docs_rr_plan_dir(cur: Path) -> Path | None:
-    """Walk up from cur looking for docs/rr/<track>/plan."""
+    """Walk up from cur looking for the first track area to measure."""
     for _ in range(_DOCS_RR_WALK_UP_DEPTH):
         candidate = cur / "docs" / "rr"
         if candidate.is_dir():

@@ -13,7 +13,7 @@ Do not copy this taxonomy into [doc-standards/](doc-standards/). Those files own
 | Path | Who | Scope | Output |
 |------|-----|-------|--------|
 | Stage-exit | Skill (inline, not `Task`) | `in_scope` + `inherit_check` for the current cascade level | Findings merged via re-compose or recorded as assumptions; **no** per-level challenge report |
-| `--challenge` | Challenge agent | **One target doc** per invocation; **union** taxonomy applied to that doc; that level's `defer` hits park only | Per-doc `{stem}.challenge.report.md` (orchestrator persists) |
+| `--challenge` | Challenge agent | **One target doc** per invocation; **union** taxonomy applied to that doc; that level's `defer` hits park only | Per-doc `_state/{stem}.challenge.report.md` (orchestrator persists) |
 
 Do **not** spawn the challenge agent per level. Alternatives analysis only for major decisions **in scope at that level**.
 
@@ -30,7 +30,7 @@ Do **not** spawn the challenge agent per level. Alternatives analysis only for m
 ### Challenge rules
 
 - One target doc per invocation; scan the union taxonomy on that doc only.
-- **Defer still binds (standard and deep):** a hit in a category the target level's row marks `defer` is emitted only as `fix_action: park_notes`, `fix_level: prd`, `target_artifact: notes` (mechanism-only detail: recommendation names `tech.md`) — **never** as `clarifications_needed` or a founder question. Deep stays exhaustive **within** discovery scope. Clarification probe: [challenge-method.md](challenge-method.md).
+- **Defer still binds (standard and deep):** a hit in a category the target level's row marks `defer` is emitted only as `fix_action: park_notes`, `fix_level: prd`, `target_artifact: notes` (mechanism-only detail: recommendation names `inbox/tech.md`) — **never** as `clarifications_needed` or a founder question. Deep stays exhaustive **within** discovery scope. Clarification probe: [challenge-method.md](challenge-method.md).
 - Skip static ref/id findings when `validate_planning.sh` ran.
 - Write per-doc challenge report only on `--challenge` / `--review` (orchestrator persists).
 
@@ -48,7 +48,7 @@ One catalog. Category ids are the keys used in the applicability matrix.
 | `economic` | Hidden costs, revenue model gaps, unit economics, cost of inaction, sizing proxies, TAM/SAM/SOM or internal hours×cost | growth-investor, CFO |
 | `temporal` | Sequencing risks, dependency chains, why-now, approval timing, posture (existence × commitment), RICE vs posture legend, Must inflation under `signed_v1` | founder/CEO, seed-investor |
 | `assumption_debt` | Unvalidated assumptions treated as facts | seed-investor, domain-practitioner |
-| `traceability_breaks` | Judgment: compound leaves, inflated MoSCoW, untestable shalls, **current-level facts that belong in another doc** (should have been a note session). Static parent/id failures come from `validate_planning.sh` — do not re-score if the script ran. Requirement-explosion overflow routes to `tech.md`. | head-of-product, staff-engineer |
+| `traceability_breaks` | Judgment: compound leaves, inflated MoSCoW, untestable shalls, **current-level facts that belong in another doc** (should have been a note session). Static parent/id failures come from `validate_planning.sh` — do not re-score if the script ran. Requirement-explosion overflow routes to `inbox/tech.md`. | head-of-product, staff-engineer |
 | `negative_space` | What is explicitly out of scope and why | founder/CEO, head-of-product |
 
 ## Applicability matrix
@@ -57,10 +57,10 @@ Stage-exit scans **only** `in_scope` + `inherit_check` for the current level. `d
 
 | Level | `in_scope` | `inherit_check` | `defer` |
 |-------|------------|-----------------|---------|
-| **executive-summary** | `negative_space`; `temporal` (why now **and** posture); `economic` (cost of inaction); `stakeholder_gaps` (who feels the pain); `assumption_debt` | — | Competitive detail → MRD. System failure modes, NFR, operational → PRD when in-scope-as-product-commitment, else `tech.md` |
-| **mrd** | `competitive`; `economic` (sizing proxies); `stakeholder_gaps` (buyer vs user); `temporal` (trends vs why-now); `assumption_debt` | Exec-summary non-goals still hold | Failure modes, NFR, operational → PRD when in-scope-as-product-commitment, else `tech.md` |
-| **brd** | `stakeholder_gaps` (hidden approvers); `economic` (objectives); `operational` (internal dependencies); `temporal` (approvals); `assumption_debt` | Do not re-litigate MRD landscape | Failure modes, NFR, product Won't → PRD when in-scope-as-product-commitment, else `tech.md` |
-| **prd** | `failure_modes`; `non_functional`; `operational` (monitoring/migration); `negative_space` (product Won't); `temporal` (RICE vs posture legend; Must inflation under `signed_v1`; shipped-as-Must under `existing`); `stakeholder_gaps` (personas vs BRD); `traceability_breaks` (compound stories; facts that belong in another doc; requirement-explosion → `tech.md`); alternatives on major features | Personas/objectives vs BRD; competitive/economic only for **contradiction** with upper levels — no new market debate | Mechanism-level detail (integration points, error-handling specifics, AC overflow) → `tech.md` |
+| **executive-summary** | `negative_space`; `temporal` (why now **and** posture); `economic` (cost of inaction); `stakeholder_gaps` (who feels the pain); `assumption_debt` | — | Competitive detail → MRD. System failure modes, NFR, operational → PRD when in-scope-as-product-commitment, else `inbox/tech.md` |
+| **mrd** | `competitive`; `economic` (sizing proxies); `stakeholder_gaps` (buyer vs user); `temporal` (trends vs why-now); `assumption_debt` | Exec-summary non-goals still hold | Failure modes, NFR, operational → PRD when in-scope-as-product-commitment, else `inbox/tech.md` |
+| **brd** | `stakeholder_gaps` (hidden approvers); `economic` (objectives); `operational` (internal dependencies); `temporal` (approvals); `assumption_debt` | Do not re-litigate MRD landscape | Failure modes, NFR, product Won't → PRD when in-scope-as-product-commitment, else `inbox/tech.md` |
+| **prd** | `failure_modes`; `non_functional`; `operational` (monitoring/migration); `negative_space` (product Won't); `temporal` (RICE vs posture legend; Must inflation under `signed_v1`; shipped-as-Must under `existing`); `stakeholder_gaps` (personas vs BRD); `traceability_breaks` (compound stories; facts that belong in another doc; requirement-explosion → `inbox/tech.md`); alternatives on major features | Personas/objectives vs BRD; competitive/economic only for **contradiction** with upper levels — no new market debate | Mechanism-level detail (integration points, error-handling specifics, AC overflow) → `inbox/tech.md` |
 
 ## Alternatives analysis
 
@@ -129,7 +129,7 @@ Apply on `--challenge` across all loaded docs. At stage-exit, apply only when th
 | `target_doc` | Cascade stem where the fix belongs. Same as `doc` when inline; differs for dual-stub routing. |
 | `fix_action` | Recommended fix type — see enum below. Human confirms before ledger `demote`/`scope_change`. |
 | `fix_level` | Cascade level that should absorb the fix (`executive-summary` … `prd`). |
-| `target_artifact` | `doc` (inline edit) \| `notes` (`{level}.notes.yaml`) \| `later` (`later.md`). Park actions set this. |
+| `target_artifact` | `doc` (inline edit) \| `notes` (`_state/{level}.notes.yaml`) \| `later` (`docs/rr/inbox/later.md`). Park actions set this. |
 | `paired_finding_id` | When fix ≠ symptom doc, id of the mirrored stub the orchestrator writes to the partner report. |
 | `doc_ref` | Human locator; uses the `.md` filename. |
 
@@ -209,7 +209,7 @@ Channel/tech detail defaults to PRD (tactics). Promote to ES **only** when it is
 ```json
 {
   "category": "traceability_breaks",
-  "finding": "GDPR consent-capture mechanism described at ES — belongs in tech.md or PRD",
+  "finding": "GDPR consent-capture mechanism described at ES — belongs in inbox/tech.md or PRD",
   "fix_action": "refile",
   "fix_level": "prd",
   "target_doc": "prd"
@@ -232,7 +232,7 @@ Channel/tech detail defaults to PRD (tactics). Promote to ES **only** when it is
 
 #### Requirement explosion (T5-3) — `traceability_breaks`
 
-Judgment trigger — no hardcoded threshold: disproportionate fan-out vs siblings at the same level, or a child set that itself needs another discovery cycle to enumerate. Overflow beyond PRD scope routes to `tech.md`.
+Judgment trigger — no hardcoded threshold: disproportionate fan-out vs siblings at the same level, or a child set that itself needs another discovery cycle to enumerate. Overflow beyond PRD scope routes to `inbox/tech.md`.
 
 ```json
 {
@@ -242,11 +242,11 @@ Judgment trigger — no hardcoded threshold: disproportionate fan-out vs sibling
   "fix_level": "prd",
   "target_doc": "prd",
   "target_artifact": "doc",
-  "recommendation": "Decompose in PRD or park mechanism overflow in tech.md"
+  "recommendation": "Decompose in PRD or park mechanism overflow in inbox/tech.md"
 }
 ```
 
-When mechanism-level overflow exceeds PRD's product-facing scope, set `target_artifact: doc` with `target_doc` pointing at overflow destination via recommendation text and route overflow to `tech.md` on address.
+When mechanism-level overflow exceeds PRD's product-facing scope, set `target_artifact: doc` with `target_doc` pointing at overflow destination via recommendation text and route overflow to `inbox/tech.md` on address.
 
 ## Static vs judgment
 

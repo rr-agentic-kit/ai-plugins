@@ -233,9 +233,22 @@ def test_check_business_case_empty_required_text_fields(tmp_path: Path) -> None:
 # --- execute-slice ----------------------------------------------------------
 
 
+_NO_ROOT = Path("unused")
+
+
+def _slice_issues(payload: dict[str, Any], delta_root: Path) -> list[ws.Issue]:
+    """Slice issues except the missing-required-fields one."""
+    issues = ws._check_slice_payload(payload, delta_root, "execute-slice.yaml")
+    return [issue for issue in issues if issue.code != "EXECUTE_SLICE_FIELDS"]
+
+
+def _delta_issues(delta_paths: list[Any], delta_root: Path) -> list[ws.Issue]:
+    return _slice_issues({"pins": {"delta_paths": delta_paths}}, delta_root)
+
+
 def test_execute_slice_empty_fields_flag_blank_values_in_order() -> None:
-    issues = ws._check_execute_slice_empty_fields(
-        {"why": "", "success_signal": None, "slice_id": "  "}
+    issues = _slice_issues(
+        {"why": "", "success_signal": None, "slice_id": "  "}, _NO_ROOT
     )
     assert _codes_and_ids(issues) == [
         ("EXECUTE_SLICE_EMPTY", "why"),
@@ -249,13 +262,13 @@ def test_execute_slice_empty_fields_flag_blank_values_in_order() -> None:
 
 
 def test_execute_slice_empty_fields_accept_filled_and_absent_keys() -> None:
-    assert ws._check_execute_slice_empty_fields({"why": "because"}) == []
+    assert _slice_issues({"why": "because"}, _NO_ROOT) == []
 
 
 def test_execute_slice_delta_paths_reject_non_string_and_blank_entries(
     tmp_path: Path,
 ) -> None:
-    issues = ws._check_execute_slice_delta_paths([123, "   "], tmp_path)
+    issues = _delta_issues([123, "   "], tmp_path)
     assert _codes_and_ids(issues) == [
         ("EXECUTE_SLICE_DELTA_PATH", "pins.delta_paths"),
         ("EXECUTE_SLICE_DELTA_PATH", "pins.delta_paths"),
@@ -271,11 +284,11 @@ def test_execute_slice_delta_paths_reject_symlink_escape(tmp_path: Path) -> None
     outside = tmp_path / "outside.md"
     outside.write_text("secret\n", encoding="utf-8")
     (plan / "link.md").symlink_to(outside)
-    issues = ws._check_execute_slice_delta_paths(["link.md"], plan)
+    issues = _delta_issues(["link.md"], plan)
     assert [(i.code, i.message, i.item_id) for i in issues] == [
         (
             "EXECUTE_SLICE_DELTA_PATH",
-            "execute-slice.yaml delta path escapes plan dir: link.md",
+            "execute-slice.yaml delta path escapes plan/: link.md",
             "link.md",
         )
     ]
@@ -285,22 +298,22 @@ def test_execute_slice_delta_paths_accept_existing_relative_file(
     tmp_path: Path,
 ) -> None:
     (tmp_path / "delta.md").write_text("d\n", encoding="utf-8")
-    assert ws._check_execute_slice_delta_paths(["delta.md"], tmp_path) == []
+    assert _delta_issues(["delta.md"], tmp_path) == []
 
 
 def test_execute_slice_pins_must_be_mapping_when_present(tmp_path: Path) -> None:
-    issues = ws._check_execute_slice_pins(["a"], tmp_path, pins_present=True)
+    issues = _slice_issues({"pins": ["a"]}, tmp_path)
     assert [(i.code, i.message, i.item_id) for i in issues] == [
         ("EXECUTE_SLICE_PINS", "execute-slice.yaml pins must be a mapping", "pins")
     ]
 
 
 def test_execute_slice_pins_absent_is_not_checked(tmp_path: Path) -> None:
-    assert ws._check_execute_slice_pins(None, tmp_path, pins_present=False) == []
+    assert _slice_issues({}, tmp_path) == []
 
 
 def test_execute_slice_pins_missing_delta_paths(tmp_path: Path) -> None:
-    issues = ws._check_execute_slice_pins({}, tmp_path, pins_present=True)
+    issues = _slice_issues({"pins": {}}, tmp_path)
     assert [(i.code, i.message, i.item_id) for i in issues] == [
         (
             "EXECUTE_SLICE_PINS",
@@ -311,9 +324,7 @@ def test_execute_slice_pins_missing_delta_paths(tmp_path: Path) -> None:
 
 
 def test_execute_slice_pins_delta_paths_not_a_list(tmp_path: Path) -> None:
-    issues = ws._check_execute_slice_pins(
-        {"delta_paths": "delta.md"}, tmp_path, pins_present=True
-    )
+    issues = _slice_issues({"pins": {"delta_paths": "delta.md"}}, tmp_path)
     assert [(i.code, i.message, i.item_id) for i in issues] == [
         (
             "EXECUTE_SLICE_PINS",
@@ -325,9 +336,7 @@ def test_execute_slice_pins_delta_paths_not_a_list(tmp_path: Path) -> None:
 
 def test_execute_slice_pins_valid_delta_paths(tmp_path: Path) -> None:
     (tmp_path / "delta.md").write_text("d\n", encoding="utf-8")
-    issues = ws._check_execute_slice_pins(
-        {"delta_paths": ["delta.md"]}, tmp_path, pins_present=True
-    )
+    issues = _slice_issues({"pins": {"delta_paths": ["delta.md"]}}, tmp_path)
     assert issues == []
 
 

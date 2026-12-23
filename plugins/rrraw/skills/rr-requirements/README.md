@@ -8,7 +8,7 @@ Specify what to build after Discover proved the bet — with system judgment in 
 
 ## What
 
-Owns Plan Q&A, PRD compose/change, standing **constitution** (always-load INDEX; Plan-owned tech + global UX baseline), on-demand **tech ADRs** (`architecture.md`), feature deltas (decision-lite mechanism, Effort drivers, UX-shape), WWAS AC, selection status, slice freeze (`execute-slice.yaml`), research, technical challenge (pre-mortem + red-team), and **context-budget detect / `--optimize`**. Discover (ES→MRD→BRD + business-case) is `rr-discovery`. Cascade `.md` persists only after `skills/rr-discovery/refs/compose-prose.md` → `humanizer:humanizer`.
+Owns Plan Q&A, PRD compose/change, standing **constitution** (always-load INDEX; Plan-owned tech + global UX baseline), on-demand **tech ADRs** (`architecture.md`), feature deltas (decision-lite mechanism, Effort drivers, UX-shape), WWAS AC, selection status, slice freeze (`docs/rr/slices/{slice_id}/slice.yaml`), research, technical challenge (pre-mortem + red-team), and **context-budget detect / `--optimize`**. Discover (ES→MRD→BRD + business-case) is `rr-discovery`. Cascade `.md` persists only after `skills/rr-discovery/refs/compose-prose.md` → `humanizer:humanizer`.
 
 **Context budget:** `scripts/context_budget.sh` (tiktoken soft≥5k / hard≥8k). Dual-runtime plugin hooks (Cursor `hooks/cursor.json` + Claude `hooks/hooks.json`) inject soft/hard attention receipts when plan docs grow or the prompt mentions `rr-requirements`. Skill detect after `standing` and before research/challenge; hard → `CONTEXT_BUDGET_EXCEEDED` + scoped load — not auto-rewrite. SoT: [refs/context-budget.md](refs/context-budget.md). Monorepo hook authoring: `.agents/hooks.md`.
 
@@ -24,7 +24,7 @@ Owns Plan Q&A, PRD compose/change, standing **constitution** (always-load INDEX;
 | `prd` | Compose PRD + standing Plan path | Entry gate passed |
 | `change` | Patch PRD / delta / AC section | `--change` + section + target |
 | `intake` | Situate + docs absorb + cohesion/challenge + select; open-task sync; **no code** | `--intake` / idea / coverage / “build X” needing Plan |
-| `freeze-slice` | Mint `execute-slice.yaml` + stamp slice | Selected requirements + standard challenge clear or risk-accept (smell-clean alone insufficient) + Effort drivers |
+| `freeze-slice` | Mint `slice.yaml` + stamp slice | Selected requirements + standard challenge clear or risk-accept (smell-clean alone insufficient) + Effort drivers |
 | `research` | Cited findings on existing docs (scoped load) | Post-compose |
 | `challenge` | Technical pre-mortem + red-team (**standard**; add `deep` for exhaustive) | Prefer Plan targets; compact parent summary |
 | `optimize` | Suggest rewrite/split/refile alternatives for soft/hard docs | `--optimize` / NL context budget |
@@ -71,7 +71,7 @@ Flags (`--setup` / `--prd` / `--change` / `--intake` / `--freeze-slice` / `--res
 
 ### Intake
 
-Status-first (`rrr-status` → phase `status.yaml` + session-state **via** `scripts/session_state.sh view`); resolve emits payload before Plan body. Entry gate also reads discovery freeze + handoff. `--intake` loads `refs/planning/intake.md` + [intake-absorb.md](refs/intake-absorb.md). Solid-subset Plan body on draft Discover allowed when cited subset is load-bearing-stable — freeze mint still needs frozen parents ([input-resolution.md](refs/input-resolution.md)).
+Status-first (summary → area `status.yaml` + session-state **via** `scripts/session_state.sh view`); resolve emits payload before Plan body. Entry gate also reads discovery freeze + handoff. `--intake` loads `refs/planning/intake.md` + [intake-absorb.md](refs/intake-absorb.md). Solid-subset Plan body on draft Discover allowed when cited subset is load-bearing-stable — freeze mint still needs frozen parents ([input-resolution.md](refs/input-resolution.md)).
 
 ### Clarify
 

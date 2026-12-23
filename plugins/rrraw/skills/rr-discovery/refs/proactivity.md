@@ -73,7 +73,7 @@ This is thinner than discovery-time Gate 5 and does **not** re-run the blind-spo
 4. **Max one fix cycle** — re-compose affected levels once if the user supplies fixes (compose overwrites files). Do not loop.
 5. Then skill writes `session-state.json` only.
 
-Do not invent mechanism-level detail during pre-save of an earlier level — park it in `tech.md`. Do not spawn the challenge agent.
+Do not invent mechanism-level detail during pre-save of an earlier level — park it in `inbox/tech.md`. Do not spawn the challenge agent.
 
 ## Output to session state
 

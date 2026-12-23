@@ -19,7 +19,7 @@ Research is a **distinct, later phase** — after docs are composed:
 | Competitive landscape | MRD competitors section, PRD differentiation |
 | Market sizing / trends | MRD segments, executive-summary "why now" |
 | Standards / regulations | BRD business rules, PRD NFRs (mechanism → spine / feature delta) |
-| Technology landscape | Standing constitution + deltas (+ cited tech ADRs); Discover may park early notes in `tech.md` |
+| Technology landscape | Standing constitution + deltas (+ cited tech ADRs); Discover may park early notes in `inbox/tech.md` |
 | Customer evidence | PRD personas **section**, MRD customer needs |
 
 ## Iterative research

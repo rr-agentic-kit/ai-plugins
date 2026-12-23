@@ -6,7 +6,7 @@
 |-----|------|
 | [baselines.md](baselines.md) | **Version law** — track, docs/product patches, pins, unlock, ship ceremony, rejected patterns |
 | [challenge-layers.md](challenge-layers.md) | Challenge tiers, freeze-suggest, risk-accept, solid-subset advance |
-| [setup.md](setup.md) | `--setup` bootstrap of `docs/rr/` (no host CI wire); plugin-runtime `validate_planning` |
+| [setup.md](setup.md) | `--setup` bootstrap of `docs/rr/` (no host CI wire); migration of older layouts; plugin-runtime `validate_planning` |
 | [output-formats.md](output-formats.md) | Layout, status, handoff YAML shapes |
 | [project-lexicon.md](project-lexicon.md) | Host `docs/GLOSSARY.md` + `ACRONYMS.md` silent harvest |
 | [agent-config.md](agent-config.md) / [agent.plan.md](agent.plan.md) | Injection + tripwire template |
@@ -37,4 +37,4 @@ Rules:
 
 - Flow skill README / SKILL Shared-refs tables name `refs/planning/baselines.md` once (link, don’t restate).
 - Helpers must not gain version steps, unlock gates, or mint language.
-- `docs/agent.plan.md` is a **tripwire only** — refuse non-patch work; route to a flow skill. Does not classify or mint.
+- `docs/rr/agent.plan.md` is a **tripwire only** — refuse non-patch work; route to a flow skill. Does not classify or mint.

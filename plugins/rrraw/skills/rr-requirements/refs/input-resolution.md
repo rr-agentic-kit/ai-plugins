@@ -65,14 +65,14 @@ When no primary flag is present, run **NL intent fallback**, then **Out-of-scope
 1. `git rev-parse --show-toplevel` if git repo.
 2. Else workspace / cwd root.
 
-Default `output_dir` = `{PROJECT_ROOT}/docs/rr/{track}/plan/` (track from `docs/rr/rrr-status.yaml`, default `0.1`). `--output-dir` always wins. When `status.yaml.next` is set and route is `continue-next-track`, set `output_dir` to `{PROJECT_ROOT}/docs/rr/{next}/plan/` unless explicit. Summary + parking stay in `{PROJECT_ROOT}/docs/rr/`.
+Default `output_dir` = `{PROJECT_ROOT}/docs/rr/{track}/requirements/` (track from `docs/rr/status.yaml`, default `0.1`). Constitution, tech ADRs and deltas go to the sibling `{PROJECT_ROOT}/docs/rr/{track}/solution/`. `--output-dir` always wins. When `status.yaml.next` is set and route is `continue-next-track`, set `output_dir` to `{PROJECT_ROOT}/docs/rr/{next}/requirements/` unless explicit. Summary, inbox, slices and tasks stay in `{PROJECT_ROOT}/docs/rr/`.
 
 ## Shared selectors
 
 | Selector | Values | Default |
 |----------|--------|---------|
 | `--input` | file path or directory | null |
-| `--output-dir` | directory path | `{PROJECT_ROOT}/docs/rr/{track}/plan/` |
+| `--output-dir` | directory path | `{PROJECT_ROOT}/docs/rr/{track}/requirements/` |
 | `--format` | `md` | `md` |
 | `--depth` | `shallow`, `standard`, `deep` | `standard` |
 | `--text-mode` | _(flag)_ | off — `AskQuestion` |
@@ -124,7 +124,7 @@ After payload emit, skill **classifies** patch / redirect-to-next / open-next / 
 
 ### Legacy path fallback
 
-Same once-announce fallback as Discover: prefer `docs/rr/{track}/plan/`; if only legacy `docs/plan/`, `docs/plans/`, or `docs/planning/` has a checkpoint, announce and point at `--setup` layout migrate.
+Same **Older layout check** as Discover (`skills/rr-discovery/refs/input-resolution.md`): with the default `output_dir`, any older layout goes through the migration procedure in `refs/planning/setup.md` § Migrate an older layout before the first write. Declined, or conflicts left → report and stop.
 
 ### Depth normalization
 
@@ -195,7 +195,7 @@ If multiple intent signals match with equal confidence → `AMBIGUOUS_ACTION`.
 
 ## Status-first routing
 
-Load `docs/rr/rrr-status.yaml` (fall back to legacy `docs/rrr-status.yaml`), then `{output_dir}/status.yaml`. For checkpoint: run `sh scripts/session_state.sh view --path {output_dir}/session-state.json` (preset `resume`) — **never** `Read` the whole `session-state.json` into context. Entry gate also reads discovery status + `business-case.yaml`. Missing file → treat as no checkpoint (`MISSING_CHECKPOINT` when `--resume`).
+Run the older layout check first. Load `docs/rr/status.yaml`, then `{output_dir}/_state/status.yaml`. For checkpoint: run `sh scripts/session_state.sh view --path {output_dir}/_state/session-state.json` (preset `resume`) — **never** `Read` the whole `session-state.json` into context. Entry gate also reads `docs/rr/{track}/business/_state/status.yaml` + `docs/rr/{track}/business/business-case.yaml`. Missing file → treat as no checkpoint (`MISSING_CHECKPOINT` when `--resume`).
 
 | `payload.route` | When |
 |-----------------|------|
@@ -225,7 +225,7 @@ Before `prd`, `change` targeting plan docs, `intake`, or `freeze-slice`:
 {
   "action": "prd",
   "input": null,
-  "output_dir": "{PROJECT_ROOT}/docs/rr/0.1/plan/",
+  "output_dir": "{PROJECT_ROOT}/docs/rr/0.1/requirements/",
   "format": "md",
   "depth": "standard",
   "challenge_depth": "standard",

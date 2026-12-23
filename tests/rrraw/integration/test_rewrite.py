@@ -384,13 +384,15 @@ def _split_challenge(tmp_path: Path) -> int:
 def test_rewrite_split_challenge_report_removes_monolith(tmp_path: Path):
     assert _split_challenge(tmp_path) == 0
     assert not (tmp_path / "challenge-report.md").exists()
-    assert (tmp_path / "prd.challenge.report.md").is_file()
-    assert (tmp_path / "executive-summary.challenge.report.md").is_file()
+    assert (tmp_path / "_state" / "prd.challenge.report.md").is_file()
+    assert (tmp_path / "_state" / "executive-summary.challenge.report.md").is_file()
 
 
 def test_rewrite_split_challenge_report_prd_file(tmp_path: Path):
     _split_challenge(tmp_path)
-    prd_report = (tmp_path / "prd.challenge.report.md").read_text(encoding="utf-8")
+    prd_report = (tmp_path / "_state" / "prd.challenge.report.md").read_text(
+        encoding="utf-8"
+    )
     assert "doc: prd" in prd_report
     assert "depth: deep" in prd_report
     assert "## bs-001 (high)" in prd_report
@@ -400,9 +402,9 @@ def test_rewrite_split_challenge_report_prd_file(tmp_path: Path):
 
 def test_rewrite_split_challenge_report_executive_summary_file(tmp_path: Path):
     _split_challenge(tmp_path)
-    es_report = (tmp_path / "executive-summary.challenge.report.md").read_text(
-        encoding="utf-8"
-    )
+    es_report = (
+        tmp_path / "_state" / "executive-summary.challenge.report.md"
+    ).read_text(encoding="utf-8")
     assert "doc: executive-summary" in es_report
     assert "scanned_digest: sha256:deadbeef" in es_report
     assert "## bs-002 (medium)" in es_report

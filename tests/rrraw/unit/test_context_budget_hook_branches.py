@@ -94,6 +94,17 @@ def test_find_plan_dir_descends_to_first_track_with_plan(tmp_path: Path) -> None
     assert find_plan_dir(tmp_path) == rr / "0.2" / "plan"
 
 
+@pytest.mark.parametrize("area", ["requirements", "solution"])
+def test_find_plan_dir_area_layout(tmp_path: Path, area: str) -> None:
+    track = tmp_path / "docs" / "rr" / "0.1"
+    nested = track / area / "sub"
+    nested.mkdir(parents=True)
+    (track / "business").mkdir()
+    assert find_plan_dir(nested) == track / area
+    assert find_plan_dir(track / "business") == track / area
+    assert find_plan_dir(tmp_path) == track / area
+
+
 def test_find_plan_dir_none_when_nothing_found(tmp_path: Path) -> None:
     empty = tmp_path / "empty"
     empty.mkdir()

@@ -3,7 +3,7 @@
 **Audience: dual** — `refs/planning/doc-standards/dual-audience.md`  
 **Owner:** Per-feature product-delta vs standing constitution (OpenSpec-style) — mechanism, Effort drivers, UX-shape. Uses `skills/rr-requirements/refs/decision-lite.md`.
 
-**Path:** `docs/rr/{track}/plan/deltas/<feature-id>.md`  
+**Path:** `docs/rr/{track}/solution/deltas/<feature-id>.md`  
 **Load when:** Same-sitting dual-lens for a scored feature; slice freeze pins; research/challenge when load-bearing.
 
 **Does not:** Restate `constitution.md` or tech ADR catalogs. Does not shrink the PRD requirement table. Does not require hi-fi wireframes. Does not use `ADR-*` ids (reserved for tech).
@@ -33,7 +33,7 @@ Human brief restates Context+Decision for reviewers. Persist only after `compose
 1. Reference standing constitution (+ cited tech ADR) — **never restate** them.
 2. Once accepted → supersede-only (new rev or superseding file section).
 3. Product AC stays on PRD (WWAS); delta owns mechanism + Effort drivers + UX-shape.
-4. Selecting a slice pins `delta_paths` in `execute-slice.yaml` without deleting deferred requirements.
+4. Selecting a slice pins `delta_paths` in `slice.yaml` without deleting deferred requirements.
 5. Refuse `_effort_:` unless this delta (or constitution/tech entry for the capability) cites **Effort drivers** in the same sitting (`skills/rr-requirements/refs/system-design.md`).
 
 ## Done-when

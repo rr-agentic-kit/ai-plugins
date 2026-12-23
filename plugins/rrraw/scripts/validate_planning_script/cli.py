@@ -6,13 +6,19 @@ import argparse
 import sys
 from pathlib import Path
 
-from .constants import DOCS_ROOT_NAME, PHASE_DIRS, SCHEMA_PATH, TRACK_DIR_RE
+from .constants import (
+    DOCS_ROOT_NAME,
+    LEGACY_PLANS_DIR,
+    RR_DIR,
+    SCHEMA_PATH,
+    TRACK_DIR_RE,
+)
 from .models import Issue
 from .rewrite import rewrite_planning_dir
-from .setup import find_repo_root, run_setup, sync_agent_injection
+from .setup import find_repo_root, run_migrate, run_setup, sync_agent_injection
 from .sync_status import sync_status
 from .validate import validate_dir
-from .workspace import docs_root, has_cascade_docs, phase_root
+from .workspace import docs_root, has_cascade_docs, phase_name, phase_root
 
 
 def require_python() -> None:
@@ -42,16 +48,16 @@ def _print_issues(issues: list[Issue]) -> int:
 
 
 def _docs_from_phase(planning_dir: Path, repo: Path) -> Path:
-    """Resolve ``docs/`` from a phase dir under version-first or legacy layout."""
+    """Resolve ``docs/`` from an area dir under the current or a legacy layout."""
     root = phase_root(planning_dir)
-    if root.name in PHASE_DIRS:
+    if phase_name(root) is not None and root.name != LEGACY_PLANS_DIR:
         parent = root.parent
         if TRACK_DIR_RE.fullmatch(parent.name):
-            # docs/rr/{track}/{phase}
+            # docs/rr/{track}/{area}
             rr = parent.parent
-            if rr.name == "rr":
+            if rr.name == RR_DIR:
                 return rr.parent
-        if parent.name == "rr":
+        if parent.name == RR_DIR:
             return parent.parent
         return parent
     return docs_root(repo)
@@ -63,24 +69,27 @@ def _resolve_docs(args: argparse.Namespace, repo: Path, planning_dir: Path) -> P
     return _docs_from_phase(planning_dir, repo)
 
 
-def _run_setup(args: argparse.Namespace) -> int:
+def _run_docs_command(args: argparse.Namespace) -> int:
+    """``--setup`` / ``--migrate-layout``: work on the docs tree, not on one area."""
     start = args.planning_dir or args.docs_root or Path.cwd()
     repo = args.repo_root or find_repo_root(start)
-    docs = (
-        docs_root(repo, override=args.docs_root)
-        if args.docs_root is not None
-        else docs_root(repo)
-    )
+    try:
+        docs = docs_root(repo, override=args.docs_root)
+    except ValueError as exc:
+        print(f"docs root\tfailed\t{exc}")
+        return 1
     if (
         args.planning_dir is not None
-        and args.planning_dir.name == "plans"
+        and args.planning_dir.name == LEGACY_PLANS_DIR
         and args.docs_root is None
     ):
         print(
-            "note\tok\t--setup no longer takes a plans-dir; "
+            "note\tok\t--setup and --migrate-layout take no plans-dir; "
             f"using {docs} (legacy docs/plans/ migrates via layout migrate)",
             flush=True,
         )
+    if args.migrate_layout or args.dry_run:
+        return run_migrate(docs, repo, dry_run=args.dry_run)
     return run_setup(docs, repo)
 
 
@@ -118,9 +127,9 @@ def _build_parser() -> argparse.ArgumentParser:
         nargs="?",
         default=None,
         help=(
-            "Phase directory to validate/rewrite "
-            "(docs/rr/{track}/discovery or .../plan). "
-            "Optional with --setup (framework uses --docs-root)."
+            "Area directory to validate/rewrite "
+            "(docs/rr/{track}/business or .../requirements). "
+            "Optional with --setup and --migrate-layout (they use --docs-root)."
         ),
     )
     parser.add_argument(
@@ -160,9 +169,21 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--setup",
         action="store_true",
-        help="Bootstrap or repair docs/rr/, versioned phase dirs, "
-        "rrr-status.yaml, phase status.yaml files, agent.plan.md, "
+        help="Bootstrap or repair docs/rr/: layout migration, area dirs, "
+        "summary and area status.yaml files, agent.plan.md, "
         "and cascade frontmatter.",
+    )
+    parser.add_argument(
+        "--migrate-layout",
+        action="store_true",
+        help="Move older docs layouts to docs/rr/{track}/{business,requirements,"
+        "solution}/ and stop. Never overwrites: conflicts stay in place and exit 1.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="With --migrate-layout or --setup: list the layout moves and "
+        "conflicts, write nothing, and stop.",
     )
     parser.add_argument(
         "--repo-root",
@@ -175,7 +196,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--docs-root",
         type=Path,
         default=None,
-        help=f"Docs tree root for --setup / --sync-agent-config. "
+        help=f"Docs tree root for --setup / --migrate-layout / --sync-agent-config. "
         f"Default: {{repo-root}}/{DOCS_ROOT_NAME}.",
     )
     parser.add_argument("--schema", type=Path, default=SCHEMA_PATH)
@@ -186,10 +207,14 @@ def main(argv: list[str] | None = None) -> int:
     require_python()
     parser = _build_parser()
     args = parser.parse_args(argv)
-    if args.setup:
-        return _run_setup(args)
+    if args.setup and args.migrate_layout:
+        parser.error("--setup already migrates the layout; pass only one of them")
+    if args.dry_run and not (args.setup or args.migrate_layout):
+        parser.error("--dry-run needs --migrate-layout or --setup")
+    if args.setup or args.migrate_layout:
+        return _run_docs_command(args)
     if args.planning_dir is None:
-        parser.error("planning_dir is required unless --setup")
+        parser.error("planning_dir is required unless --setup or --migrate-layout")
     if not args.planning_dir.is_dir():
         print(
             f"ERROR [NO_DIR]: {args.planning_dir} is not a directory", file=sys.stderr

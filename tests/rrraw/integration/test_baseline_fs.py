@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import validate_planning_script as vp
 from helpers import (
     VALID_FILES,
@@ -22,7 +23,7 @@ def test_emit_agent_plan(tmp_path: Path):
     assert path == docs / "rr" / "agent.plan.md"
     text = path.read_text(encoding="utf-8")
     assert text.startswith("# Planning pairing")
-    assert "rrr-status.yaml" in text
+    assert "Read `status.yaml` in this directory" in text
     assert text.endswith("\n")
     vp.emit_agent_plan(docs)
     assert path.read_text(encoding="utf-8") == text
@@ -203,11 +204,21 @@ def test_track_subdir_loads_parent_status(tmp_path: Path):
     assert error_codes(issues) == set(), [i.format() for i in issues]
 
 
-def test_plan_pin_loads_discovery_status_across_dirs(tmp_path: Path) -> None:
-    """Plan PRD pin check reads BRD rev/digest from docs/discovery/status.yaml."""
-    docs = tmp_path / "docs"
-    discovery = docs / "discovery"
-    plan = docs / "plan"
+@pytest.mark.parametrize(
+    ("business", "requirements"),
+    [
+        ("docs/rr/0.1/business", "docs/rr/0.1/requirements"),
+        ("docs/rr/0.1/discovery", "docs/rr/0.1/plan"),
+        ("docs/rr/0.1/discovery", "docs/rr/0.1/requirements"),
+        ("docs/discovery", "docs/plan"),
+    ],
+)
+def test_prd_pin_loads_business_status_across_dirs(
+    tmp_path: Path, business: str, requirements: str
+) -> None:
+    """The PRD pin check reads BRD rev/digest from the sibling area's status."""
+    discovery = tmp_path / business
+    plan = tmp_path / requirements
     discovery_files = {
         name: VALID_FILES[name] for name in ("executive-summary.md", "mrd.md", "brd.md")
     }

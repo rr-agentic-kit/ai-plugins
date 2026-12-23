@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import TypeGuard
 
 DISCOVERY_STEMS: tuple[str, ...] = ("executive-summary", "mrd", "brd")
 PLAN_STEMS: tuple[str, ...] = ("prd",)
@@ -13,21 +14,20 @@ LEGACY_DOC_STEMS: dict[str, str] = {"exec-summary": "executive-summary"}
 DOCS_ROOT_NAME = "docs"
 RR_DIR = "rr"
 TASKS_DIR = "tasks"
+SLICES_DIR = "slices"
+INBOX_DIR = "inbox"
+STATUS_NAME = "status.yaml"
+# Areas under ``docs/rr/{track}/``: named by artifact, not by the writing skill.
+BUSINESS_DIR = "business"
+REQUIREMENTS_DIR = "requirements"
+SOLUTION_DIR = "solution"
+STATE_DIR = "_state"
+# Legacy names: read during the migration window, never written.
 RRR_STATUS_NAME = "rrr-status.yaml"
 DISCOVERY_DIR = "discovery"
 PLAN_DIR = "plan"
 LEGACY_PLANS_DIR = "plans"
 LEGACY_PLANNING_DIR = "planning"
-# Standing Plan docs (not cascade stems) moved with legacy flat layouts.
-PLAN_STANDING_NAMES: frozenset[str] = frozenset(
-    {
-        "architecture.md",
-        "constitution.md",
-        "execute-slice.yaml",
-        "research-report.md",
-        "deltas",
-    }
-)
 YAML_SKIP_KEYS = frozenset(
     {
         "title",
@@ -168,22 +168,29 @@ AGENT_CONFIG_PATH = PLUGIN_ROOT / "refs" / "planning" / "agent-config.md"
 
 AGENT_PLAN_NAME = "agent.plan.md"
 AGENT_PLAN_TEMPLATE_PATH = AGENT_CONFIG_PATH.with_name(AGENT_PLAN_NAME)
-STATUS_NAME = "status.yaml"
 FUTURE_NAME = "future.md"
 TECH_NAME = "tech.md"
 LATER_NAME = "later.md"
-PARKING_NAMES: tuple[str, ...] = (
-    RRR_STATUS_NAME,
-    AGENT_PLAN_NAME,
-    FUTURE_NAME,
-    TECH_NAME,
-    LATER_NAME,
-)
-PHASE_DIRS: tuple[str, ...] = (DISCOVERY_DIR, PLAN_DIR)
-PHASE_STEMS: dict[str, tuple[str, ...]] = {
-    DISCOVERY_DIR: DISCOVERY_STEMS,
-    PLAN_DIR: PLAN_STEMS,
+INBOX_NAMES: tuple[str, ...] = (FUTURE_NAME, TECH_NAME, LATER_NAME)
+# Areas that own cascade docs and a status.yaml (solution/ has none yet).
+AREA_DIRS: tuple[str, ...] = (BUSINESS_DIR, REQUIREMENTS_DIR)
+LEGACY_AREA_ALIASES: dict[str, str] = {
+    DISCOVERY_DIR: BUSINESS_DIR,
+    PLAN_DIR: REQUIREMENTS_DIR,
 }
+AREA_STEMS: dict[str, tuple[str, ...]] = {
+    BUSINESS_DIR: DISCOVERY_STEMS,
+    REQUIREMENTS_DIR: PLAN_STEMS,
+}
+AREA_OWNERS: dict[str, str] = {
+    BUSINESS_DIR: "rr-discovery",
+    REQUIREMENTS_DIR: "rr-requirements",
+}
+SESSION_STATE_NAME = "session-state.json"
+ITEMS_NAME = "items.json"
+RAW_HISTORY_NAME = "raw-history"
+NOTES_SUFFIX = ".notes.yaml"
+CHALLENGE_REPORT_SUFFIX = ".challenge.report.md"
 BUSINESS_CASE_NAME = "business-case.yaml"
 # Compact Plan handoff — required keys (omtm / positioning_angle optional).
 BUSINESS_CASE_REQUIRED_FIELDS: frozenset[str] = frozenset(
@@ -212,7 +219,8 @@ BUSINESS_CASE_REQUIRED_FIELDS: frozenset[str] = frozenset(
         "ledger_pins",
     }
 )
-EXECUTE_SLICE_NAME = "execute-slice.yaml"
+EXECUTE_SLICE_NAME = "execute-slice.yaml"  # legacy, one per plan/ dir
+SLICE_NAME = "slice.yaml"  # docs/rr/slices/{slice_id}/slice.yaml
 # Compact Execute kernel — required top-level keys when the file is present.
 EXECUTE_SLICE_REQUIRED_FIELDS: frozenset[str] = frozenset(
     {
@@ -238,6 +246,7 @@ MINT_EXCLUDED_KEYS = frozenset(
         "challenge",
         "next_challenge",
         "discovery_complete",
+        "owner",
     }
 )
 ROOT_SOT_FILENAMES: frozenset[str] = frozenset(
@@ -262,6 +271,18 @@ def canonicalize_doc_stem(stem: str | None) -> str | None:
 
 
 TRACK_DIR_RE = re.compile(r"^\d+\.\d+$")
+SAFE_SLICE_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+
+
+def is_safe_slice_id(value: object) -> TypeGuard[str]:
+    """True when value can name one directory under ``docs/rr/slices/``."""
+    return (
+        isinstance(value, str)
+        and SAFE_SLICE_ID_RE.fullmatch(value) is not None
+        and ".." not in value
+    )
+
+
 FRONTMATTER_RE = re.compile(r"^---\r?\n(.*?)\r?\n---\r?\n", re.DOTALL)
 INJECTION_FENCE_RE = re.compile(r"```yaml\n(injection:.*?)\n```", re.DOTALL)
 _CREATED_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -284,18 +305,19 @@ def matches_created_ts(value: str) -> bool:
 
 CREATED_TS_RE = _CREATED_DATE_RE
 STUB_FRONTMATTER_KEYS = frozenset({"version", "traces_from"})
+SUMMARY_SECTION = "summary status.yaml"
 SETUP_SECTIONS: tuple[str, ...] = (
     "docs root",
     "rr directory",
     "layout migrate",
     "tasks directory",
-    "discovery directory",
-    "plan directory",
+    "business directory",
+    "requirements directory",
     "root SoT load line",
     AGENT_PLAN_NAME,
-    RRR_STATUS_NAME,
-    "discovery status.yaml",
-    "plan status.yaml",
+    SUMMARY_SECTION,
+    "business status.yaml",
+    "requirements status.yaml",
     "cascade format",
     "cascade versioning",
 )

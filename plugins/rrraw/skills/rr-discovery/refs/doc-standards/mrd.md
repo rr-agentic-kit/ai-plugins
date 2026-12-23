@@ -35,7 +35,7 @@ Prefix `MRD`. Mint `MRD-n` for customer needs only. Kano is the native model for
 5. Map each customer need to a ranked `ES-*` parent (usually a metric).
 6. Classify needs as Kano `basic` / `performance` / `delighter` — do not use Must/Should/Could. Mint rationales for ranked needs.
 7. Write or refresh **Human brief** from locked facts last — claim-check; no invented claims (`refs/planning/doc-standards/dual-audience.md`).
-8. Flag residual gaps beyond the claim-class budget → `research_deferred[]` with a named evidence bar, or Gate 7 `hold`. Holds: business-level only (why, what, who decides, gates, Musts). Delivery-level holds → parked in `docs/rr/{track}/plan/prd.notes.yaml` (`skills/rr-discovery/refs/note-sessions.md`); the doc carries one pointer line. Holds owned by another team → named-dependency hold (team + what they must decide), not an owner question.
+8. Flag residual gaps beyond the claim-class budget → `research_deferred[]` with a named evidence bar, or Gate 7 `hold`. Holds: business-level only (why, what, who decides, gates, Musts). Delivery-level holds → parked in `docs/rr/{track}/requirements/_state/prd.notes.yaml` (`skills/rr-discovery/refs/note-sessions.md`); the doc carries one pointer line. Holds owned by another team → named-dependency hold (team + what they must decide), not an owner question.
 9. Persist cascade `.md` only after skill `compose-prose` → `humanizer:humanizer`.
 
 ## Traceability

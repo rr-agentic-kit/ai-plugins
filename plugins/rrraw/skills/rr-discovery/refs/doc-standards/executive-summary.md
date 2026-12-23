@@ -29,7 +29,7 @@ Anchor all downstream docs to a clear vision, problem statement, and rationale. 
 | **Constraints** | Hard boundaries — budget, timeline, regulatory, quality, technical; NFR outcomes as tagged constraints | Ranked leaves (no MoSCoW); optional `_tag_:` |
 | **Non-goals** | Explicit exclusions / trade-offs to prevent scope creep | Ranked leaves (no MoSCoW) |
 | **Kill criteria** *(optional but Gate 7 asks)* | What evidence by when flips verdict to kill | Prose or ranked leaves |
-| **Horizons** *(optional)* | Thematic future buckets (≤5); not an exhaustive feature list | Ranked leaves (no MoSCoW); may point at `later.md` |
+| **Horizons** *(optional)* | Thematic future buckets (≤5); not an exhaustive feature list | Ranked leaves (no MoSCoW); may point at `inbox/later.md` |
 
 Prefix `ES`. Mint `ES-n` only for ranked sections. Human brief, posture, vision, problem, what-must-be-true, viability verdict, cost position, and defensibility stay prose. Ranked leaves carry `Rationale`. Write Human brief last from locked facts (or outline then refresh) — no invented claims. Persist only after `compose-prose` → `humanizer:humanizer`. Posture classification: `skills/rr-discovery/refs/project-posture.md`. Premise test and verdict: `skills/rr-discovery/refs/expert-panel.md`. Strategy lenses: `skills/rr-discovery/refs/strategy-lenses.md`.
 
@@ -41,14 +41,14 @@ Prefix `ES`. Mint `ES-n` only for ranked sections. Human brief, posture, vision,
 | **Success metrics** | One North Star + ≤3 inputs (+ optional OMTM); measurable outcomes | Feature SLAs; decorative metrics; many peer "north stars" |
 | **Cost position** | Relative cost strategy named; payback/CAC-LTV sketch or `hold` | Fake precision economics; architecture TCO |
 | **Defensibility** | Can't/Won't reasons or `hold` | Feature laundry lists; marketing slogans without mechanism |
-| **Functional deliverables** | Named product capabilities required for success (e.g. anonymous browse, multi-language support) | Policy mechanisms (→ Constraints); channel tactics (→ PRD); implementation detail (→ `tech.md`) |
+| **Functional deliverables** | Named product capabilities required for success (e.g. anonymous browse, multi-language support) | Policy mechanisms (→ Constraints); channel tactics (→ PRD); implementation detail (→ `inbox/tech.md`) |
 | **Constraints** | Hard limits stated as outcomes (`Must comply with GDPR`, `≤$50k budget`, `p95 < 200ms`) with optional `_tag_:` (`capacity`, `regulatory`, `quality`, `technical`, …) | Feature descriptions; lawful-path channel picks; consent UI flows |
-| **Non-goals** | Explicit exclusions for this initiative | Deferred work (→ `later.md` or Horizons) |
-| **Horizons** | Thematic future direction (≤5 items); may reference `later.md` | Exhaustive backlog; RICE-ranked features (→ PRD) |
+| **Non-goals** | Explicit exclusions for this initiative | Deferred work (→ `inbox/later.md` or Horizons) |
+| **Horizons** | Thematic future direction (≤5 items); may reference `inbox/later.md` | Exhaustive backlog; RICE-ranked features (→ PRD) |
 
 ## Metric teeth (T1r-6, T1r-7)
 
-An empty or decorative metric is **worse than none**. Flag to complete, or move to `later.md`/notes if the user agrees.
+An empty or decorative metric is **worse than none**. Flag to complete, or move to `inbox/later.md`/notes if the user agrees.
 
 A **proxy** is allowed only when:
 1. A **deadline** to define/instrument the real measure is stated, **or**
@@ -58,13 +58,13 @@ Success metrics touching **mode-gated** features must state the measurable popul
 
 ## Consent derivation (T7-4)
 
-Consent scope is **derived, not a fixed list**. Any Functional-deliverable Must implying personal-data collection for behavior or analysis **auto-pairs** a `regulatory`-tagged consent constraint, emitted proactively — not user-prompted per item. The constraint states the **outcome** ("consent required for taste profile + feedback; see/delete/change"); mechanism routes to `tech.md`.
+Consent scope is **derived, not a fixed list**. Any Functional-deliverable Must implying personal-data collection for behavior or analysis **auto-pairs** a `regulatory`-tagged consent constraint, emitted proactively — not user-prompted per item. The constraint states the **outcome** ("consent required for taste profile + feedback; see/delete/change"); mechanism routes to `inbox/tech.md`.
 
 ## Domain-routing triggers
 
 When GDPR, i18n, distribution, security, or enrichment-law topics surface during ES discovery, load `skills/rr-discovery/refs/domain-routing.md` and emit a placement table **once per distinct domain topic** — user reviews once, skill applies routing silently thereafter. Examples:
 
-- **GDPR/privacy** — regime + consent outcome at ES (Constraints); business rules at BRD; product backlog at PRD; mechanism at `tech.md`
+- **GDPR/privacy** — regime + consent outcome at ES (Constraints); business rules at BRD; product backlog at PRD; mechanism at `inbox/tech.md`
 - **i18n** — "multi-language support" is a Functional deliverable Must; locale matrix and copy workflow are PRD
 - **Distribution** — strategy ("market-compatible channels") at ES when success-critical; beta/alpha/private-link tactics at PRD only (`skills/rr-discovery/refs/domain-routing.md` § distribution)
 
@@ -81,7 +81,7 @@ When GDPR, i18n, distribution, security, or enrichment-law topics surface during
 9. Record constraints (with `_tag_:` when helpful) and non-goals as first-class items. Under `existing`, shipped behavior lands in Constraints / non-goals, not as PRD features.
 10. Mint `ES-n` ids for ranked sections only; default `spec: idea`; promote to `draft` while specifying. Do not auto-promote to `ready`. Mint ledger rationales for ranked leaves before compose.
 11. Write or refresh **Human brief** from locked facts last — claim-check; no invented claims (`refs/planning/doc-standards/dual-audience.md`).
-12. Feature-level detail volunteered during this level → `skills/rr-discovery/refs/note-sessions.md`, not an ES fact. Holds: business-level only (why, what, who decides, gates, Musts). Delivery-level holds → parked in `docs/rr/{track}/plan/prd.notes.yaml` (`skills/rr-discovery/refs/note-sessions.md`); the doc carries one pointer line. Holds owned by another team → named-dependency hold (team + what they must decide), not an owner question.
+12. Feature-level detail volunteered during this level → `skills/rr-discovery/refs/note-sessions.md`, not an ES fact. Holds: business-level only (why, what, who decides, gates, Musts). Delivery-level holds → parked in `docs/rr/{track}/requirements/_state/prd.notes.yaml` (`skills/rr-discovery/refs/note-sessions.md`); the doc carries one pointer line. Holds owned by another team → named-dependency hold (team + what they must decide), not an owner question.
 13. Mode existence (e.g. anonymous browse) can be its own Functional-deliverable Must when success-critical — separate from the privacy/consent constraint (T7-1).
 14. Persist cascade `.md` only after skill `compose-prose` → `humanizer:humanizer` (compose agent does not humanize).
 

@@ -34,7 +34,7 @@ Function-style executor for `--challenge` / `--review` on **one** existing plann
 
 Required context:
 
-- `payload.input` or `payload.output_dir` — location of existing docs
+- `payload.input` or `payload.output_dir` — location of existing docs; their state files (`items.json`, sidecars, ledger) are in the `_state/` below it. Standing docs (constitution, tech ADRs, deltas) are in the sibling `solution/`
 - The **one** target planning doc (`{level}.md`) plus `items.json` if present; supporting = constitution INDEX + **named** contradiction candidates only — do not emit findings for docs other than the target; do not full-load the corpus. Hard budget → skill should have blocked with `CONTEXT_BUDGET_EXCEEDED`
 - `session_state` if available (`project_posture`, `note_sessions`, decisions, assumptions, `item_registry`, `viability`)
 - `{level}.notes.yaml` sidecars if present
@@ -67,7 +67,7 @@ Required context:
 
 Schema: `refs/planning/contracts.md` § challenge (includes `parent_summary`).
 
-Orchestrator may require report body sections from the injected `challenge-method.md` when persisting `{stem}.challenge.report.md`.
+Orchestrator may require report body sections from the injected `challenge-method.md` when persisting `_state/{stem}.challenge.report.md`.
 
 ## Orchestration
 

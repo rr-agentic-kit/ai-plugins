@@ -2,7 +2,7 @@
 
 **Audience:** Every `rr-builder` invocation. Normalize before orchestrate, intake, feature, adhoc, or handoff.
 
-Shared flag meanings: [`../../refs/shared/params.md`](../../refs/shared/params.md) · Autonomy: [`../../refs/shared/auto-policy.md`](../../refs/shared/auto-policy.md). Commits: **Read** `skills/s-git/refs/commit.md` whenever **effective `commit`** for executors or parent-owned commits.
+Shared flag meanings: [`../../refs/shared/params.md`](../../../refs/shared/params.md) · Autonomy: [`../../refs/shared/auto-policy.md`](../../../refs/shared/auto-policy.md). Commits: **Read** `skills/s-git/refs/commit.md` whenever **effective `commit`** for executors or parent-owned commits.
 
 ## Declared defaults (orchestrate / feature / adhoc)
 
@@ -18,7 +18,7 @@ defaults:
   merge: null        # pr-validate: hand off s-ci *-pull after CI PASS (--merge|--smerge)
 ```
 
-**`payload.drive`:** `auto` \| `manual` is the orchestrate autonomy axis (not a separate `--commit` flag). Map `drive: auto` → **effective `auto: true`** for [auto-policy.md](../../refs/shared/auto-policy.md).
+**`payload.drive`:** `auto` \| `manual` is the orchestrate autonomy axis (not a separate `--commit` flag). Map `drive: auto` → **effective `auto: true`** for [auto-policy.md](../../../refs/shared/auto-policy.md).
 
 ## Safe defaults (effective `auto`)
 
@@ -63,7 +63,7 @@ AskQuestion before each stage when `drive: manual`; lane/mode ambiguity once; in
 
 ### Process flags (orchestrate / feature / adhoc)
 
-Builder-local — **not** in shared [`params.md`](../../refs/shared/params.md).
+Builder-local — **not** in shared [`params.md`](../../../refs/shared/params.md).
 
 | Flag | Field | Values |
 |------|-------|--------|
@@ -201,9 +201,9 @@ When `lane: refactor`, normalize per `skills/s-refactor/refs/input-resolution.md
 
 | Input | Payload |
 |-------|---------|
-| Explicit `execute-slice.yaml` / kernel path | `payload.prepare.kernel_path` |
+| Explicit `slice.yaml` / kernel path | `payload.prepare.kernel_path` |
 | `docs/plans/*.md` with implement intent | `payload.plan_path` (orchestrate still prefers task tree under `docs/rr/tasks/`) |
-| Cascade dir with `status.yaml` only, no prepare/implement | `OUT_OF_SCOPE` → **rr-requirements** |
+| Area dir (`docs/rr/{track}/business` or `…/requirements`) only, no prepare/implement | `OUT_OF_SCOPE` → **rr-requirements** |
 
 ## Natural language (no lane flag → orchestrate, intake, feature, or adhoc)
 
@@ -229,7 +229,7 @@ When `lane: refactor`, normalize per `skills/s-refactor/refs/input-resolution.md
 
 ## Prepare path
 
-When `lane: prepare` or orchestrate stage **prepare**, resolve `execute-slice.yaml` into `payload.prepare`. Nested skill owns posture + task tree.
+When `lane: prepare` or orchestrate stage **prepare**, resolve `docs/rr/slices/{slice_id}/slice.yaml` into `payload.prepare`. Only an old `docs/rr/{track}/plan/execute-slice.yaml` exists → the project is not migrated: stop and point at `refs/planning/setup.md` § Migrate an older layout. Task files written before the migration may cite old paths; resolve them with the table in `refs/planning/output-formats.md` § Tasks, do not edit them. Nested skill owns posture + task tree.
 
 ```yaml
 prepare:
