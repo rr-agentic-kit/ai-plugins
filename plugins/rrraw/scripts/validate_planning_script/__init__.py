@@ -22,6 +22,8 @@ from .constants import (
     BUSINESS_CASE_REQUIRED_FIELDS,
     BUSINESS_DIR,
     CONFIDENCE_VALUES,
+    DECISIONS_NAME,
+    DECISIONS_SCHEMA_PATH,
     DISCOVERY_DIR,
     DISCOVERY_STEMS,
     DOC_METHOD,
@@ -32,6 +34,7 @@ from .constants import (
     EXECUTE_SLICE_REQUIRED_FIELDS,
     FUTURE_NAME,
     GOAL_TYPE_VALUES,
+    HORIZONS_BY_POSTURE,
     IMPACT_VALUES,
     KANO_VALUES,
     KIND_VALUES,
@@ -56,6 +59,7 @@ from .constants import (
     TECH_NAME,
     canonicalize_doc_stem,
 )
+from .decisions import check_decisions
 from .layout_migrate import migrate_layout
 from .layout_plan import plan_migration
 from .ledger import check_rationale, load_ledger
@@ -119,6 +123,8 @@ __all__ = [
     "BUSINESS_CASE_REQUIRED_FIELDS",
     "BUSINESS_DIR",
     "CONFIDENCE_VALUES",
+    "DECISIONS_NAME",
+    "DECISIONS_SCHEMA_PATH",
     "DISCOVERY_DIR",
     "DISCOVERY_STEMS",
     "DOCS_ROOT_NAME",
@@ -129,6 +135,7 @@ __all__ = [
     "EXECUTE_SLICE_REQUIRED_FIELDS",
     "FUTURE_NAME",
     "GOAL_TYPE_VALUES",
+    "HORIZONS_BY_POSTURE",
     "IMPACT_VALUES",
     "KANO_VALUES",
     "KIND_VALUES",
@@ -158,6 +165,7 @@ __all__ = [
     "canonicalize_doc_stem",
     "check_baselines",
     "check_business_case",
+    "check_decisions",
     "check_drift",
     "check_execute_slice",
     "check_kind_and_children",

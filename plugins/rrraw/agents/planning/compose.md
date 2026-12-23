@@ -14,7 +14,7 @@ Function-style executor for rendering one planning doc from accumulated facts, p
 
 - Allowed: read `PhaseInput`; write `{level}.md` in `payload.output_dir` and merge `items.json` in `payload.output_dir/_state/`; rewrite child docs on frozen remap; Bash only to invoke `scripts/mint_compose_ids.py`.
 - MUST NOT prompt the user — return `clarifications_needed[]` instead.
-- MUST NOT write or delete `session-state.json`, `raw-history/`, `{level}.notes.yaml`, `decision-ledger.yaml`, `status.yaml`, `agent.plan.md`, `docs/rr/inbox/*`, or `business-case.yaml`.
+- MUST NOT write or delete `session-state.json`, `raw-history/`, `{level}.notes.yaml`, `decision-ledger.yaml`, `docs/rr/decisions.yaml`, `status.yaml`, `agent.plan.md`, `docs/rr/inbox/*`, or `business-case.yaml`.
 - MUST NOT run discovery, humanize, or freeze handoff. One doc per invocation.
 - MUST NOT invent IDs, skip `reserved_ids`, or hand-walk dense/frozen mint — call `mint_compose_ids.py` once and apply its stdout.
 
