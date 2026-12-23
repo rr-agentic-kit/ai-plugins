@@ -8,6 +8,9 @@
 2. **Mechanism cited** — tech ADR, feature delta, `dec-NNN` entry and/or concrete paths/symbols so implementers do not invent stack/integration. A user-facing task also cites its UX-shape.
 3. **Constitution intact** — Obligations do not violate standing Bind/Prevent/Rule from constitution INDEX.
 4. **Non-hollow** — Steps are actionable; not a single “implement X” with no mechanism.
+5. **Sections complete** — Experience, Emits, Stories and Guardrails are all there, each filled where [task-template.md](task-template.md) requires it, else one line `n/a: <reason>`.
+6. **Names resolve** — Every anchor, screen, state, event, KPI and `dec-NNN` the task names exists in the file it comes from.
+7. **Checkable** — Verify / done has an item for each Experience AC, event, story and guardrail of the task.
 
 ## FAIL
 
@@ -17,5 +20,7 @@
 | Missing requirement map | Fix frontmatter / Goal |
 | Product intent (scope, AC) that no pin covers | Stop — route product gap to **rr-requirements** |
 | Violates constitution | Rewrite Obligations / Non-goals |
+| A required section is missing or `n/a` | Fill it. The UX flow lacks what it needs → `s-ux --plan --slice`, then go on |
+| An event or KPI is missing from `metrics.yaml` | Stop — route to **rr-requirements** `--measure` |
 
 On FAIL: do not mark `detailed`; do not advance to next L2 until fixed or human stops the run. Exception: a task blocked by a `pending` topic stays `outlined`; go on with tasks that do not depend on it.

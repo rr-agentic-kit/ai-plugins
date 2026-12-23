@@ -25,15 +25,27 @@ doc_drift: null
 
 ## Ordered task table
 
-| id | title | depends_on | requirement_ids | status | pr_group | outcome |
-|----|-------|------------|-----------------|--------|----------|---------|
-| 1 | … | [] | […] | outlined \| detailed | null \| g1 | one-line |
+| id | title | depends_on | requirement_ids | status | pr_group | outcome | kind | horizon |
+|----|-------|------------|-----------------|--------|----------|---------|------|---------|
+| 1 | … | [] | […] | outlined \| detailed | null \| g1 | one-line | foundation \| ui \| other | H0 |
+
+Rows are in build order. `kind` and `horizon` as in [task-template.md](task-template.md). A summary written without these two columns stays valid; add them when you add rows, and leave the cells of old rows empty.
+
+**Foundation:** one line under the table, only when there is no `solution-brief.md`: each part of `skills/rr-planner/refs/foundation.md` § Parts with its status.
 
 Optional column / note: `doc_drift` when brownfield posture marked drift.
 
 ## Pending tech
 
 Mirror [tech-decisions.md](tech-decisions.md) inventory until resolved. Shape: YAML list of maps (`topic`, `blocked_task_ids`, `status`); `[]` means no topics yet.
+
+## Decision checkpoints
+
+Rules: [sequencing.md](sequencing.md) § Decision checkpoints. Columns are fixed; no row → `none` instead of the table.
+
+| before_task | decision | due | decider | status |
+|-------------|----------|-----|---------|--------|
+| 5 | dec-021 | H1 | user | open \| assumed \| decided |
 
 ## PR map (L3)
 

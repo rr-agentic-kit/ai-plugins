@@ -14,6 +14,11 @@ requirement_ids: [PRD-3.1]
 files_likely: []
 pr_group: null
 adr_refs: []
+kind: ui                # foundation | ui | other
+horizon: H1             # null when there is no kernel and no recorded posture
+risk: medium            # low | medium | high
+kpi_ids: []             # KPIs this task makes measurable
+decision_ids: []        # dec-NNN entries the task rests on
 status: detailed
 builder_stage: prepare | plan | build | refactor | review | step_validate | ship | pr_validate | task_validate | slice_validate | delivered   # full enum (11 values)
 step_index: null | integer   # 0-based into Steps; omit when not in a task-step stage
@@ -23,34 +28,100 @@ step_refactor_done: false | true
 step_review_done: false | true
 step_ship_done: false | true
 step_pr_validate_done: false | true   # step-scoped; true when skipped (never/carry-to-next); reset on step advance
-step_build_base_sha: null | sha   # set at build start; SoT: refs/slice-pipeline.md Cursor persistence
+step_build_base_sha: null | sha   # set at build start; SoT: skills/rr-builder/refs/slice-pipeline.md Cursor persistence
 ---
 ```
 
-Cursor algorithm + `builder_stage` enum SoT: [../../refs/slice-pipeline.md](../../refs/slice-pipeline.md) **Cursor persistence** — this frontmatter block mirrors that list verbatim; do not add or drop stage values here. `ship` / `pr_validate` / `task_validate` / `slice_validate` / `delivered` are parent-written. Do not infer the `step_*_done` flags from body prose.
+Cursor algorithm + `builder_stage` enum SoT: `skills/rr-builder/refs/slice-pipeline.md` **Cursor persistence** — this frontmatter block mirrors that list verbatim; do not add or drop stage values here. `ship` / `pr_validate` / `task_validate` / `slice_validate` / `delivered` are parent-written. Do not infer the `step_*_done` flags from body prose.
+
+| Key | Rule |
+|-----|------|
+| `kind` | `foundation`: builds a part of the foundation. `ui`: builds or changes a screen or component that a person uses in a journey. `other`: everything else |
+| `horizon` | The earliest horizon that cannot be reached without this task, at or before `pins.horizon` |
+| `risk` | `low`: nobody's current use changes, and a revert undoes it. `medium`: changes something people or other code already use, and a flag or a revert undoes it. `high`: touches money, access, personal or stored data, or a revert does not undo it |
+
+Task files written before these five keys and the sections Experience, Emits, Stories and Guardrails existed stay valid. Do not add them afterwards.
 
 ## Body sections (required)
+
+In this order. The headings are exact: scripts and later stages look for them.
 
 | Section | Content |
 |---------|---------|
 | **Goal** | One observable outcome for this capability atom (cited prose OK; checklistable only when already discrete criteria) |
 | **Obligations** | Constitution cites + **cited tech ADRs** + delta obligations (cited prose OK) |
-| **Read-first** | Paths/symbols/docs to open before coding |
-| **Steps** | Ordered implementer steps (mechanism-bearing only). Plan stage writes sidecar `{NNNN}-{step}.plan.md` per [plan-schema.md](../../refs/plan-schema.md) (`step` = 1-based); after plan, add a one-line pointer on that item (`→ plan: \`{NNNN}-{step}.plan.md\``) — do **not** inline the six plan sections here. Optional later: `→ review: \`…\`` / `→ refactor: \`…\`` pointers |
+| **Read-first** | Paths/symbols/docs to open before coding. First `docs/rr/slices/{slice_id}/brief.md`, when it exists |
+| **Experience** | What the person meets. § Experience, Emits, Stories, Guardrails |
+| **Emits** | Product events the task sends. Same section below |
+| **Stories** | Workbench stories the task adds or changes. Same section below |
+| **Guardrails** | How a risky change to a live product is held back and undone. Same section below |
+| **Steps** | Ordered implementer steps (mechanism-bearing only). Plan stage writes sidecar `{NNNN}-{step}.plan.md` per `skills/rr-builder/refs/plan-schema.md` (`step` = 1-based); after plan, add a one-line pointer on that item (`→ plan: \`{NNNN}-{step}.plan.md\``) — do **not** inline the six plan sections here. Optional later: `→ review: \`…\`` / `→ refactor: \`…\`` pointers |
 | **Verify / done** | **Markdown checklist** — each criterion is `- [ ] …` (product AC refs OK). See checkbox contract below |
 | **Non-goals** | Explicit exclusions for this task |
 | **Open risks** | Residual risks / `pending_tech` blockers |
 
 Markdown + YAML only — no XML DSL.
 
+### Experience, Emits, Stories, Guardrails
+
+All four are in every new task. One that does not apply has exactly one line as its body: `n/a: <reason>`.
+
+| Section | Required when | Shape |
+|---------|---------------|-------|
+| **Experience** | `kind: ui` | Four bullets: `**Flow:**` paths with anchors into `ux-flow.md`, at least one of them an `eac-…`; `**Screens:**` names from `structure.md`; `**States:**` names from its state matrix, plus `filled`; `**Copy:**` copy slot keys, or `none` |
+| **Emits** | `kpi_ids` is not empty | Table `Event`, `Where`, `KPI`. One row per event, with its `name` from `metrics.yaml`; the KPI cell lists ids that are in its `feeds_kpi` and in `kpi_ids`. **Where** is the product fact and the place that sends it |
+| **Stories** | The task adds or changes a component; check this for every `ui` task | One bullet per story: `Level/Component/State` in backticks (`skills/s-ux/refs/workbench.md` § Stories) |
+| **Guardrails** | `pins.posture: brownfield` and `risk` is `medium` or `high` | Four bullets: `**Flag:**` its name and where it is asked; `**Kill switch:**` how to turn the change off without a deploy, and what happens to people in the middle of it; `**Alert:**` the signal, its threshold and who gets it, including the slice's guardrail KPIs; `**Rollback:**` the steps back, and what happens to data written meanwhile |
+
+- **A KPI without an event:** it is computed from data the product already has. Its row has `none` as the event and the source under **Where**: `| none | orders table | kpi-repeat-guardrail |`. Every id in `kpi_ids` is in at least one row.
+- **No `ux-flow.md`** (a task minted by **rr-builder** outside the slice's flow): **Flow** says in one to three lines what the person does and sees, and names the screen's path in the code. Screens and states come from the code.
+- **No kernel:** the posture comes from `docs/rr/decisions.yaml`. Without that file, `brownfield` when people already use the product.
+- Event properties stay in `metrics.yaml`, wording and layout in the UX files. Cite, do not copy.
+
+Example, on a brownfield track, with `kind: ui`, `risk: high`, `kpi_ids: [kpi-guest-completion, kpi-repeat-guardrail]`:
+
+```markdown
+## Experience
+
+- **Flow:** `docs/rr/slices/slice-001/ux-flow.md#flow` step 2; `docs/rr/slices/slice-001/ux-flow.md#eac-pay-as-guest`
+- **Screens:** `checkout`
+- **States:** `filled`, `loading`, `error`, `offline`
+- **Copy:** `checkout.pay.submit`, `checkout.pay.error.refused`
+
+## Emits
+
+| Event | Where | KPI |
+|-------|-------|-----|
+| checkout_started | a guest opens `checkout` with an item in the cart; web client | kpi-guest-completion |
+| checkout_completed | the provider accepts the payment; order service | kpi-guest-completion, kpi-repeat-guardrail |
+
+## Stories
+
+- `Pattern/PaymentForm/Filled`
+- `Pattern/PaymentForm/Loading`
+- `Pattern/PaymentForm/Error`
+- `Pattern/PaymentForm/Offline`
+
+## Guardrails
+
+- **Flag:** `guest-checkout`, off by default; asked once, where `cart` links to `checkout`
+- **Kill switch:** the same flag. Off hides the guest path; a guest who is already on `checkout` can still finish
+- **Alert:** refused payments above 5% for 10 minutes, to the on-call engineer; `kpi-repeat-guardrail` past its kill threshold, to the payments lead
+- **Rollback:** flag off, then revert. Guest orders already placed stay valid; no migration to undo
+```
+
 ### Verify / done (checkbox contract)
 
-**Verify / done** is the markable set for **task-validate** (with Goal / Obligations / Ship gates as additional rubric rows — see [task-validate.md](../../refs/task-validate.md)).
+**Verify / done** is the markable set for **task-validate** (with Goal / Obligations / Ship gates as additional rubric rows — see `skills/rr-builder/refs/task-validate.md`).
 
 ```markdown
 ## Verify / done
 
 - [ ] AC-3.1 evidenced by integration test green
+- [ ] eac-pay-as-guest walked, including its keyboard and failure runs
+- [ ] `checkout_completed` asserted in a test, once per accepted payment
+- [ ] Stories `Pattern/PaymentForm/*` render, accessibility check clean
+- [ ] `guest-checkout` off: the old checkout is unchanged
 - [ ] `docs/rr/tasks/{slice_id}/task-summary.md` row status = detailed and delivered
 ```
 
@@ -59,6 +130,7 @@ Markdown + YAML only — no XML DSL.
 | Shape | Each item `- [ ]` or `- [x]`. No free-prose-only Verify section |
 | Who marks | **task-validate** (and **step-validate** for plan Verify hooks) flips matching items to `- [x]` on that item’s **PASS**; FAIL leaves `- [ ]` and records FAIL in the validate report (report is SoT for FAIL evidence) |
 | Empty | At least one checkbox required |
+| Sections above | One item per Experience AC, event, group of stories and flag that the task has |
 
 ## Id allocation
 

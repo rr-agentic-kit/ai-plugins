@@ -15,7 +15,7 @@
 ## Load (phase must Read)
 
 1. Summary + kernel pins for the active task’s `requirement_ids`
-2. Cited ADRs / feature deltas / `dec-NNN` entries / code paths for mechanism
+2. Cited ADRs / feature deltas / `dec-NNN` entries / code paths for mechanism; for a `ui` task the parts of `ux-flow.md` it covers
 3. Injected refs
 
 ## L2 work (per task)
@@ -30,7 +30,7 @@
 
 ## L3 work (once, after all detailed)
 
-1. Apply PR division heuristics.
+1. Apply PR division heuristics to the tasks without a `pr_group`; keep the groups that exist.
 2. Set `pr_group` on tasks + summary PR map.
 3. Set `prepare_status: complete`.
 
