@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 from datetime import UTC, datetime
-from itertools import chain
 from pathlib import Path
 from typing import Any
 
@@ -130,11 +129,14 @@ def scalar_text(value: object) -> str | None:
     """A yaml scalar as text; None for anything else.
 
     A nested value is never formatted: a small file of yaml aliases can expand to
-    gigabytes of text.
+    gigabytes of text. An integer above Python's limit for printing gives None too.
     """
-    if isinstance(value, str | int | float):
+    if not isinstance(value, str | int | float):
+        return None
+    try:
         return str(value).strip()
-    return None
+    except ValueError:
+        return None
 
 
 def is_track(value: object) -> bool:
@@ -1279,7 +1281,7 @@ def _scope_pin_problems(pins: dict[str, Any]) -> list[tuple[str, str]]:
         horizons = HORIZONS_BY_POSTURE[posture]
         expected = f"{'|'.join(horizons)} on {posture}"
     else:
-        horizons = tuple(chain.from_iterable(HORIZONS_BY_POSTURE.values()))
+        horizons = tuple(h for group in HORIZONS_BY_POSTURE.values() for h in group)
         expected = "|".join(horizons)
         if "posture" in pins:
             allowed = "|".join(HORIZONS_BY_POSTURE)

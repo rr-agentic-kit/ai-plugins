@@ -552,7 +552,9 @@ def test_yaml_alias_bomb_is_never_expanded(tmp_path: Path, key: str) -> None:
 
 
 @pytest.mark.parametrize("pin", ["posture", "horizon", "metrics"])
-@pytest.mark.parametrize("value", ["*j", "0x" + "f" * 5000])
+@pytest.mark.parametrize(
+    "value", ["*j", "0x" + "f" * 5000], ids=["alias bomb", "long integer"]
+)
 def test_odd_slice_pins_give_a_short_message(
     tmp_path: Path, pin: str, value: str
 ) -> None:
@@ -568,6 +570,25 @@ def test_odd_slice_pins_give_a_short_message(
         f"pins.{pin}"
     ]
     assert all(len(i.message) < 300 for i in issues)
+
+
+@pytest.mark.parametrize("key", ["track", "slice_id"])
+def test_unprintable_integer_does_not_crash(tmp_path: Path, key: str) -> None:
+    fields = {"track": "'0.1'", "slice_id": "s-1", key: "0x" + "f" * 5000}
+    text = "".join(f"{name}: {value}\n" for name, value in fields.items())
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/0.1/plan/execute-slice.yaml": text,
+            "rr/0.1/requirements/prd.md": "# PRD\n",
+            "rr/slices/s-1/slice.yaml": text,
+        },
+    )
+    assert "EXECUTE_SLICE_FIELDS" in {
+        i.code for i in vp.check_execute_slice(docs / "rr/0.1/requirements")
+    }
+    [conflict] = _conflicts(docs, _migrate(docs))
+    assert len(conflict[2]) < 300
 
 
 def test_absurdly_nested_files_do_not_crash(tmp_path: Path) -> None:
