@@ -1568,6 +1568,13 @@ def test_setup_does_not_guess_a_track_into_an_existing_summary(
         assert {name: after[name] for name in before} == before
 
 
+def test_setup_uses_the_track_its_own_migration_settled(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, {"plan/0.2/prd.md": "# PRD\n"})
+    assert _cli(tmp_path, "--setup") == 0
+    assert vp.current_track(docs) == "0.2"
+    assert _cli(tmp_path, "--setup") == 0
+
+
 def test_setup_writes_the_resolved_track_into_a_summary_without_one(
     tmp_path: Path,
 ) -> None:

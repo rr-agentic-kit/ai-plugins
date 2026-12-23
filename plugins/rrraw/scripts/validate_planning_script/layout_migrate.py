@@ -26,6 +26,7 @@ from .constants import SESSION_STATE_NAME, STATE_DIR
 from .layout_model import Conflict, LayoutPlan, MigrationResult, Move
 from .layout_plan import dest_problem, plan_migration
 from .layout_routes import JUNK_NAMES
+from .layout_scan import resolve_migrate_track
 from .layout_session import repointed_session
 from .workspace import resolve_within_root
 
@@ -126,10 +127,13 @@ def migrate_layout(docs: Path) -> MigrationResult:
         message = "; ".join(
             [*problems, *(f"moved {move.describe()}" for move in moves)]
         )
+    track = plan.track
+    if track is None and not conflicts and stopped is None:
+        track = resolve_migrate_track(docs)  # the moves may have settled it
     return MigrationResult(
         status=status,
         message=message,
-        track=plan.track,
+        track=track,
         moves=moves,
         conflicts=conflicts,
         interrupted=stopped is not None,
