@@ -50,6 +50,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
           raw-history/
       requirements/                 # Plan output — the ask
         prd.md
+        metrics.yaml                # KPIs and events (skill-owned; validator input; created with the first KPI)
         research-report.md
         _state/
           status.yaml               # DETAIL — PRD + optional slice; owner: rr-requirements
@@ -81,6 +82,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
 | feature delta | `{track}/solution/deltas/<feature-id>.md` (decision-lite product-delta; supersede-only once accepted) |
 | execute slice kernel | `rr/slices/{slice_id}/slice.yaml` (machine; skill-owned on slice freeze; **skip humanize**) |
 | business-case handoff | `{track}/business/business-case.yaml` (machine; Discover freeze; Plan entry gate; **skip humanize**) |
+| KPIs and events | `{track}/requirements/metrics.yaml` (always YAML; skill-owned; validator input; **skip humanize**; one per track — [measurement.md](measurement.md)) |
 | assumptions map | `{track}/business/assumptions.md` (conditional; humanize) |
 | opportunity tree | `{track}/business/opportunity-tree.md` (conditional; humanize) |
 | interview synthesis | `{track}/business/interview-synthesis.md` (conditional; humanize) |
@@ -103,7 +105,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
 | challenge report | `{track}/{area}/_state/{stem}.challenge.report.md` (the area that holds the doc; one per cascade/standing doc; overwrite on each scan of that stem) |
 | tasks | `rr/tasks/registry.yaml` + `rr/tasks/{slice_id}/` — see below |
 
-Create `--output-dir` and its `_state/` if they do not exist. Create `solution/`, `slices/` and `inbox/` on first write to them, and `decisions.yaml` with its first entry. Create `raw-history/` on first Q&A. Create `{level}.notes.yaml` on first off-level note for that doc — even if the composed `{level}.md` does not exist yet. File exists only while unresolved notes remain; skill deletes it when empty after compose persist. Create `docs/rr/{next}/{area}/` only when the skill mints `next` after confirm.
+Create `--output-dir` and its `_state/` if they do not exist. Create `solution/`, `slices/` and `inbox/` on first write to them, `decisions.yaml` with its first entry, and `metrics.yaml` with its first KPI. Create `raw-history/` on first Q&A. Create `{level}.notes.yaml` on first off-level note for that doc — even if the composed `{level}.md` does not exist yet. File exists only while unresolved notes remain; skill deletes it when empty after compose persist. Create `docs/rr/{next}/{area}/` only when the skill mints `next` after confirm.
 
 ### Tasks (`docs/rr/tasks/`)
 
@@ -128,7 +130,7 @@ docs/rr/tasks/
 | Supersedes | Former reserved naming `tsk-{NNN}-{intent}/tsk-{NNN}-{desc}.md` |
 | Paths cited in older task files | The layout migration never edits `tasks/`. Resolve `{track}/discovery/<x>` to `{track}/business/<x>`; `{track}/plan/{constitution.md,constitution/…,architecture.md,architecture.*.md,adrs/…,deltas/…}` to `{track}/solution/…`; any other `{track}/plan/<x>` to `{track}/requirements/<x>`; a state file (`status.yaml`, `session-state.json`, `items.json`, ledger, notes, challenge report, `raw-history/`) to `_state/` of that area (challenge reports and notes of constitution and architecture: `solution/_state/`); `{track}/plan/execute-slice.yaml` to `docs/rr/slices/{slice_id}/slice.yaml` |
 
-`--format` allowed value is `md` only. `yaml` and `json` → `UNSUPPORTED_FORMAT` (`skills/rr-discovery/refs/input-resolution.md`). `payload.format` stays `"md"`. `items.json` and `session-state.json` are always JSON. `decision-ledger.yaml`, `decisions.yaml` and area `status.yaml` are always YAML — skill-owned, validator input, not selected by `--format`. `{level}.notes.yaml` is always YAML — not selected by `--format`, not an item, **not validator input**. `inbox/*`, `agent.plan.md`, `docs/GLOSSARY.md`, `docs/ACRONYMS.md`, and the summary `docs/rr/status.yaml` are **not validator cascade input** — do not parse them as cascade docs. Cascade `{stem}.yaml` is stale input for `--rewrite`, not a live format. Do not write `planning-bundle.json`, `session-log.md`, or `lines.yaml`. `decisions.json` is not a user artifact; the session's decision log lives in `session-state.json`, and the project's decision backlog in `decisions.yaml`. Reason-graph bodies live in `decision-ledger.yaml`, not the decision log.
+`--format` allowed value is `md` only. `yaml` and `json` → `UNSUPPORTED_FORMAT` (`skills/rr-discovery/refs/input-resolution.md`). `payload.format` stays `"md"`. `items.json` and `session-state.json` are always JSON. `decision-ledger.yaml`, `decisions.yaml`, `metrics.yaml` and area `status.yaml` are always YAML — skill-owned, validator input, not selected by `--format`. `{level}.notes.yaml` is always YAML — not selected by `--format`, not an item, **not validator input**. `inbox/*`, `agent.plan.md`, `docs/GLOSSARY.md`, `docs/ACRONYMS.md`, and the summary `docs/rr/status.yaml` are **not validator cascade input** — do not parse them as cascade docs. Cascade `{stem}.yaml` is stale input for `--rewrite`, not a live format. Do not write `planning-bundle.json`, `session-log.md`, or `lines.yaml`. `decisions.json` is not a user artifact; the session's decision log lives in `session-state.json`, and the project's decision backlog in `decisions.yaml`. Reason-graph bodies live in `decision-ledger.yaml`, not the decision log.
 
 ## Markdown doc format
 
@@ -320,7 +322,7 @@ pins:
 | `pins.requirement_ids` / `parents` / `ac_refs` | The selected requirement leaves, their features, and where their AC are |
 | `pins.horizon` | The horizon this slice delivers, from the posture's set ([decision-horizons.md](decision-horizons.md) § Horizons) |
 | `pins.posture` | `greenfield` \| `brownfield`: the track's posture in `docs/rr/decisions.yaml` when the slice was frozen |
-| `pins.metrics` | Names of the metrics in `business-case.yaml` (`north_star`, `input_metrics`, `omtm`) this slice moves; `[]` when none |
+| `pins.metrics` | Names of the metrics this slice moves; `[]` when none. What a metric name is and how to get the list from the KPIs: [measurement.md](measurement.md) § Names and the chain |
 | `pins.delta_paths` | Existing files, relative to `docs/rr/{track}/solution/`; `[]` when no feature-level decision exists yet |
 | `pins.constitution_rev` / `architecture_rev` | `constitution_rev` (prefer) and/or `architecture_rev` (transition) |
 | Fail freeze | `skills/rr-requirements/refs/execute-handoff.md` § Fail freeze when |
@@ -480,7 +482,7 @@ Queue of unresolved founder questions. Skill-owned — agents return `clarificat
 
 Skill owns `decision-ledger.yaml` ([decision-ledger.md](decision-ledger.md)). Compose and challenge never write it. Validator loads it when present.
 
-The same holds for the project-wide `docs/rr/decisions.yaml`: shape in [decision-horizons.md](decision-horizons.md) and [schemas/decisions.schema.json](schemas/decisions.schema.json).
+The same holds for the project-wide `docs/rr/decisions.yaml`: shape in [decision-horizons.md](decision-horizons.md) and [schemas/decisions.schema.json](schemas/decisions.schema.json). And for `metrics.yaml` of a track: [measurement.md](measurement.md) and [schemas/metrics.schema.json](schemas/metrics.schema.json).
 
 ## `business-case.yaml`
 
@@ -504,7 +506,7 @@ After compose agent draft: orchestrating skill runs `skills/rr-discovery/refs/co
 ## Adapter rules
 
 1. Overwrite confirm: `skills/rr-requirements/refs/cascade.md` per-level discovery step 8. Skip the prompt when `--input` implied refresh.
-2. Always write `session-state.json` on stop or level completion for resume (include `raw_history_path`, `project_posture` once confirmed, `viability[]`, `note_sessions`, `composed_docs` paths). Skill is the only writer of this file — **via `scripts/session_state.sh` mutators** (or equivalent atomic JSON write), not full-file editor dumps into context. Skill is also the only writer of `decision-ledger.yaml`, `decisions.yaml`, `status.yaml`, `agent.plan.md`, and `inbox/*`.
+2. Always write `session-state.json` on stop or level completion for resume (include `raw_history_path`, `project_posture` once confirmed, `viability[]`, `note_sessions`, `composed_docs` paths). Skill is the only writer of this file — **via `scripts/session_state.sh` mutators** (or equivalent atomic JSON write), not full-file editor dumps into context. Skill is also the only writer of `decision-ledger.yaml`, `decisions.yaml`, `metrics.yaml`, `status.yaml`, `agent.plan.md`, and `inbox/*`.
 3. Compose writes/merges `items.json`. Skill reads it; skill does not write it. Compose reads `reserved_ids` from the ledger and never re-mints those ids. Compose writes frontmatter `track` / `doc_rev` / `pins`; skill mints `status.yaml` after freeze.
 4. Append a raw-history turn after every Q&A; do not wait for stage-exit. Skill owns `raw-history/`.
 5. Write/append `{level}.notes.yaml` when an off-level answer is parked; do not put parked prose in item headings. Skill owns sidecars; prune: `skills/rr-requirements/refs/note-sessions.md`. Next-track notes while `next` is open go to that track's sidecar, not `inbox/future.md`.

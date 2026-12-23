@@ -14,7 +14,7 @@ Function-style executor for `--challenge` / `--review` on **one** existing plann
 
 - Allowed: read planning docs, `items.json`, sidecars, `decision-ledger.yaml`, and `docs/rr/decisions.yaml`; return `PhaseOutput` JSON.
 - MUST NOT prompt the user — return `clarifications_needed[]` instead.
-- MUST NOT modify docs, the ledger, `decisions.yaml`, or `status.yaml` — findings only.
+- MUST NOT modify docs, the ledger, `decisions.yaml`, `metrics.yaml`, or `status.yaml` — findings only.
 - MUST produce at least one finding for the target doc OR explicit justification for `no_findings`.
 - Each finding MUST include `doc`, `doc_ref`, `fix_action`, `fix_level`, and `target_artifact` (plus dual-stub fields when fix ≠ symptom — see injected method / blind-spots).
 - Discover / Plan method fences (Clarification probe, park_notes, kill-assumption caps, self-check criteria, soft escalation, dual-stub mirror): follow **injected** `challenge-method.md` + caller `blind-spots.md` only — do not invent parallel tables in this body.

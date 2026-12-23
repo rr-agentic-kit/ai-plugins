@@ -13,6 +13,7 @@
 | [contracts.md](contracts.md) | Task agent contracts |
 | [success-criteria.md](success-criteria.md) | Static + judgment gates |
 | [decision-horizons.md](decision-horizons.md) | What to ask and when: decision classes, horizons, deciders, ask rule; the backlog `docs/rr/decisions.yaml` |
+| [measurement.md](measurement.md) | From business metric to feature, KPI and event; the PRD Measurement section; `metrics.yaml`; rollout guardrails |
 | [decision-ledger.md](decision-ledger.md) | Rationale / evidence ledger (why) |
 | [progress.md](progress.md) | Verifying phrases + Next Up / risk-accept close |
 | [intake.md](intake.md) | Shared situate + process pipeline (stages 1–7) for `--intake` / `--feature` / `--adhoc` preflight |

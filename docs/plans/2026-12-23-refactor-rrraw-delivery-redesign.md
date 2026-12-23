@@ -225,6 +225,7 @@ depends: S3
 - The How-phase skill itself (S7).
 
 ### S5: Business measurement in requirements
+status: done
 
 depends: S4
 

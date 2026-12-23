@@ -39,6 +39,7 @@ Before minting structure, recommend `prd_shape` + `scope_mode` (+ optional `arch
 | **User personas** | Primary personas with goals, pain points, context | Prose (unnumbered); meaningful default for B2C, optional for B2B |
 | **User stories / outcomes** | Outcome-oriented capabilities (not implementation) | Ranked leaves; RIC scoring; optional job-story body |
 | **Features** | Capabilities that deliver stories | Ranked leaves; full RICE; Effort size + `Effort assumptions:` in the body |
+| **Measurement** | One row per feature and KPI: the metric it moves, formula, segment, target / kill threshold, measurable by. A feature without a non-decorative metric link gets a one-line reason instead. Fixed columns: `refs/planning/measurement.md` § PRD Measurement section | Prose (unnumbered); no new IDs |
 | **Requirements** | Full set per feature — never shrunk for “build now” | Ranked leaves; `_priority_: P1\|P2\|P3`; `_status_:` selection |
 | **Acceptance (WWAS)** | Why / What / observable Acceptance — product pass/fail | Prose or leaves tied to selected requirements; smell-gate before slice freeze |
 | **Out of scope** | Product-level exclusions (inherits exec non-goals) | Ranked leaves; no RICE |
@@ -75,18 +76,19 @@ After scoring, validate RICE/RIC consistency and adherence to parent feature int
 
 ## Extraction method (Plan interview)
 
-Follow `skills/rr-requirements/refs/plan-interview.md`: objective → capability → story → feature → full requirements → select → AC smell → slice freeze.
+Follow `skills/rr-requirements/refs/plan-interview.md`: objective → capability → story → feature → measurement → full requirements → select → AC smell → slice freeze.
 
 1. PRD-shape (+ arch mode) if not confirmed.
 2. For each BRD objective: “what product capability delivers this?”
 3. Stories as outcomes (or job stories when appropriate).
 4. Challenge feature requests against executive-summary non-goals. Under `existing`, shipped behavior is a constraint — do not restate as a feature to build.
 5. Score; propose the Effort size with its assumptions. Incomplete RICE ok on `idea`/`draft` in `discovery` mode.
-6. Capture full requirement set with P1–P3; select via status.
-7. WWAS + `skills/rr-requirements/refs/req-smell.md` before slice freeze.
-8. Write or refresh **Human brief** from locked facts last — claim-check; no invented claims (`refs/planning/doc-standards/dual-audience.md`).
-9. Persist cascade `.md` only after skill `compose-prose` → `humanizer:humanizer`.
-10. Slice freeze → `skills/rr-requirements/refs/execute-handoff.md`.
+6. Name the metric each feature moves and propose its KPIs, or the reason it has none (`refs/planning/measurement.md` § Procedure).
+7. Capture full requirement set with P1–P3; select via status.
+8. WWAS + `skills/rr-requirements/refs/req-smell.md` before slice freeze.
+9. Write or refresh **Human brief** from locked facts last — claim-check; no invented claims (`refs/planning/doc-standards/dual-audience.md`).
+10. Persist cascade `.md` only after skill `compose-prose` → `humanizer:humanizer`; then the skill writes `metrics.yaml` to match Measurement.
+11. Slice freeze → `skills/rr-requirements/refs/execute-handoff.md`.
 
 ## Traceability (C2-7)
 
@@ -104,6 +106,7 @@ Follow `skills/rr-requirements/refs/plan-interview.md`: objective → capability
 - [ ] User stories are outcome-oriented (fail: implementation detail)
 - [ ] Leaves and AC name properties, not technologies (“secure”, not “SSL” or “SSH”; no file modes, env names, algorithms, ports) unless an external source fixes the technology; mechanism sits in the backlog, delta or ADR (`skills/rr-requirements/refs/req-smell.md` Altitude rule)
 - [ ] Features have RICE factors (or explicit `—` while `idea`/`draft`); every Effort size states its assumptions
+- [ ] Every feature has a Measurement row or a one-line reason (`--change` and `--intake`: every feature they touch); no row is decorative; `metrics.yaml` matches the table and validates without a `METRICS_*` error
 - [ ] No open How question in the text: stack, mechanism, UX-shape and configuration values are in the backlog
 - [ ] Requirement leaves have P1–P3; selection via `_status_` without shrinking the set
 - [ ] WWAS AC smell-clean (or holds) before slice freeze

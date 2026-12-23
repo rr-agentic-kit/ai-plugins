@@ -95,6 +95,7 @@ Pins: dual-read `architecture_rev` during transition; prefer `constitution_rev` 
 | `interview` | constitution index + that feature’s delta when one exists (+ cited tech ADR only) |
 | `research` | **no** “read all”; brief/sections in scope + constitution index + load-bearing deltas |
 | `challenge` | one target; supporting = index + named contradiction candidates + this track's entries in `docs/rr/decisions.yaml` |
+| `measure` | `business-case.yaml` metrics, PRD features and Measurement, `metrics.yaml`, this track's posture in `docs/rr/decisions.yaml` |
 | `slice-freeze` | existing `delta_paths` + constitution/tech pins as needed |
 
 Hard exceed → refuse corpus dump; use scoped load or `--optimize` first.

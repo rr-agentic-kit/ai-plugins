@@ -14,7 +14,7 @@ The skill refuses to start without a frozen BRD, to cut requirements from the ta
 
 ## What
 
-Owns the PRD, feature sizing, acceptance criteria (WWAS), selection, slice freeze (`docs/rr/slices/{slice_id}/slice.yaml`), and research and challenge on those documents. It also keeps the standing **constitution** (product non-negotiables and existing law) and writes a feature delta when a feature-level decision is already settled. Discover (ES→MRD→BRD + business-case) is `rr-discovery`. Cascade `.md` persists only after `skills/rr-discovery/refs/compose-prose.md` → `humanizer:humanizer`.
+Owns the PRD, feature sizing, KPIs (PRD Measurement section and `metrics.yaml`), acceptance criteria (WWAS), selection, slice freeze (`docs/rr/slices/{slice_id}/slice.yaml`), and research and challenge on those documents. It also keeps the standing **constitution** (product non-negotiables and existing law) and writes a feature delta when a feature-level decision is already settled. Discover (ES→MRD→BRD + business-case) is `rr-discovery`. Cascade `.md` persists only after `skills/rr-discovery/refs/compose-prose.md` → `humanizer:humanizer`.
 
 **Context budget:** `scripts/context_budget.sh` (tiktoken soft≥5k / hard≥8k). Dual-runtime plugin hooks (Cursor `hooks/cursor.json` + Claude `hooks/hooks.json`) inject soft/hard attention receipts when plan docs grow or the prompt mentions `rr-requirements`. Skill detect after `standing` and before research/challenge; hard → `CONTEXT_BUDGET_EXCEEDED` + scoped load — not auto-rewrite. SoT: [refs/context-budget.md](refs/context-budget.md). Monorepo hook authoring: `.agents/hooks.md`.
 
@@ -30,7 +30,8 @@ Owns the PRD, feature sizing, acceptance criteria (WWAS), selection, slice freez
 | `prd` | Compose PRD + standing Plan path | Entry gate passed |
 | `change` | Patch PRD / delta / AC section | `--change` + section + target |
 | `intake` | Situate + docs absorb + cohesion/challenge + select; open-task sync; **no code** | `--intake` / idea / coverage / “build X” needing Plan |
-| `freeze-slice` | Mint `slice.yaml` + stamp slice | Selected requirements + standard challenge clear or risk-accept (smell-clean alone insufficient); every selected feature has a size with assumptions |
+| `measure` | Add or repair the KPIs of an existing PRD: Measurement section and `metrics.yaml` | `--measure`; a PRD without Measurement, or metric names that changed in Discover |
+| `freeze-slice` | Mint `slice.yaml` + stamp slice | Selected requirements + standard challenge clear or risk-accept (smell-clean alone insufficient); every selected feature has a size with assumptions, and a KPI or a reason for having none |
 | `research` | Cited findings on existing docs (scoped load) | Post-compose |
 | `challenge` | Technical pre-mortem + red-team (**standard**; add `deep` for exhaustive) | Prefer Plan targets; compact parent summary |
 | `optimize` | Suggest rewrite/split/refile alternatives for soft/hard docs | `--optimize` / NL context budget |
@@ -43,6 +44,7 @@ Owns the PRD, feature sizing, acceptance criteria (WWAS), selection, slice freez
 
 - Frozen BRD + `business-case.yaml` exist and you need Plan (`--prd`, `--change`, `--intake`, `--freeze-slice`)
 - Absorb an ad-hoc idea / requirement / “build X” into docs+selection before builder code (`--intake`)
+- The PRD exists, but it does not say how you will know that a feature worked (`--measure`)
 - Research or challenge **Plan** docs (`--research`, `--challenge`) with scoped load
 - Plan docs hit soft/hard token tiers (`--optimize`) or ambient hook attention
 - Shared `--setup` or continue a paused Plan session (`--resume` selector) — `--setup` does **not** install host planning CI
@@ -64,6 +66,7 @@ Owns the PRD, feature sizing, acceptance criteria (WWAS), selection, slice freez
 - **Layered scrutiny** — Auto-reflection → smells → `--challenge` (standard) → `--challenge deep` (`refs/planning/challenge-layers.md`); smell-clean ≠ challenged
 - **Ask at the right level** — A round holds at most three decisions, each with options and a recommendation. The rest are defaults you can change at any time
 - **Honest sizes** — Features are sized `S`, `M`, `L` or `XL`, and each size says what it assumes. No design is needed first; a wrong assumption means a new size
+- **Measure what you would act on** — Each feature names the business metric it should move, with a target and, when it helps, the value at which you would stop. When no value would change what you do, a one-line reason replaces the KPI
 - **Light handoff** — The frozen slice says what to achieve, what binds it, which horizon it serves and which metrics it moves. Undecided How questions travel with it in the backlog
 - **Context budget** — tiktoken detect; constitution-primary always-load; architecture = tech ADRs only; `--optimize` suggest→AskQuestion→apply
 - **Full scope honesty + thin selection** — `_status_:` never deletes the requirement table; entry gate = frozen BRD + valid `business-case.yaml`
@@ -75,7 +78,7 @@ Process-ownership (user is not process-owner): `INTENT.md` UX. Skill-local chrom
 
 ### Invoke
 
-Flags (`--setup` / `--prd` / `--change` / `--intake` / `--freeze-slice` / `--research` / `--challenge` / `--challenge deep` / `--optimize` / …) or clear Plan NL; bare invoke never silent-composes without entry gate.
+Flags (`--setup` / `--prd` / `--change` / `--intake` / `--measure` / `--freeze-slice` / `--research` / `--challenge` / `--challenge deep` / `--optimize` / …) or clear Plan NL; bare invoke never silent-composes without entry gate.
 
 ### Intake
 
@@ -87,7 +90,7 @@ AskQuestion on a product decision that is due now and hard to reverse, entry-gat
 
 ### Output
 
-PRD with sized features, WWAS AC and selection status; constitution; `docs/rr/decisions.yaml` with the assumed defaults and open How questions; slice freeze kernel when requested; research/challenge reports (standard/deep only); optimize apply after confirm; cascade prose only after humanize.
+PRD with sized features, KPIs, WWAS AC and selection status; `metrics.yaml`; constitution; `docs/rr/decisions.yaml` with the assumed defaults and open How questions; slice freeze kernel when requested; research/challenge reports (standard/deep only); optimize apply after confirm; cascade prose only after humanize.
 
 ### Close
 
@@ -108,6 +111,7 @@ Session-state + status stamps written. **Next Up** per `refs/planning/progress.m
 | Which questions belong here | [refs/altitude-router.md](refs/altitude-router.md) |
 | Interview rounds, Coach / Fast | [refs/plan-interview.md](refs/plan-interview.md) |
 | When to ask, and the decision backlog | `refs/planning/decision-horizons.md` |
+| KPIs, events and rollout guardrails | `refs/planning/measurement.md` |
 | Nature expectation method | [refs/nature-expectation-packs.md](refs/nature-expectation-packs.md) |
 | RICE / RIC / on-demand lenses | [refs/prioritization-lens.md](refs/prioritization-lens.md) |
 | Scope boundaries, cost risks, Effort assumptions | [refs/system-design.md](refs/system-design.md) |

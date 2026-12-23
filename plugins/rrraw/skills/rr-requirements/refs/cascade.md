@@ -33,9 +33,9 @@ flowchart TD
 | 2 | `entry-gate` | Frozen BRD + `business-case.yaml` | Fail → AskQuestion; no silent compose |
 | 3 | `posture` | PRD-shape + `arch_doc_mode` + Coach/Fast once | Confirm before mint |
 | 4 | `standing` | Constitution INDEX: product non-negotiables and existing law. A new stack or mechanism choice is a backlog entry, not a new line here. Skill-owned mint + humanize; then [context-budget.md](context-budget.md) detect | Draft rev OK; hard → block full-load; Next Up `--optimize` |
-| 5 | `interview` | Pick-from-options rounds ([plan-interview.md](plan-interview.md)); questions routed by [altitude-router.md](altitude-router.md); RICE with an Effort size and assumptions | No open load-bearing decision; `CONTEXT_BUDGET_EXCEEDED` blocks corpus dump |
+| 5 | `interview` | Pick-from-options rounds ([plan-interview.md](plan-interview.md)); questions routed by [altitude-router.md](altitude-router.md); RICE with an Effort size and assumptions; KPIs per feature (`refs/planning/measurement.md`) | No open load-bearing decision; `CONTEXT_BUDGET_EXCEEDED` blocks corpus dump |
 | 6 | `requirements` | Full P1–P3 retained in facts | Do not shrink table |
-| 7 | `compose` → `humanize` | Compose `Task` (`doc_type: prd`) then `compose-prose` | Gate 4; mandatory humanize |
+| 7 | `compose` → `humanize` | Compose `Task` (`doc_type: prd`) then `compose-prose`. After it, the skill writes `metrics.yaml` from the Measurement section | Gate 4; mandatory humanize; no `METRICS_*` error |
 | 8 | `select` | Thin `_status_:` subset for buildable kernel | Selection ≠ delete rows |
 | 9 | `exit-gates` | WWAS + req-smell; Gate 6 stage-exit; Gate 7 if premise-critical | Freeze bar: [execute-handoff.md](execute-handoff.md) |
 | 10 | `tech-challenge` | Standard challenge (cheaper-first ladder first) | Open queues → drain, do not spawn |
@@ -51,6 +51,7 @@ flowchart TD
 | `optimize` | `resolve` → audit + suggest alternatives → AskQuestion → apply ≤2 loops → `write` ([context-budget.md](context-budget.md)) |
 | `freeze-slice` (selection already done) | `resolve` → `entry-gate` → `exit-gates` (smell) → `tech-challenge?` → `slice-freeze` → `write` |
 | `intake` | `resolve` → `entry-gate` → [intake-absorb.md](intake-absorb.md) stages 1–4 (+ open-task sync) → `write`; **never code**; Next Up peer builder `--feature` / `--adhoc` for 5–7. Stage 3 may spawn challenge / Discover reopen per `refs/planning/intake.md` |
+| `measure` | `resolve` → `entry-gate` → `measure` (`refs/planning/measurement.md`) → `compose` → `humanize` → `metrics.yaml` → `write`. Needs an existing PRD. Touches only the Measurement section, and the Human brief when the change matters there; after a metric rename also `pins.metrics` of the track's slices. Same **Stop-rule** as `change`, also when no item changed |
 | `change` | Same spine, section-scoped; re-enter at affected phase, not full replay from posture unless redirect. **Stop-rule:** any constitution / PRD / delta prose persist → mandatory `compose-prose` humanize + dirty challenge attestation **before** any challenge `Task` |
 
 ## Entry gate (before Plan)
@@ -97,9 +98,9 @@ Orchestration owns the skill (SKILL Procedure step 4). For `prd` / `change` / `f
 | Load | [prd.md](doc-standards/prd.md) + item-schema + [plan-interview.md](plan-interview.md) |
 | `entry-gate` + `posture` | Re-decision sweep (`refs/planning/decision-ledger.md`); [note-sessions.md](note-sessions.md) sidecar; handoff summary; then Pre-Plan posture above |
 | `standing` | Constitution; existing tech ADRs on demand; skill-owned mint + humanize; **context-budget detect** ([constitution.md](doc-standards/constitution.md), [architecture.md](doc-standards/architecture.md), [feature-delta.md](doc-standards/feature-delta.md), [decision-lite.md](decision-lite.md), [context-budget.md](context-budget.md)) |
-| `interview` | [plan-interview.md](plan-interview.md) rounds, candidates routed by [altitude-router.md](altitude-router.md); scoped load per [context-budget.md](context-budget.md); score with [prioritization-lens.md](prioritization-lens.md) and [system-design.md](system-design.md); mint ledger rationale on ranked leaves; after Q&A → notes + raw-history; reflect → [proactivity.md](proactivity.md). One or several sittings. |
+| `interview` | [plan-interview.md](plan-interview.md) rounds, candidates routed by [altitude-router.md](altitude-router.md); scoped load per [context-budget.md](context-budget.md); score with [prioritization-lens.md](prioritization-lens.md) and [system-design.md](system-design.md); propose measurement per `refs/planning/measurement.md`; mint ledger rationale on ranked leaves; after Q&A → notes + raw-history; reflect → [proactivity.md](proactivity.md). One or several sittings. |
 | `requirements` | Full P1–P3 set retained in facts — never shrink the table |
-| `compose` → `humanize` | Compose `Task` (`doc_type: prd` only) → **mandatory** `skills/rr-discovery/refs/compose-prose.md`; clarification loop (`refs/planning/contracts.md`); dirty challenge attestation when clean (`refs/planning/baselines.md`). **Before** select / exit / challenge / freeze. |
+| `compose` → `humanize` | Compose `Task` (`doc_type: prd` only) → **mandatory** `skills/rr-discovery/refs/compose-prose.md`; clarification loop (`refs/planning/contracts.md`); dirty challenge attestation when clean (`refs/planning/baselines.md`); skill writes `metrics.yaml` to match the Measurement section. **Before** select / exit / challenge / freeze. |
 | `select` | Thin `_status_:` subset for buildable kernel — prefer shorter Plan cycles over doc-only breadth; defer with status — do not delete rows or invent a “docs-complete” slice ([execute-handoff.md](execute-handoff.md)) |
 | `exit-gates` | WWAS + [req-smell.md](req-smell.md); Gate 6 stage-exit; Gate 7 if premise-critical. Freeze bar: [execute-handoff.md](execute-handoff.md). |
 | `tech-challenge` | Standard challenge (inject Plan [challenge-method.md](challenge-method.md); compact `parent_summary`); cheaper-first ladder first; open queues → drain, do not spawn |
@@ -151,4 +152,4 @@ Next Up close habits: `refs/planning/progress.md`. Process-ownership: `INTENT.md
 
 ## Session state
 
-Persist: `refs/planning/output-formats.md`. Skill updates `level_facts`, `item_registry`, `frozen_levels`, `composed_docs`, ledger, `docs/rr/decisions.yaml`, `status.yaml` (incl. `slice:`). Compose writes `prd.md` + `items.json`; skill owns standing docs mint paths (constitution-primary) and slice kernel.
+Persist: `refs/planning/output-formats.md`. Skill updates `level_facts`, `item_registry`, `frozen_levels`, `composed_docs`, ledger, `docs/rr/decisions.yaml`, `metrics.yaml`, `status.yaml` (incl. `slice:`). Compose writes `prd.md` + `items.json`; skill owns standing docs mint paths (constitution-primary) and slice kernel.
