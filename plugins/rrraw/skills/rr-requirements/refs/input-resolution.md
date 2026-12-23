@@ -38,6 +38,7 @@ defaults:
 | `--prd` | `prd` |
 | `--change` | `change` |
 | `--intake` | `intake` |
+| `--measure` | `measure` |
 | `--research` | `research` |
 | `--challenge` | `challenge` |
 | `--review` | `challenge` |
@@ -155,6 +156,7 @@ Entry gate still requires frozen BRD + handoff for **freeze mint** and default c
 | intake, coverage check, add requirement, idea for, build X (docs before code) | `intake` |
 | product requirements, PRD, features, RICE, stories, requirements, constitution, architecture spine | `prd` |
 | freeze this slice, freeze-slice, select slice | `freeze-slice` |
+| measure this feature, add KPIs, KPI, metrics for the PRD, repair metrics.yaml, guardrail metric | `measure` |
 | research, competitors deep-dive (post-compose) | `research` |
 | challenge, review, critique, pre-mortem, red-team (Plan docs) | `challenge` |
 | close challenges, clear open challenges, ask until challenges close | `challenge` — **drain-first:** cheaper-first ladder on dirty stems / pending (`refs/planning/challenge-layers.md`); **anti-trigger:** do not invent a standing/spine redesign under this NL |
@@ -179,9 +181,10 @@ If multiple intent signals match with equal confidence → `AMBIGUOUS_ACTION`.
 | Dimension | Rule |
 |-----------|------|
 | Action | Exactly one primary per invocation |
-| Plan focus | `--prd` mutually exclusive with `--change` / `--intake` / `--research` / `--challenge` / `--optimize` / `--freeze-slice` |
+| Plan focus | `--prd` mutually exclusive with `--change` / `--intake` / `--measure` / `--research` / `--challenge` / `--optimize` / `--freeze-slice` |
 | `--change` | Requires `--section` and `--target` |
 | `--intake` | Mutually exclusive with other Plan primaries; never codes |
+| `--measure` | Mutually exclusive with other Plan primaries. Needs an existing PRD, else `MISSING_DOCS`: `--prd` writes Measurement in a new one |
 | `--setup` | Never combines with Plan primaries; never starts compose |
 | Discover flags | Always `OUT_OF_SCOPE` |
 | Format | Single value; must be `md` |
@@ -206,6 +209,7 @@ Run the older layout check first. Load `docs/rr/status.yaml`, then `{output_dir}
 | `start-intake` | `--intake` / NL idea / coverage / build-X needing docs |
 | `start-change` | `--change` with no in-flight change |
 | `continue-change` | In-flight change |
+| `start-measure` | `--measure` / NL KPIs for an existing PRD |
 | `continue-next-track` | `next` set and next-track docs still `?` |
 | `ask` | Bare invoke, nothing open — Ask: patch / change / freeze-slice / open-next / stop |
 
@@ -213,7 +217,7 @@ Run the older layout check first. Load `docs/rr/status.yaml`, then `{output_dir}
 
 ## Entry gate (Plan compose)
 
-Before `prd`, `change` targeting plan docs, `intake`, or `freeze-slice`:
+Before `prd`, `change` targeting plan docs, `intake`, `measure`, or `freeze-slice`:
 
 1. Frozen BRD + valid `business-case.yaml` — **required to mint** freeze / handoff pins
 2. On fail → `PLAN_ENTRY_REFUSED` for freeze-slice and default silent compose. For exploratory Plan body on a **solid subset** of draft Discover: AskQuestion confirm subset + impact tracking — do not invent frozen pins
@@ -252,6 +256,7 @@ Before `prd`, `change` targeting plan docs, `intake`, or `freeze-slice`:
 |----------|------------------|-----------------|
 | `prd` / `change` | `["prd"]` | `["compose"]` (+ humanize by skill) |
 | `intake` | `["prd"]` | `["intake-absorb"]` (+ challenge when stage 3 needs it) |
+| `measure` | `["prd"]` | `["measure", "compose"]` (+ humanize and `metrics.yaml` by skill) |
 | `freeze-slice` | `[]` | `["slice-freeze"]` |
 | `research` | `[]` | `["research"]` |
 | `challenge` | `[]` | `["challenge"]` — mode from `challenge_depth` |
@@ -266,7 +271,7 @@ Before `prd`, `change` targeting plan docs, `intake`, or `freeze-slice`:
 | `AMBIGUOUS_ACTION` | Multiple primaries after flag + NL |
 | `CONFLICTING_FLAGS` | Mutually exclusive flags |
 | `INVALID_INPUT_PATH` | `--input` missing |
-| `MISSING_DOCS` | `--challenge` / `--research` with no docs |
+| `MISSING_DOCS` | `--challenge` / `--research` with no docs; `--measure` with no PRD |
 | `MISSING_CHECKPOINT` | `--resume` without session-state |
 | `CHANGE_MISSING_SELECTORS` | `--change` without section and target |
 | `UNSUPPORTED_FORMAT` | Format not `md` |

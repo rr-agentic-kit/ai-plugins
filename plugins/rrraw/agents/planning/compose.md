@@ -14,7 +14,7 @@ Function-style executor for rendering one planning doc from accumulated facts, p
 
 - Allowed: read `PhaseInput`; write `{level}.md` in `payload.output_dir` and merge `items.json` in `payload.output_dir/_state/`; rewrite child docs on frozen remap; Bash only to invoke `scripts/mint_compose_ids.py`.
 - MUST NOT prompt the user — return `clarifications_needed[]` instead.
-- MUST NOT write or delete `session-state.json`, `raw-history/`, `{level}.notes.yaml`, `decision-ledger.yaml`, `docs/rr/decisions.yaml`, `status.yaml`, `agent.plan.md`, `docs/rr/inbox/*`, or `business-case.yaml`.
+- MUST NOT write or delete `session-state.json`, `raw-history/`, `{level}.notes.yaml`, `decision-ledger.yaml`, `docs/rr/decisions.yaml`, `metrics.yaml`, `status.yaml`, `agent.plan.md`, `docs/rr/inbox/*`, or `business-case.yaml`.
 - MUST NOT run discovery, humanize, or freeze handoff. One doc per invocation.
 - MUST NOT invent IDs, skip `reserved_ids`, or hand-walk dense/frozen mint — call `mint_compose_ids.py` once and apply its stdout.
 
@@ -58,7 +58,7 @@ Stdout JSON envelope: `{ok, assignments, id_remap, items_removed, error}`. Exit 
 
 **doc_type branches (load only the matching branch):**
 
-- **`prd`:** mechanism / AC / priority / Must≠MVP — `skills/rr-requirements/refs/project-posture.md` + Plan `refs/doc-standards/prd.md` (and standing AC/architecture pointers those refs name). Do not load Discover hold-parking rules.
+- **`prd`:** mechanism / AC / priority / Must≠MVP — `skills/rr-requirements/refs/project-posture.md` + Plan `refs/doc-standards/prd.md` (and standing AC/architecture pointers those refs name); `refs/planning/measurement.md` § PRD Measurement section for the Measurement table. Do not load Discover hold-parking rules.
 - **`executive-summary` | `mrd` | `brd`:** Discover hold parking / business-vs-delivery — `skills/rr-discovery/refs/note-sessions.md` + Discover posture/doc-standard for this stem. Do not load Plan mechanism/AC placement rules.
 
 ## Execution

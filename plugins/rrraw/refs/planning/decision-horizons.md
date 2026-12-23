@@ -55,7 +55,7 @@ The track's posture selects the set. Order is left to right. `due` is the horizo
 | `docs_ahead` | `brownfield` when a running system already exists, else `greenfield` |
 | `conflict` | Nothing. Resolve the conflict first |
 
-A slice token that differs from the recorded posture does not change it: a new surface in an existing product is still on a `brownfield` track. Change a track's posture only when the user confirms it, and then give all its entries a new `due`.
+A slice token that differs from the recorded posture does not change it: a new surface in an existing product is still on a `brownfield` track. Change a track's posture only when the user confirms it, and then give all its entries a new `due`, and the KPIs and events of its `metrics.yaml` too ([measurement.md](measurement.md)).
 
 ## Decider and approval
 

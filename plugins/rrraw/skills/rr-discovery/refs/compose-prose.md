@@ -42,6 +42,7 @@ claim check → persist .md
 | File | Reason |
 |------|--------|
 | `business-case.yaml` | Machine handoff contract |
+| `metrics.yaml` | KPIs and events |
 | `items.json` | Item graph |
 | `decision-ledger.yaml` | Reason graph |
 | `session-state.json` | Checkpoint |
@@ -58,7 +59,7 @@ Do not run scan/reshape on these.
 | Narrative sections, overviews, appendices, **Human brief** | `{DOC}-n.m` ids, `_key_:` lines, parent pointers |
 | Leaf bodies (readable shalls) | Rank enums (`Must`, `basic`, RICE factors), rationale id tokens (`r-NNN`) |
 | Challenge report prose body | Frontmatter keys (`doc_rev`, `depth`, …) |
-| Session artifacts listed above | Heading id prefixes on item lines |
+| Session artifacts listed above | Heading id prefixes on item lines; cells of the PRD Measurement table |
 
 Preserve hedges that encode real uncertainty (`hold`, `vague`) — firm tone must not delete honest unknowns (`humanizer:humanizer` rewrite rules).
 

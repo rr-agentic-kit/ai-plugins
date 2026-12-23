@@ -160,6 +160,11 @@ def _check_items(value: object, arg: Any, scope: _Scope) -> Iterator[Violation]:
             yield from _check(member, arg, scope.root, (*scope.path, index))
 
 
+def _check_min_items(value: object, arg: Any, scope: _Scope) -> Iterator[Violation]:
+    if isinstance(value, list) and len(value) < arg:
+        yield Violation(scope.path, f"must have at least {arg} item(s)")
+
+
 def _check_ref(value: object, arg: Any, scope: _Scope) -> Iterator[Violation]:
     yield from _check(value, _resolve(arg, scope.root), scope.root, scope.path)
 
@@ -175,6 +180,7 @@ _CHECKS: dict[str, Callable[[object, Any, _Scope], Iterator[Violation]]] = {
     "additionalProperties": _check_additional,
     "propertyNames": _check_property_names,
     "items": _check_items,
+    "minItems": _check_min_items,
 }
 _ANNOTATIONS = frozenset({"$schema", "$id", _DEFS, "title", "description"})
 

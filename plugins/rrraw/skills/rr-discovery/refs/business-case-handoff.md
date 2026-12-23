@@ -47,6 +47,8 @@ If Gate 7 is `hold` / `pivot` / `kill` → **do not** mint `discovery_complete`.
 | `artifact_refs` | session | Paths to conditional artifacts if present |
 | `ledger_pins` | decision-ledger | Reserved rationale/evidence ids Plan must not recycle |
 
+`north_star`, `input_metrics` and `omtm` are also **names**: `metrics.yaml` and `slice.yaml` cite their exact text. Changing the text after Plan has started → run `rr-requirements --measure` (`refs/planning/measurement.md` § Names and the chain).
+
 Version stamps (`track` / `docs` / `product`) must match the `business/` status at mint. Do not invent a parallel SemVer — `refs/planning/baselines.md`.
 
 ### `stakeholders` shape

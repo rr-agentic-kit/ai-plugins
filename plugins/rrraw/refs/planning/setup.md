@@ -18,7 +18,7 @@ sh scripts/validate_planning.sh --setup --repo-root <PROJECT_ROOT>
 
 **Plugin root:** Run that script from the **same package root as the loaded skill** (`SKILL.md` → plugin root → `scripts/`). Do not Glob an older `~/.claude/plugins/cache/**/0.0.4-rc-N` sibling. Format disputes: Read `refs/planning/doc-standards/item-schema.md` §Canonical item surface from that same root (batch with the script invoke) — never invent format law from memory or an older cache.
 
-Do **not** pass a plans-dir positional. Create dirs if missing. Do **not** invent cascade docs, empty inbox files, `solution/`, `slices/` or `decisions.yaml`: the first write creates them. Do **not** create missing root SoT files.
+Do **not** pass a plans-dir positional. Create dirs if missing. Do **not** invent cascade docs, empty inbox files, `solution/`, `slices/`, `metrics.yaml` or `decisions.yaml`: the first write creates them. Do **not** create missing root SoT files.
 
 Script stdout: one machine line per section (`section\tcreated|fixed|ok|failed\tmessage`). Map to [progress.md](progress.md). Fail a section → that section `failed`; later sections still run; overall exit non-zero if any failed. One exception: when a write error interrupts `layout migrate`, setup stops there, because a default status file would block the user's real one from moving in.
 

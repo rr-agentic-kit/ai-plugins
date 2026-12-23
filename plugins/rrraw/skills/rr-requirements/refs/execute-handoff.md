@@ -24,10 +24,10 @@ Primary Plan freeze = **selected story/phase slice**, not the whole PRD. Whole-P
 2. Settle the three phase pins:
    - `pins.posture`: the track's posture from `postures` in `docs/rr/decisions.yaml`. Not recorded yet → record it first (`refs/planning/decision-horizons.md` § Horizons).
    - `pins.horizon`: the horizon this slice delivers, from that posture's set. Usually the current horizon.
-   - `pins.metrics`: the metric names from `business-case.yaml` (`north_star`, `input_metrics`, `omtm`) this slice moves. `[]` only when it moves none; then `why` says why the slice is still worth it.
+   - `pins.metrics`: the metrics this slice moves, taken from the Measurement rows of `pins.parents` (`refs/planning/measurement.md` § Names and the chain). `[]` only when it moves none; then `why` says why the slice is still worth it.
 3. Apply the ask rule again to the track's `assumed` entries, reading *current horizon* as `pins.horizon`; where it now holds, set the entry to `open` (`refs/planning/decision-horizons.md`). Then check the Fail-freeze table. **Done when:** no row applies.
 4. Write the kernel per the field table in `refs/planning/output-formats.md` § `slices/{slice_id}/slice.yaml`: five prose fields, version stamps, `slice_id`, `pins`. **Done when:** the kernel is pin-complete as defined there.
-5. Run `sh scripts/validate_planning.sh docs/rr/{track}/requirements`. **Done when:** no `EXECUTE_SLICE_*` or `DECISIONS_*` error.
+5. Run `sh scripts/validate_planning.sh docs/rr/{track}/requirements`. **Done when:** no `EXECUTE_SLICE_*`, `DECISIONS_*` or `METRICS_*` error.
 6. Stamp `docs/rr/{track}/requirements/_state/status.yaml` `slice:` (`refs/planning/baselines.md`).
 7. Report: the slice path, the assumed defaults it rests on, and the **open How decisions** (backlog entries of other owners due at or before `pins.horizon`, plus the UX-shape of user-facing features when undecided).
 
@@ -45,6 +45,7 @@ Thin ≠ hollow. A slice is hollow when its success signal cannot be observed, o
 |-----------|--------|
 | Smell-fail AC without explicit hold | Refuse |
 | Selected feature without an Effort size, or with a size and no assumptions | Refuse — propose both ([system-design.md](system-design.md)) |
+| Selected feature with neither a Measurement row nor a reason under “No measurement”, or with a row whose KPI is not in `metrics.yaml` | Refuse — run `--measure` (inside `--prd` or `--change`: its measurement step), then freeze |
 | `pins.horizon`, `pins.posture` or `pins.metrics` not settled | Refuse — settle them (Mint step 2) |
 | `open` backlog entry with `owner_skill` `rr-requirements` or `rr-discovery`, due at or before `pins.horizon` | Refuse — settle it (`rr-discovery` entries there), or the user postpones it |
 | Undecided choice that is structural, or that an Effort assumption rests on, with no `dec-NNN` entry | Refuse — record it first; it may stay undecided |

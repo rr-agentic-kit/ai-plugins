@@ -96,6 +96,7 @@ RATIONALE_RE = re.compile(r"^r-\d{3,}$")
 EVIDENCE_ID_RE = re.compile(r"^e-\d{3,}$")
 LEDGER_NAME = "decision-ledger.yaml"
 DECISIONS_NAME = "decisions.yaml"  # docs/rr/decisions.yaml, one per project
+METRICS_NAME = "metrics.yaml"  # docs/rr/{track}/requirements/metrics.yaml
 # Decision horizons in order, by the posture a track is recorded with.
 HORIZONS_BY_POSTURE: dict[str, tuple[str, ...]] = {
     "greenfield": ("H0", "H1", "H2", "H3"),
@@ -173,6 +174,7 @@ JSON_ITEM_KEYS = frozenset(
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = PLUGIN_ROOT / "refs" / "planning" / "schemas" / "items.schema.json"
 DECISIONS_SCHEMA_PATH = SCHEMA_PATH.with_name("decisions.schema.json")
+METRICS_SCHEMA_PATH = SCHEMA_PATH.with_name("metrics.schema.json")
 AGENT_CONFIG_PATH = PLUGIN_ROOT / "refs" / "planning" / "agent-config.md"
 
 AGENT_PLAN_NAME = "agent.plan.md"

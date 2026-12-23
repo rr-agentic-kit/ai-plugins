@@ -26,6 +26,7 @@ from .constants import (
 )
 from .decisions import check_decisions
 from .ledger import check_rationale, load_ledger
+from .metrics import check_metrics
 from .models import Issue, Item
 from .parse import parse_planning_dir
 from .workspace import (
@@ -94,7 +95,9 @@ def validate_dir(
     format_blocked = any(
         issue.code in {"UNSUPPORTED_FORMAT", "STALE_FORMAT"} for issue in issues
     )
-    issues.extend(check_decisions(planning_dir))  # does not need the cascade docs
+    # These two do not need the cascade docs.
+    issues.extend(check_decisions(planning_dir))
+    issues.extend(check_metrics(planning_dir))
     if format_blocked:
         return issues
     # Plan-level cascade walks cross-doc parents into the sibling business
