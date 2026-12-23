@@ -151,7 +151,7 @@ When the track's posture changes, give every KPI and event a new `due`.
 
 A **guardrail** is a business metric the change must not make worse, often one the feature is not meant to move. It is a KPI with `target: null` and a `kill_threshold`. It has its own row, on the feature whose rollout it gates.
 
-The metric has to be one that `business-case.yaml` names. For a harm that has no name there, such as refunds or support tickets, use the named metric it would show up in. If there is none, leave it to the How phase as an alert, like error rate and latency, or add it in `rr-discovery` when the business steers by it. No named metric at risk → say so in one line under "No measurement".
+The metric has to be one that `business-case.yaml` names. For a harm that has no name there, such as refunds or support tickets, use the named metric it would show up in. If there is none, leave it to the How phase as an alert, like error rate and latency, or add it in `rr-discovery` when the business steers by it. No guardrail → say why in one line under "No measurement", also when the feature has a KPI row, and name the harm that is left to the How phase: `PRD-3: no guardrail; refunds could rise, and no named metric shows it`.
 
 `due` is `B2` at the latest. It is `B0` when today's value is not measured yet: without it there is nothing to compare with. Until it is measured, write the threshold relative to it, as in the example, and never an invented number. Then replace it with the real value (`--measure`).
 

@@ -21,7 +21,7 @@ Read refs/planning/intake.md
 | Stage | rr-requirements work |
 |-------|----------------|
 | **1 Situate** | Match class + evidence; report stage reached / first block |
-| **2 Docs absorb** | PRD (± WWAS), Effort size with assumptions and Measurement rows or a reason (`refs/planning/measurement.md`) on new features, selection `_status_`. Mechanism and UX-shape questions → backlog ([altitude-router.md](altitude-router.md)); a feature-delta only for a decision already settled. Prefer `--change` / `interview` paths already owned by Plan. |
+| **2 Docs absorb** | PRD (± WWAS), Effort size with assumptions on new features, Measurement rows or a reason (`refs/planning/measurement.md`) on new and changed ones, selection `_status_`. Mechanism and UX-shape questions → backlog ([altitude-router.md](altitude-router.md)); a feature-delta only for a decision already settled. Prefer `--change` / `interview` paths already owned by Plan. |
 | **3 Challenge / impact** | If not cohesive with frozen Discover or standing constitution/ADR → cheaper-first + challenge / Discover reopen / baselines Ask / risk-accept. **Block** advance until resolved. Mark downstream impact per `refs/planning/baselines.md`. |
 | **4 Select / slice** | Requirement selected or open-slice posture consistent; no shrink-table. **Frozen slice gate:** if `status.slice.freeze_status=frozen` (or equivalent) and the absorb would (a) mint/sync an open-slice task, (b) pin/change the frozen `slice.yaml`, or (c) extend the freeze requirement set → **Ask** before advancing: include on **current slice** \| park for **next cut** \| **docs-only** (Plan docs OK; no task/kernel pin). Block open-task sync and kernel edits until answered. |
 

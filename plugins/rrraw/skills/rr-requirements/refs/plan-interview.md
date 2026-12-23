@@ -59,6 +59,6 @@ The interview may take one sitting or several. No part of it waits for a design 
 - Coach/Fast offered once this session
 - No round had more than 3 decisions, and every decision came with options
 - Assumed defaults listed with their ids
-- Every feature has a proposed KPI or a reason for none
+- Every feature has a proposed KPI or a reason for none; on `--change`, every feature it adds or changes
 - Derived-in-scope nature expectations covered
 - Full requirement set retained; selection is status-only
