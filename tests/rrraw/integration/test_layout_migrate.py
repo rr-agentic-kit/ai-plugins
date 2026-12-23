@@ -317,6 +317,175 @@ def test_flat_dir_files_of_other_tools_never_move(tmp_path: Path, legacy: str) -
     _assert_settled(docs)
 
 
+def test_common_names_in_an_unmarked_flat_dir_stay(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``architecture.md`` proves nothing: any project may keep one there."""
+    files = {
+        "plans/architecture.md": "# theirs\n",
+        "plans/deltas/a.md": "# theirs\n",
+        "plans/later.md": "# theirs\n",
+        "plans/meeting.notes.yaml": "theirs: 1\n",
+        "plans/1.0/roadmap.md": "# theirs\n",
+        "discovery/brd.md": "# BRD\n",
+    }
+    docs = _tree(tmp_path, files)
+    assert _cli(tmp_path, "--migrate-layout", "--dry-run") == 0
+    out = capsys.readouterr().out
+    assert out.count("\tnot an rrraw file\n") == 5
+    assert _cli(tmp_path, "--setup") == 0
+    after = _files(docs)
+    assert {name for name in files if name in after} == set(files) - {
+        "discovery/brd.md"
+    }
+    assert "rr/0.1/business/brd.md" in after
+
+
+@pytest.mark.parametrize("legacy", ["plans", "planning"])
+def test_common_names_in_a_marked_flat_dir_move(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, legacy: str
+) -> None:
+    files = {
+        f"{legacy}/prd.md": "# PRD\n",
+        f"{legacy}/research-report.md": "# R\n",
+        f"{legacy}/0.2/architecture.md": "# A\n",
+        "rr/rrr-status.yaml": "track: '0.1'\n",
+    }
+    for call in range(1, 5):
+        docs = _tree(tmp_path / str(call), files)
+        with monkeypatch.context() as patch:
+            _fail_rename_at(patch, call)
+            assert _migrate(docs).interrupted
+        assert _migrate(docs).status == "fixed"
+        assert _files(docs) == {
+            "rr/status.yaml": "track: '0.1'\n",
+            "rr/0.1/requirements/prd.md": "# PRD\n",
+            "rr/0.1/requirements/research-report.md": "# R\n",
+            "rr/0.2/solution/architecture.md": "# A\n",
+        }
+
+
+def test_generated_tripwire_copy_is_left_and_does_not_block(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    docs = _tree(tmp_path, {"agent.plan.md": "old\n", "rr/agent.plan.md": "newer\n"})
+    assert _cli(tmp_path, "--migrate-layout", "--dry-run") == 0
+    assert "generated file, docs/rr/ already has one" in capsys.readouterr().out
+    assert _cli(tmp_path, "--setup") == 0
+    assert _files(docs)["agent.plan.md"] == "old\n"
+
+
+def test_symlinked_state_file_in_a_flat_dir_is_a_conflict(tmp_path: Path) -> None:
+    docs = _tree(tmp_path, {"plans/items.json": "{}\n"})
+    target = _write(tmp_path / "shared.yaml", "track: '0.1'\n")
+    (docs / "plans/status.yaml").symlink_to(target)
+    result = _migrate(docs)
+    assert "plans/status.yaml" in {src for src, _, _ in _conflicts(docs, result)}
+
+
+def test_area_status_leaves_after_the_docs_it_gives_a_track(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = {
+        "plan/status.yaml": "track: '0.2'\n",
+        "plan/prd.md": "# PRD\n",
+        "rr/0.1/business/brd.md": "# BRD\n",
+    }
+    for call in (1, 2):
+        docs = _tree(tmp_path / str(call), files)
+        with monkeypatch.context() as patch:
+            _fail_rename_at(patch, call)
+            assert _migrate(docs).interrupted
+        assert _migrate(docs).status == "fixed"
+        assert (docs / "rr/0.2/requirements/prd.md").is_file()
+
+
+ALIAS_BOMB = "a: &a [x, x, x, x, x, x, x, x, x, x]\n" + "".join(
+    f"{name}: &{name} [{', '.join([f'*{prev}'] * 10)}]\n"
+    for prev, name in zip("abcdefghi", "bcdefghij", strict=True)
+)
+
+
+@pytest.mark.parametrize("key", ["track", "slice_id"])
+def test_yaml_alias_bomb_is_never_expanded(tmp_path: Path, key: str) -> None:
+    fields = {"track": "'0.1'", "slice_id": "s-1", key: "*j"}
+    text = ALIAS_BOMB + "".join(f"{k}: {v}\n" for k, v in fields.items())
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/0.1/plan/execute-slice.yaml": text,
+            "rr/0.1/requirements/prd.md": "# PRD\n",
+            "rr/slices/s-1/slice.yaml": text,
+            "rr/status.yaml": ALIAS_BOMB + "track: *j\n",
+        },
+    )
+    [conflict] = _conflicts(docs, _migrate(docs))
+    assert len(conflict[2]) < 300
+    issues = vp.check_execute_slice(docs / "rr/0.1/requirements")
+    assert issues
+    assert vp.current_track(docs) == "0.1"
+
+
+def test_absurdly_nested_files_do_not_crash(tmp_path: Path) -> None:
+    deep = "[" * 100_000
+    docs = _tree(
+        tmp_path,
+        {
+            "rr/0.1/plan/execute-slice.yaml": deep,
+            "rr/0.1/plan/session-state.json": deep,
+        },
+    )
+    result = lm.migrate_layout(docs)
+    assert [src for src, _, _ in _conflicts(docs, result)] == [
+        "rr/0.1/plan/execute-slice.yaml"
+    ]
+    assert (docs / "rr/0.1/requirements/_state/session-state.json").is_file()
+
+
+@pytest.mark.parametrize(
+    ("link", "is_dir"),
+    [
+        ("rr/inbox/tech.md", False),
+        ("rr/inbox", True),
+        ("rr/0.1/business", True),
+        ("rr/0.1/business/_state", True),
+        ("rr/0.1/business/_state/status.yaml", False),
+        ("rr/agent.plan.md", False),
+        ("rr/status.yaml", False),
+    ],
+)
+@pytest.mark.parametrize("dangling", [True, False])
+def test_setup_never_writes_through_a_link_that_leaves_the_repo(
+    tmp_path: Path, link: str, is_dir: bool, dangling: bool
+) -> None:
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    docs = _tree(
+        repo,
+        {
+            "rr/0.1/requirements/frd.md": "payload\n",
+            "rr/0.1/requirements/prd.md": "# PRD\n",
+        },
+    )
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    target = outside / "target"
+    if not dangling:
+        if is_dir:
+            _write(target / "status.yaml", "track: '0.1'\n")
+        else:
+            _write(target, "track: '0.1'\n")
+    (docs / link).parent.mkdir(parents=True, exist_ok=True)
+    (docs / link).symlink_to(target, target_is_directory=is_dir)
+    before = _snapshot(outside)
+
+    assert _cli(repo, "--setup") == 1
+
+    assert _snapshot(outside) == before
+    if link.startswith("rr/inbox"):
+        assert (docs / "rr/0.1/requirements/frd.md").read_text() == "payload\n"
+
+
 def test_flat_dir_without_rrraw_files_is_not_a_legacy_layout(tmp_path: Path) -> None:
     docs = _tree(tmp_path, {"plans/roadmap.md": "# mine\n"})
     before = _snapshot(docs)
@@ -639,12 +808,15 @@ def test_file_and_directory_wanting_one_name_both_stay(tmp_path: Path) -> None:
         tmp_path,
         {
             "rr/rrr-status.yaml": "track: '0.1'\n",
+            "plans/brd.md": "# BRD\n",
+            "rr/0.1/business/brd.md": "# BRD now\n",
             "plans/deltas": "a file named deltas\n",
             "plan/deltas/PRD-1.md": "# Delta\n",
         },
     )
     result = _migrate(docs)
     assert {src for src, _, _ in _conflicts(docs, result)} == {
+        "plans/brd.md",
         "plans/deltas",
         "plan/deltas/PRD-1.md",
     }

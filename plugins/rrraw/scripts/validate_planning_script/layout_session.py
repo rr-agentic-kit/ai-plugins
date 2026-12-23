@@ -120,7 +120,7 @@ def repointed_session(move: Move, docs: Path) -> bytes | None:
         data = json.loads(
             move.src.read_text(encoding="utf-8"), object_pairs_hook=_unique_object
         )
-    except ValueError:
+    except ValueError, RecursionError:
         return None
     if not isinstance(data, dict):
         return None

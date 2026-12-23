@@ -13,8 +13,14 @@ from .constants import (
     TRACK_DIR_RE,
 )
 from .layout_model import WHY_SPECIAL, WHY_SYMLINK, Candidate, Source
-from .layout_routes import FLAT_DIRS, PHASE_DIRS
-from .workspace import load_status, rr_root, rrr_status_path, state_path
+from .layout_routes import FLAT_DIRS, PHASE_DIRS, is_flat_file, is_flat_marker
+from .workspace import (
+    load_status,
+    rr_root,
+    rrr_status_path,
+    scalar_text,
+    state_path,
+)
 
 DEFAULT_TRACK = "0.1"
 
@@ -23,8 +29,8 @@ def track_from_status_file(path: Path) -> str | None:
     if not path.is_file():
         return None
     data, _ = load_status(path)
-    track = str((data or {}).get("track") or "").strip()
-    return track if TRACK_DIR_RE.fullmatch(track) else None
+    track = scalar_text((data or {}).get("track"))
+    return track if track and TRACK_DIR_RE.fullmatch(track) else None
 
 
 def track_dirs(docs: Path) -> list[Path]:
@@ -70,7 +76,11 @@ def resolve_migrate_track(docs: Path) -> str | None:
 
 
 def nested_tracks(docs: Path) -> set[str]:
-    """Tracks that still sit in ``docs/{plan,discovery,plans,planning}/{track}/``."""
+    """Tracks that still sit in ``docs/{plan,discovery,plans,planning}/{track}/``.
+
+    In a flat dir ``1.0/`` may be another tool's: it is no track when it holds only
+    foreign files. An empty one still counts, a stopped run leaves it like that.
+    """
     roots = [docs / name for name in (*PHASE_DIRS, *FLAT_DIRS)]
     return {
         child.name
@@ -78,7 +88,38 @@ def nested_tracks(docs: Path) -> set[str]:
         if root.is_dir() and not root.is_symlink()
         for child in root.iterdir()
         if _is_track_subdir(child)
+        and (root.name in PHASE_DIRS or not _is_foreign_dir(child, root))
     }
+
+
+def _is_foreign_dir(track_dir: Path, flat_root: Path) -> bool:
+    files = [src for src, _ in walk(track_dir, skip_tracks=False)]
+    if not files:
+        return False
+    return not is_marked(flat_root) or not any(
+        is_flat_file(src.relative_to(track_dir).parts) for src in files
+    )
+
+
+def is_marked(flat_root: Path) -> bool:
+    """True when a flat dir, or a track dir in it, holds a file only rrraw writes."""
+    return any(
+        is_flat_marker(src.relative_to(root).parts)
+        for root in (flat_root, *filter(_is_track_subdir, flat_root.iterdir()))
+        for src, _ in walk(root, skip_tracks=root == flat_root)
+    )
+
+
+def legacy_files(source: Source, docs: Path) -> Iterator[tuple[Path, str | None]]:
+    """(leaf, problem) of every file the migration owns under one source."""
+    at_top = source.root.parent == docs
+    leaves = walk(source.root, skip_tracks=at_top)
+    if source.area is not None:
+        yield from leaves
+    elif is_marked(source.root if at_top else source.root.parent):
+        for src, problem in leaves:
+            if is_flat_file(src.relative_to(source.root).parts):
+                yield src, problem
 
 
 def is_nested(src: Path, docs: Path) -> bool:

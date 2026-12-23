@@ -26,8 +26,13 @@ from .constants import (
     is_safe_slice_id,
 )
 from .layout_model import (
+    RANK_AREA_STATUS,
     RANK_DOC,
+    RANK_STATUS,
+    RANK_UNMARKED,
     WHY_EXISTS,
+    WHY_FOREIGN,
+    WHY_GENERATED,
     WHY_SHARED_DEST,
     WHY_SYMLINK,
     WHY_TRACK,
@@ -42,7 +47,7 @@ from .layout_ownership import shared_candidates
 from .layout_routes import (
     DOC_SUFFIXES,
     JUNK_NAMES,
-    is_flat_file,
+    is_flat_marker,
     possible_routes,
     rank,
     route_area,
@@ -52,6 +57,7 @@ from .layout_routes import (
 from .layout_scan import (
     DEFAULT_TRACK,
     is_nested,
+    legacy_files,
     legacy_sources,
     nested_tracks,
     resolve_migrate_track,
@@ -60,7 +66,7 @@ from .layout_scan import (
     track_dirs,
     walk,
 )
-from .workspace import rr_root, rrr_status_path, slices_dir
+from .workspace import rr_root, rrr_status_path, scalar_text, slices_dir
 
 
 def _unrouted(source: Source, src: Path, docs: Path, tracks: set[str]) -> Candidate:
@@ -92,16 +98,19 @@ def _slice_candidate(
         return refuse(problem)
     try:
         payload = yaml.safe_load(src.read_text(encoding="utf-8"))
-    except yaml.YAMLError, ValueError:  # ValueError: bad UTF-8 or bad date
+    # ValueError: bad UTF-8 or bad date. RecursionError: absurd nesting.
+    except yaml.YAMLError, ValueError, RecursionError:
         return refuse("not valid YAML, so slice_id is unknown")
     if not isinstance(payload, dict):
         return refuse("not a YAML mapping, so slice_id is unknown")
     slice_id = payload.get("slice_id")
     if not is_safe_slice_id(slice_id):
-        return refuse(f"slice_id {slice_id!r} is missing or not a safe directory name")
-    if str(payload.get("track")) != track:
+        shown = repr(scalar_text(slice_id))
+        return refuse(f"slice_id {shown} is missing or not a safe directory name")
+    slice_track = scalar_text(payload.get("track"))
+    if slice_track != track:
         return refuse(
-            f"track field {payload.get('track')!r} does not match its directory "
+            f"track field {slice_track!r} does not match its directory "
             f"({track}); slices are global, so the field must be right"
         )
     return Candidate(src, slices / slice_id / SLICE_NAME, None, RANK_DOC)
@@ -130,16 +139,9 @@ def _file_candidate(
     return None if problem is None else Candidate(src, track_dir, problem)
 
 
-def _legacy_files(source: Source, docs: Path) -> Iterator[tuple[Path, str | None]]:
-    """(leaf, problem) of every file the migration owns under one source."""
-    for src, problem in walk(source.root, skip_tracks=source.root.parent == docs):
-        if source.area or is_flat_file(src.relative_to(source.root).parts):
-            yield src, problem
-
-
 def _foreign_files(source: Source, docs: Path) -> list[Path]:
     """Files in a flat dir that belong to someone else. They never move."""
-    owned = {src for src, _ in _legacy_files(source, docs)}
+    owned = {src for src, _ in legacy_files(source, docs)}
     leaves = walk(source.root, skip_tracks=source.root.parent == docs)
     return [src for src, _ in leaves if src not in owned and src.name not in JUNK_NAMES]
 
@@ -150,13 +152,30 @@ def _plan_source(
     """(candidates, shared state files whose owner still has to be decided)."""
     candidates: list[Candidate] = []
     shared: list[Path] = []
-    for src, problem in _legacy_files(source, docs):
+    for src, problem in legacy_files(source, docs):
         candidate = _file_candidate(source, src, problem, docs, tracks)
         if candidate is None:
             shared.append(src)
-        else:
-            candidates.append(candidate)
+            continue
+        if source.area is not None and candidate.rank == RANK_STATUS:
+            candidate.rank = RANK_AREA_STATUS
+        elif source.area is None and not is_flat_marker(
+            src.relative_to(source.root).parts
+        ):
+            candidate.rank = RANK_UNMARKED
+        candidates.append(candidate)
     return candidates, shared
+
+
+def _split_generated(
+    candidates: list[Candidate], docs: Path
+) -> tuple[list[Candidate], list[Path]]:
+    """Set aside old tripwire copies: rrraw writes that file, so nothing is lost."""
+    current = rr_root(docs) / AGENT_PLAN_NAME
+    if current.is_symlink() or not current.is_file():
+        return candidates, []
+    old = [c.src for c in candidates if c.dest == current and c.reason is None]
+    return [c for c in candidates if c.src not in old], old
 
 
 def _parking_candidates(docs: Path) -> Iterator[Candidate]:
@@ -274,7 +293,7 @@ def plan_migration(docs: Path) -> LayoutPlan:
 
     routed = [item for own, _ in planned for item in own]
     shared = shared_candidates(sources, planned, docs)
-    candidates = [*loose, *routed, *shared]
+    candidates, generated = _split_generated([*loose, *routed, *shared], docs)
     _hold_nested(candidates, docs)
     _mark_dest_problems(candidates, docs)
     candidates.sort(key=lambda item: (item.rank, str(item.src)))
@@ -292,5 +311,8 @@ def plan_migration(docs: Path) -> LayoutPlan:
             root for root in roots if not any(walk(root, skip_tracks=False))
         ),
         has_new_layout=_has_new_layout(docs),
-        foreign=tuple(src for s in sources for src in _foreign_files(s, docs)),
+        left=(
+            *((src, WHY_GENERATED) for src in generated),
+            *((src, WHY_FOREIGN) for s in sources for src in _foreign_files(s, docs)),
+        ),
     )

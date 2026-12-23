@@ -86,7 +86,7 @@ def emit_agent_plan(docs: Path, *, body: str | None = None) -> Path:
     safe_dir = resolve_within_root(parking, find_repo_root(docs))
     safe_dir.mkdir(parents=True, exist_ok=True)
     text = body if body is not None else parse_agent_config()[2]
-    path = safe_dir / AGENT_PLAN_NAME
+    path = resolve_within_root(safe_dir / AGENT_PLAN_NAME, find_repo_root(docs))
     if not text.endswith("\n"):
         text += "\n"
     path.write_text(text, encoding="utf-8")
@@ -135,7 +135,10 @@ def sync_agent_injection(
         version, load_line, body = parse_agent_config()
     except (OSError, ValueError, yaml.YAMLError) as exc:
         return [Issue.error("HAND_BUMP", f"agent-config.md: {exc}")]
-    emit_agent_plan(docs_root_path, body=body)
+    try:
+        emit_agent_plan(docs_root_path, body=body)
+    except ValueError as exc:
+        return [Issue.error("PATH_OUTSIDE_ROOT", str(exc))]
     sync_root_sot(repo_root, load_line)
     if status_path is None:
         return issues
@@ -152,10 +155,11 @@ def sync_agent_injection(
 def setup_mkdir(path: Path, repo_root: Path) -> tuple[str, str]:
     if path.is_file():
         return "failed", f"{path} is a file"
-    if path.is_dir():
-        return "ok", "exists"
     try:
-        resolve_within_root(path, repo_root).mkdir(parents=True, exist_ok=True)
+        safe = resolve_within_root(path, repo_root)
+        if safe.is_dir():
+            return "ok", "exists"
+        safe.mkdir(parents=True, exist_ok=True)
     except (OSError, ValueError) as exc:
         return "failed", str(exc)
     return "created", "mkdir"
@@ -188,7 +192,7 @@ def setup_agent_plan(docs: Path, body: str) -> tuple[str, str]:
     if not path.is_file():
         try:
             emit_agent_plan(docs, body=body)
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             return "failed", str(exc)
         return "created", "wrote template"
     current = path.read_text(encoding="utf-8")
@@ -196,7 +200,7 @@ def setup_agent_plan(docs: Path, body: str) -> tuple[str, str]:
         return "ok", "matches template"
     try:
         emit_agent_plan(docs, body=body)
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         return "failed", str(exc)
     return "fixed", "overwrote to template"
 
@@ -210,9 +214,13 @@ def setup_rrr_status(
 ) -> tuple[str, str]:
     if migration is not None and migration.track is None:
         return "failed", WHY_TRACK
-    path = find_rrr_status_path(docs)
-    if path is None:
-        path = rrr_status_path(docs)
+    found = find_rrr_status_path(docs)
+    path = found or rrr_status_path(docs)
+    try:
+        resolve_within_root(path, find_repo_root(docs))
+    except ValueError as exc:
+        return "failed", str(exc)
+    if found is None:
         if migration is not None and migration.blocks(path):
             return "failed", _MSG_NOT_MINTED
         try:
@@ -227,7 +235,7 @@ def setup_rrr_status(
     if data is None:
         message = issues[0].message if issues else f"invalid {path.name}"
         return "failed", message
-    filled_track = not str(data.get("track") or "").strip()
+    filled_track = not data.get("track")
     if filled_track:
         data["track"] = track
     if fill_rrr_status_missing(data, injection_version) or filled_track:
@@ -244,6 +252,10 @@ def setup_status(
     migration: MigrationResult | None = None,
 ) -> tuple[str, str]:
     path = state_path(phase_dir, STATUS_NAME)
+    try:
+        resolve_within_root(path, find_repo_root(phase_dir))
+    except ValueError as exc:
+        return "failed", str(exc)
     level_stems = stems if stems is not None else stems_for_dir(phase_dir)
     owner = area_owner(phase_dir)
     if not path.is_file():
@@ -422,8 +434,8 @@ def _print_plan(plan: LayoutPlan) -> int:
             print(f"would remove\t{root}\tempty directory")
     for conflict in plan.conflicts:
         print(f"conflict\t{conflict.src}\t{conflict.dest}\t{conflict.reason}")
-    for path in plan.foreign:
-        print(f"left\t{path}\tnot an rrraw file")
+    for path, reason in plan.left:
+        print(f"left\t{path}\t{reason}")
     summary = f"dry run: {len(plan.moves)} move(s), {len(plan.conflicts)} conflict(s)"
     status = "failed" if plan.conflicts else "ok"
     print(f"{_SECTION_MIGRATE}\t{status}\t{summary}, nothing written")
@@ -468,8 +480,11 @@ def run_setup(docs: Path, repo_root: Path) -> int:
         for area in AREA_DIRS
         if migration.track is not None
     }
-    for area, path in areas.items():
-        results.append((f"{area} directory", *setup_mkdir(path, repo_root)))
+    for area, path in tuple(areas.items()):
+        status, message = setup_mkdir(path, repo_root)
+        results.append((f"{area} directory", status, message))
+        if status == "failed":  # nothing may be written through such a path
+            del areas[area]
     results.extend(_config_results(safe_docs, repo_root, areas, track, migration))
     format_outcomes = [setup_cascade_format(path) for path in areas.values()]
     version_outcomes = [setup_cascade_versioning(path) for path in areas.values()]

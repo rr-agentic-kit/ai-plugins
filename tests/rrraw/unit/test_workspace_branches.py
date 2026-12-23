@@ -462,3 +462,21 @@ def test_unmigrated_plan_dir_still_checks_its_execute_slice(tmp_path: Path) -> N
     (plan / "deltas").mkdir()
     (plan / "deltas" / "PRD-3.md").write_text("# D\n", encoding="utf-8")
     assert ws.check_execute_slice(plan) == []
+
+
+def test_discovery_dir_for_skips_an_empty_sibling(tmp_path: Path) -> None:
+    path = _area(tmp_path, "requirements")
+    _area(tmp_path, "business")
+    legacy = _area(tmp_path, "discovery")
+    (legacy / "brd.md").write_text("# BRD\n", encoding="utf-8")
+    assert ws.discovery_dir_for(path) == legacy.resolve()
+
+
+def test_tech_inbox_stays_at_the_unmigrated_file(tmp_path: Path) -> None:
+    area = _area(tmp_path, "requirements")
+    rr = area.parent.parent
+    (rr / "tech.md").write_text("# tech\n", encoding="utf-8")
+    assert ws.tech_inbox_path(area) == rr / "tech.md"
+    (rr / "inbox").mkdir()
+    (rr / "inbox" / "tech.md").write_text("# tech\n", encoding="utf-8")
+    assert ws.tech_inbox_path(area) == rr / "inbox" / "tech.md"

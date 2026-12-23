@@ -48,7 +48,7 @@ Default skill `output_dir`: `rr-discovery` → `docs/rr/{track}/business/`; `rr-
 
 ## Migrate an older layout
 
-**An older layout is present when any of these exist:** `docs/rr/{track}/discovery/` or `docs/rr/{track}/plan/`; `docs/rr/rrr-status.yaml`; `future.md`, `tech.md` or `later.md` directly in `docs/rr/` or `docs/`; `docs/discovery/`, `docs/plan/`; `docs/rrr-status.yaml`; `docs/agent.plan.md`; `docs/plans/` or `docs/planning/` holding a cascade `{stem}.md` or `{stem}.yaml`, `status.yaml` or `session-state.json` (many projects keep unrelated plans there: without those files it is not an rrraw layout). When in doubt, run the dry run below: `0 move(s), 0 conflict(s)` means there is no older layout. The scripts still read those paths, but every new write goes to the new layout. A skill that writes first splits the project over two layouts, so migrate before the first write.
+**An older layout is present when any of these exist:** `docs/rr/{track}/discovery/` or `docs/rr/{track}/plan/`; `docs/rr/rrr-status.yaml`; `future.md`, `tech.md` or `later.md` directly in `docs/rr/` or `docs/`; `docs/discovery/`, `docs/plan/`; `docs/rrr-status.yaml`; `docs/agent.plan.md`; `docs/plans/` or `docs/planning/`, or a `{track}/` in them, holding a file only rrraw writes: a cascade `{stem}.md` or `{stem}.yaml`, its notes or challenge report, a state file (`status.yaml`, `session-state.json`, `items.json`, ledger, `raw-history/`, `_state/`), `business-case.yaml`, `execute-slice.yaml`, `rrr-status.yaml` or `agent.plan.md`. Many projects keep unrelated plans there: without such a file it is not an rrraw layout and nothing in it moves. When in doubt, run the dry run below: `0 move(s), 0 conflict(s)` means there is no older layout. The scripts still read those paths, but every new write goes to the new layout. A skill that writes first splits the project over two layouts, so migrate before the first write.
 
 ```bash
 sh scripts/validate_planning.sh --migrate-layout --dry-run --repo-root <PROJECT_ROOT>   # list moves, write nothing
@@ -57,7 +57,7 @@ sh scripts/validate_planning.sh --migrate-layout --repo-root <PROJECT_ROOT>     
 
 Procedure:
 
-1. Run the dry run and show the user the `would move`, `conflict` and `left` lines. Everything inside `discovery/` and `plan/` moves. From `docs/plans/` and `docs/planning/`, which other tools also use, only files with an rrraw name move; `left` lines name the rest, which stay where they are. **Done-when:** the user has seen the list.
+1. Run the dry run and show the user the `would move`, `conflict` and `left` lines. Everything inside `discovery/` and `plan/` moves. From `docs/plans/` and `docs/planning/`, which other tools also use, only files with an rrraw name move, and common names (`architecture.md`, `deltas/`, `later.md` and the like) only while one of the files above is there too. `left` lines name the rest, which stay where they are, and an old `agent.plan.md` when `docs/rr/` already has the generated one. **Done-when:** the user has seen the list.
 2. Ask to migrate (`AskQuestion`; text mode: ask in chat). If the user declines or cannot answer, do not migrate and do not write planning files: report the pending migration and stop. **Done-when:** confirmed or stopped.
 3. Run `--migrate-layout` (or `--setup`, which includes it). **Done-when:** exit 0, or conflicts reported.
 4. On conflicts, report each `source → destination: reason` line and let the user decide. Re-run after each fix. **Done-when:** a run prints `already migrated`.

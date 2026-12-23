@@ -31,6 +31,8 @@ from .parse import parse_inline_meta_line
 from .workspace import (
     challenge_doc_stem,
     challenge_report_path,
+    find_repo_root,
+    resolve_within_root,
     state_path,
     tech_inbox_path,
 )
@@ -586,7 +588,14 @@ def archive_frd_to_tech(planning_dir: Path) -> list[Issue]:
             "```yaml\n" + yaml_path.read_text(encoding="utf-8").strip("\n") + "\n```"
         )
     archive = "\n\n".join(part for part in parts if part.strip())
-    tech_path = tech_inbox_path(planning_dir)
+    try:
+        inbox = tech_inbox_path(planning_dir)
+        in_area = inbox.parent == planning_dir
+        # parents[2] of docs/rr/{track}/{area} is docs/.
+        root = planning_dir if in_area else planning_dir.parents[2]
+        tech_path = resolve_within_root(inbox, root)
+    except ValueError as exc:
+        return [Issue.error("PATH_OUTSIDE_ROOT", f"kept {FRD_STEM} in place: {exc}")]
     tech_path.parent.mkdir(parents=True, exist_ok=True)
     header = f"## Archived from {FRD_STEM}.md\n\n"
     if tech_path.is_file():
@@ -661,6 +670,7 @@ def _rename_legacy_es_status(planning_dir: Path, legacy: str, canonical: str) ->
     status_path = state_path(planning_dir, STATUS_NAME)
     if not status_path.is_file():
         return False
+    status_path = resolve_within_root(status_path, find_repo_root(planning_dir))
     raw = status_path.read_text(encoding="utf-8")
     if legacy not in raw:
         return False

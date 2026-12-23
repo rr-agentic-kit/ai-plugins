@@ -13,12 +13,23 @@ WHY_TWIN = "the same doc exists here under another name or format: keep one"
 WHY_SYMLINK = "source is a symlink (not followed)"
 WHY_SPECIAL = "source is not a regular file"
 WHY_TRACK = f"track is unclear: set `track` in docs/rr/{STATUS_NAME} and re-run"
+WHY_FOREIGN = "not an rrraw file"
+WHY_GENERATED = "generated file, docs/rr/ already has one"
 WHY_OWNER = "cannot tell which area owns this file: move it by hand"
 
 
 # Move order. Files whose presence decides where others go leave last, so a run
-# that stops part-way still resolves the same destinations next time.
-RANK_DEFAULT, RANK_SESSION, RANK_STATUS, RANK_DOC = range(4)
+# that stops part-way still resolves the same destinations next time. Unmarked
+# files of a flat dir leave while a marker is still there; the status of an area
+# dir, which names the track of the files next to it, leaves after them.
+(
+    RANK_UNMARKED,
+    RANK_DEFAULT,
+    RANK_SESSION,
+    RANK_STATUS,
+    RANK_DOC,
+    RANK_AREA_STATUS,
+) = range(6)
 
 type Parts = tuple[str, ...]
 
@@ -52,7 +63,7 @@ class LayoutPlan:
     source_dirs: tuple[Path, ...] = ()  # deepest first
     empty_roots: tuple[Path, ...] = ()
     has_new_layout: bool = False
-    foreign: tuple[Path, ...] = ()  # files in a flat dir that rrraw did not write
+    left: tuple[tuple[Path, str], ...] = ()  # (file nobody has to act on, why)
 
 
 @dataclass(frozen=True)

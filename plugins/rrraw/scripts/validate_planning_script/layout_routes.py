@@ -47,10 +47,13 @@ _BUSINESS_STEMS = frozenset({*DISCOVERY_STEMS, *LEGACY_DOC_STEMS})
 CASCADE_STEMS = frozenset({*DOC_STEMS, *LEGACY_DOC_STEMS})
 DOC_SUFFIXES = frozenset({".md", ".yaml"})
 # Flat dirs are shared with other tools: only names rrraw wrote there may move.
+# These names are rrraw's own, so one of them marks the directory as an rrraw one.
+_FLAT_MARKERS = frozenset(
+    {BUSINESS_CASE_NAME, EXECUTE_SLICE_NAME, RRR_STATUS_NAME, AGENT_PLAN_NAME}
+)
+# Any tool may use these names: they move only out of a marked directory.
 _FLAT_NAMES = frozenset(
     {
-        BUSINESS_CASE_NAME,
-        EXECUTE_SLICE_NAME,
         _RESEARCH_REPORT,
         "assumptions.md",
         "opportunity-tree.md",
@@ -140,21 +143,28 @@ def possible_routes(parts: Parts, area: str | None) -> list[Parts]:
     return [(a, STATE_DIR, *state_parts) for a in (BUSINESS_DIR, REQUIREMENTS_DIR)]
 
 
-def is_flat_file(parts: Parts) -> bool:
-    """True when rrraw wrote this file in ``docs/plans/`` or ``docs/planning/``."""
+def is_flat_marker(parts: Parts) -> bool:
+    """True when only rrraw can have written this file in a flat directory."""
     in_state, parts = split_state(parts)
-    if in_state or _sidecar_stem(parts) is not None or _is_shared_state(parts):
+    if in_state or _is_shared_state(parts):
+        return True
+    if len(parts) != 1:
+        return False
+    path = Path(parts[0])
+    return (
+        path.name in _FLAT_MARKERS
+        or _sidecar_stem(parts) in CASCADE_STEMS | _SOLUTION_STEMS
+        or (path.stem in CASCADE_STEMS and path.suffix in DOC_SUFFIXES)
+    )
+
+
+def is_flat_file(parts: Parts) -> bool:
+    """True when rrraw writes this name in a flat directory it uses."""
+    if is_flat_marker(parts) or _sidecar_stem(parts) is not None:
         return True
     if len(parts) != 1:
         return parts[0] == _FLAT_SUBDIR
-    if _is_solution_doc(parts):
-        return True
-    path = Path(parts[0])
-    return (
-        path.name in _FLAT_NAMES
-        or route_parking(path.name) is not None
-        or (path.stem in CASCADE_STEMS and path.suffix in DOC_SUFFIXES)
-    )
+    return _is_solution_doc(parts) or parts[0] in _FLAT_NAMES or parts[0] in INBOX_NAMES
 
 
 def route_parking(name: str, *, nested: bool = False) -> Parts | None:
@@ -185,9 +195,9 @@ def rank(rel: Parts) -> int:
 
 def owner_evidence(rel: Parts) -> str | None:
     """Area whose docs this destination proves are present, if any."""
-    area, *inner = rel
-    if not inner or STATE_DIR in rel:
+    if len(rel) < 2 or STATE_DIR in rel:
         return None
+    area, *inner = rel
     if area == SOLUTION_DIR:
         return REQUIREMENTS_DIR
     path = Path(inner[0])

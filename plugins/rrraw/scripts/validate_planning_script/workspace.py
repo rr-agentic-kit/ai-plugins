@@ -21,6 +21,7 @@ from .constants import (
     CHALLENGE_KEYS,
     CHALLENGE_REPORT_SUFFIX,
     DISCOVERY_DIR,
+    DISCOVERY_STEMS,
     DOC_STEMS,
     DOCS_ROOT_NAME,
     EXECUTE_SLICE_NAME,
@@ -112,6 +113,17 @@ def challenge_report_path(planning_dir: Path, stem: str) -> Path:
     return path
 
 
+def scalar_text(value: object) -> str | None:
+    """A yaml scalar as text; None for anything else.
+
+    A nested value is never formatted: a small file of yaml aliases can expand to
+    gigabytes of text.
+    """
+    if isinstance(value, str | int | float):
+        return str(value).strip()
+    return None
+
+
 def docs_root(repo_root: Path, *, override: Path | None = None) -> Path:
     if override is not None:
         return resolve_within_root(override, repo_root)
@@ -166,9 +178,7 @@ def current_track(docs: Path) -> str:
     if path is not None:
         data, _ = load_status(path)
         if data is not None:
-            raw = data.get("track")
-            if raw is not None and str(raw).strip():
-                return str(raw).strip()
+            return scalar_text(data.get("track")) or "0.1"
     return "0.1"
 
 
@@ -240,19 +250,30 @@ def discovery_dir_for(planning_dir: Path) -> Path | None:
         REQUIREMENTS_DIR: (BUSINESS_DIR, DISCOVERY_DIR),
         PLAN_DIR: (DISCOVERY_DIR, BUSINESS_DIR),
     }.get(root.name, ())
-    for name in siblings:
-        candidate = root.parent / name
-        if candidate.is_dir():
-            return candidate
-    return None
+    found = [path for name in siblings if (path := root.parent / name).is_dir()]
+    # An empty dir of one generation must not hide the docs in the other.
+    used = [path for path in found if _has_planning_files(path)]
+    return next(iter(used or found), None)
+
+
+def _has_planning_files(area_dir: Path) -> bool:
+    return state_path(area_dir, STATUS_NAME).is_file() or any(
+        (area_dir / f"{stem}.md").is_file() for stem in DISCOVERY_STEMS
+    )
 
 
 def tech_inbox_path(planning_dir: Path) -> Path:
-    """``docs/rr/inbox/tech.md`` for a track area; next to the docs elsewhere."""
+    """``docs/rr/inbox/tech.md`` for a track area; next to the docs elsewhere.
+
+    An unmigrated ``docs/rr/tech.md`` is still the inbox: a second file would be in
+    the way of its migration.
+    """
     if TRACK_DIR_RE.fullmatch(planning_dir.parent.name):
         rr = planning_dir.parent.parent
         if rr.name == RR_DIR:
-            return inbox_dir(rr.parent) / TECH_NAME
+            current = inbox_dir(rr.parent) / TECH_NAME
+            legacy = rr / TECH_NAME
+            return legacy if legacy.is_file() and not current.exists() else current
     return planning_dir / TECH_NAME
 
 
@@ -279,7 +300,8 @@ def default_rrr_status(
 def load_status(path: Path) -> tuple[dict[str, Any] | None, list[Issue]]:
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (yaml.YAMLError, ValueError) as exc:  # ValueError: bad UTF-8 or bad date
+    # ValueError: bad UTF-8 or bad date. RecursionError: absurd nesting.
+    except (yaml.YAMLError, ValueError, RecursionError) as exc:
         return None, [Issue.error("HAND_BUMP", f"{path.name}: {exc}")]
     if not isinstance(data, dict):
         return None, [Issue.error("HAND_BUMP", f"{path.name} must be a mapping")]
@@ -1259,8 +1281,8 @@ def _check_track_slices(area_root: Path, track: str) -> list[Issue]:
         issues.extend(load_issues)
         if payload is None:
             continue
-        slice_track = payload.get("track")
-        if slice_track is not None and str(slice_track) != track:
+        slice_track = scalar_text(payload.get("track"))
+        if slice_track is not None and slice_track != track:
             continue
         issues.extend(_check_slice_payload(payload, track_dir / SOLUTION_DIR, label))
         slice_id = payload.get("slice_id")
@@ -1268,7 +1290,8 @@ def _check_track_slices(area_root: Path, track: str) -> list[Issue]:
             issues.append(
                 Issue.error(
                     "EXECUTE_SLICE_FIELDS",
-                    f"{label} slice_id {slice_id!r} must equal its directory name",
+                    f"{label} slice_id {scalar_text(slice_id)!r} must equal its "
+                    "directory name",
                     "slice_id",
                 )
             )

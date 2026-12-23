@@ -18,10 +18,13 @@ from .workspace import (
     challenge_map,
     compute_doc_digest,
     compute_mint_hash,
+    find_repo_root,
     find_status_path,
     invalidate_challenge_on_digest_change,
     is_open_rev,
     load_status,
+    phase_root,
+    resolve_within_root,
     stems_for_dir,
     write_status_yaml,
 )
@@ -75,6 +78,10 @@ def sync_status(planning_dir: Path) -> tuple[list[str], list[Issue]]:
     status_path = find_status_path(planning_dir)
     if status_path is None:
         return [], [Issue.error("NO_STATUS", f"no status.yaml for {planning_dir}")]
+    try:
+        resolve_within_root(status_path, find_repo_root(phase_root(planning_dir)))
+    except ValueError as exc:
+        return [], [Issue.error("PATH_OUTSIDE_ROOT", str(exc))]
     status, load_issues = load_status(status_path)
     if status is None:
         return [], load_issues
