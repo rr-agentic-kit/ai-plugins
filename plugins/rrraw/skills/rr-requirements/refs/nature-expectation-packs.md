@@ -1,14 +1,10 @@
 # nature-expectation-packs
 
-**Owner:** Plan-only **reflective method** — given capabilities + `domain_context`, mint the natural Plan expectations that class of system usually owes. Method SoT lives here only.
+**Owner:** Plan-only **reflective method** — given capabilities + `domain_context`, derive what this kind of system usually owes and turn it into proposed defaults. Method SoT lives here only.
 
 **Load when:** Interview / capability naming ([plan-interview.md](plan-interview.md)); nature reflection after capabilities or `domain_context` signal product class (auth, identity, tenancy, ops-altitude, siblings). Challenge probes reflection owed vs landed ([challenge-method.md](challenge-method.md)).
 
-**Does not:** Act as a mandatory Plan checklist or closed catalog. Does not name vendor IdP products. Does not invent Execute ops runbooks. Does not live in shared `refs/planning/` this pass. Does not wait for a founder process dump before reflecting.
-
-## Capability
-
-Given capabilities + `domain_context`, **reflect on product nature** and derive Plan expectations that class of system usually owes — requirement / AC / cost-relevant state / UX-shape / spine invariant. Same judgment class as open-fail / retry / circuit once a surface exists: the duty is reflective, not tip-optional. Auth and ops/cross-cut rows below are **worked examples of the class**, not a fire-table or universal checklist.
+**Does not:** Act as a mandatory Plan checklist or closed catalog. Does not name vendor IdP products. Does not invent Execute ops runbooks. Does not produce a list of questions.
 
 ## Relevance gate
 
@@ -16,9 +12,15 @@ Caching / logging / audit / metrics / recover / verify / IdP / … are **not** r
 
 ## Procedure
 
-1. **Name nature surface(s)** in play from capabilities + `domain_context` (and which clearly are not).
-2. **Derive** which expectation classes apply **for this project** — and which explicitly do not (non-goal or skip with stated reason when ambiguity).
-3. **Elicit** or `[ASSUMPTION]` / explicit defer — Coach asks; Fast still covers derived expectations ([plan-interview.md](plan-interview.md)).
+1. **Name nature surface(s)** in play from capabilities + `domain_context` (and which clearly are not). **Done when:** each capability has its surfaces or “none”.
+2. **Derive** which expectations apply **for this project** — and which explicitly do not (non-goal, with a reason when it is debatable). **Done when:** each surface has its list.
+3. **Tag** each with layer and class ([altitude-router.md](altitude-router.md)).
+4. **Propose a default** for each and land it:
+   - Clearly owed, and nobody would choose otherwise → write the requirement or AC.
+   - A choice → entry in `docs/rr/decisions.yaml` with class, `due`, decider and default. Requirements layer: `owner_skill: rr-requirements`, and the requirement is written on the default. Other layers: per the router.
+
+   **Done when:** every expectation from step 2 is a requirement, a backlog entry or a non-goal.
+5. Only the entries for which the ask rule holds go into an interview round. The rest appear in its list of assumed defaults.
 
 Do **not** wait for a founder process dump. Do **not** “fire matching packs from a table.”
 
@@ -26,21 +28,27 @@ Do **not** wait for a founder process dump. Do **not** “fire matching packs fr
 
 ### Access / identity
 
-When access surfaces are in play, typical expectations include recover, verify, IdP/SSO, B2B tenant access, mailbox OAuth, and failure states (empty, denied, expired, mismatch) — as Plan requirement/state altitude only, not SRE runbooks. Keep axes separate:
+Typical expectations: recover, verify, IdP/SSO, B2B tenant access, mailbox OAuth, and failure states (empty, denied, expired, mismatch). Keep axes separate:
 
 `invite` ≠ `register-tenant` ≠ `session login` ≠ `IdP SSO` ≠ `mailbox OAuth`
 
-Placement: [domain-routing.md](domain-routing.md) **Example — Access / identity axes**. Mechanism per axis: [system-design.md](system-design.md).
+| Expectation | Proposed default | Class · due · decider | Lands as |
+|-------------|------------------|-----------------------|----------|
+| Who may create an account | Invite only | `structural` · `H0` · `user` | Asked: the ask rule holds |
+| Recover access without support | Yes, by email | `structural` · `H2` · `user` | Assumed default + requirement |
+| Invites expire | Yes, after 7 days | `parametric` · `H1` · `agent` | AC for the expired state; the 7 days is an assumed default |
+| Company single sign-on | Not before go-live | `structural` · `H3` · `user` | Assumed default + non-goal of the slice |
+| How sessions are stored | Follow the repo pattern | `structural` · `H0` · `tech-lead` | Backlog for the How phase, `open` |
+
+Placement: [domain-routing.md](domain-routing.md) **Example — Access / identity axes**.
 
 ### Cross-cutting / ops-altitude at Plan
 
-Caching, logging, audit trail, metrics/observability, and siblings of that class — **in** when the bet’s nature implies them (multi-tenant, regulated, high-churn reads, etc.); **out** when nature does not. Plan altitude only (requirement / AC / Effort-driver / UX-shape state) — not Execute procedures.
+Caching, logging, audit trail, metrics/observability, and siblings of that class — **in** when the bet’s nature implies them (multi-tenant, regulated, high-churn reads, etc.); **out** when nature does not. The PRD holds the outcome (“an admin can see who changed what”); how it is built goes to the backlog.
 
 ## Done-when
 
-- Derived-in-scope expectations covered (elicited, per-axis assumed, or explicit defer)
-- Out-of-scope classes named as non-goal or skipped with stated reason when ambiguity
+- Every derived expectation is a requirement, a backlog entry (class, due, decider, default) or a stated non-goal
 - No silent axis conflation across invite / register-tenant / login / IdP / mailbox OAuth when those axes are in play
 - Silent omission / waiting-for-dump / blind checklist dump all fail
-- Method SoT is this file only — interview / domain / challenge link + check
-- **Freeze enforcement:** unmet Done-when (no explicit per-axis HOLD) → Fail freeze ([execute-handoff.md](execute-handoff.md)) — not interview-intent only
+- **Freeze enforcement:** an in-scope expectation that is none of the three → Fail freeze ([execute-handoff.md](execute-handoff.md))

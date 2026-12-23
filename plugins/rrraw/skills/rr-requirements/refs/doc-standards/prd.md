@@ -5,7 +5,7 @@
 **Inherits from:** Frozen executive-summary + MRD + BRD + `business-case.yaml`  
 **Narrows to:** Full feature requirement sets, scored backlog, WWAS AC, selection status  
 **Priority method:** RICE on features; RIC on stories; `primary`/`support` on goals; **P1/P2/P3 on requirement leaves** — `refs/planning/doc-standards/item-schema.md`  
-**Panel seats:** Founder dual-lens (product + system) — `skills/rr-requirements/refs/plan-interview.md`  
+**Panel seats:** Founder — `skills/rr-requirements/refs/plan-interview.md`  
 **Blind-spots (stage-exit):** Scan Plan technical-plan row in `skills/rr-requirements/refs/blind-spots.md`. Do not copy the taxonomy here.
 
 ## Purpose
@@ -19,7 +19,7 @@ Before minting structure, recommend `prd_shape` + `scope_mode` (+ optional `arch
 | Factor | Tips `story_led` / `discovery` | Tips `feature_led` / `closed` |
 |--------|-------------------------------|------------------------------|
 | **Scope certainty** | Unknown market-minimum; exploring fit | Known MVP contract; packaging capabilities |
-| Primary audience of the doc | Outcome alignment (founder dual-lens) | Spec for delivery / capability buyers |
+| Primary audience of the doc | Outcome alignment (founder) | Spec for delivery / capability buyers |
 | Market shape | B2C, persona-heavy | B2B, buyer≠user |
 | What gets prioritized | Outcomes / JTBD first | Capabilities / RICE-on-features first |
 | WIP style | Stories before capabilities named | Features first; stories as usage angles |
@@ -38,7 +38,7 @@ Before minting structure, recommend `prd_shape` + `scope_mode` (+ optional `arch
 | **Goals** | Product goals mapped to BRD objectives | Ranked leaves; `_goal-type_: primary \| support` |
 | **User personas** | Primary personas with goals, pain points, context | Prose (unnumbered); meaningful default for B2C, optional for B2B |
 | **User stories / outcomes** | Outcome-oriented capabilities (not implementation) | Ranked leaves; RIC scoring; optional job-story body |
-| **Features** | Capabilities that deliver stories | Ranked leaves; full RICE; Effort same-sitting with architecture |
+| **Features** | Capabilities that deliver stories | Ranked leaves; full RICE; Effort size + `Effort assumptions:` in the body |
 | **Requirements** | Full set per feature — never shrunk for “build now” | Ranked leaves; `_priority_: P1\|P2\|P3`; `_status_:` selection |
 | **Acceptance (WWAS)** | Why / What / observable Acceptance — product pass/fail | Prose or leaves tied to selected requirements; smell-gate before slice freeze |
 | **Out of scope** | Product-level exclusions (inherits exec non-goals) | Ranked leaves; no RICE |
@@ -56,7 +56,7 @@ Persist **factors only** — composed `(R×I×C)/E` score is **not stored**.
 | **Reach** | ✓ | ✓ | 10–100% of a **named** target — state the denominator |
 | **Impact** | ✓ | ✓ | `0.25` Minimal · `0.5` Low · `1` Medium · `2` High · `3` Massive |
 | **Confidence** | ✓ | ✓ | `low`→0.5 · `medium`→0.8 · `high`→1.0 |
-| **Effort** | ✓ | — | Fibonacci `1, 2, 3, 5, 8, 13` on **features only** — **refuse** without same-sitting standing record (constitution and/or feature delta) that cites **Effort drivers**; UI-facing also needs UX-shape (or `n/a` + reason) |
+| **Effort** | ✓ | — | `S` · `M` · `L` · `XL` on **features only**, with 1–4 stated assumptions. Needs no Decision and no UX-shape — `refs/planning/doc-standards/item-schema.md` § Effort provenance |
 
 Stories score **RIC** (no Effort). Features score full **RICE**. Goals use `primary`/`support` only. Requirement leaves use P1–P3. Out-of-scope items get no RICE factors. Framework choice: `skills/rr-requirements/refs/prioritization-lens.md`.
 
@@ -70,7 +70,7 @@ After scoring, validate RICE/RIC consistency and adherence to parent feature int
 |------|-------|
 | Product-facing NFR / WWAS AC | PRD |
 | Standing invariants | `constitution.md` (+ tech `architecture.md` / ADRs on demand) |
-| Feature mechanism | `deltas/<feature-id>.md` |
+| Feature mechanism, UX-shape | `deltas/<feature-id>.md` once decided; until then an entry in `docs/rr/decisions.yaml` |
 | Discover early parking only | `docs/rr/inbox/tech.md` — **Plan does not author AC/ADR there** |
 
 ## Extraction method (Plan interview)
@@ -81,7 +81,7 @@ Follow `skills/rr-requirements/refs/plan-interview.md`: objective → capability
 2. For each BRD objective: “what product capability delivers this?”
 3. Stories as outcomes (or job stories when appropriate).
 4. Challenge feature requests against executive-summary non-goals. Under `existing`, shipped behavior is a constraint — do not restate as a feature to build.
-5. Score with architecture in the same pass. Incomplete RICE ok on `idea`/`draft` in `discovery` mode.
+5. Score; propose the Effort size with its assumptions. Incomplete RICE ok on `idea`/`draft` in `discovery` mode.
 6. Capture full requirement set with P1–P3; select via status.
 7. WWAS + `skills/rr-requirements/refs/req-smell.md` before slice freeze.
 8. Write or refresh **Human brief** from locked facts last — claim-check; no invented claims (`refs/planning/doc-standards/dual-audience.md`).
@@ -102,8 +102,9 @@ Follow `skills/rr-requirements/refs/plan-interview.md`: objective → capability
 - [ ] Product overview links to executive-summary vision
 - [ ] Every BRD objective has at least one product goal
 - [ ] User stories are outcome-oriented (fail: implementation detail)
-- [ ] Leaves and AC name properties, not technologies (“secure”, not “SSL” or “SSH”; no file modes, env names, algorithms, ports) unless an external source fixes the technology; mechanism sits in the delta or ADR ([req-smell.md](../req-smell.md) Altitude rule)
-- [ ] Features have RICE factors (or explicit `—` while `idea`/`draft`) with Effort only after architecture pass that cites Effort drivers (UX cost drivers when UI-facing)
+- [ ] Leaves and AC name properties, not technologies (“secure”, not “SSL” or “SSH”; no file modes, env names, algorithms, ports) unless an external source fixes the technology; mechanism sits in the backlog, delta or ADR (`skills/rr-requirements/refs/req-smell.md` Altitude rule)
+- [ ] Features have RICE factors (or explicit `—` while `idea`/`draft`); every Effort size states its assumptions
+- [ ] No open How question in the text: stack, mechanism, UX-shape and configuration values are in the backlog
 - [ ] Requirement leaves have P1–P3; selection via `_status_` without shrinking the set
 - [ ] WWAS AC smell-clean (or holds) before slice freeze
 - [ ] Every PRD item has cross-doc parent ≥1 ES **or** ≥1 BRD

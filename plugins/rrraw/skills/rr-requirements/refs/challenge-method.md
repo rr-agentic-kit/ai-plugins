@@ -1,6 +1,6 @@
 # challenge-method
 
-**Owner:** Plan technical challenge — pre-mortem **and** assumption red-team — for constitution, feature deltas, and AC. Attacks hollow Effort and altitude misfile.
+**Owner:** Plan technical challenge — pre-mortem **and** assumption red-team — for constitution, feature deltas, and AC. Attacks sizes without assumptions, How questions in the PRD, and structural decisions nobody recorded.
 
 **Load when:** `--challenge` / `--review` on Plan targets (`prd`, `constitution`, `architecture`, deltas), stage-exit technical row, or `depth: deep` appends challenge. Challenge agent **must** load this ref for Plan targets (`refs/planning/contracts.md`).
 
@@ -8,7 +8,7 @@
 
 **Does not:** Re-litigate market/GTM/pricing. Does not auto-unfreeze. Parent keeps **compact** `parent_summary` only — full report on disk. Does not full-load supporting corpus.
 
-**Scoped load:** Per [context-budget.md](context-budget.md) challenge row (one target + named contradiction candidates). Pre-Task budget detect — hard → `CONTEXT_BUDGET_EXCEEDED`.
+**Scoped load:** Per [context-budget.md](context-budget.md) challenge row (one target + named contradiction candidates + the track's backlog entries). Pre-Task budget detect — hard → `CONTEXT_BUDGET_EXCEEDED`.
 
 **Complements:** [blind-spots.md](blind-spots.md) taxonomy. Discover stems use Discover `challenge-method.md` — do not mix.
 
@@ -18,7 +18,7 @@
 
 | Mode | How selected | Coverage | Attestation when clean |
 |------|--------------|----------|------------------------|
-| **standard** | `--challenge` / `--review` default; skill pre-freeze suggest | All **relevant** load-bearing claims (constitution, deltas, AC, Effort honesty) | `clean-shallow` (`depth: shallow`) |
+| **standard** | `--challenge` / `--review` default; skill pre-freeze suggest | All **relevant** load-bearing claims (constitution, deltas, AC, Effort assumptions) | `clean-shallow` (`depth: shallow`) |
 | **deep** | Explicit `deep` / `--challenge deep` | Every detail / exhaustive | `clean-deep` (`depth: deep`) |
 
 Soft escalation (optional review Task) only on `deep` or heavy cull — `agents/planning/challenge.md`.
@@ -45,7 +45,7 @@ Assume the **slice / standing design failed** in production. Work backward:
 **Steelman, then attack** load-bearing claims in constitution + deltas + AC:
 
 1. Steelman the current technical plan in one short paragraph.
-2. Attack: boundaries, data model, failure modes, observability of AC, same-sitting Effort honesty (**Effort drivers** cited? Happy-Path?), cost-relevant UX states, altitude misfile.
+2. Attack: boundaries, data model, failure modes, observability of AC, **Effort assumptions** (stated? falsifiable? which one, if wrong, moves the size?), user-visible states without AC, altitude misfile, structural decisions missing from `docs/rr/decisions.yaml`. An undecided mechanism, stack or UX-shape that is in the backlog is **not** a finding.
 3. Rank attacks the same way.
 4. Cap **3–5 kill-assumptions** — evidence × by-when × flip.
 
@@ -57,12 +57,13 @@ Standard may stop after relevant load-bearing claims. Deep continues until exhau
 |--------|----------|
 | Constitution INDEX | Soft invariants, missing `Prevents`, stack/product dump posing as INDEX, UX baseline as component catalog |
 | Tech ADR | Product mechanism misfiled as ADR; silent edit of accepted ADR |
-| Feature delta | Restated constitution, silent edit of accepted decision, missing rejections, missing **Effort drivers**, missing cost-relevant states / UX-shape on UI-facing; misuse of `ADR-*` ids |
+| Feature delta | Restated constitution, silent edit of accepted decision, missing rejections, an open question written as a Decision; misuse of `ADR-*` ids |
 | WWAS AC | Vague verbs, loopholes, unobservable acceptance ([req-smell.md](req-smell.md)); AC written as test code |
-| Selection / Effort | Slice that deleted deferred requirements; Effort without standing record; **Happy-Path Effort**; Fibonacci filled after product talk only; **freeze-readiness theater** |
-| Altitude misfile | Mechanism parked in PRD (technology names, file modes, env names, algorithms in leaves or AC): **reword to the property in the same pass and record it as applied; never park it as a finding**, and do not re-challenge a PRD only to re-verify mechanism consistency, which belongs to the delta/ADR challenge; AC as tests; Plan inventing pixels; Execute expected to pick wizard vs form or new integration boundary |
+| Selection / Effort | Slice that deleted deferred requirements; Effort without assumptions, or with ones nobody could prove wrong; coding-only size that skips integration, data or user-visible states; **freeze-readiness theater** |
+| Altitude misfile | Mechanism parked in PRD (technology names, file modes, env names, algorithms in leaves or AC): **reword to the property in the same pass and record it as applied; never park it as a finding**, and do not re-challenge a PRD only to re-verify mechanism consistency, which belongs to the delta/ADR challenge; AC as tests; Plan inventing pixels; a How question asked or answered in the PRD ([altitude-router.md](altitude-router.md)) → move it to the backlog (`target_artifact: backlog`) |
+| Decision backlog | Structural choice the slice depends on with no `dec-NNN` entry; wrong `due` (needed earlier than recorded); a default that contradicts a requirement or the constitution |
 | Grant / access axes | **Axis conflation** — invite / register-tenant / session login / IdP SSO / mailbox OAuth collapsed into one access model ([domain-routing.md](domain-routing.md)) |
-| Nature expectations | **Missed nature expectations** — reflection owed vs what landed ([nature-expectation-packs.md](nature-expectation-packs.md)); not “table row unchecked.” Elicit gaps or kill-assumption |
+| Nature expectations | **Missed nature expectations** — reflection owed vs what landed ([nature-expectation-packs.md](nature-expectation-packs.md)); not “table row unchecked.” Propose the default, or a kill-assumption |
 | Context budget | Fat always-load files; research/challenge corpus dumps ignoring scoped load ([context-budget.md](context-budget.md)) |
 
 ## Re-attest (verify mode)
@@ -93,7 +94,7 @@ Do not paste the full report into the fused sitting chat.
 
 - Both methods available; at least one run unless user explicitly scopes to one
 - Mode honored (standard vs deep); attestation stamp matches
-- Happy-Path Effort, missing cost-relevant states, and altitude misfile checked when applicable
+- Effort assumptions, missing user-visible states, altitude misfile and backlog gaps checked when applicable
 - Grant/access-axis conflation and missed nature expectations (reflection owed vs landed) probed when nature surfaces apply
 - ≤5 kill-assumptions with cheapest probes
 - Re-attest runs in verify mode (pinned input, `prior_status[]`, `carried[]`), not a fresh sweep

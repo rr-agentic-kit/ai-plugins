@@ -36,7 +36,8 @@ Anything not listed is not read.
 | `slices/`, `execute-slice.yaml`, `tasks/` | Engineering execution — not read |
 | Decision-ledger entries about mechanism / how-to-build | Drop; when the entry implies a product constraint, restate the constraint and park the open question in `docs/pm/eng-handoff.md` as Engineering handoff (out of PM scope) |
 | Item text that prescribes mechanism | Keep the user-observable outcome; park the mechanism wording to `docs/pm/eng-handoff.md` |
-| Effort values without engineering provenance | Keep the value in `_effort_:` but mark **Effort pending (eng)** until engineering confirms (`skills/pm-planner/refs/effort-request.md`); freeze refuses until sourced |
+| Effort sizes `S`/`M`/`L`/`XL` | Omit `_effort_:` (the validator here accepts only point values); quote the size in the Effort request and mark **Effort pending (eng)** |
+| Numeric Effort values without engineering provenance | Keep the value in `_effort_:` but mark **Effort pending (eng)** until engineering confirms (`skills/pm-planner/refs/effort-request.md`); freeze refuses until sourced |
 | Product version / patch / ship fields (`product`, `product_status`, `docs_shipped`) | No product versioning in `docs/pm/` |
 | Frozen revs, pins, digests, `mint_hash`, challenge attestations | Never import frozen state — every landed stem starts `rev: ?` |
 

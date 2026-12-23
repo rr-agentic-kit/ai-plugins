@@ -118,13 +118,13 @@ postures:
   "0.2": brownfield
 decisions:
   - id: dec-001
-    question: "Buy the auth service or build sessions ourselves?"
+    question: "Can someone without an invite create an account?"
     class: structural
     due: H0
     decider: user
     approval: confirm
-    default: "hosted auth provider"
-    chosen: "hosted auth provider"
+    default: "no, invite only"
+    chosen: "no, invite only"
     reversible: false
     status: decided
     track: "0.1"

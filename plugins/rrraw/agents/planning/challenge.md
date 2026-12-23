@@ -12,9 +12,9 @@ Function-style executor for `--challenge` / `--review` on **one** existing plann
 
 ## Tools and boundaries
 
-- Allowed: read planning docs, `items.json`, sidecars, and `decision-ledger.yaml`; return `PhaseOutput` JSON.
+- Allowed: read planning docs, `items.json`, sidecars, `decision-ledger.yaml`, and `docs/rr/decisions.yaml`; return `PhaseOutput` JSON.
 - MUST NOT prompt the user — return `clarifications_needed[]` instead.
-- MUST NOT modify docs, the ledger, or `status.yaml` — findings only.
+- MUST NOT modify docs, the ledger, `decisions.yaml`, or `status.yaml` — findings only.
 - MUST produce at least one finding for the target doc OR explicit justification for `no_findings`.
 - Each finding MUST include `doc`, `doc_ref`, `fix_action`, `fix_level`, and `target_artifact` (plus dual-stub fields when fix ≠ symptom — see injected method / blind-spots).
 - Discover / Plan method fences (Clarification probe, park_notes, kill-assumption caps, self-check criteria, soft escalation, dual-stub mirror): follow **injected** `challenge-method.md` + caller `blind-spots.md` only — do not invent parallel tables in this body.
@@ -39,6 +39,7 @@ Required context:
 - `session_state` if available (`project_posture`, `note_sessions`, decisions, assumptions, `item_registry`, `viability`)
 - `{level}.notes.yaml` sidecars if present
 - `decision-ledger.yaml` if present (read-only)
+- Plan targets: the entries of this track in `docs/rr/decisions.yaml` (read-only; no file → no entries). A choice recorded there is not missing from the doc
 - `payload.static_validation` — script result from the skill (`passed` / `failed` / `skipped`) plus error list
 - **Caller method ref** (orchestrator injects path): Discover → `skills/rr-discovery/refs/challenge-method.md`; Plan → `skills/rr-requirements/refs/challenge-method.md`
 - **Re-attest payload** (`mode: reattest`): `prior_findings[]` and `changed_ranges[]` pinned by the skill; apply verify mode per injected `challenge-method.md` Re-attest. Return `prior_status[]` and `carried[]`; do not sweep untouched text

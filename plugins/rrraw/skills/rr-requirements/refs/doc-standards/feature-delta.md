@@ -1,12 +1,14 @@
 # feature-delta
 
 **Audience: dual** — `refs/planning/doc-standards/dual-audience.md`  
-**Owner:** Per-feature product-delta vs standing constitution (OpenSpec-style) — mechanism, Effort drivers, UX-shape. Uses `skills/rr-requirements/refs/decision-lite.md`.
+**Owner:** Per-feature product-delta vs standing constitution (OpenSpec-style) — mechanism and UX-shape once decided. Uses `skills/rr-requirements/refs/decision-lite.md`.
 
 **Path:** `docs/rr/{track}/solution/deltas/<feature-id>.md`  
-**Load when:** Same-sitting dual-lens for a scored feature; slice freeze pins; research/challenge when load-bearing.
+**Load when:** A feature-level decision is settled; slice freeze pins; prepare; research/challenge when load-bearing.
 
-**Does not:** Restate `constitution.md` or tech ADR catalogs. Does not shrink the PRD requirement table. Does not require hi-fi wireframes. Does not use `ADR-*` ids (reserved for tech).
+**Who writes it:** **rr-requirements** only when a feature-level decision is already settled (a `decided` entry in `docs/rr/decisions.yaml`, the business case, an existing system). Otherwise there is no delta at freeze, and the How phase writes it when it decides. A scored feature does not need a delta.
+
+**Does not:** Hold open questions. Does not restate `constitution.md` or tech ADR catalogs. Does not shrink the PRD requirement table. Does not require hi-fi wireframes. Does not use `ADR-*` ids (reserved for tech).
 
 ## Required sections
 
@@ -16,8 +18,8 @@
 | **Feature** | Feature id + title (e.g. `PRD-3`) |
 | **Context** | Why this delta exists now |
 | **Decision** | Mechanism/integration choice for this feature |
-| **Effort drivers** | **Required when the feature has `_effort_:`** — 2–5 bullets naming what made Effort = N (tech and/or UX) |
-| **UX-shape** | Interaction pattern, surfaces/flow, **cost-relevant states** — or explicit out-of-slice. Pure backend: `n/a` + reason |
+| **Effort assumptions** | Optional. The feature’s assumptions, when they moved here from the PRD body |
+| **UX-shape** | Once decided in the How phase: interaction pattern, surfaces/flow, states. Leave it out until then; `n/a` for pure backend |
 | **Consequences** | Follow-ons |
 | **Rejections** | Alternatives rejected (`skills/rr-requirements/refs/decision-lite.md`); optional one-line effort hint per option |
 | **Integration points** | APIs / events / UI boundaries touched |
@@ -32,16 +34,15 @@ Human brief restates Context+Decision for reviewers. Persist only after `compose
 
 1. Reference standing constitution (+ cited tech ADR) — **never restate** them.
 2. Once accepted → supersede-only (new rev or superseding file section).
-3. Product AC stays on PRD (WWAS); delta owns mechanism + Effort drivers + UX-shape.
+3. Product AC stays on PRD (WWAS); delta owns mechanism + UX-shape.
 4. Selecting a slice pins `delta_paths` in `slice.yaml` without deleting deferred requirements.
-5. Refuse `_effort_:` unless this delta (or constitution/tech entry for the capability) cites **Effort drivers** in the same sitting (`skills/rr-requirements/refs/system-design.md`).
+5. Name the `dec-NNN` entry a Decision settles.
 
 ## Done-when
 
 - [ ] Human brief is reviewable without the rest of the delta
 - Context / Decision / Consequences present
-- Effort drivers present when feature has `_effort_:`
-- UX-shape present for UI-facing; `n/a` + reason for pure backend
+- No undecided choice written as a decision
 - Constitution/tech cited, not copied
 - Supersede path respected after accept
 - No `ADR-*` on product deltas

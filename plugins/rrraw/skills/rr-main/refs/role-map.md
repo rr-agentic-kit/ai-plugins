@@ -21,7 +21,7 @@ When orient has no role and a short filter helps, AskQuestion once: Founder-PM |
 | `rr-discovery --challenge` | Pre-mortem / red-team on Discover stems |
 | `rr-requirements --prd` | Compose PRD+ after frozen business-case |
 | `rr-requirements --intake` | Absorb idea / coverage into Plan docs+select |
-| `rr-requirements --freeze-slice` | Mint buildable `docs/rr/slices/{slice_id}/slice.yaml` |
+| `rr-requirements --freeze-slice` | Freeze the selected slice to `docs/rr/slices/{slice_id}/slice.yaml` |
 | `rr-requirements --challenge` | Challenge Plan targets |
 
 Peer indexes: `skills/rr-discovery/README.md`, `skills/rr-requirements/README.md`.
@@ -31,6 +31,7 @@ Peer indexes: `skills/rr-discovery/README.md`, `skills/rr-requirements/README.md
 | Invoke | When |
 |--------|------|
 | `rr-builder` (defaults) | Advance frozen slice (`auto` × `step`) |
+| `rr-builder --prepare` | Settle open How decisions and write tasks for a frozen slice |
 | `rr-builder --feature` | Planned post-pipeline mint → task-validate |
 | `rr-builder --adhoc` | Urgent / unplanned wrap (same gates) |
 | `rr-builder --intake` | Docs→task pipeline walk (peer rr-requirements for Plan stages) |

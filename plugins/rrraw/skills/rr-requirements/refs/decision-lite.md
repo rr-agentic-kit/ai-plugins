@@ -4,7 +4,7 @@
 
 **Load when:** Writing or revising `constitution.md` / `constitution/invariants/`, `architecture.md` / `adrs/`, or `deltas/<feature-id>.md`.
 
-**Does not:** Replace the decision-ledger `r-*` graph. Does not invent a second audit trail. Does not mandate a full effort matrix / SWOT on every leaf. Does not put product deltas under `ADR-*` ids.
+**Does not:** Hold undecided choices: those are entries in `docs/rr/decisions.yaml` (`refs/planning/decision-horizons.md`). Does not replace the decision-ledger `r-*` graph. Does not invent a second audit trail. Does not mandate a full effort matrix / SWOT on every leaf. Does not put product deltas under `ADR-*` ids.
 
 ## Record shape (minimum)
 
@@ -14,8 +14,8 @@
 | **Decision** | yes | The choice in one or two sentences |
 | **Consequences** | yes | What follows (good and bad) |
 | **Rejections** | yes when alternatives existed | Options considered and why rejected — stop re-proposal loops. Optional one-line **effort hint** per option when Effort would differ |
-| **Effort drivers** | when feature has `_effort_:` | 2–5 bullets naming cost drivers — [feature-delta.md](doc-standards/feature-delta.md) |
-| **UX-shape** | UI-facing features before freeze; else `n/a` + reason | Interaction pattern / flow / cost-relevant states — not pixels |
+| **Effort assumptions** | optional | What the feature’s size rests on, when the delta explains it better than the PRD body |
+| **UX-shape** | when decided (How phase) | Interaction pattern / flow / states — not pixels |
 | **Integration points** | when relevant | Boundaries touched |
 | **Data-model delta** | when relevant | Schema/entity change vs standing law |
 
@@ -42,6 +42,5 @@ Feature deltas: [doc-standards/feature-delta.md](doc-standards/feature-delta.md)
 
 - Context / Decision / Consequences present
 - Rejections recorded when alternatives were debated
-- Effort drivers + UX-shape present where feature-delta rules require them
 - No silent edit of an accepted decision
 - Product deltas do not use `ADR-*`

@@ -22,6 +22,7 @@ from .constants import (
     INLINE_KEY_RE,
     KANO_VALUES,
     KIND_VALUES,
+    LEGACY_EFFORT_VALUES,
     LIST_META_RE,
     META_SPLIT_RE,
     MOSCOW_VALUES,
@@ -418,6 +419,20 @@ def _validate_enum_field(
         )
 
 
+def _validate_effort(item_id: str, meta: dict[str, str], issues: list[Issue]) -> None:
+    value = _null_or_value(meta.get("effort", ""))
+    if value not in LEGACY_EFFORT_VALUES:
+        _validate_enum_field(item_id, meta, "effort", EFFORT_VALUES, "effort", issues)
+        return
+    issues.append(
+        Issue.warn(
+            "EFFORT_LEGACY",
+            f"effort {value} is an old point value; use S|M|L|XL on the next re-score",
+            item_id,
+        )
+    )
+
+
 def _validate_item_enums(
     item_id: str, meta: dict[str, str], issues: list[Issue]
 ) -> None:
@@ -448,7 +463,7 @@ def _validate_item_enums(
     _validate_enum_field(
         item_id, meta, "confidence", CONFIDENCE_VALUES, "confidence", issues
     )
-    _validate_enum_field(item_id, meta, "effort", EFFORT_VALUES, "effort", issues)
+    _validate_effort(item_id, meta, issues)
     _validate_enum_field(item_id, meta, "status", STATUS_VALUES, "status", issues)
     _validate_enum_field(item_id, meta, "priority", PRIORITY_VALUES, "priority", issues)
 

@@ -216,7 +216,7 @@ If cursor shows `step_review_done: true` and `step_refactor_done: false` (legacy
 Probe order — **first match wins** (this is the **next** stage for `scope: next`, and the head of the remaining path for `scope: step` / `task` / `slice`). Read only frontmatter fields above + current step plan **Ship** when noted — do **not** invent completion from scanning step markdown narrative.
 
 1. **No pin-complete kernel / no `slice_id`** → stop or AskQuestion (need plan freeze / path).
-2. **Missing / incomplete prepare** (`outlined` rows, or `prepare_status` ≠ `complete`) → stage **prepare** → load **s-prepare**.
+2. **Missing / incomplete prepare** (`outlined` rows, or `prepare_status` ≠ `complete`) → stage **prepare** → load **s-prepare**. It stops on `pending` decisions → **hard stop** in every drive and scope: report the `dec-NNN` ids, deciders and blocked tasks. Do not probe again in the same run.
 3. **Active task** has next **task-step** with `step_plan_done` ≠ `true` → **plan**.
 4. **`step_plan_done: true` and `step_build_done` ≠ `true`** → **build**.
 5. **`step_build_done: true` and `step_refactor_done` ≠ `true`** → **refactor** (full **s-refactor** per scope rule above; apply mid-flight migration reset after done-when when prior `step_review_done` was `true`).

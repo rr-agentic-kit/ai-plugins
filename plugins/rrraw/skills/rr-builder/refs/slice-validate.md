@@ -12,7 +12,7 @@ Write the report **before** setting `builder_stage: delivered` on PASS.
 
 | Input | Source |
 |-------|--------|
-| Kernel | Pin-complete `docs/rr/slices/{slice_id}/slice.yaml` |
+| Kernel | Pin-complete `docs/rr/slices/{slice_id}/slice.yaml` (`refs/planning/output-formats.md`) |
 | Pinned AC / outcome | Kernel + cited Plan AC refs |
 | Task tree | `docs/rr/tasks/{slice_id}/task-summary.md` + `{NNNN}.md` |
 | Per-task verdicts | Prior [task-validate.md](task-validate.md) PASS rows + `{NNNN}.task-validate.md` reports |

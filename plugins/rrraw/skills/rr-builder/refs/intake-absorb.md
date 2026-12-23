@@ -41,7 +41,7 @@ AskQuestion = legal pipeline moves only (`refs/planning/intake.md`). Never “sk
 
 | Block | Offer |
 |-------|-------|
-| Docs gap / dual-lens / cohesion | peer `rr-requirements` `--intake` / `--change` / `--challenge` |
+| Docs gap / product decision / cohesion | peer `rr-requirements` `--intake` / `--change` / `--challenge` |
 | Discover reopen | `rr-discovery` |
 | Ready 1–6 | continue `--feature` (default) or `--adhoc` (urgent); same session OK |
 
@@ -50,7 +50,7 @@ AskQuestion = legal pipeline moves only (`refs/planning/intake.md`). Never “sk
 - Situate + first blocking stage reported
 - Either peer-invoked rr-requirements before code with clear Next Up, or stages 1–6 PASS and stage 7 started/offered via [feature.md](feature.md) / [adhoc.md](adhoc.md)
 - No code while stages 2–6 incomplete on rr
-- No builder-owned Plan patching
+- No builder-owned Plan patching (recording a How decision is not: `refs/planning/intake.md` § Anti-triggers)
 
 ## Non-goals
 

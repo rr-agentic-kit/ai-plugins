@@ -60,7 +60,7 @@ Stage-exit scans **only** `in_scope` + `inherit_check` for the current level. `d
 | **executive-summary** | `negative_space`; `temporal` (why now **and** posture); `economic` (cost of inaction); `stakeholder_gaps`; `assumption_debt` | — | Competitive detail → MRD. System failure modes / NFR → PRD when product commitment, else Discover `inbox/tech.md` parking / later Plan spine |
 | **mrd** | `competitive`; `economic`; `stakeholder_gaps`; `temporal`; `assumption_debt` | Exec-summary non-goals still hold | Failure modes / NFR → PRD when product commitment, else parking / Plan spine |
 | **brd** | `stakeholder_gaps`; `economic`; `operational`; `temporal`; `assumption_debt` | Do not re-litigate MRD landscape | Failure modes / NFR / product Won't → PRD when product commitment, else parking / Plan spine |
-| **prd** (technical-plan stage-exit) | `failure_modes`; `non_functional`; `operational`; `negative_space`; `temporal` (RICE vs posture; Effort-without-architecture; selection shrink); `stakeholder_gaps`; `traceability_breaks` (compound stories; smell-fail AC; requirement-explosion → **feature delta / constitution**, not AC→`inbox/tech.md`); alternatives on major features | Personas/objectives vs BRD; competitive/economic only for **contradiction** — no new market debate | Mechanism → `constitution.md` / `architecture.md` (tech ADR) / `deltas/`; never author Plan product AC into `inbox/tech.md` |
+| **prd** (technical-plan stage-exit) | `failure_modes`; `non_functional`; `operational`; `negative_space`; `temporal` (RICE vs posture; Effort without assumptions; selection shrink); `stakeholder_gaps`; `traceability_breaks` (compound stories; smell-fail AC; requirement-explosion → **backlog / feature delta / constitution**, not AC→`inbox/tech.md`); alternatives on major features | Personas/objectives vs BRD; competitive/economic only for **contradiction** — no new market debate | Undecided mechanism, stack, UX-shape → backlog, not a finding ([altitude-router.md](altitude-router.md)); decided → `constitution.md` / `architecture.md` (tech ADR) / `deltas/`; never author Plan product AC into `inbox/tech.md` |
 
 ## Alternatives analysis
 
@@ -151,13 +151,13 @@ For each major decision **in scope**:
 
 **Buyer-perception (T6-1b):** Separate MRD finding when yellow/gray/red present.
 
-**Scope misfiling:** Mechanism at wrong altitude → refile to Plan delta/spine or PRD outcome — not Plan AC into `inbox/tech.md`.
+**Scope misfiling:** Mechanism at wrong altitude → refile to the backlog (undecided; `target_artifact: backlog`), delta/spine (decided) or PRD outcome — not Plan AC into `inbox/tech.md`.
 
-**Requirement explosion:** Decompose; mechanism in `deltas/<feature-id>.md`.
+**Requirement explosion:** Decompose; mechanism goes to the backlog, or to `deltas/<feature-id>.md` when decided.
 
 ## Static vs judgment
 
-`refs/planning/success-criteria.md`. Judgment: compound leaves, MoSCoW inflation, vague AC, Effort-without-architecture, AC→`inbox/tech.md`.
+`refs/planning/success-criteria.md`. Judgment: compound leaves, MoSCoW inflation, vague AC, Effort without assumptions, AC→`inbox/tech.md`.
 
 ## Challenge output expectations
 

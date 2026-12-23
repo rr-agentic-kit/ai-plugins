@@ -147,6 +147,15 @@ def test_md_json_drift():
     ]
 
 
+def test_effort_drift_between_doc_and_json():
+    md = [prd_rice("PRD-1", parent="BRD-1")]
+    row = {**md[0].to_record(), "effort": "5"}
+    issues = vp.check_drift(md, [row])
+    assert [(issue.code, issue.message) for issue in issues] == [
+        ("DRIFT", "effort doc='M' json='5'")
+    ]
+
+
 def test_drift_tolerates_json_null_for_key_absent_from_doc():
     # to_record() omits `status` when unset; a JSON `status: null` is equivalent.
     md = [item("ES-1", parent=None, moscow="Must", title="Competitive window")]

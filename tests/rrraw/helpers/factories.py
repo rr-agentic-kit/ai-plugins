@@ -127,7 +127,7 @@ PRD_RICE_DEFAULTS = {
     "reach": "40% of monthly active users",
     "impact": "2",
     "confidence": "medium",
-    "effort": "5",
+    "effort": "M",
 }
 
 
