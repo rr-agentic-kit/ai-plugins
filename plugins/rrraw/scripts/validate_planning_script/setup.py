@@ -18,13 +18,9 @@ from .constants import (
     STATUS_NAME,
     SUMMARY_SECTION,
 )
-from .layout_migrate import (
-    LayoutPlan,
-    MigrationResult,
-    migrate_layout,
-    plan_migration,
-    rewrite_dirs,
-)
+from .layout_migrate import migrate_layout, rewrite_dirs
+from .layout_model import LayoutPlan, MigrationResult
+from .layout_plan import plan_migration
 from .models import Issue, has_errors
 from .parse import parse_planning_dir
 from .rewrite import rewrite_planning_dir

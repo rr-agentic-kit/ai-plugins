@@ -14,6 +14,8 @@ from pathlib import Path
 import pytest
 import validate_planning_script as vp
 from validate_planning_script import layout_migrate as lm
+from validate_planning_script import layout_routes as routes
+from validate_planning_script import layout_scan as scan
 from validate_planning_script.layout_migrate import MigrationResult
 
 SLICE = "track: '{track}'\nslice_id: {slice_id}\nwhy: x\n"
@@ -1173,11 +1175,11 @@ def test_track_from_status_file_values(
     tmp_path: Path, raw: str, expected: str | None
 ) -> None:
     path = _write(tmp_path / "status.yaml", raw)
-    assert lm._track_from_status_file(path) == expected
+    assert scan.track_from_status_file(path) == expected
 
 
 def test_track_from_status_file_missing_file_is_none(tmp_path: Path) -> None:
-    assert lm._track_from_status_file(tmp_path / "absent.yaml") is None
+    assert scan.track_from_status_file(tmp_path / "absent.yaml") is None
 
 
 @pytest.mark.parametrize(
@@ -1202,7 +1204,7 @@ def test_track_from_status_file_missing_file_is_none(tmp_path: Path) -> None:
 def test_resolve_migrate_track(
     tmp_path: Path, files: dict[str, str], expected: str | None
 ) -> None:
-    assert lm.resolve_migrate_track(_tree(tmp_path, files)) == expected
+    assert scan.resolve_migrate_track(_tree(tmp_path, files)) == expected
 
 
 def test_unclear_track_leaves_trackless_files_in_place(tmp_path: Path) -> None:
@@ -1394,7 +1396,7 @@ def test_conflicting_flat_state_keeps_its_owner_on_rerun(
     ],
 )
 def test_route_flat(name: str, expected: str | None) -> None:
-    got = lm._route_flat(tuple(name.split("/")))
+    got = routes.route_flat(tuple(name.split("/")))
     assert (None if got is None else "/".join(got)) == expected
 
 
@@ -1411,7 +1413,7 @@ def test_route_flat(name: str, expected: str | None) -> None:
     ],
 )
 def test_route_area(area: str, name: str, expected: str) -> None:
-    assert "/".join(lm._route_area(tuple(name.split("/")), area)) == expected
+    assert "/".join(routes.route_area(tuple(name.split("/")), area)) == expected
 
 
 # --- workspace helpers for the new layout -------------------------------------

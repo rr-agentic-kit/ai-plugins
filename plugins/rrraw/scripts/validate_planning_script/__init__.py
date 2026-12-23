@@ -56,7 +56,8 @@ from .constants import (
     TECH_NAME,
     canonicalize_doc_stem,
 )
-from .layout_migrate import migrate_layout, plan_migration
+from .layout_migrate import migrate_layout
+from .layout_plan import plan_migration
 from .ledger import check_rationale, load_ledger
 from .models import Issue, Item, has_errors
 from .parse import (

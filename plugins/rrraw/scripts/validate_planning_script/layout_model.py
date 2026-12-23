@@ -1,0 +1,92 @@
+"""Value types shared by the layout migration modules."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from .constants import STATUS_NAME
+
+WHY_EXISTS = "destination exists"
+WHY_SHARED_DEST = "more than one source maps to this destination"
+WHY_TWIN = "the same doc exists here under another name or format: keep one"
+WHY_SYMLINK = "source is a symlink (not followed)"
+WHY_SPECIAL = "source is not a regular file"
+WHY_TRACK = f"track is unclear: set `track` in docs/rr/{STATUS_NAME} and re-run"
+WHY_OWNER = "cannot tell which area owns this file: move it by hand"
+
+
+# Move order. Files whose presence decides where others go leave last, so a run
+# that stops part-way still resolves the same destinations next time. Everything
+# in a ``plan/{track}/`` subdir goes after that: such a subdir proves its track is
+# a later one, not the track of the files next to it.
+RANK_DEFAULT, RANK_SESSION, RANK_STATUS, RANK_DOC = range(4)
+RANK_NESTED = 10
+
+type Parts = tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Move:
+    src: Path
+    dest: Path
+
+    def describe(self) -> str:
+        return f"{self.src} → {self.dest}"
+
+
+@dataclass(frozen=True)
+class Conflict:
+    src: Path
+    dest: Path
+    reason: str
+
+    def describe(self) -> str:
+        return f"{self.src} → {self.dest}: {self.reason}"
+
+
+@dataclass(frozen=True)
+class LayoutPlan:
+    """What a migration would do. Building it never writes."""
+
+    track: str | None
+    moves: tuple[Move, ...] = ()
+    conflicts: tuple[Conflict, ...] = ()
+    source_dirs: tuple[Path, ...] = ()  # deepest first
+    empty_roots: tuple[Path, ...] = ()
+    has_new_layout: bool = False
+    foreign: tuple[Path, ...] = ()  # files in a flat dir that rrraw did not write
+
+
+@dataclass(frozen=True)
+class MigrationResult:
+    status: str
+    message: str
+    track: str | None = None
+    moves: tuple[Move, ...] = ()
+    conflicts: tuple[Conflict, ...] = ()
+    interrupted: bool = False
+
+    def blocks(self, path: Path) -> bool:
+        """True when a conflict still waits for ``path`` (do not mint there)."""
+        return any(c.dest == path or c.dest in path.parents for c in self.conflicts)
+
+
+@dataclass(frozen=True)
+class Source:
+    """One legacy root directory. ``area`` is None for the flat layouts."""
+
+    root: Path
+    track: str | None
+    area: str | None
+
+
+@dataclass
+class Candidate:
+    src: Path
+    dest: Path
+    reason: str | None = None
+    rank: int = RANK_DEFAULT
+    # Destinations a file with an unclear track or owner might still need. Nobody
+    # else may take them, or a later run would decide differently.
+    claims: tuple[Path, ...] = ()
