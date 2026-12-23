@@ -183,6 +183,7 @@ Add a JSON schema `plugins/rrraw/refs/planning/schemas/decisions.schema.json` wi
 - Wiring the ask rule into individual skills (S4, S7, S10).
 
 ### S4: Requirements altitude, propose-from-options, lighter freeze
+status: validating
 
 depends: S3
 
