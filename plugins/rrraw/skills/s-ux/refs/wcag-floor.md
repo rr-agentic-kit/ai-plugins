@@ -15,8 +15,8 @@
 | 1.1.1 | Images and icons that carry meaning have a text alternative; decorative ones are hidden from assistive technology | critical |
 | 1.3.1 | Headings, lists, tables and field labels are real structure in the markup, not only styling | critical |
 | 1.4.1 | Color is never the only sign of an error, a status or a selection | critical |
-| 1.4.3 | Contrast of text: at least 4.5:1; at least 3:1 for large text (24 CSS px, or about 18.7 CSS px bold) | critical |
-| 1.4.11 | Contrast of control boundaries, focus indicators and meaningful graphics: at least 3:1 | important |
+| 1.4.3 | Contrast of text: at least 4.5:1; at least 3:1 for large text (24 CSS px, or about 18.7 CSS px bold). Exempt: disabled controls, decoration, logos | critical |
+| 1.4.11 | Contrast of control boundaries, focus indicators and meaningful graphics: at least 3:1. Exempt: disabled controls | important |
 | 1.4.4, 1.4.10 | Text at 200% zoom loses nothing; at 320 CSS px width there is no scrolling in two directions, except for content such as wide tables and maps | important |
 | 1.4.12 | Wider text spacing set by the person cuts nothing off | important |
 | 1.4.13 | Content shown on hover or focus can be dismissed, hovered, and stays until dismissed | important |

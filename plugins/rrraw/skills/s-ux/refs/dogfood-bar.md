@@ -15,7 +15,7 @@ Applies to the screens of the primary tasks, and to the components they use. Out
 | 1 | Each screen has one clear primary action | Look at the screen for five seconds. Name the action. Two candidates, or none = miss |
 | 2 | The state matrix is rendered | Force every state that applies ([structure-template.md](structure-template.md) § State matrix) in the workbench or the app. A blank area, an endless spinner or a raw error = miss |
 | 3 | Forms validate inline | Submit empty and wrong input. Each error is at its field, says how to fix it, and keeps the input |
-| 4 | The primary task can be completed without help | Walk the Experience AC as its persona. Needing the code, the docs or a guess = miss |
+| 4 | The primary task can be completed without help | Walk the Experience AC. Without one, walk the journey as its **Who**; no journey either = `not run`. Needing the code, the docs or a guess = miss |
 | 5 | No unstyled raw elements | Every control, table, dialog and message comes from the component kit. Browser defaults and `alert()` = miss |
 | 6 | Two breakpoints are not broken | One narrow and one wide viewport. Overlap, cut-off content, sideways scrolling or an unreachable action = miss |
 | 7 | Accessibility minimums hold | The **critical** rows of [wcag-floor.md](wcag-floor.md) |
@@ -46,7 +46,7 @@ Nobody lowers a Critical because the fix is expensive. A person who decides to d
 |---------|------|
 | `blocked` | At least one Critical is open |
 | `incomplete` | No open Critical, but a check of the bar was not run |
-| `pass` | No open Critical, and every check of the bar passed or is `n/a` |
+| `pass` | No open Critical, and every check of the bar was run or is `n/a`. Open Majors do not block; list them next to the verdict |
 
 ## Report
 

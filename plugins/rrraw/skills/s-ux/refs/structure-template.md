@@ -8,7 +8,7 @@
 
 ## Rules for all three files
 
-- Frontmatter: `owner: s-ux`, `track`, and `prd_rev` = the `doc_rev` of the PRD it was written from. A different `prd_rev` later means: check whether it still fits.
+- Frontmatter: `owner: s-ux`, `track`, and `prd_rev` = the `doc_rev` of the PRD it was written from. A different `prd_rev` later means: check whether it still fits. An unfrozen PRD has `"?"`, which proves nothing: compare the cited items with the PRD.
 - Name journeys, screens and components with short kebab-case names, unique in their file and stable, so other files can link to the heading. They are not item ids. Cite PRD items by id; never mint a `PRD-*` id here.
 - Cite, do not copy: requirements stay in the PRD, decisions in `docs/rr/decisions.yaml` and the deltas.
 - Write what the scope needs. An empty section gets `n/a` and the reason.
@@ -38,6 +38,8 @@ prd_rev: 2
 
 **Primary tasks:** 1. pay-as-guest  2. track-order
 
+**Not user-facing:** PRD-5 (nightly export)
+
 ## pay-as-guest
 
 - **Who:** first-time buyer on a phone
@@ -57,13 +59,13 @@ prd_rev: 2
 
 **Done when:**
 
-- Every user-facing feature in scope is in at least one journey, and every journey cites a feature
+- Every feature in scope is in at least one journey or under **Not user-facing**, and every journey cites a feature
 - Every journey has a success the person can perceive and at least one way to fail
 - Reading it, you cannot tell what the UI looks like
 
 ## structure.md
 
-One per track. Sections in this order:
+One per track, shared by its slices: an update keeps what other slices use. Sections in this order:
 
 1. **Decisions applied**: each `dec-NNN` or delta this file rests on, one line each.
 2. **Navigation**: the top-level areas, what each holds, how a person moves between them, where they land first, and which screens a URL can open directly.
@@ -87,13 +89,15 @@ One per track. Sections in this order:
 6. **Interaction patterns**: the project's choice per topic of [interaction-patterns.md](interaction-patterns.md), and deviations with the reason.
 7. **Copy and i18n**: § Copy and i18n below.
 8. **Responsive strategy**: for each screen, what changes when space runs out: which region moves, collapses or disappears, and what must stay reachable. Name breakpoints by what breaks, not by device. Details: [mobile.md](mobile.md).
-9. **Assumed defaults**: each with its `dec-NNN`.
+9. **Tokens and workbench**: semantic and component tokens the scope adds, names only ([token-architecture.md](token-architecture.md)); the workbench and the stories of each new component ([workbench.md](workbench.md)); external skills that help the build ([external-skills.md](external-skills.md)).
+10. **Open and assumed**: assumed defaults with their `dec-NNN`; `open` entries with the screens that wait for them.
 
 **Done when:**
 
 - Every step of every journey in scope has a screen, and every screen serves a journey or is marked supporting (settings, legal)
 - Every screen has exactly one primary action, or `none` with the reason
 - Every screen has a state matrix row
+- Every new component has its stories named
 - No token value, color or font appears
 
 ### State matrix

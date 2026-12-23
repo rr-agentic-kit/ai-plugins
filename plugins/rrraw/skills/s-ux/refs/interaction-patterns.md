@@ -10,12 +10,12 @@ These are defaults. A project may deviate; write the deviation and its reason in
 
 ## Forms
 
-- **Submit stays enabled** until the request starts. An early click shows what is missing; a disabled button explains nothing. While the request runs, block a second submit, and make the request safe to repeat.
+- **Do not gray out submit** while the form is incomplete. An early click shows what is missing; a disabled button explains nothing. While the request runs, block a second submit, and make the request safe to repeat.
 - **Validate when it helps:** a field after the person leaves it, the whole form on submit. Do not mark a field wrong while they are still typing it the first time. After an error, clear it as soon as the value is right.
 - **Errors sit at the field.** On a failed submit, move focus to the first one. A long form also gets a summary that links to the fields.
 - **Accept what people type.** Trim spaces, allow separators in card and phone numbers, then normalize. Do not swallow keystrokes and do not block paste.
 - **Help the browser:** the matching input type, input mode and autocomplete purpose. Turn spell checking off for codes, emails and user names.
-- **Labels stay visible.** A placeholder shows an example and never replaces the label. Clicking a label activates its control.
+- **Labels stay visible.** A placeholder shows an example and never replaces the label. The label belongs to the control, so a click on it counts too.
 - **Enter submits** a form with single-line fields. In multi-line text Enter makes a new line, and a modifier with Enter submits.
 - **Protect work:** warn before leaving with unsaved changes, or save drafts. A failed request never clears the input.
 
@@ -57,7 +57,7 @@ Dialogs for harmless actions train people to click through the ones that matter.
 - Every action has a visible result close to where it happened. Use a toast only for a result whose place is no longer on the screen.
 - A message that needs a decision or holds an error does not vanish by itself.
 - An error says what happened, what became of the input, and the next step. Offer that step as a control when there is one.
-- No dead ends: every screen offers a way on, also when it is empty, fails or is refused.
+- An empty, failed or refused screen still names something the person can do from there.
 - Filters, tabs, pages and open items that someone may share or return to are in the URL. Back restores them and the scroll position.
 - Navigation uses links, so opening in a new tab works. Actions use buttons.
 - Motion explains a change or is left out. It can be interrupted, and respects the reduced-motion setting.

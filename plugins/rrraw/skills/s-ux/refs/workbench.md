@@ -16,7 +16,7 @@ A workbench in the repo wins; do not add a second one. Otherwise propose one tha
 |-----------|------------|----------------------|-----------|
 | Storybook | React, Vue, Svelte, Angular, web components and more | Addon `@storybook/addon-a11y` (axe) | Default. Broadest support; interaction tests and docs in one place |
 | Ladle | React with Vite | Built in (axe), turned on in its config | React only, and start-up time matters more than addons |
-| Histoire | Vue, Svelte, React, with Vite | None built in: run axe against the story pages | Vue or Svelte with Vite, and a lighter tool is wanted |
+| Histoire | Vue, Svelte, React, with Vite | Plugin `@histoire/plugin-a11y` (axe), a 1.0 beta in 2026: check that it supports the installed version, else run axe against the story pages | Vue or Svelte with Vite, and a lighter tool is wanted |
 
 Mobile native or another stack: use its own preview tool. None at all → a plain page in the app, not shipped to users, that renders the same matrix.
 

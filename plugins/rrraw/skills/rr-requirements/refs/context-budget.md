@@ -55,6 +55,7 @@ After `standing` mint/humanize; before research/challenge `Task`; on resume when
 2. Structural smells under budget → link spine-test / challenge-method; no prose duplication here.
 3. Soft → surface attention + Next Up `--optimize`; continue.
 4. Hard → **do not** auto-rewrite; block full-load strategy; emit `CONTEXT_BUDGET_EXCEEDED`; Next Up `--optimize`. Scoped load only (below).
+5. Files with `owner: s-ux` (`journeys.md`, `ux/*.md`) are measured but do not gate: a `hard` on them alone blocks nothing in this skill. Load only the part in scope.
 
 Skill detect remains authoritative for Plan cascade gates even when hooks are absent.
 
@@ -63,7 +64,7 @@ Skill detect remains authoritative for Plan cascade gates even when hooks are ab
 **Flag:** `--optimize` → `payload.action: optimize`  
 **NL:** “optimize plan docs”, “context budget”, “split architecture”, rename constitution migrate, etc.
 
-**Scope:** all Plan documents of the track (`requirements/` and `solution/`) **plus** linked docs the script resolves.
+**Scope:** all Plan documents of the track (`requirements/` and `solution/`) **plus** linked docs the script resolves. Not the files with `owner: s-ux`: report their size, and leave the shortening to **s-ux**.
 
 **Procedure (suggest → AskQuestion → apply):**
 

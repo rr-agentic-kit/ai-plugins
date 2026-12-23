@@ -62,7 +62,7 @@ Questions come as options with a recommendation. When another skill started the 
 
 ### Output
 
-`--evaluate` returns its report and saves no file. The other modes write one or two Markdown files under `docs/rr/`.
+`--evaluate` returns its report and does not save it. The other modes write one or two Markdown files under `docs/rr/`.
 
 ### Close
 
