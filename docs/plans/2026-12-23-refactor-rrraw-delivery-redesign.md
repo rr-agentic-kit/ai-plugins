@@ -59,6 +59,7 @@ Make rrraw own delivery from PRD to a working, usable, measurable product. The s
 - Bump the plugin version with `uv run python scripts/bump_plugins_version.py rc` after the last step lands.
 
 ### S1: Rename rr-planner to rr-requirements
+status: validating
 
 risk: high
 
