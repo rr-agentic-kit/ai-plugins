@@ -24,11 +24,14 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
   rr/
     status.yaml                     # SUMMARY — phase/track/product/docs glance (not pin input)
     decisions.yaml                  # living decision backlog (skill-owned; validator input; not CoW on open-next)
+    config.yaml                     # project settings (skill-owned; not validator input; not CoW on open-next)
     agent.plan.md                   # non-patch tripwire (skill-owned; not cascade input)
     inbox/                          # parking (not validator input)
       future.md / tech.md / later.md
     slices/                         # global slice kernels (not CoW on open-next)
-      {slice_id}/slice.yaml         # slice kernel, written on slice freeze
+      {slice_id}/
+        slice.yaml                  # slice kernel, written on slice freeze
+        ux-flow.md                  # flow, states and Experience AC of the slice (s-ux --plan)
     tasks/                          # global task tree — registry.yaml + {slice_id}/ (not CoW on open-next)
     0.1/                            # current track (every track is version-first)
       business/                     # Discover output
@@ -50,6 +53,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
           raw-history/
       requirements/                 # Plan output — the ask
         prd.md
+        journeys.md                 # journeys and primary tasks (s-ux --journeys; user-facing products)
         metrics.yaml                # KPIs and events (skill-owned; validator input; created with the first KPI)
         research-report.md
         _state/
@@ -65,6 +69,9 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
         architecture.md             # tech ADRs only (on-demand; optional)
         deltas/                     # per-feature decision-lite product-deltas
           <feature-id>.md
+        ux/                         # UI structure (owner: s-ux)
+          structure.md              # navigation, screens, components, states of the track
+          inventory.md              # UI that already exists (brownfield)
         _state/
           constitution.challenge.report.md  # when challenging standing law
           architecture.challenge.report.md  # when challenging tech ADRs
@@ -80,6 +87,10 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
 | architecture (tech ADRs) | `{track}/solution/architecture.md` (on-demand; Plan-owned; humanize) |
 | constitution (standing law) | `{track}/solution/constitution.md` (always-load; `arch_doc_mode: constitution-primary`) |
 | feature delta | `{track}/solution/deltas/<feature-id>.md` (decision-lite product-delta; supersede-only once accepted) |
+| journeys | `{track}/requirements/journeys.md` (`owner: s-ux`; **not** validator input — § UX structure files) |
+| UX structure | `{track}/solution/ux/structure.md` (`owner: s-ux`; **not** validator input) |
+| UI inventory | `{track}/solution/ux/inventory.md` (`owner: s-ux`; **not** validator input) |
+| slice UX flow | `rr/slices/{slice_id}/ux-flow.md` (`owner: s-ux`; **not** validator input) |
 | execute slice kernel | `rr/slices/{slice_id}/slice.yaml` (machine; skill-owned on slice freeze; **skip humanize**) |
 | business-case handoff | `{track}/business/business-case.yaml` (machine; Discover freeze; Plan entry gate; **skip humanize**) |
 | KPIs and events | `{track}/requirements/metrics.yaml` (always YAML; skill-owned; validator input; **skip humanize**; one per track — [measurement.md](measurement.md)) |
@@ -90,6 +101,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
 | summary status | `rr/status.yaml` (YAML; skill-owned; **not** pin/digest input) |
 | area baseline status | `{track}/{business\|requirements}/_state/status.yaml` (YAML; skill-owned; validator input — mechanical codes only) |
 | decision backlog | `rr/decisions.yaml` (always YAML; skill-owned; validator input; global, one per project — [decision-horizons.md](decision-horizons.md)) |
+| project settings | `rr/config.yaml` (always YAML; skill-owned; **not** validator input; global, one per project — § `config.yaml`) |
 | version tripwire | `rr/agent.plan.md` (skill-owned; **not** validator cascade input; pairing SoT is this skill) |
 | future inbox | `rr/inbox/future.md` (**not** validator input; no ids; no SEMVER) |
 | tech capture | `rr/inbox/tech.md` (**not** validator input; Discover parking only — Plan does not author AC/ADR here) |
@@ -105,7 +117,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
 | challenge report | `{track}/{area}/_state/{stem}.challenge.report.md` (the area that holds the doc; one per cascade/standing doc; overwrite on each scan of that stem) |
 | tasks | `rr/tasks/registry.yaml` + `rr/tasks/{slice_id}/` — see below |
 
-Create `--output-dir` and its `_state/` if they do not exist. Create `solution/`, `slices/` and `inbox/` on first write to them, `decisions.yaml` with its first entry, and `metrics.yaml` with its first KPI. Create `raw-history/` on first Q&A. Create `{level}.notes.yaml` on first off-level note for that doc — even if the composed `{level}.md` does not exist yet. File exists only while unresolved notes remain; skill deletes it when empty after compose persist. Create `docs/rr/{next}/{area}/` only when the skill mints `next` after confirm.
+Create `--output-dir` and its `_state/` if they do not exist. Create `solution/`, `slices/` and `inbox/` on first write to them, `decisions.yaml` with its first entry, `metrics.yaml` with its first KPI, and `config.yaml` with its first recorded choice. Create `raw-history/` on first Q&A. Create `{level}.notes.yaml` on first off-level note for that doc — even if the composed `{level}.md` does not exist yet. File exists only while unresolved notes remain; skill deletes it when empty after compose persist. Create `docs/rr/{next}/{area}/` only when the skill mints `next` after confirm.
 
 ### Tasks (`docs/rr/tasks/`)
 
@@ -130,7 +142,7 @@ docs/rr/tasks/
 | Supersedes | Former reserved naming `tsk-{NNN}-{intent}/tsk-{NNN}-{desc}.md` |
 | Paths cited in older task files | The layout migration never edits `tasks/`. Resolve `{track}/discovery/<x>` to `{track}/business/<x>`; `{track}/plan/{constitution.md,constitution/…,architecture.md,architecture.*.md,adrs/…,deltas/…}` to `{track}/solution/…`; any other `{track}/plan/<x>` to `{track}/requirements/<x>`; a state file (`status.yaml`, `session-state.json`, `items.json`, ledger, notes, challenge report, `raw-history/`) to `_state/` of that area (challenge reports and notes of constitution and architecture: `solution/_state/`); `{track}/plan/execute-slice.yaml` to `docs/rr/slices/{slice_id}/slice.yaml` |
 
-`--format` allowed value is `md` only. `yaml` and `json` → `UNSUPPORTED_FORMAT` (`skills/rr-discovery/refs/input-resolution.md`). `payload.format` stays `"md"`. `items.json` and `session-state.json` are always JSON. `decision-ledger.yaml`, `decisions.yaml`, `metrics.yaml` and area `status.yaml` are always YAML — skill-owned, validator input, not selected by `--format`. `{level}.notes.yaml` is always YAML — not selected by `--format`, not an item, **not validator input**. `inbox/*`, `agent.plan.md`, `docs/GLOSSARY.md`, `docs/ACRONYMS.md`, and the summary `docs/rr/status.yaml` are **not validator cascade input** — do not parse them as cascade docs. Cascade `{stem}.yaml` is stale input for `--rewrite`, not a live format. Do not write `planning-bundle.json`, `session-log.md`, or `lines.yaml`. `decisions.json` is not a user artifact; the session's decision log lives in `session-state.json`, and the project's decision backlog in `decisions.yaml`. Reason-graph bodies live in `decision-ledger.yaml`, not the decision log.
+`--format` allowed value is `md` only. `yaml` and `json` → `UNSUPPORTED_FORMAT` (`skills/rr-discovery/refs/input-resolution.md`). `payload.format` stays `"md"`. `items.json` and `session-state.json` are always JSON. `decision-ledger.yaml`, `decisions.yaml`, `metrics.yaml` and area `status.yaml` are always YAML — skill-owned, validator input, not selected by `--format`. `{level}.notes.yaml` is always YAML — not selected by `--format`, not an item, **not validator input**. `inbox/*`, `config.yaml`, the UX structure files, `agent.plan.md`, `docs/GLOSSARY.md`, `docs/ACRONYMS.md`, and the summary `docs/rr/status.yaml` are **not validator cascade input** — do not parse them as cascade docs. Cascade `{stem}.yaml` is stale input for `--rewrite`, not a live format. Do not write `planning-bundle.json`, `session-log.md`, or `lines.yaml`. `decisions.json` is not a user artifact; the session's decision log lives in `session-state.json`, and the project's decision backlog in `decisions.yaml`. Reason-graph bodies live in `decision-ledger.yaml`, not the decision log.
 
 ## Markdown doc format
 
@@ -282,6 +294,27 @@ One file at `{PROJECT_ROOT}/docs/rr/inbox/tech.md`. Same tier as `later.md` / `f
 | `{track}/solution/deltas/<feature-id>.md` | Per-feature decision-lite product-delta vs constitution — never restate standing law. Supersede-only once accepted. Ids `DEC-n` / feature revs — not `ADR-*`. |
 
 Standards: Plan `refs/doc-standards/constitution.md`, `architecture.md`, `feature-delta.md`, `refs/decision-lite.md`. Not item-graph validators (no `PRD-*` ids required). Skill may humanize prose bodies.
+
+## UX structure files
+
+Written by **s-ux** only, `owner: s-ux` in the frontmatter. Not cascade docs and not in the item graph: they cite PRD ids and mint none, have no challenge attestation, and are no pins of `slice.yaml`. Content and done-when: `skills/s-ux/refs/structure-template.md`, for the inventory `skills/s-ux/refs/brownfield-inventory.md`. **Skip humanize.**
+
+| File | Written by | Holds |
+|------|------------|-------|
+| `{track}/requirements/journeys.md` | `s-ux --journeys` | Who wants to get what done, steps as intents, success and failures. No screens |
+| `{track}/solution/ux/structure.md` | `s-ux --plan` | Navigation, screens, components, state matrix, patterns, copy slots, responsive strategy |
+| `{track}/solution/ux/inventory.md` | `s-ux --inventory` | The UI that exists, with paths, and its drift |
+| `rr/slices/{slice_id}/ux-flow.md` | `s-ux --plan --slice` | Flow, states and Experience AC of one slice |
+
+A UX-shape **decision** lives in `decisions.yaml` and, once decided, in the feature delta. These files apply it and cite it; the decision wins when they differ.
+
+## `config.yaml`
+
+Project settings at `{PROJECT_ROOT}/docs/rr/config.yaml`: choices about how the skills work in this project, not about the product (those are `decisions.yaml`). Holds only what a person chose. Top level: `version: 1` and one key per topic. A skill writes its own key and keeps the others. No file or no key means the default.
+
+| Key | Contract |
+|-----|----------|
+| `external_skills` | `skills/s-ux/refs/external-skills.md` |
 
 ## `slices/{slice_id}/slice.yaml` (slice kernel)
 
