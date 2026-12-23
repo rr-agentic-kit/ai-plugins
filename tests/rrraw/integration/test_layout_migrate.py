@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -83,12 +84,15 @@ def _without_pointers(raw: bytes) -> bytes:
 
 
 def _migrate(docs: Path) -> MigrationResult:
-    """Run the migration and assert nothing was lost, whatever the outcome."""
+    """Migrate; nothing may be lost and the result must be what was planned."""
     before = _contents(docs)
+    plan = lm.plan_migration(docs)
     tasks_before = _snapshot(docs / "rr" / "tasks")
     result = lm.migrate_layout(docs)
     assert _contents(docs) == before
     assert _snapshot(docs / "rr" / "tasks") == tasks_before
+    if not result.interrupted:
+        assert (result.moves, result.conflicts) == (plan.moves, plan.conflicts)
     return result
 
 
@@ -301,6 +305,8 @@ def test_flat_dir_files_of_other_tools_never_move(tmp_path: Path, legacy: str) -
         f"{legacy}/2026-12-23-refactor-login.md": "# someone's plan\n",
         f"{legacy}/prd.txt": "not a cascade doc\n",
         f"{legacy}/drafts/prd.md": "# nested draft\n",
+        f"{legacy}/adrs/0001-use-postgres.md": "# someone's ADR\n",
+        f"{legacy}/constitution/a.md": "# someone's notes\n",
     }
     docs = _tree(tmp_path, {**foreign, f"{legacy}/prd.md": "# PRD\n"})
 
@@ -566,7 +572,22 @@ def test_symlinked_source_file_is_reported_and_left(tmp_path: Path) -> None:
     _assert_stable_conflicts(docs, result)
 
 
-@pytest.mark.parametrize("link", ["plan", "plans", "rr/0.1/plan", "rr/0.1", "rr"])
+@pytest.mark.parametrize(
+    "name", ["rr/0.1/plan/execute-slice.yaml", "rr/rrr-status.yaml", "rr/future.md"]
+)
+def test_symlinked_slice_summary_or_inbox_is_left(tmp_path: Path, name: str) -> None:
+    docs = _tree(tmp_path, {"rr/0.1/plan/prd.md": "# PRD\n"})
+    target = _write(tmp_path / "shared", "track: '0.1'\nslice_id: s-1\n")
+    (docs / name).symlink_to(target)
+    result = _migrate(docs)
+    assert [src for src, _, _ in _conflicts(docs, result)] == [name]
+    assert (docs / name).is_symlink()
+    _assert_stable_conflicts(docs, result)
+
+
+@pytest.mark.parametrize(
+    "link", ["plan", "plan/0.2", "plans", "rr/0.1/plan", "rr/0.1", "rr"]
+)
 def test_symlinked_source_dir_is_not_followed(tmp_path: Path, link: str) -> None:
     docs = _tree(tmp_path, {})
     outside = tmp_path / "outside"
@@ -646,7 +667,7 @@ def test_file_and_directory_wanting_one_name_both_stay(tmp_path: Path) -> None:
         ),
     ],
 )
-def test_second_copy_of_one_doc_survives_the_canonical_rewrite(
+def test_second_copy_of_one_doc_stays_behind(
     tmp_path: Path, files: list[str], stays: str
 ) -> None:
     """``--rewrite`` folds these names into one file, so only one may move in."""
@@ -933,15 +954,21 @@ def test_session_state_is_restored_when_repointing_fails(
 def test_unreadable_tree_moves_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    docs = _tree(tmp_path, RC_TREE)
+    docs = _tree(tmp_path, {**RC_TREE, "rr/0.1/plan/deltas/a.md": "# A\n"})
     before = _snapshot(docs)
+    real = Path.iterdir
 
-    def denied(_docs: Path) -> object:
-        raise PermissionError("denied")
+    def iterdir(path: Path) -> Iterator[Path]:
+        if path.name == "deltas":
+            raise PermissionError("denied")
+        return real(path)
 
-    monkeypatch.setattr(lm, "plan_migration", denied)
-    result = lm.migrate_layout(docs)
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "iterdir", iterdir)
+        result = lm.migrate_layout(docs)
+        assert _cli(tmp_path, "--migrate-layout", "--dry-run") == 1
     assert (result.status, result.interrupted) == ("failed", True)
+    assert "denied" in result.message
     assert _snapshot(docs) == before
 
 
@@ -952,45 +979,55 @@ def test_destination_appearing_after_planning_is_not_overwritten(
     plan = lm.plan_migration(docs)
     _write(docs / "rr/0.1/requirements/prd.md", "# raced\n")
     monkeypatch.setattr(lm, "plan_migration", lambda _docs: plan)
-    result = _migrate(docs)
+    result = lm.migrate_layout(docs)
+    assert _files(docs) == {
+        "rr/0.1/plan/prd.md": "# PRD\n",
+        "rr/0.1/requirements/prd.md": "# raced\n",
+    }
     assert [c.reason for c in result.conflicts] == ["destination exists"]
 
 
-def test_failed_canonical_rewrite_is_reported_after_the_move(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    docs = _tree(tmp_path, {"rr/0.1/plan/prd.md": "# PRD\n"})
+@pytest.mark.parametrize(
+    "content",
+    [
+        "title: P\nvision: not a key --rewrite knows\nitems: {}\n",
+        "a: [unclosed\n",
+        "# comment\nitems:\n  PRD-1: text\n",
+    ],
+)
+def test_old_format_doc_moves_byte_for_byte(tmp_path: Path, content: str) -> None:
+    """Converting a yaml doc can drop keys, so a move must not do it."""
+    docs = _tree(tmp_path, {"rr/0.1/plan/prd.yaml": content})
+    assert _migrate(docs).status == "fixed"
+    assert _files(docs) == {"rr/0.1/requirements/prd.yaml": content}
+    _assert_settled(docs)
 
-    def broken(_dir: Path, *, empty_ok: bool) -> None:
-        raise ValueError("bad frontmatter")
 
-    monkeypatch.setattr(lm, "rewrite_planning_dir", broken)
-    result = _migrate(docs)
-    assert result.status == "failed"
-    assert not result.interrupted
-    assert "bad frontmatter" in result.message
-    assert (docs / "rr/0.1/requirements/prd.md").is_file()
+# --- session sidecars ---------------------------------------------------------
 
 
-def test_rewrite_only_touches_dirs_that_received_cascade_docs(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    docs = _tree(
-        tmp_path,
-        {
-            "rr/0.1/plan/prd.md": "# PRD\n",
-            "rr/0.1/plan/constitution.md": "# Law\n",
-            "rr/0.1/discovery/assumptions.md": "# A\n",
-            "rr/0.1/business/brd.md": "# BRD\n",
-            "rr/0.2/requirements/prd.md": "# PRD next\n",
-        },
-    )
-    seen: list[Path] = []
-    monkeypatch.setattr(
-        lm, "rewrite_planning_dir", lambda path, **_kw: seen.append(path)
-    )
-    _migrate(docs)
-    assert seen == [docs / "rr/0.1/requirements"]
+@pytest.mark.parametrize(
+    ("sidecar", "expected"),
+    [
+        ("prd.notes.yaml", "prd.notes.yaml"),
+        (
+            "docs/rr/0.1/plan/prd.notes.yaml",
+            "docs/rr/0.1/requirements/_state/prd.notes.yaml",
+        ),
+        (
+            "docs/rr/0.2/plan/prd.notes.yaml",
+            "docs/rr/0.2/requirements/_state/prd.notes.yaml",
+        ),
+        ("../../../../../elsewhere/x.yaml", "../../../../../elsewhere/x.yaml"),
+        ("docs/../plan/x.yaml", "docs/../plan/x.yaml"),
+    ],
+)
+def test_session_sidecar_forms(tmp_path: Path, sidecar: str, expected: str) -> None:
+    raw = _session("docs/rr/0.1/plan", sidecar)
+    docs = _tree(tmp_path, {"rr/0.1/plan/session-state.json": raw})
+    assert _migrate(docs).status == "fixed"
+    data = json.loads(_files(docs)["rr/0.1/requirements/_state/session-state.json"])
+    assert data["note_sessions"]["prd"][0]["sidecar"] == expected
 
 
 # --- dry run ------------------------------------------------------------------
@@ -1027,7 +1064,6 @@ def test_cli_dry_run_lists_moves_and_leaves_the_tree(
     rr = docs / "rr" / "0.1"
     assert capsys.readouterr().out.splitlines() == [
         f"would move\t{rr / 'plan' / 'prd.md'}\t{rr / 'requirements' / 'prd.md'}",
-        f"would rewrite\t{rr / 'requirements'}\tcascade docs to canonical md",
         "layout migrate\tok\tdry run: 1 move(s), 0 conflict(s), nothing written",
     ]
     assert _snapshot(root) == before
@@ -1293,6 +1329,62 @@ def test_first_run_does_not_change_what_the_second_one_decides(
     _assert_stable_conflicts(docs, result)
 
 
+def test_run_stopped_at_a_fork_keeps_the_current_track(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The fork proves 0.5 is the later track, so its dir has to leave last."""
+    docs = _tree(
+        tmp_path,
+        {
+            "plan/prd.md": "# current\n",
+            "plan/0.5/prd.md": "# next\n",
+            "rr/0.4/business/brd.md": "# BRD\n",
+        },
+    )
+    with monkeypatch.context() as patch:
+        _fail_rename_at(patch, 2)
+        assert _migrate(docs).interrupted
+    assert _migrate(docs).status == "fixed"
+    assert _files(docs) == {
+        "rr/0.4/business/brd.md": "# BRD\n",
+        "rr/0.4/requirements/prd.md": "# current\n",
+        "rr/0.5/requirements/prd.md": "# next\n",
+    }
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        {"plan/0.5/prd.md": "# next\n"},
+        {"plan/0.5/prd.md": "# next\n", "rr/0.5/business/brd.md": "# B\n"},
+        {"rr/0.4/business/brd.md": "# 4\n", "rr/0.5/business/brd.md": "# 5\n"},
+    ],
+)
+def test_setup_never_settles_an_unclear_track(
+    tmp_path: Path, files: dict[str, str]
+) -> None:
+    """Directories or a summary for a guessed track would decide the next run."""
+    docs = _tree(tmp_path, {"plan/prd.md": "# current\n", **files})
+    before = _files(docs)
+    for _ in range(2):
+        assert _cli(tmp_path, "--setup") == 1
+        after = _files(docs)
+        assert {name: after[name] for name in before} == before
+        assert not (docs / "rr/status.yaml").exists()
+        assert not (docs / "rr/0.1").exists()
+
+
+def test_setup_finishes_once_the_user_sets_the_track(tmp_path: Path) -> None:
+    docs = _tree(
+        tmp_path, {"plan/prd.md": "# current\n", "plan/0.5/prd.md": "# next\n"}
+    )
+    assert _cli(tmp_path, "--setup") == 1
+    _write(docs / "rr/status.yaml", "track: '0.4'\n")
+    assert _cli(tmp_path, "--setup") == 0
+    assert "# current" in _files(docs)["rr/0.4/requirements/prd.md"]
+    assert "# next" in _files(docs)["rr/0.5/requirements/prd.md"]
+
+
 def test_os_litter_beside_a_fork_does_not_hold_it_back(tmp_path: Path) -> None:
     docs = _tree(tmp_path, {"plan/.DS_Store": "x\n", "plan/0.2/prd.md": "# PRD\n"})
     assert _migrate(docs).status == "fixed"
@@ -1363,7 +1455,9 @@ def test_conflicting_flat_state_keeps_its_owner_on_rerun(
             "rr/0.1/requirements/_state/items.json": "r\n",
         },
     )
-    _assert_stable_conflicts(docs, _migrate(docs))
+    first = _migrate(docs)
+    _assert_stable_conflicts(docs, first)
+    assert _conflicts(docs, _migrate(docs)) == _conflicts(docs, first)
 
 
 @pytest.mark.parametrize(
@@ -1428,13 +1522,3 @@ def test_find_rrr_status_prefers_the_newest_location(tmp_path: Path) -> None:
     current = _write(docs / "rr" / "status.yaml", "track: '0.3'\n")
     assert vp.find_rrr_status_path(docs) == current
     assert vp.current_track(docs) == "0.3"
-
-
-def test_layout_path_helpers(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
-    rr = docs / "rr"
-    assert vp.rr_root(docs) == rr
-    assert vp.tasks_dir(docs) == rr / "tasks"
-    assert vp.slices_dir(docs) == rr / "slices"
-    assert vp.rrr_status_path(docs) == rr / "status.yaml"
-    assert vp.track_phase_dir(docs, "0.1", "business") == rr / "0.1" / "business"

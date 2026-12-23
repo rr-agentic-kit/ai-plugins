@@ -9,6 +9,8 @@ Safety contract: a file moves only when its destination is free. An occupied
 destination, two sources for one destination, a symlink, or an unclear owner is a
 conflict: the source stays where it is and is reported. Nothing is deleted except
 source directories that end up empty. ``docs/rr/tasks/`` is never read or moved.
+File contents stay as they are, except the path pointers inside a moved
+``session-state.json``; converting old formats is the job of ``--rewrite``.
 ``docs/plans/`` and ``docs/planning/`` are common names, so only files rrraw is
 known to write there move; everything else in them is left alone.
 """
@@ -20,14 +22,11 @@ import os
 import tempfile
 from pathlib import Path
 
-import yaml
-
-from .constants import BUSINESS_DIR, REQUIREMENTS_DIR, SESSION_STATE_NAME, STATE_DIR
+from .constants import SESSION_STATE_NAME, STATE_DIR
 from .layout_model import Conflict, LayoutPlan, MigrationResult, Move
 from .layout_plan import dest_problem, plan_migration
-from .layout_routes import CASCADE_STEMS, DOC_SUFFIXES, JUNK_NAMES
+from .layout_routes import JUNK_NAMES
 from .layout_session import repointed_session
-from .rewrite import rewrite_planning_dir
 from .workspace import resolve_within_root
 
 _MSG_ALREADY_MIGRATED = "already migrated"
@@ -76,29 +75,6 @@ def _execute_move(move: Move, docs: Path) -> Conflict | None:
     return None
 
 
-def rewrite_dirs(moves: tuple[Move, ...]) -> tuple[Path, ...]:
-    """Area dirs that received cascade docs, in move order."""
-    return tuple(
-        dict.fromkeys(
-            move.dest.parent
-            for move in moves
-            if move.dest.parent.name in (BUSINESS_DIR, REQUIREMENTS_DIR)
-            and move.dest.stem in CASCADE_STEMS
-            and move.dest.suffix in DOC_SUFFIXES
-        )
-    )
-
-
-def _rewrite_moved_docs(moves: tuple[Move, ...]) -> list[str]:
-    problems: list[str] = []
-    for area_dir in rewrite_dirs(moves):
-        try:
-            rewrite_planning_dir(area_dir, empty_ok=True)
-        except (OSError, ValueError, yaml.YAMLError) as exc:
-            problems.append(f"moved, but canonical rewrite of {area_dir} failed: {exc}")
-    return problems
-
-
 def _summarize(plan: LayoutPlan) -> tuple[str, str]:
     """Status and message when nothing had to move and nothing is in the way."""
     if plan.empty_roots:
@@ -123,6 +99,8 @@ def _execute(
             done.append(move)
         elif move.src.name not in JUNK_NAMES:
             conflicts.append(conflict)
+    # Only after every move: a ``plan/{track}/`` dir, even empty, still tells the
+    # next run that its track is not the current one.
     for source_dir in plan.source_dirs:
         with contextlib.suppress(OSError):
             source_dir.rmdir()
@@ -140,7 +118,7 @@ def migrate_layout(docs: Path) -> MigrationResult:
             interrupted=True,
         )
     moves, conflicts, stopped = _execute(plan, docs)
-    problems = [stopped] if stopped else _rewrite_moved_docs(moves)
+    problems = [stopped] if stopped else []
     problems += [f"conflict {conflict.describe()}" for conflict in conflicts]
     status, message = _summarize(plan)
     if problems or moves:

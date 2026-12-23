@@ -17,11 +17,8 @@ WHY_OWNER = "cannot tell which area owns this file: move it by hand"
 
 
 # Move order. Files whose presence decides where others go leave last, so a run
-# that stops part-way still resolves the same destinations next time. Everything
-# in a ``plan/{track}/`` subdir goes after that: such a subdir proves its track is
-# a later one, not the track of the files next to it.
+# that stops part-way still resolves the same destinations next time.
 RANK_DEFAULT, RANK_SESSION, RANK_STATUS, RANK_DOC = range(4)
-RANK_NESTED = 10
 
 type Parts = tuple[str, ...]
 

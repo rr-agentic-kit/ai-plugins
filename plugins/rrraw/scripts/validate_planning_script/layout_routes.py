@@ -39,6 +39,8 @@ PHASE_DIRS = (DISCOVERY_DIR, PLAN_DIR)
 _STATE_FILES = frozenset({STATUS_NAME, SESSION_STATE_NAME, ITEMS_NAME, LEDGER_NAME})
 _SOLUTION_DOCS = frozenset({"constitution.md", "architecture.md"})
 _SOLUTION_SUBDIRS = frozenset({"deltas", "constitution", "adrs"})
+# The only doc directory rrraw kept in a flat layout. ``adrs/`` is anybody's name.
+_FLAT_SUBDIR = "deltas"
 _SOLUTION_STEMS = frozenset({"constitution", "architecture"})
 _RESEARCH_REPORT = "research-report.md"
 _BUSINESS_STEMS = frozenset({*DISCOVERY_STEMS, *LEGACY_DOC_STEMS})
@@ -143,10 +145,10 @@ def is_flat_file(parts: Parts) -> bool:
     in_state, parts = split_state(parts)
     if in_state or _sidecar_stem(parts) is not None or _is_shared_state(parts):
         return True
+    if len(parts) != 1:
+        return parts[0] == _FLAT_SUBDIR
     if _is_solution_doc(parts):
         return True
-    if len(parts) != 1:
-        return False
     path = Path(parts[0])
     return (
         path.name in _FLAT_NAMES

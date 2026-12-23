@@ -18,7 +18,7 @@ from .constants import (
     STATUS_NAME,
     SUMMARY_SECTION,
 )
-from .layout_migrate import migrate_layout, rewrite_dirs
+from .layout_migrate import migrate_layout
 from .layout_model import LayoutPlan, MigrationResult
 from .layout_plan import plan_migration
 from .models import Issue, has_errors
@@ -409,11 +409,9 @@ def _print_results(results: list[tuple[str, str, str]]) -> int:
 
 
 def _print_plan(plan: LayoutPlan) -> int:
-    """Dry-run report: one line per move, conflict, and follow-up edit."""
+    """Dry-run report: one line per move, conflict, and file left alone."""
     for move in plan.moves:
         print(f"would move\t{move.src}\t{move.dest}")
-    for area_dir in rewrite_dirs(plan.moves):
-        print(f"would rewrite\t{area_dir}\tcascade docs to canonical md")
     if not plan.moves:
         for root in plan.empty_roots:
             print(f"would remove\t{root}\tempty directory")
@@ -463,6 +461,9 @@ def run_setup(docs: Path, repo_root: Path) -> int:
     else:
         track = migration.track or current_track(safe_docs)
     areas = {area: track_phase_dir(safe_docs, track, area) for area in AREA_DIRS}
+    if migration.track is None and find_rrr_status_path(safe_docs) is None:
+        # Area dirs for a guessed track would settle it for the next run.
+        areas = {}
     for area, path in areas.items():
         results.append((f"{area} directory", *setup_mkdir(path, repo_root)))
     results.extend(_config_results(safe_docs, repo_root, areas, track, migration))

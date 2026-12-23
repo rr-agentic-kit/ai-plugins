@@ -27,7 +27,6 @@ from .constants import (
 )
 from .layout_model import (
     RANK_DOC,
-    RANK_NESTED,
     WHY_EXISTS,
     WHY_SHARED_DEST,
     WHY_SYMLINK,
@@ -193,7 +192,7 @@ def dest_problem(dest: Path, docs: Path) -> str | None:
 def _twin_names(dest: Path) -> tuple[str, ...]:
     """Every name one cascade doc may have in its area, preferred first.
 
-    The canonical rewrite folds these names into ``{stem}.md``, so two of them in
+    ``--rewrite`` folds these names into ``{stem}.md``, so two of them in
     one directory would cost the user a file.
     """
     if dest.parent.name not in (BUSINESS_DIR, REQUIREMENTS_DIR):
@@ -278,9 +277,6 @@ def plan_migration(docs: Path) -> LayoutPlan:
     candidates = [*loose, *routed, *shared]
     _hold_nested(candidates, docs)
     _mark_dest_problems(candidates, docs)
-    for item in candidates:
-        if is_nested(item.src, docs):
-            item.rank += RANK_NESTED
     candidates.sort(key=lambda item: (item.rank, str(item.src)))
     roots = [source.root for source in sources]
     return LayoutPlan(
