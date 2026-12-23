@@ -1,7 +1,7 @@
-"""Check data against the JSON Schema subset that the rrraw schemas use.
+"""Check data against a subset of JSON Schema.
 
 The installed scripts have PyYAML but no ``jsonschema``. This checker reads the
-same schema files, so a schema stays the only description of its format. It
+schema file itself, so the schema stays the only description of a format. It
 refuses a schema with a keyword it does not know instead of ignoring the rule.
 """
 
@@ -58,17 +58,20 @@ def _show(value: object) -> str:
     """Name a value in a message.
 
     A list or mapping is never printed: a small file of yaml aliases can expand to
-    gigabytes of text.
+    gigabytes of text. ``!!omap`` and ``!!pairs`` give lists of tuples.
     """
     if isinstance(value, dict):
         return "a mapping"
-    if isinstance(value, list):
+    if isinstance(value, list | tuple):
         return "a list"
     if value is None:
         return "null"
     if isinstance(value, bool):
         return str(value).lower()
-    shown = repr(value) if isinstance(value, str) else str(value)
+    try:
+        shown = repr(value) if isinstance(value, str) else str(value)
+    except ValueError:  # an integer above Python's limit for printing
+        return "a huge number"
     return shown if len(shown) <= _SHOWN_CHARS else f"{shown[:_SHOWN_CHARS]}..."
 
 
@@ -86,7 +89,7 @@ def _check_type(value: object, arg: Any, scope: _Scope) -> Iterator[Violation]:
     if any(_TYPES[name](value) for name in names):
         return
     # Unquoted yaml such as 0.1, yes or 2026-01-01 is not a string.
-    unquoted = "string" in names and not isinstance(value, dict | list | None)
+    unquoted = "string" in names and not isinstance(value, dict | list | tuple | None)
     hint = " (quote it)" if unquoted else ""
     yield Violation(
         scope.path, f"must be {' or '.join(names)}, got {_show(value)}{hint}"

@@ -42,7 +42,7 @@
       ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string", "pattern": "^d-[0-9]{3,}$" },
+        "id": { "type": "string", "pattern": "^dec-[0-9]{3,}$" },
         "question": { "$ref": "#/$defs/text" },
         "class": {
           "type": "string",

@@ -91,7 +91,11 @@ def validate_dir(
 ) -> list[Issue]:
     del depth  # ready leaves need a real rank at every depth; kept for CLI contract
     md_items, issues = parse_planning_dir(planning_dir, doc_format=doc_format)
-    if any(issue.code in {"UNSUPPORTED_FORMAT", "STALE_FORMAT"} for issue in issues):
+    format_blocked = any(
+        issue.code in {"UNSUPPORTED_FORMAT", "STALE_FORMAT"} for issue in issues
+    )
+    issues.extend(check_decisions(planning_dir))  # does not need the cascade docs
+    if format_blocked:
         return issues
     # Plan-level cascade walks cross-doc parents into the sibling business
     # area (PRD → ES/BRD). Merge its items so parent resolution sees the
@@ -116,7 +120,6 @@ def validate_dir(
     issues.extend(check_revive(plan_md_items, registry))
     issues.extend(check_baselines(planning_dir, plan_md_items))
     issues.extend(check_execute_slice(planning_dir))
-    issues.extend(check_decisions(planning_dir))
     if require_plan_entry:
         issues.extend(check_plan_entry(planning_dir))
     if json_rows:

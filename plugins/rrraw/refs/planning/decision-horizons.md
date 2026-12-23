@@ -8,7 +8,9 @@
 
 ## Procedure
 
-1. Read `docs/rr/decisions.yaml` if it exists. **Done when:** you know whether the decision is already there. `decided` is final: use `chosen` and do not ask again without new evidence.
+1. Read `docs/rr/decisions.yaml` if it exists. **Done when:** you know whether the decision is already there.
+   - `decided`: use `chosen`; do not ask again without new evidence.
+   - `open` or `assumed`: apply the ask rule again, because the current horizon may have moved. All three conditions hold → set it to `open` and ask.
 2. Set class, `due`, decider and approval from the tables below. **Done when:** every field of the entry has a value.
 3. Apply the ask rule. **Done when:** the decision is asked, or its default is recorded.
 4. Write the entry and run `sh scripts/validate_planning.sh <area dir>`. **Done when:** no `DECISIONS_*` error.
@@ -42,7 +44,10 @@ The track's posture selects the set. Order is left to right. `due` is the horizo
 
 **Current horizon:** the first horizon of the set that the track has not reached yet. No code for the track: `H0` or `B0`.
 
-**Posture:** record it once per track under `postures`, from the posture that **s-prepare** detects (`skills/s-prepare/refs/sequencing.md`):
+**Posture:** record it once per track under `postures`, with the track's first entry. Take it from the first source that exists:
+
+1. The user-confirmed `project_posture.existence` in `session-state.json`: `greenfield` → `greenfield`, `existing` → `brownfield`.
+2. The posture token that **s-prepare** detects for a slice (`skills/s-prepare/refs/sequencing.md`):
 
 | s-prepare token | Record |
 |-----------------|--------|
@@ -50,9 +55,11 @@ The track's posture selects the set. Order is left to right. `due` is the horizo
 | `docs_ahead` | `brownfield` when a running system already exists, else `greenfield` |
 | `conflict` | Nothing. Resolve the conflict first |
 
-Changing a track's posture means giving a new `due` to all its entries.
+A slice token that differs from the recorded posture does not change it: a new surface in an existing product is still on a `brownfield` track. Change a track's posture only when the user confirms it, and then give all its entries a new `due`.
 
 ## Decider and approval
+
+More than one row can fit. Take the first that does, in the order `evidence`, a role, `user`, `agent`.
 
 | `decider` | Decides | `approval` |
 |-----------|---------|------------|
@@ -79,7 +86,7 @@ Otherwise propose a default, record it as `assumed`, and list it under "assumed 
 
 Give 2–3 options, the recommended one first, and say what each one implies (cost, what it rules out, how hard it is to reverse).
 
-**Delivery channels:** prefer `AskQuestion`. When the tool is missing, ask the same options as a numbered list in chat. When nobody can answer (an autonomous run), do not stall: leave the entry `open`, continue with the work that does not depend on it, and name it at close.
+**Delivery channels:** follow the skill's effective `question_mode` when it has one ([challenge-layers.md](challenge-layers.md)). Otherwise prefer `AskQuestion`, and when the tool is missing, ask the same options as a numbered list in chat. When nobody can answer (an autonomous run), do not stall: leave the entry `open`, continue with the work that does not depend on it, and name it at close.
 
 ## File
 
@@ -89,11 +96,11 @@ Skill-owned: skills write it, Task agents (compose, research, challenge) never d
 
 | Field | Rule |
 |-------|------|
-| `id` | `d-NNN`, next free number across all tracks, never reused |
+| `id` | `dec-NNN` (the session log uses `d-NNN`), next free number across all tracks, never reused |
 | `question` | One decision, as a question |
 | `class`, `due`, `decider`, `approval` | Tables above |
 | `default` | The recommended answer; work runs on it while the entry is `assumed`. String, number or boolean |
-| `chosen` | The outcome. `null` until `decided` |
+| `chosen` | The outcome. `null` while `open` or `assumed` |
 | `reversible` | `false` when undoing it later means a rewrite, a data migration or a broken public contract |
 | `status` | See below |
 | `track` | Quoted, e.g. `"0.1"`; must have a posture |
@@ -110,7 +117,7 @@ postures:
   "0.1": greenfield
   "0.2": brownfield
 decisions:
-  - id: d-001
+  - id: dec-001
     question: "Buy the auth service or build sessions ourselves?"
     class: structural
     due: H0
@@ -123,7 +130,7 @@ decisions:
     track: "0.1"
     owner_skill: rr-requirements
     rationale_ref: requirements#r-014
-  - id: d-002
+  - id: dec-002
     question: "What is the product called?"
     class: parametric
     due: H3
@@ -135,7 +142,7 @@ decisions:
     status: assumed
     track: "0.1"
     owner_skill: rr-discovery
-  - id: d-003
+  - id: dec-003
     question: "Which regions may store customer data?"
     class: structural
     due: B1
@@ -147,7 +154,7 @@ decisions:
     status: open
     track: "0.2"
     owner_skill: s-prepare
-  - id: d-004
+  - id: dec-004
     question: "Raise sync retries from 3 to 5? Yes if canary sync failures stay above 1% for a week. Owner: payments lead."
     class: evidence
     due: B2
@@ -166,20 +173,21 @@ decisions:
 | `status` | Meaning | Next |
 |----------|---------|------|
 | `open` | Not settled. Tasks that depend on it wait | `assumed`, `decided`, `superseded` |
-| `assumed` | Work proceeds on `default` | `decided`, `superseded` |
+| `assumed` | Work proceeds on `default` | `open` when the ask rule starts to hold, `decided`, `superseded` |
 | `decided` | The decider settled it; `chosen` holds the outcome, also when it equals `default` | `superseded` |
 | `superseded` | Replaced or no longer relevant | Final |
 
 To change a `decided` entry, set it to `superseded` and add a new entry with a new id. Never delete an entry.
 
-## Boundary with the ledger
+## Boundary with the ledger and the session log
 
 | File | Holds |
 |------|-------|
 | `docs/rr/decisions.yaml` (this ref) | What to decide, when, who decides, and the outcome |
 | `{area}/_state/decision-ledger.yaml` ([decision-ledger.md](decision-ledger.md)) | Why: evidence, rationale graph, `flips_when` |
+| `{area}/_state/session-state.json` `decisions[]` (`goal-anchor.md` of the skill) | What the user said in this session, as a log |
 
-Point from an entry to its reasons with `rationale_ref`; do not write reasons into the backlog.
+Point from an entry to its reasons with `rationale_ref`; do not write reasons into the backlog. When the user settles a backlog entry, log the answer in `decisions[]` as usual, name the `dec-NNN` id in its `text`, and update the entry. The backlog is the current state; the log is never read to override it.
 
 ## Validator surface
 
@@ -192,7 +200,7 @@ Point from an entry to its reasons with `rationale_ref`; do not write reasons in
 | `DECISIONS_DUPLICATE_ID` | Two entries share an `id` |
 | `DECISIONS_POSTURE` | The entry's `track` is not in `postures` |
 | `DECISIONS_DUE` | `due` is not a horizon of the track's posture |
-| `DECISIONS_CHOSEN` | `decided` without a `chosen` |
+| `DECISIONS_CHOSEN` | `decided` without a `chosen`, or `open` / `assumed` with one |
 | `DECISIONS_RATIONALE` | `rationale_ref` does not resolve |
 
-Whether the class, default or decider is well chosen is judgment, never a script FAIL.
+Whether the class, default, decider or approval is well chosen is judgment, never a script FAIL.

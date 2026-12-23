@@ -86,43 +86,68 @@ def _check_due(entry: dict[str, Any], postures: dict[str, str]) -> list[Issue]:
 
 
 def _check_chosen(entry: dict[str, Any]) -> list[Issue]:
-    if entry["status"] != "decided" or entry["chosen"] is not None:
+    status, has_outcome = entry["status"], entry["chosen"] is not None
+    if status == "decided" and not has_outcome:
+        message = "status decided needs a chosen"
+    elif status in {"open", "assumed"} and has_outcome:
+        message = f"chosen must be null while status is {status}"
+    else:
         return []
-    return [
-        Issue.error("DECISIONS_CHOSEN", "status decided needs a chosen", entry["id"])
-    ]
+    return [Issue.error("DECISIONS_CHOSEN", message, entry["id"])]
 
 
-def _find_rationale(ledger_path: Path, rationale_id: str) -> str | None:
-    """Why the rationale does not resolve; None when it does."""
+def _read_rationale_ids(ledger_path: Path) -> tuple[frozenset[object], str | None]:
+    """Rationale ids of a ledger, or no ids and the reason it cannot be read."""
     if not ledger_path.is_file():
-        return f"{ledger_path.name} does not exist"
+        return frozenset(), f"{ledger_path.name} does not exist"
     ledger, problem = _read_yaml(ledger_path)
     if problem is not None:
-        return f"{ledger_path.name} is not valid YAML"
+        return frozenset(), f"{ledger_path.name} is not valid YAML"
     rationales = ledger.get("rationales") if isinstance(ledger, dict) else None
-    if isinstance(rationales, dict) and rationale_id in rationales:
-        return None
-    return f"{ledger_path.name} has no {rationale_id}"
+    return frozenset(rationales if isinstance(rationales, dict) else ()), None
 
 
-def _check_rationale_ref(entry: dict[str, Any], rr: Path) -> list[Issue]:
-    ref = entry.get("rationale_ref")
-    if ref is None:
-        return []
-    area, _, rationale_id = ref.partition("#")
-    track = entry["track"]
-    ledger_path = state_path(rr / track / area, LEDGER_NAME)
-    problem = _find_rationale(ledger_path, rationale_id)
-    if problem is None:
-        return []
+def _check_rationale_refs(entries: list[dict[str, Any]], rr: Path) -> list[Issue]:
+    issues: list[Issue] = []
+    ledgers: dict[Path, tuple[frozenset[object], str | None]] = {}
+    for entry in entries:
+        ref = entry.get("rationale_ref")
+        if ref is None:
+            continue
+        area, _, rationale_id = ref.partition("#")
+        path = state_path(rr / entry["track"] / area, LEDGER_NAME)
+        if path not in ledgers:  # many entries share one ledger: read it once
+            ledgers[path] = _read_rationale_ids(path)
+        known_ids, problem = ledgers[path]
+        if problem is None and rationale_id not in known_ids:
+            problem = f"{path.name} has no {rationale_id}"
+        if problem is not None:
+            message = f"rationale_ref {ref} on track {entry['track']}: {problem}"
+            issues.append(Issue.error("DECISIONS_RATIONALE", message, entry["id"]))
+    return issues
+
+
+def _check_schema(data: object) -> list[Issue]:
+    schema = json.loads(DECISIONS_SCHEMA_PATH.read_text(encoding="utf-8"))
     return [
         Issue.error(
-            "DECISIONS_RATIONALE",
-            f"rationale_ref {ref} on track {track}: {problem}",
-            entry["id"],
+            "DECISIONS_SCHEMA",
+            f"{DECISIONS_NAME} {violation.format()}",
+            _entry_id(data, violation),
         )
+        for violation in check_against_schema(data, schema)
     ]
+
+
+def _cross_check(data: dict[str, Any], rr: Path) -> list[Issue]:
+    """The rules a schema cannot express; ``data`` already passes the schema."""
+    entries: list[dict[str, Any]] = data["decisions"]
+    issues = _check_duplicate_ids(entries)
+    for entry in entries:
+        issues.extend(_check_due(entry, data["postures"]))
+        issues.extend(_check_chosen(entry))
+    issues.extend(_check_rationale_refs(entries, rr))
+    return issues
 
 
 def check_decisions(planning_dir: Path) -> list[Issue]:
@@ -133,31 +158,13 @@ def check_decisions(planning_dir: Path) -> list[Issue]:
     other checks need well-formed entries.
     """
     rr = _rr_dir_for(planning_dir)
-    if rr is None:
+    if rr is None or not (rr / DECISIONS_NAME).is_file():
         return []
-    path = rr / DECISIONS_NAME
-    if not path.is_file():
-        return []
-    data, problem = _read_yaml(path)
+    data, problem = _read_yaml(rr / DECISIONS_NAME)
     if problem is not None:
-        return [
-            Issue.error("DECISIONS_PARSE", f"{path.name} is not valid YAML: {problem}")
-        ]
-    schema = json.loads(DECISIONS_SCHEMA_PATH.read_text(encoding="utf-8"))
-    violations = check_against_schema(data, schema)
-    if violations or not isinstance(data, dict):
-        return [
-            Issue.error(
-                "DECISIONS_SCHEMA",
-                f"{path.name} {violation.format()}",
-                _entry_id(data, violation),
-            )
-            for violation in violations
-        ]
-    entries: list[dict[str, Any]] = data["decisions"]
-    issues = _check_duplicate_ids(entries)
-    for entry in entries:
-        issues.extend(_check_due(entry, data["postures"]))
-        issues.extend(_check_chosen(entry))
-        issues.extend(_check_rationale_ref(entry, rr))
-    return issues
+        message = f"{DECISIONS_NAME} is not valid YAML: {problem}"
+        return [Issue.error("DECISIONS_PARSE", message)]
+    issues = _check_schema(data)
+    if issues or not isinstance(data, dict):
+        return issues
+    return _cross_check(data, rr)
