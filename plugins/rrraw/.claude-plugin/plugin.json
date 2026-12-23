@@ -10,6 +10,7 @@
     "./skills/rr-main/",
     "./skills/rr-discovery/",
     "./skills/rr-requirements/",
+    "./skills/rr-planner/",
     "./skills/rr-builder/",
     "./skills/s-prepare/",
     "./skills/s-ux/",

@@ -153,7 +153,7 @@ decisions:
     reversible: false
     status: open
     track: "0.2"
-    owner_skill: s-prepare
+    owner_skill: rr-planner
   - id: dec-004
     question: "Raise sync retries from 3 to 5? Yes if canary sync failures stay above 1% for a week. Owner: payments lead."
     class: evidence
@@ -165,7 +165,7 @@ decisions:
     reversible: true
     status: assumed
     track: "0.2"
-    owner_skill: s-prepare
+    owner_skill: rr-planner
 ```
 
 ### Status
@@ -180,6 +180,7 @@ decisions:
 The user's answer sets the status:
 
 - Picks an option, or accepts the default, also "for now": `decided`, with that value in `chosen`.
+- Someone other than the listed decider settled it: put them in `decider`.
 - Postpones: `assumed`, with `due` moved to the later horizon the user agrees to. Do not ask again before it.
 
 To change a `decided` entry, set it to `superseded` and add a new entry with a new id. Never delete an entry.

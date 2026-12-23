@@ -54,7 +54,7 @@ Skill owns the close offer. User supplies product judgment and **risk acceptance
 | Risk-accept | Concrete AskQuestion → stamp `dirty-accepted` on named stems; record reasoning |
 | Quality veto | Refuse freeze-by-say-so over open quality debt without risk-accept |
 
-Discover Next Up after BRD freeze → Plan. Plan Next Up after slice freeze → `rr-planner` (How); while the installed plugin does not have it, `rr-builder --prepare`. Mid-chain: goal-likelihood / challenge / reopen work — not freeze-by-default. When open queues block challenge, offer drain first; challenge only after the pre-Task probe passes.
+Discover Next Up after BRD freeze → Plan. Plan Next Up after slice freeze → `rr-planner` (How). How Next Up → `rr-builder` when its check passes; when an `open` decision blocks a task, `rr-planner --decisions`, then `rr-planner --prepare`. Mid-chain: goal-likelihood / challenge / reopen work — not freeze-by-default. When open queues block challenge, offer drain first; challenge only after the pre-Task probe passes.
 
 ## Intake pipeline Next Up
 
