@@ -144,6 +144,9 @@ MINIMAL_EXECUTE_SLICE: dict = {
         "requirement_ids": ["PRD-3.1"],
         "parents": ["PRD-3"],
         "delta_paths": ["deltas/PRD-3.md"],
+        "horizon": "H1",
+        "posture": "greenfield",
+        "metrics": ["checkout completion rate"],
         "architecture_rev": "draft",
         "ac_refs": ["prd.md § Guest checkout AC"],
     },
@@ -181,7 +184,7 @@ def test_execute_slice_passes_with_delta_file(tmp_path: Path) -> None:
         yaml.safe_dump(MINIMAL_EXECUTE_SLICE, sort_keys=False),
         encoding="utf-8",
     )
-    assert error_codes(vp.check_execute_slice(tmp_path)) == set()
+    assert vp.check_execute_slice(tmp_path) == []
 
 
 def test_execute_slice_rejects_path_escape(tmp_path: Path) -> None:

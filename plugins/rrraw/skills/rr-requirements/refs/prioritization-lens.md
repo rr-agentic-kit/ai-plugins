@@ -15,7 +15,7 @@
 | Goals | `primary` / `support` | Not RICE |
 | Requirement leaves | **P1 / P2 / P3** | Priority inside a feature’s full set — `refs/planning/doc-standards/item-schema.md` |
 
-Effort is real only with same-sitting architecture that cites **Effort drivers** ([plan-interview.md](plan-interview.md), [system-design.md](system-design.md)). UI-facing: UX cost drivers required.
+Effort is a size (`S` / `M` / `L` / `XL`) with stated assumptions ([system-design.md](system-design.md)). To rank, compute `(R×I×C)/E` with S=2, M=5, L=8, XL=13. The weights are relative, not days. `XL` also means: propose a split first.
 
 ## On-demand lenses (pick one)
 
@@ -30,13 +30,12 @@ Never run all frameworks in one pass. Ask once which lens if the founder rejects
 ## Anti-patterns
 
 - Shrinking the requirement table to match what ships — use `_status_:` selection instead
-- Fibonacci as sprint capacity theater
+- Effort as sprint capacity theater
 - P0 / MoSCoW on PRD
-- Effort without architecture / without Effort drivers — [system-design.md](system-design.md)
-- Happy-Path Effort (coding-only; ignore UX or integration cost)
+- Effort without assumptions, or coding-only — [system-design.md](system-design.md)
 
 ## Done-when
 
 - Default RICE/RIC applied unless an on-demand lens was explicitly chosen
 - P1–P3 only on requirement leaves
-- Effort gated by architecture pass with Effort drivers cited
+- Every Effort size has assumptions

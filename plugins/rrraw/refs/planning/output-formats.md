@@ -28,7 +28,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
     inbox/                          # parking (not validator input)
       future.md / tech.md / later.md
     slices/                         # global slice kernels (not CoW on open-next)
-      {slice_id}/slice.yaml         # 5-field Execute kernel on slice freeze
+      {slice_id}/slice.yaml         # slice kernel, written on slice freeze
     tasks/                          # global task tree — registry.yaml + {slice_id}/ (not CoW on open-next)
     0.1/                            # current track (every track is version-first)
       business/                     # Discover output
@@ -281,9 +281,11 @@ One file at `{PROJECT_ROOT}/docs/rr/inbox/tech.md`. Same tier as `later.md` / `f
 
 Standards: Plan `refs/doc-standards/constitution.md`, `architecture.md`, `feature-delta.md`, `refs/decision-lite.md`. Not item-graph validators (no `PRD-*` ids required). Skill may humanize prose bodies.
 
-## `slices/{slice_id}/slice.yaml` (5-field Execute kernel)
+## `slices/{slice_id}/slice.yaml` (slice kernel)
 
-Global under `docs/rr/slices/`, like `tasks/`: **never** copy-on-write when opening a next track. The `track` field says which track the slice belongs to. Skill-owned machine handoff on **slice freeze**. **Skip humanize.** Compact — not a PRD dump. Success = pin-complete kernel Execute can fuse code+test from — not PRD section coverage.
+Global under `docs/rr/slices/`, like `tasks/`: **never** copy-on-write when opening a next track. The `track` field says which track the slice belongs to. Skill-owned machine handoff on **slice freeze**. **Skip humanize.** Compact — not a PRD dump. It says what the slice must achieve and what binds it; the How phase decides how.
+
+**Pin-complete** (the one definition; other files link here): the version stamps, `slice_id`, the five prose fields and every pin of the table below are present, and every `delta_paths` entry exists. An empty `delta_paths` or `metrics` list counts as present. A kernel frozen before `horizon`, `posture` and `metrics` existed has none of the three; it is still pin-complete, and the validator only warns. An undecided mechanism, stack or UX-shape does not make a kernel incomplete.
 
 ```yaml
 track: "0.1"
@@ -294,16 +296,19 @@ why: "..."
 capabilities:
   - "..."
 constraints:
-  - "..."   # cite constitution/delta/tech-ADR obligations (mechanism + UX-shape when UI-facing)
+  - "..."   # each cites its source: constitution, delta, ADR, PRD NFR, BRD rule or dec-NNN
 non_goals:
   - "..."
 success_signal: "observable pass/fail"
 pins:
   requirement_ids: [PRD-3.1, PRD-3.2]
   parents: [PRD-3]
-  delta_paths: [deltas/PRD-3.md]   # relative to {track}/solution/; files must exist
+  horizon: H1               # the horizon this slice delivers
+  posture: greenfield       # the track's posture in decisions.yaml
+  metrics: ["checkout completion rate"]   # names from business-case.yaml
+  delta_paths: [deltas/PRD-3.md]   # relative to {track}/solution/; files must exist; [] when none
   constitution_rev: draft   # prefer; dual-read architecture_rev during transition
-  architecture_rev: draft   # optional during transition; draft ≠ missing Decision/Effort drivers
+  architecture_rev: draft   # optional during transition
   ac_refs: ["prd.md § Guest checkout AC"]
 ```
 
@@ -311,12 +316,17 @@ pins:
 |-------|------|
 | `track` / `docs` / `product` | Required stamps from the `requirements/` status at freeze ([baselines.md](baselines.md)) |
 | `slice_id` | Required stable id for this freeze unit. Unique across all tracks. Equals the directory name: one path segment of letters, digits, `.`, `_`, `-`, starting with a letter or digit, no `..`, at most 100 characters |
-| Why / Capabilities / Constraints / Non-goals / Success signal | Required kernel — five fields only for prose obligations; Constraints must cite delta/constitution, not only product goals |
-| `pins` | Requirement ids, parents, delta paths (existing files, relative to `docs/rr/{track}/solution/`), constitution_rev (prefer) and/or architecture_rev (transition), AC refs |
-| Fail freeze | Smell-fail AC without hold; Effort without standing record or Effort drivers; UI-facing without UX-shape; empty `delta_paths` when mechanism needed; shrinking the full requirement table to “match the slice” |
-| Validator (when file present) | Validating `{track}/requirements/` checks every slice of that track: required fields, `slice_id` = directory name, `delta_paths` file existence — `EXECUTE_SLICE_*` codes; judgment owns smell/WWAS |
+| `why` / `capabilities` / `constraints` / `non_goals` / `success_signal` | Required — the five prose fields, no others. Each constraint cites its source: constitution, delta, ADR, PRD NFR, BRD rule or a `dec-NNN` entry |
+| `pins.requirement_ids` / `parents` / `ac_refs` | The selected requirement leaves, their features, and where their AC are |
+| `pins.horizon` | The horizon this slice delivers, from the posture's set ([decision-horizons.md](decision-horizons.md) § Horizons) |
+| `pins.posture` | `greenfield` \| `brownfield`: the track's posture in `docs/rr/decisions.yaml` when the slice was frozen |
+| `pins.metrics` | Names of the metrics in `business-case.yaml` (`north_star`, `input_metrics`, `omtm`) this slice moves; `[]` when none |
+| `pins.delta_paths` | Existing files, relative to `docs/rr/{track}/solution/`; `[]` when no feature-level decision exists yet |
+| `pins.constitution_rev` / `architecture_rev` | `constitution_rev` (prefer) and/or `architecture_rev` (transition) |
+| Fail freeze | `skills/rr-requirements/refs/execute-handoff.md` § Fail freeze when |
+| Validator (when file present) | Validating `{track}/requirements/` checks every slice of that track: required fields, `slice_id` = directory name, `delta_paths` file existence, `horizon` / `posture` / `metrics` — `EXECUTE_SLICE_*` codes. None of those three present → one warning, `EXECUTE_SLICE_LEGACY_PINS`; some present → each missing or invalid one is an error. Judgment owns smell/WWAS and whether the pins are well chosen |
 
-Kernel contract detail: Plan `skills/rr-requirements/refs/execute-handoff.md`. Execute prep = **s-prepare** (builder lane) — Plan has no separate tech-planning ceremony; thin tech ADRs may be completed at prepare. After prepare, implement via **s-coder** (no auto-chain from prepare).
+Kernel contract detail: Plan `skills/rr-requirements/refs/execute-handoff.md`. The How phase settles the open How decisions, then **s-prepare** (builder lane) writes the tasks. After prepare, implement via **s-coder** (no auto-chain from prepare).
 
 ## `inbox/later.md`
 
@@ -427,7 +437,7 @@ Invoke contract: `scripts/session_state.README.md` (run scripts; do not load scr
 
 `preferences.question_mode`: `ask` (default) \| `text` \| `adaptive`. Set via NL during resolve (“adaptive question mode”) or confirm-once persist; legacy `auto` normalizes to `adaptive`; `--text-mode` overrides to `text` for one invocation only ([input-resolution.md](../../skills/rr-requirements/refs/input-resolution.md)). When `adaptive`, skill picks per-question `delivery` per [goal-anchor.md](../../skills/rr-requirements/refs/goal-anchor.md) § Question patterns (not skill `--auto` autonomy).
 
-`preferences.questions_per_cycle`: max **AskQuestion** count per address cycle (default `1`). Set via `--questions-per-cycle N` (`skills/rr-discovery/refs/input-resolution.md`); confirm-once persistence. **Anti-trigger:** does not schedule `--challenge` / re-attest — QPC is batch size only ([challenge-layers.md](challenge-layers.md)).
+`preferences.questions_per_cycle`: max **AskQuestion** count per address cycle. Default when the key is absent: `1` in rr-discovery, `3` in rr-requirements, where an interview round never has more than 3. Set via `--questions-per-cycle N` (each skill's `input-resolution.md`); confirm-once persistence. **Anti-trigger:** does not schedule `--challenge` / re-attest — QPC is batch size only ([challenge-layers.md](challenge-layers.md)).
 
 ### `checkpoint.pending_clarifications[]`
 

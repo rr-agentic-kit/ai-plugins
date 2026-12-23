@@ -193,7 +193,7 @@ _ENUM_REJECTIONS = [
     ("goal-type", "secondary", "goal-type must be primary|support, got 'secondary'"),
     ("impact", "4", "impact must be 0.25|0.5|1|2|3, got '4'"),
     ("confidence", "certain", "confidence must be high|low|medium, got 'certain'"),
-    ("effort", "4", "effort must be 1|13|2|3|5|8, got '4'"),
+    ("effort", "4", "effort must be L|M|S|XL, got '4'"),
 ]
 
 
@@ -211,7 +211,7 @@ _ENUM_ACCEPTED = [
     ("goal-type", ["primary", "support"]),
     ("impact", ["0.25", "0.5", "1", "2", "3"]),
     ("confidence", ["low", "medium", "high"]),
-    ("effort", ["1", "2", "3", "5", "8", "13"]),
+    ("effort", ["S", "M", "L", "XL"]),
 ]
 
 
@@ -228,6 +228,19 @@ def test_validate_item_enums_null_sentinel_is_not_rejected(field):
     issues: list[vp.Issue] = []
     parse_mod._validate_item_enums("PRD-1", {field: "—"}, issues)
     assert issues == []
+
+
+@pytest.mark.parametrize("value", sorted(vp.LEGACY_EFFORT_VALUES))
+def test_old_effort_points_are_a_warning(value):
+    issues: list[vp.Issue] = []
+    parse_mod._validate_item_enums("PRD-1", {"effort": value}, issues)
+    assert issues == [
+        vp.Issue.warn(
+            "EFFORT_LEGACY",
+            f"effort {value} is an old point value; use S|M|L|XL on the next re-score",
+            "PRD-1",
+        )
+    ]
 
 
 def test_parse_planning_dir_reports_doc_prefix_mismatch(tmp_path: Path):

@@ -237,9 +237,10 @@ _NO_ROOT = Path("unused")
 
 
 def _slice_issues(payload: dict[str, Any], delta_root: Path) -> list[ws.Issue]:
-    """Slice issues except the missing-required-fields one."""
+    """Slice issues except missing required fields and the old-kernel warning."""
     issues = ws._check_slice_payload(payload, delta_root, "execute-slice.yaml")
-    return [issue for issue in issues if issue.code != "EXECUTE_SLICE_FIELDS"]
+    ignored = {"EXECUTE_SLICE_FIELDS", "EXECUTE_SLICE_LEGACY_PINS"}
+    return [issue for issue in issues if issue.code not in ignored]
 
 
 def _delta_issues(delta_paths: list[Any], delta_root: Path) -> list[ws.Issue]:
@@ -338,6 +339,72 @@ def test_execute_slice_pins_valid_delta_paths(tmp_path: Path) -> None:
     (tmp_path / "delta.md").write_text("d\n", encoding="utf-8")
     issues = _slice_issues({"pins": {"delta_paths": ["delta.md"]}}, tmp_path)
     assert issues == []
+
+
+_SCOPE_PINS: dict[str, Any] = {
+    "horizon": "B1",
+    "posture": "brownfield",
+    "metrics": ["activation rate"],
+}
+
+
+def _scope_issues(**pins: Any) -> list[tuple[str, str, str | None]]:
+    payload = {"pins": {"delta_paths": [], **pins}}
+    issues = ws._check_slice_payload(payload, _NO_ROOT, "slice.yaml")
+    return [
+        (issue.code, issue.message.removeprefix("slice.yaml pins."), issue.item_id)
+        for issue in issues
+        if issue.code != "EXECUTE_SLICE_FIELDS"
+    ]
+
+
+@pytest.mark.parametrize("metrics", [[], ["activation rate", "weekly saves"]])
+def test_slice_scope_pins_valid(metrics: list[str]) -> None:
+    assert _scope_issues(**{**_SCOPE_PINS, "metrics": metrics}) == []
+
+
+@pytest.mark.parametrize("missing", ["horizon", "posture", "metrics"])
+def test_slice_scope_pins_come_together(missing: str) -> None:
+    pins = {key: value for key, value in _SCOPE_PINS.items() if key != missing}
+    assert _scope_issues(**pins) == [
+        ("EXECUTE_SLICE_PINS", f"{missing} is required", f"pins.{missing}")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("pin", "value", "problem"),
+    [
+        ("posture", "docs_ahead", "must be greenfield|brownfield, got 'docs_ahead'"),
+        ("posture", None, "must be greenfield|brownfield, got None"),
+        (
+            "posture",
+            ["brownfield"],
+            "must be greenfield|brownfield, got ['brownfield']",
+        ),
+        ("horizon", "H1", "must be B0|B1|B2|B3|B4 on brownfield, got 'H1'"),
+        ("horizon", {"B1": 1}, "must be B0|B1|B2|B3|B4 on brownfield, got {'B1': 1}"),
+        ("horizon", None, "must be B0|B1|B2|B3|B4 on brownfield, got None"),
+        ("metrics", None, "must be a list of metric names"),
+        ("metrics", "activation rate", "must be a list of metric names"),
+        ("metrics", ["activation rate", " "], "must be a list of metric names"),
+        ("metrics", [1], "must be a list of metric names"),
+    ],
+)
+def test_slice_scope_pin_values(pin: str, value: object, problem: str) -> None:
+    assert _scope_issues(**{**_SCOPE_PINS, pin: value}) == [
+        ("EXECUTE_SLICE_PINS", f"{pin} {problem}", f"pins.{pin}")
+    ]
+
+
+def test_slice_pin_problems_are_reported_in_one_run() -> None:
+    issues = ws._check_slice_payload(
+        {"pins": {"horizon": "H9", "posture": "greenfield"}}, _NO_ROOT, "slice.yaml"
+    )
+    assert [i.item_id for i in issues if i.code == "EXECUTE_SLICE_PINS"] == [
+        "pins.delta_paths",
+        "pins.metrics",
+        "pins.horizon",
+    ]
 
 
 def test_check_execute_slice_absent_file_is_ok(tmp_path: Path) -> None:

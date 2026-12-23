@@ -60,7 +60,7 @@
         },
         "effort": {
           "type": "string",
-          "enum": ["1", "2", "3", "5", "8", "13"]
+          "enum": ["S", "M", "L", "XL", "1", "2", "3", "5", "8", "13"]
         },
         "supersedes": { "type": "string" },
         "superseded_by": { "type": "string" },

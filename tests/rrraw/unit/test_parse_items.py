@@ -33,7 +33,7 @@ _parent_: — | _kind_: leaf | _spec_: idea | _moscow_: —
 def test_parse_prd_status():
     text = """\
 ## PRD-1.1: Guest checkout
-_parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: 5 | _status_: delivered
+_parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: M | _status_: delivered
 """
     items, issues = vp.parse_markdown(text, "prd.md")
     assert not error_codes(issues)
@@ -43,7 +43,7 @@ _parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active 
 
 _PIPE_STATUS_META = """\
 ## PRD-1.1: Guest checkout
-_parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: 5 | _status_: in_progress | shipped
+_parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: M | _status_: in_progress | shipped
 """
 
 
@@ -142,7 +142,7 @@ _parent_: — | _kind_: leaf | _spec_: idea | _moscow_: —
 def test_invalid_rationale_shape():
     text = """\
 ## PRD-1.1: Guest checkout
-_parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: 5 | _rationale_: rationale-4
+_parent_: PRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: M | _rationale_: rationale-4
 """
     _, issues = vp.parse_markdown(text, "prd.md")
     assert "INVALID_VALUE" in error_codes(issues)

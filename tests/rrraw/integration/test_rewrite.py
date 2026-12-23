@@ -89,7 +89,7 @@ def test_rewrite_yaml_to_md_item_index_prd_rice_column():
     assert "| ID | Parent | Spec | RICE |" in lines
     assert "| PRD-1 | BRD-1 | draft | — |" in lines
     assert (
-        "| PRD-1.1 | PRD-1 | ready | 40% of monthly active users / 2 / medium / 5 |"
+        "| PRD-1.1 | PRD-1 | ready | 40% of monthly active users / 2 / medium / M |"
         in lines
     )
 
@@ -231,7 +231,7 @@ _parent_: MRD-1 | _kind_: leaf | _spec_: ready | _moscow_: Must
 Guest shopper.
 
 ## PRD-1: Guest checkout
-_parent_: BRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: 5
+_parent_: BRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: M
 
 > As a guest, I can complete checkout without an account.
 """,
@@ -423,3 +423,14 @@ def test_rewrite_archives_frd_into_tech_md(tmp_path: Path):
     assert "## Archived from frd.md" in tech
     assert "Guest checkout API" in tech
     assert "Payment tokenization" in tech
+
+
+def test_old_effort_points_survive_rewrite_and_exit_zero(tmp_path: Path, capsys):
+    prd = VALID_FILES["prd.md"].replace("_effort_: M", "_effort_: 13")
+    files = {**VALID_FILES, "prd.md": prd}
+    write_planning(tmp_path, files)
+    assert vp.main([str(tmp_path), "--rewrite"]) == 0
+    assert "_effort_: 13" in (tmp_path / "prd.md").read_text(encoding="utf-8")
+    capsys.readouterr()
+    assert vp.main([str(tmp_path)]) == 0
+    assert "WARN [EFFORT_LEGACY]" in capsys.readouterr().out
