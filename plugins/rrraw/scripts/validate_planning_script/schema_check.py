@@ -15,6 +15,7 @@ from typing import Any
 type Schema = dict[str, Any]
 
 _SHOWN_CHARS = 80
+_DEFS = "$defs"
 
 
 class UnsupportedSchemaError(ValueError):
@@ -173,7 +174,7 @@ _CHECKS: dict[str, Callable[[object, Any, _Scope], Iterator[Violation]]] = {
     "propertyNames": _check_property_names,
     "items": _check_items,
 }
-_ANNOTATIONS = frozenset({"$schema", "$id", "$defs", "title", "description"})
+_ANNOTATIONS = frozenset({"$schema", "$id", _DEFS, "title", "description"})
 
 
 def _check(
@@ -192,14 +193,14 @@ def _check(
 
 def _resolve(ref: object, root: Schema) -> Schema:
     name = ref.removeprefix("#/$defs/") if isinstance(ref, str) else ""
-    target = root.get("$defs", {}).get(name)
+    target = root.get(_DEFS, {}).get(name)
     if ref != f"#/$defs/{name}" or not isinstance(target, dict):
         raise UnsupportedSchemaError(f"$ref {ref!r} is not an entry of #/$defs")
     return target
 
 
 def _subschemas(schema: Schema) -> Iterator[tuple[str, object]]:
-    for keyword in ("$defs", "properties"):
+    for keyword in (_DEFS, "properties"):
         for name, subschema in schema.get(keyword, {}).items():
             yield f"{keyword}/{name}", subschema
     for keyword in ("items", "propertyNames", "additionalProperties"):
