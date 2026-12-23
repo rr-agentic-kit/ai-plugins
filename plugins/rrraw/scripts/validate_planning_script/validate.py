@@ -24,6 +24,7 @@ from .constants import (
     REQUIREMENTS_DIR,
     SESSION_STATE_NAME,
 )
+from .decisions import check_decisions
 from .ledger import check_rationale, load_ledger
 from .models import Issue, Item
 from .parse import parse_planning_dir
@@ -90,7 +91,11 @@ def validate_dir(
 ) -> list[Issue]:
     del depth  # ready leaves need a real rank at every depth; kept for CLI contract
     md_items, issues = parse_planning_dir(planning_dir, doc_format=doc_format)
-    if any(issue.code in {"UNSUPPORTED_FORMAT", "STALE_FORMAT"} for issue in issues):
+    format_blocked = any(
+        issue.code in {"UNSUPPORTED_FORMAT", "STALE_FORMAT"} for issue in issues
+    )
+    issues.extend(check_decisions(planning_dir))  # does not need the cascade docs
+    if format_blocked:
         return issues
     # Plan-level cascade walks cross-doc parents into the sibling business
     # area (PRD → ES/BRD). Merge its items so parent resolution sees the

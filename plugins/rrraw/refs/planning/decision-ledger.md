@@ -12,8 +12,11 @@ This file is **validator input** — unlike `{level}.notes.yaml`. `validate_plan
 |---------|-------|
 | Unclear vs ambiguous input; clarify-before-assume; nuance; goal re-anchor; `decisions[]` / `assumptions[]` in `session-state.json` | [goal-anchor.md](../../skills/rr-requirements/refs/goal-anchor.md) |
 | Evidence records, rationale graph, `flips_when`, burial, reserved ids, re-decision queue | This ref |
+| What to decide, by when, who decides, and the outcome: `docs/rr/decisions.yaml` | [decision-horizons.md](decision-horizons.md) |
 
 Do not put rationale bodies, evidence claims, or `flips_when` in the decision log. Log `type: rationale` / `re_decision` / `revival` / `viability_verdict` as the human-facing pointer (`text` may cite `r-014`); the graph lives here.
+
+The ledger holds **why**: evidence and the rationale graph, per area. The backlog holds **what, when, who and the outcome**, once per project. A backlog entry points here with `rationale_ref: {area}#r-NNN`; the ledger never points back, and neither file copies the other.
 
 Compose never writes this file — same boundary that keeps it out of `session-state.json` and the notes sidecars.
 

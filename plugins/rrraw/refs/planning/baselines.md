@@ -219,13 +219,14 @@ ES `pins: {}`. Child pins the immediate parent only. `doc_rev` must match `statu
 
 **Default (version-first):** every track lives under `docs/rr/{track}/`. Discover cascade → `docs/rr/{track}/business/`; Plan → `docs/rr/{track}/requirements/` (PRD) and `docs/rr/{track}/solution/` (standing docs, deltas). Inbox, tripwire, summary, slices and tasks live at `docs/rr/`. When a next major.minor opens, create `docs/rr/{next}/{area}/` — **not** area-subdir forks.
 
-**Copy-on-write on open-next:** only the track's own areas fork — the docs in `business/`, `requirements/` and `solution/` that the next track edits. Never copy `slices/`, `tasks/`, `inbox/`, `status.yaml` or `agent.plan.md`: they are global, one per project, and a slice or task names its track in a field. Never copy a `_state/` directory as a whole. The next track mints its own `status.yaml` and `session-state.json`, and starts without notes, `raw-history/` and challenge reports. Carry over only what the copied docs point at: their records in `items.json`, and `decision-ledger.yaml` with its `reserved_ids`, so `_rationale_: r-NNN` still resolves and a buried id is never reused.
+**Copy-on-write on open-next:** only the track's own areas fork — the docs in `business/`, `requirements/` and `solution/` that the next track edits. Never copy `slices/`, `tasks/`, `inbox/`, `decisions.yaml`, `status.yaml` or `agent.plan.md`: they are global, one per project, and a slice, task or decision names its track in a field. Never copy a `_state/` directory as a whole. The next track mints its own `status.yaml` and `session-state.json`, and starts without notes, `raw-history/` and challenge reports. Carry over only what the copied docs point at: their records in `items.json`, and `decision-ledger.yaml` with its `reserved_ids`, so `_rationale_: r-NNN` still resolves and a buried id is never reused.
 
 ```
 {PROJECT_ROOT}/docs/
   GLOSSARY.md / ACRONYMS.md  # project domain lexicon (skill-owned; not under rr/; not validator)
   rr/
     status.yaml              # SUMMARY
+    decisions.yaml           # decision backlog (global; not CoW on open-next)
     agent.plan.md            # tripwire
     inbox/                   # future.md / tech.md / later.md
     slices/{slice_id}/       # slice.yaml — 5-field Execute kernel (global; not CoW on open-next)

@@ -12,7 +12,8 @@
 | [agent-config.md](agent-config.md) / [agent.plan.md](agent.plan.md) | Injection + tripwire template |
 | [contracts.md](contracts.md) | Task agent contracts |
 | [success-criteria.md](success-criteria.md) | Static + judgment gates |
-| [decision-ledger.md](decision-ledger.md) | Rationale / evidence ledger |
+| [decision-horizons.md](decision-horizons.md) | What to ask and when: decision classes, horizons, deciders, ask rule; the backlog `docs/rr/decisions.yaml` |
+| [decision-ledger.md](decision-ledger.md) | Rationale / evidence ledger (why) |
 | [progress.md](progress.md) | Verifying phrases + Next Up / risk-accept close |
 | [intake.md](intake.md) | Shared situate + process pipeline (stages 1–7) for `--intake` / `--feature` / `--adhoc` preflight |
 | [doc-standards/](doc-standards/) | Item schema (identity — not SemVer) |
