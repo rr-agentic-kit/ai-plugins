@@ -1374,6 +1374,40 @@ def test_setup_never_settles_an_unclear_track(
         assert not (docs / "rr/0.1").exists()
 
 
+def test_setup_does_not_guess_a_track_into_an_existing_summary(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    docs = _tree(
+        tmp_path,
+        {
+            "plan/prd.md": "# current\n",
+            "rr/0.4/business/brd.md": "# 4\n",
+            "rr/0.5/business/brd.md": "# 5\n",
+            "rr/status.yaml": "phase: plan\n",
+        },
+    )
+    before = _files(docs)
+    for _ in range(2):
+        assert _cli(tmp_path, "--setup") == 1
+        assert "summary status.yaml\tfailed\ttrack is unclear" in (
+            capsys.readouterr().out
+        )
+        after = _files(docs)
+        assert {name: after[name] for name in before} == before
+
+
+def test_setup_writes_the_resolved_track_into_a_summary_without_one(
+    tmp_path: Path,
+) -> None:
+    docs = _tree(
+        tmp_path,
+        {"rr/0.4/plan/prd.md": "# PRD\n", "rr/status.yaml": "phase: plan\n"},
+    )
+    assert _cli(tmp_path, "--setup") == 0
+    assert vp.current_track(docs) == "0.4"
+    assert not (docs / "rr/0.1").exists()
+
+
 def test_setup_finishes_once_the_user_sets_the_track(tmp_path: Path) -> None:
     docs = _tree(
         tmp_path, {"plan/prd.md": "# current\n", "plan/0.5/prd.md": "# next\n"}

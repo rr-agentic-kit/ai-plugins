@@ -79,7 +79,7 @@ Procedure:
 | track is unclear | Write the current track to `docs/rr/status.yaml`, for example `track: "0.1"` |
 | cannot tell which area owns this file | Move it by hand to `business/_state/` or `requirements/_state/` of its track |
 
-Never resolve a conflict for the user by deleting, overwriting or merging a file. `--setup` does not mint a status file where a conflict waits for the same path. While the track is unclear it creates no area directories either.
+Never resolve a conflict for the user by deleting, overwriting or merging a file. `--setup` does not mint a status file where a conflict waits for the same path. While the track is unclear it creates no area directories and writes no summary, because a guess would decide the next run.
 
 The migration also repoints `metadata.output_dir` and note `sidecar` paths inside a moved `session-state.json`. It changes no other content. An old-format doc keeps its format: `--rewrite` on the new directory converts it (`--setup` does that for the current track). Relative links in user docs that pointed at an old directory need a manual fix.
 

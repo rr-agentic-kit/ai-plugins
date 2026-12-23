@@ -19,15 +19,15 @@ from .constants import (
     SUMMARY_SECTION,
 )
 from .layout_migrate import migrate_layout
-from .layout_model import LayoutPlan, MigrationResult
+from .layout_model import WHY_TRACK, LayoutPlan, MigrationResult
 from .layout_plan import plan_migration
+from .layout_scan import DEFAULT_TRACK
 from .models import Issue, has_errors
 from .parse import parse_planning_dir
 from .rewrite import rewrite_planning_dir
 from .workspace import (
     area_owner,
     compute_mint_hash,
-    current_track,
     default_rrr_status,
     default_unfrozen_status,
     ensure_doc_frontmatter,
@@ -208,6 +208,8 @@ def setup_rrr_status(
     track: str = "0.1",
     migration: MigrationResult | None = None,
 ) -> tuple[str, str]:
+    if migration is not None and migration.track is None:
+        return "failed", WHY_TRACK
     path = find_rrr_status_path(docs)
     if path is None:
         path = rrr_status_path(docs)
@@ -225,7 +227,10 @@ def setup_rrr_status(
     if data is None:
         message = issues[0].message if issues else f"invalid {path.name}"
         return "failed", message
-    if fill_rrr_status_missing(data, injection_version):
+    filled_track = not str(data.get("track") or "").strip()
+    if filled_track:
+        data["track"] = track
+    if fill_rrr_status_missing(data, injection_version) or filled_track:
         write_status_yaml(path, data)
         return "fixed", "filled missing keys"
     return "ok", "complete"
@@ -456,14 +461,13 @@ def run_setup(docs: Path, repo_root: Path) -> int:
         # A default minted now would occupy the place of a file still to be moved.
         return _print_results(results)
     results.append(("tasks directory", *setup_mkdir(tasks_dir(safe_docs), repo_root)))
-    if find_rrr_status_path(safe_docs) is not None:
-        track = current_track(safe_docs)
-    else:
-        track = migration.track or current_track(safe_docs)
-    areas = {area: track_phase_dir(safe_docs, track, area) for area in AREA_DIRS}
-    if migration.track is None and find_rrr_status_path(safe_docs) is None:
-        # Area dirs for a guessed track would settle it for the next run.
-        areas = {}
+    track = migration.track or DEFAULT_TRACK
+    # Nothing is written for a guessed track: it would settle it for the next run.
+    areas = {
+        area: track_phase_dir(safe_docs, track, area)
+        for area in AREA_DIRS
+        if migration.track is not None
+    }
     for area, path in areas.items():
         results.append((f"{area} directory", *setup_mkdir(path, repo_root)))
     results.extend(_config_results(safe_docs, repo_root, areas, track, migration))
