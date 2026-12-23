@@ -260,7 +260,7 @@ Business observability is part of requirements:
 - Instrumentation code, Emits task sections and emit checks (S7, S10, S11).
 
 ### S6: s-ux specialist skill
-status: validating
+status: done
 
 depends: S2
 
