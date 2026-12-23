@@ -43,7 +43,7 @@ Load `refs/planning/intake.md`. Run situate; report **stage reached** and **firs
 
 | `project_kind` | `artifact_root` | Notes |
 |----------------|-----------------|-------|
-| `rr` | `docs/rr/tasks/{slice_id}/` | Mint into open slice; Plan docs/deltas already absorbed under stages 2–4 — **not** deferred as task obligations |
+| `rr` | `docs/rr/tasks/{slice_id}/` | Mint into open slice; Plan docs, and any delta that exists, already absorbed under stages 2–4 — **not** deferred as task obligations |
 | `non_rr` | `.ai/tasks/{feature_id}/` | Mirror task + step sidecars; **no** project-root process/control files under `docs/rr/` |
 
 Scratch stays `.ai/review/<runId>/`, `.ai/refactor/<runId>/` regardless of `project_kind`.
@@ -82,9 +82,9 @@ Gate: missing intent/desc → one AskQuestion or stop. On rr, only after stages 
 ### rr
 
 1. Allocate id via `skills/s-prepare/refs/task-template.md` (`docs/rr/tasks/registry.yaml` / max-id under `docs/rr/tasks/`).
-2. Write `{NNNN}.md` under the open slice’s `artifact_root` with **Goal** from user intent; **Steps** grain via prepare grain rules (thin L2 — enough to run plan→…→task-validate).
-3. Body shape + frontmatter cursor fields per task-template. **Obligations cite** absorbed PRD/delta/AC paths — do not invent missing Plan cascade as task-body substitutes for stages 2–4.
-4. Mechanism, stack or UX-shape still open for this task → settle it per `skills/s-prepare/refs/tech-decisions.md` first. It is a How gap, not a reason to go back to rr-requirements.
+2. Mechanism, stack or UX-shape still open for this task → settle it per `skills/s-prepare/refs/tech-decisions.md`. It is a How gap, not a reason to go back to rr-requirements. Still `pending` → stop before the run loop; name the `dec-NNN` and its decider.
+3. Write `{NNNN}.md` under the open slice’s `artifact_root` with **Goal** from user intent; **Steps** grain via prepare grain rules (thin L2 — enough to run plan→…→task-validate).
+4. Body shape + frontmatter cursor fields per task-template. **Obligations cite** absorbed PRD/delta/AC paths — do not invent missing Plan cascade as task-body substitutes for stages 2–4.
 
 ### non_rr
 

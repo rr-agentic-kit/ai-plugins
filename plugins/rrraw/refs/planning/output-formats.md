@@ -285,7 +285,7 @@ Standards: Plan `refs/doc-standards/constitution.md`, `architecture.md`, `featur
 
 Global under `docs/rr/slices/`, like `tasks/`: **never** copy-on-write when opening a next track. The `track` field says which track the slice belongs to. Skill-owned machine handoff on **slice freeze**. **Skip humanize.** Compact — not a PRD dump. It says what the slice must achieve and what binds it; the How phase decides how.
 
-**Pin-complete** (the one definition; other files link here): the version stamps, `slice_id`, the five prose fields and every pin of the table below are present, and every `delta_paths` entry exists. An empty `delta_paths` or `metrics` list counts as present. A kernel frozen before `horizon`, `posture` and `metrics` existed has none of the three; it is still pin-complete, and the validator only warns. An undecided mechanism, stack or UX-shape does not make a kernel incomplete.
+**Pin-complete** (the one definition; other files link here): the version stamps, `slice_id`, the five prose fields and every pin of the table below are present (one of `constitution_rev` / `architecture_rev` is enough), and every `delta_paths` entry exists. An empty `delta_paths` or `metrics` list counts as present. A kernel frozen before `horizon`, `posture` and `metrics` existed has none of the three; it is still pin-complete, and the validator only warns. An undecided mechanism, stack or UX-shape does not make a kernel incomplete.
 
 ```yaml
 track: "0.1"
@@ -404,8 +404,7 @@ Invoke contract: `scripts/session_state.README.md` (run scripts; do not load scr
   "discovery_complete": false,
   "project_posture": {},
   "preferences": {
-    "question_mode": "ask",
-    "questions_per_cycle": 1
+    "question_mode": "ask"
   },
   "viability_stale": {
     "executive-summary": false,
@@ -437,7 +436,7 @@ Invoke contract: `scripts/session_state.README.md` (run scripts; do not load scr
 
 `preferences.question_mode`: `ask` (default) \| `text` \| `adaptive`. Set via NL during resolve (“adaptive question mode”) or confirm-once persist; legacy `auto` normalizes to `adaptive`; `--text-mode` overrides to `text` for one invocation only ([input-resolution.md](../../skills/rr-requirements/refs/input-resolution.md)). When `adaptive`, skill picks per-question `delivery` per [goal-anchor.md](../../skills/rr-requirements/refs/goal-anchor.md) § Question patterns (not skill `--auto` autonomy).
 
-`preferences.questions_per_cycle`: max **AskQuestion** count per address cycle. Default when the key is absent: `1` in rr-discovery, `3` in rr-requirements, where an interview round never has more than 3. Set via `--questions-per-cycle N` (each skill's `input-resolution.md`); confirm-once persistence. **Anti-trigger:** does not schedule `--challenge` / re-attest — QPC is batch size only ([challenge-layers.md](challenge-layers.md)).
+`preferences.questions_per_cycle`: optional, written only when the user sets it. Max **AskQuestion** count per address cycle. Default when the key is absent: `1` in rr-discovery, `3` in rr-requirements, where an interview round never has more than 3. Set via `--questions-per-cycle N` (each skill's `input-resolution.md`); confirm-once persistence. **Anti-trigger:** does not schedule `--challenge` / re-attest — QPC is batch size only ([challenge-layers.md](challenge-layers.md)).
 
 ### `checkpoint.pending_clarifications[]`
 

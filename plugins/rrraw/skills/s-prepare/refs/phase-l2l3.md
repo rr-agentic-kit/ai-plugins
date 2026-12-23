@@ -21,7 +21,7 @@
 ## L2 work (per task)
 
 1. Research code/docs/web as needed for posture. Brownfield code: start from **s-git** `change_context.py overview` (modules, coupling, warnings) and `callers --symbol <path::name>` / `callers --symbol <file>` for the symbols and modules the task will touch, before reading files (contract + install-confirm gate: `skills/s-git/refs/change-context.md`). Greenfield (no source yet) → skip.
-2. Blocked by a `pending_tech` topic → settle it per [tech-decisions.md](tech-decisions.md) before writing the task.
+2. Blocked by a `pending_tech` topic → settle it per [tech-decisions.md](tech-decisions.md) before writing the task. Stays `pending` → skip this task and every task that depends on it.
 3. Write `docs/rr/tasks/{slice_id}/{NNNN}.md`.
 4. Run compatibility gate — FAIL → do not mark `detailed`.
 5. Mark summary row `detailed`; re-check sequencing.
@@ -43,4 +43,4 @@
 
 ## Stop
 
-L2: return after the batch (or after one task if pause requested). L3: prepare complete — **do not** invoke **s-coder**.
+L2: return after the batch (or after one task if pause requested). Tasks left `outlined` because of a `pending` topic → no L3; return the stop in SKILL.md step 4. L3: prepare complete — **do not** invoke **s-coder**.

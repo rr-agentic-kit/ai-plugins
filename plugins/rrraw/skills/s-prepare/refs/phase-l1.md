@@ -23,7 +23,7 @@
 1. Decompose Capabilities into ordered capability atoms (grain rubric).
 2. Allocate global ids; build DAG `depends_on`; run sequencing **Cycle probe** → PASS or FAIL+cycle.
 3. Write `docs/rr/tasks/{slice_id}/task-summary.md`.
-4. Update `pending_tech` topics blocked by L1 order if any.
+4. Fill `blocked_task_ids` of each `pending` topic; add topics the L1 order brings up.
 
 ## Output
 

@@ -151,7 +151,7 @@ For each major decision **in scope**:
 
 **Buyer-perception (T6-1b):** Separate MRD finding when yellow/gray/red present.
 
-**Scope misfiling:** Mechanism at wrong altitude → refile to the backlog (undecided), delta/spine (decided) or PRD outcome — not Plan AC into `inbox/tech.md`.
+**Scope misfiling:** Mechanism at wrong altitude → refile to the backlog (undecided; `target_artifact: backlog`), delta/spine (decided) or PRD outcome — not Plan AC into `inbox/tech.md`.
 
 **Requirement explosion:** Decompose; mechanism goes to the backlog, or to `deltas/<feature-id>.md` when decided.
 

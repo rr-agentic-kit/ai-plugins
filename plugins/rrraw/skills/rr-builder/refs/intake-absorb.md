@@ -50,7 +50,7 @@ AskQuestion = legal pipeline moves only (`refs/planning/intake.md`). Never “sk
 - Situate + first blocking stage reported
 - Either peer-invoked rr-requirements before code with clear Next Up, or stages 1–6 PASS and stage 7 started/offered via [feature.md](feature.md) / [adhoc.md](adhoc.md)
 - No code while stages 2–6 incomplete on rr
-- No builder-owned Plan patching
+- No builder-owned Plan patching (recording a How decision is not: `refs/planning/intake.md` § Anti-triggers)
 
 ## Non-goals
 

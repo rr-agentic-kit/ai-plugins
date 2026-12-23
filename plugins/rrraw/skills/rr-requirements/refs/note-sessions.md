@@ -105,9 +105,9 @@ When Plan enters a level (`docs/rr/{track}/requirements/` `current_level`), **be
 1. Load `{level}.notes.yaml` if present. Mandatory — not optional presentation.
 2. Walk every note:
    - `ready_to_incorporate` → promote into `level_facts` (then items on compose). Do not re-ask notes already in `level_facts`.
-   - `partial` → first questions for that section.
+   - `partial` → first candidates for the next interview round ([plan-interview.md](plan-interview.md)).
    - User may discard (record `type: note_routed`, discarded).
-3. Do not start the rest of the doc-standard questionnaire until parked notes are addressed or explicitly kept as still-unclear.
+3. Do not add other candidates to the round until parked notes are addressed or explicitly kept as still-unclear.
 
 ```mermaid
 flowchart TD

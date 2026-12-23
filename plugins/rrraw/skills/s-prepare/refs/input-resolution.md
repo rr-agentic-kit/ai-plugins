@@ -18,7 +18,10 @@
 3. Constitution INDEX from `docs/rr/{track}/solution/constitution.md` (always-load standing law)
 4. Cited tech ADRs only (on-demand from architecture.md / `adrs/`)
 5. AC refs named in pins
-6. Entries of this `track` in `docs/rr/decisions.yaml` that are due at or before `pins.horizon`, whatever their `owner_skill` (`refs/planning/decision-horizons.md`). No file → none. `decided` → use `chosen`; `assumed` → use `default`; `open` → a topic for the tech gate
+6. Entries of this `track` in `docs/rr/decisions.yaml` (`refs/planning/decision-horizons.md`). No file → none.
+   - `decided` → use `chosen`; `assumed` → use `default`, whatever its `due`
+   - `open`, due at or before `pins.horizon` → a topic for the tech gate. Owned by `rr-requirements` or `rr-discovery` → **stop** and route to that owner: it is a product decision
+   - `open`, due later → leave it
 
 Task files written before the layout migration may cite old paths: resolve them with the table in `refs/planning/output-formats.md` § Tasks; do not edit them.
 

@@ -12,7 +12,8 @@
 2. Tag each with its owning layer (table below) and its decision class. **Done when:** every candidate has both tags.
 3. Route it.
    - `requirements` layer: apply the ask rule. It holds → the next interview round ([plan-interview.md](plan-interview.md)). It does not → record the default as `assumed`.
-   - Any other layer: do what the table says. Do not ask it here, also when the ask rule holds: write the entry as `open` and leave it for its owner.
+   - `business` layer: park it and route to `rr-discovery`.
+   - Any other layer: write the backlog entry and do not ask it here. The ask rule holds → `open`, for its owner to ask. It does not → `assumed`, with a default.
 
    **Done when:** nothing below or above the requirements layer is left in the round.
 4. The user raises a How question themselves → record their answer or preference in the entry (`decided` when they settle it) and return to requirements. **Done when:** the answer is in the backlog, not in the PRD text.

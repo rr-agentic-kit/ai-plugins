@@ -14,7 +14,7 @@ Answer these yourself from the PRD facts, the constitution and the code. Only wh
 2. **Data:** what goes in, what comes out, what must be kept or deleted, and is any of it regulated?
 3. **Access:** which axes are in play (invite / register-tenant / session login / IdP / mailbox OAuth)? Keep them separate ([domain-routing.md](domain-routing.md)).
 4. **Cost risk:** what could make this one size bigger: a migration, a first integration, many user-visible states, a new permission model, an unknown vendor limit?
-5. **Standing law:** which constitution line already binds or forbids something here?
+5. **Standing law:** which constitution line already binds or forbids something here, and what must never happen that no line covers yet?
 
 ## Where an answer goes
 
@@ -22,6 +22,7 @@ Answer these yourself from the PRD facts, the constitution and the code. Only wh
 |--------|---------|
 | Users or the business notice it | Requirement, AC or non-goal in the PRD |
 | It changes the size | One of the feature's **Effort assumptions** |
+| Must hold in every feature, whatever the design | Constitution line (`Binds` / `Prevents`) |
 | Someone has to decide it later | Backlog entry with a `due` |
 | Already decided (constitution, ADR, business case, existing system) | Cite it. Feature-local → [feature-delta.md](doc-standards/feature-delta.md) |
 

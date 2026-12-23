@@ -138,7 +138,7 @@ Update fields when a stage’s done-when passes — **before** looping or stoppi
 First match wins — **next** stage for `scope: next` equivalent within task-run; head of remaining path for `scope: task` / `slice`.
 
 1. **No pin-complete kernel / no `slice_id`** → stop or AskQuestion.
-2. **Missing / incomplete prepare** → stage **prepare** → **s-prepare**.
+2. **Missing / incomplete prepare** → stage **prepare** → **s-prepare**. Stop on `pending` decisions as in [slice-pipeline.md](slice-pipeline.md) cursor step 2.
 3. **`task_plan_done` ≠ `true`** → **plan** (task plan `{NNNN}.plan.md`).
 4. **`build_unit_index` < unit count** → **build** for current unit.
 5. **All units built and `task_refactor_done` ≠ `true`** → **refactor** (task diff scope; see below).

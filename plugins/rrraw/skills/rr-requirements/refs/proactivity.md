@@ -71,7 +71,7 @@ Runs **after** stage-exit (Gate 6), Gate 7, and `refs/planning/success-criteria.
 
 1. Run the sweep (trigger 4).
 2. **One pass** over remaining gaps (missing non-goal, smell-fail AC without hold, Effort without assumptions, compose `sections_incomplete`, open queue, **standing red flag / Discover-reopen candidate open**, **auto-reflection not run this transition**).
-3. Surface at most a handful of questions; user may accept **non-viability** gaps.
+3. Surface at most one round of questions ([plan-interview.md](plan-interview.md)); user may accept **non-viability** gaps.
 4. **Max one fix cycle** — re-compose once if user supplies fixes.
 5. Then skill writes `session-state.json` only.
 

@@ -10,7 +10,12 @@
 
 ## Spine test (INDEX)
 
-Record only decisions that would **diverge if two units built independently**, or that set a **global interaction / design-system baseline** every UI feature must honor — as **one-liners** in the INDEX.
+Record only law that **already holds** and that would **diverge if two units built independently** — as **one-liners** in the INDEX:
+
+- Product non-negotiables, and what Discover or the business case fixes (**Inherited**).
+- Technology or UX baselines that are already decided: an accepted ADR, the running system, a `decided` backlog entry.
+
+A new stack, mechanism or design-system choice is not made here. It goes to the backlog ([altitude-router.md](../altitude-router.md)). When the How phase has decided it and it binds every feature, `--change` adds the line.
 
 | Marker | Meaning |
 |--------|---------|

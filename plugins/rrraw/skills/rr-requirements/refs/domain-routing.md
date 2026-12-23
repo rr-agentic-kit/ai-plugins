@@ -20,7 +20,7 @@ Present **one row per constituent decision**. Columns = surfaces **actually in p
 
 After user approval, place items and tags per the table. Do not persist the table as a separate artifact.
 
-**Plan rule:** Product AC and WWAS live on PRD. Standing invariants → `architecture.md` (+ constitution). Feature mechanism → `deltas/<feature-id>.md` once decided, else a backlog entry ([altitude-router.md](altitude-router.md)); the mechanism cells below follow the same rule. `docs/rr/inbox/tech.md` is Discover parking only — do not route Plan AC/ADR there.
+**Plan rule:** Product AC and WWAS live on PRD. Standing invariants → `constitution.md`; tech ADRs → `architecture.md`. Feature mechanism → `deltas/<feature-id>.md` once decided, else a backlog entry ([altitude-router.md](altitude-router.md)); the mechanism cells below follow the same rule. `docs/rr/inbox/tech.md` is Discover parking only — do not route Plan AC/ADR there.
 
 ## Example 1 — GDPR / privacy
 

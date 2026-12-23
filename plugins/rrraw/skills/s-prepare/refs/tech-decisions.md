@@ -4,7 +4,7 @@
 
 ## Inventory (always)
 
-List the decision *topics* the slice needs: stack, integration, data model, migration, boundaries, feature mechanism, and UX-shape for user-facing features. Start from the backlog entries loaded at resolve, then add what the tasks need and nobody recorded. Record on `task-summary.md` as `pending_tech`:
+List the decision *topics* the slice needs: stack, integration, data model, migration, boundaries, feature mechanism, and UX-shape for user-facing features. Start from the backlog entries loaded at resolve, then add what the tasks need. Before adding a topic, check all backlog entries of the track; never record a decision twice. Record on `task-summary.md` as `pending_tech`:
 
 | Field | Meaning |
 |-------|---------|
@@ -15,11 +15,11 @@ List the decision *topics* the slice needs: stack, integration, data model, migr
 ## Settle a topic
 
 1. Look for an existing answer: constitution, cited ADR, pinned delta, `decided` entry, live code. Found → cite it; `resolved`.
-2. None → class, `due`, default and ask rule per `refs/planning/decision-horizons.md`. The ask rule holds → ask with 2–3 options. It does not → proceed on the default. Write the outcome to the backlog entry; add one when missing.
-3. `open` with nobody to answer → `pending`; it blocks only the tasks in `blocked_task_ids`. Detail the others.
-4. Record a settled design where implementers look: tech choice → `ADR-n` when forced (below); feature mechanism or UX-shape → `docs/rr/{track}/solution/deltas/<feature-id>.md` (`skills/rr-requirements/refs/doc-standards/feature-delta.md`). Cite the file from the task. Do not edit the frozen `slice.yaml`.
+2. None → class, `due`, default and ask rule per `refs/planning/decision-horizons.md`. For a slice, read *current horizon* as `pins.horizon`. The ask rule holds → ask with 2–3 options. It does not → proceed on the default. Write the outcome to the backlog entry; add one when missing.
+3. `open` with nobody to answer → `pending`. Detail the tasks that do not depend on it; then prepare stops (SKILL.md step 4).
+4. Record a settled design where implementers look: tech choice → `ADR-n` when forced (below); feature mechanism or UX-shape → `docs/rr/{track}/solution/deltas/<feature-id>.md` (`skills/rr-requirements/refs/doc-standards/feature-delta.md`). Cite the file from the task. A topic that runs on an assumed default counts as `resolved`: cite its `dec-NNN` and put the detail in the task's Steps, not in a delta. Do not edit the frozen `slice.yaml`.
 
-**Done when:** every topic is `resolved`, or `pending` with the tasks it blocks.
+**Done when:** every topic is `resolved` or `pending`. L1 fills `blocked_task_ids` once the tasks have ids.
 
 An answer that would change scope, an AC or the constitution is a product gap: stop and route it to **rr-requirements**. A missing mechanism, stack or UX-shape is not.
 

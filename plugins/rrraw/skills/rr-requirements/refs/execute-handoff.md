@@ -20,13 +20,13 @@ Primary Plan freeze = **selected story/phase slice**, not the whole PRD. Whole-P
 
 ## Mint (`docs/rr/slices/{slice_id}/slice.yaml`)
 
-1. Check the Fail-freeze table. **Done when:** no row applies.
-2. Pick the `slice_id`. Slices are global: it is unique across tracks and equals the directory name; `track` names the track. If the path exists with another `track`, pick a new `slice_id`.
-3. Write the kernel per the field table in `refs/planning/output-formats.md` § `slices/{slice_id}/slice.yaml`: five prose fields, version stamps, `slice_id`, `pins`. **Done when:** the kernel is pin-complete as defined there.
-4. Set the three phase pins:
+1. Pick the `slice_id`. Slices are global: it is unique across tracks and equals the directory name; `track` names the track. If the path exists with another `track`, pick a new `slice_id`.
+2. Settle the three phase pins:
    - `pins.posture`: the track's posture from `postures` in `docs/rr/decisions.yaml`. Not recorded yet → record it first (`refs/planning/decision-horizons.md` § Horizons).
    - `pins.horizon`: the horizon this slice delivers, from that posture's set. Usually the current horizon.
    - `pins.metrics`: the metric names from `business-case.yaml` (`north_star`, `input_metrics`, `omtm`) this slice moves. `[]` only when it moves none; then `why` says why the slice is still worth it.
+3. Check the Fail-freeze table. **Done when:** no row applies.
+4. Write the kernel per the field table in `refs/planning/output-formats.md` § `slices/{slice_id}/slice.yaml`: five prose fields, version stamps, `slice_id`, `pins`. **Done when:** the kernel is pin-complete as defined there.
 5. Run `sh scripts/validate_planning.sh docs/rr/{track}/requirements`. **Done when:** no `EXECUTE_SLICE_*` or `DECISIONS_*` error.
 6. Stamp `docs/rr/{track}/requirements/_state/status.yaml` `slice:` (`refs/planning/baselines.md`).
 7. Report: the slice path, the assumed defaults it rests on, and the **open How decisions** (backlog entries of other owners due at or before `pins.horizon`, plus the UX-shape of user-facing features when undecided).
@@ -45,8 +45,9 @@ Thin ≠ hollow. A slice is hollow when its success signal cannot be observed, o
 |-----------|--------|
 | Smell-fail AC without explicit hold | Refuse |
 | Selected feature without an Effort size, or with a size and no assumptions | Refuse — propose both ([system-design.md](system-design.md)) |
-| `pins.horizon`, `pins.posture` or `pins.metrics` missing | Refuse — set them (Mint step 4) |
-| `open` backlog entry with `owner_skill: rr-requirements`, due at or before the slice's horizon | Refuse — settle it, or the user postpones it |
+| `pins.horizon`, `pins.posture` or `pins.metrics` not settled | Refuse — settle them (Mint step 2) |
+| `open` backlog entry with `owner_skill` `rr-requirements` or `rr-discovery`, due at or before `pins.horizon` | Refuse — settle it (`rr-discovery` entries there), or the user postpones it |
+| Undecided choice that is structural, or that an Effort assumption rests on, with no `dec-NNN` entry | Refuse — record it first; it may stay undecided |
 | Constraints that only restate product goals. Each cites its source: constitution, delta, ADR, PRD NFR, BRD rule or `dec-NNN` | Refuse |
 | Slice shrinks/deletes the full requirement table | Refuse — selection is `_status_:` only |
 | Hollow slice | Refuse |
@@ -59,7 +60,7 @@ Thin ≠ hollow. A slice is hollow when its success signal cannot be observed, o
 
 ## Undecided is fine, unrecorded is not
 
-Stack, mechanism and UX-shape may be undecided at freeze. A choice that is structural, or that an Effort assumption rests on, must be in the backlog. `delta_paths: []` is normal when no feature-level decision exists yet.
+Stack, mechanism and UX-shape may be undecided at freeze, as long as the backlog has the choice. `delta_paths: []` is normal when no feature-level decision exists yet.
 
 `constitution_rev` / `architecture_rev` may be `draft`. What the constitution already says still binds. Quiet unfreeze while refining the standing layer is forbidden — use conscious unfreeze / lock-target paths.
 

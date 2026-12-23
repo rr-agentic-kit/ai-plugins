@@ -2,7 +2,7 @@
 
 **Owner:** Linguistic anti-patterns checklist for requirements and WWAS AC before slice freeze.
 
-**Load when:** `ac-smell` todo; pre-freeze gate; challenge targeting AC.
+**Load when:** `exit-gates` todo; pre-freeze gate; challenge targeting AC.
 
 **Layer:** Smells tier — always-on, fast, inline/gate table. **Not** `--challenge` (`refs/planning/challenge-layers.md`). Freeze bar (smell-clean ≠ freeze-ready): [execute-handoff.md](execute-handoff.md).
 
