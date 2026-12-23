@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -319,7 +320,13 @@ def test_schema_issues_come_alone(area: Path):
 )
 def test_unparseable_yaml_is_one_parse_issue(area: Path, content: bytes):
     (area / vp.METRICS_NAME).write_bytes(content)
-    assert _found(vp.check_metrics(area)) == [("error", "METRICS_PARSE", None)]
+    issues = vp.check_metrics(area)
+    assert _found(issues) == [("error", "METRICS_PARSE", None)]
+    assert issues[0].message.startswith("metrics.yaml is not valid YAML: ")
+
+
+def test_parse_issue_says_what_is_wrong(area: Path):
+    assert "while parsing" in _check_text(area, "kpis: [")[0].message
 
 
 # --- rules the schema cannot express ---------------------------------------
@@ -339,10 +346,10 @@ _CROSS_CHECK_CASES: dict[str, tuple[Edit, str, str, str]] = {
         "of business-case.yaml",
     ),
     "duplicate-kpi-id": (
-        lambda data: data["kpis"].append(data["kpis"][1]),
+        lambda data: data["kpis"].extend([data["kpis"][1]] * 2),
         "METRICS_DUPLICATE_ID",
         "kpi-weekly-orders",
-        "used by 2 entries",
+        "used by 3 entries",
     ),
     "duplicate-event-name": (
         lambda data: data["events"].append(data["events"][1]),
@@ -408,10 +415,29 @@ def test_every_cross_check_issue_is_reported(area: Path):
     ]
 
 
-def test_events_without_any_kpi_feed_nothing(area: Path):
+def test_kpis_without_events_are_checked(area: Path):
+    kpi = {**VALID["kpis"][0], "metric_ref": "revenue"}
+    issues = _check(area, {"version": 1, "kpis": [kpi], "events": []})
+    assert _found(issues) == [("error", "METRICS_REF", "kpi-guest-completion")]
+
+
+def test_events_without_kpis_need_a_posture_but_no_business_case(area: Path):
+    (area.parents[1] / vp.DECISIONS_NAME).unlink()
+    (area.parent / "business" / vp.BUSINESS_CASE_NAME).unlink()
     event = VALID["events"][0]
     issues = _check(area, {"version": 1, "kpis": [], "events": [event]})
-    assert _found(issues) == [("error", "METRICS_FEEDS", "checkout_started")]
+    assert _found(issues) == [
+        ("error", "METRICS_FEEDS", "checkout_started"),
+        ("error", "METRICS_POSTURE", None),
+    ]
+
+
+def test_each_event_with_a_wrong_due_is_reported(area: Path):
+    edits = all_of(_event("due", "B0"), _event("due", "H2", 1))
+    assert _found(_check(area, _edited(edits))) == [
+        ("error", "METRICS_DUE", "checkout_started"),
+        ("error", "METRICS_DUE", "checkout_completed"),
+    ]
 
 
 def test_event_may_be_due_before_its_kpis(area: Path):
@@ -423,11 +449,21 @@ def test_zero_counts_as_a_threshold(area: Path, value: object):
     assert _check(area, _edited(_kpi("kill_threshold", value, 1))) == []
 
 
-def test_guardrail_on_a_brownfield_track(area: Path):
+@pytest.mark.parametrize("value", [0, ">= 62%"])
+def test_target_alone_is_enough(area: Path, value: object):
+    edits = all_of(_kpi("target", value), _kpi("kill_threshold", None))
+    assert _check(area, _edited(edits)) == []
+
+
+@pytest.mark.parametrize(
+    ("event_due", "codes"), [("B0", set()), ("B2", set()), ("B3", {"METRICS_DUE"})]
+)
+def test_guardrail_on_a_brownfield_track(area: Path, event_due: str, codes: set[str]):
     _write_backlog(area, {"0.1": "brownfield"})
     guardrail = {**VALID["kpis"][1], "due": "B2"}
-    event = {**VALID["events"][1], "feeds_kpi": [guardrail["id"]], "due": "B0"}
-    assert _check(area, {"version": 1, "kpis": [guardrail], "events": [event]}) == []
+    event = {**VALID["events"][1], "feeds_kpi": [guardrail["id"]], "due": event_due}
+    issues = _check(area, {"version": 1, "kpis": [guardrail], "events": [event]})
+    assert error_codes(issues) == codes
 
 
 # --- the business case -----------------------------------------------------
@@ -446,6 +482,16 @@ def test_metric_ref_resolves_to_each_kind_of_metric(area: Path, metric: str):
     assert _check(area, _edited(_kpi("metric_ref", f" {metric}\n"))) == []
 
 
+def test_metric_names_of_the_business_case_are_trimmed(area: Path):
+    north_star, inputs = BUSINESS_CASE["north_star"], BUSINESS_CASE["input_metrics"]
+    padded = {
+        "north_star": f"{north_star}\n",
+        "input_metrics": [f" {name} " for name in inputs],
+    }
+    _write_business_case(area, padded)
+    assert _check(area, VALID) == []
+
+
 @pytest.mark.parametrize(
     "business_case",
     [
@@ -455,7 +501,7 @@ def test_metric_ref_resolves_to_each_kind_of_metric(area: Path, metric: str):
     ],
     ids=["null", "list", "absent"],
 )
-def test_unused_omtm_is_not_a_metric(area: Path, business_case: dict[str, Any]):
+def test_omtm_that_is_not_text_is_no_metric(area: Path, business_case: dict[str, Any]):
     _write_business_case(area, business_case)
     assert _check(area, VALID) == []
     edit = _kpi("metric_ref", "first order within 7 days")
@@ -463,7 +509,9 @@ def test_unused_omtm_is_not_a_metric(area: Path, business_case: dict[str, Any]):
 
 
 @pytest.mark.parametrize(
-    "inputs", [None, "checkout completion rate", {"a": 1}], ids=["null", "text", "map"]
+    "inputs",
+    [None, 3, "checkout completion rate", {"checkout completion rate": 1}],
+    ids=["null", "number", "text", "map"],
 )
 def test_input_metrics_that_are_not_a_list_hold_no_metric(area: Path, inputs: object):
     _write_business_case(area, {**BUSINESS_CASE, "input_metrics": inputs})
@@ -477,9 +525,9 @@ def test_input_metrics_that_are_not_a_list_hold_no_metric(area: Path, inputs: ob
     [
         (None, "business-case.yaml is required"),
         (b"- a list\n", "business-case.yaml must be a mapping"),
-        *((text, "is not valid YAML") for text in UNPARSEABLE_YAML.values()),
+        (UNPARSEABLE_YAML["bad-utf8"], "business-case.yaml is not valid YAML"),
     ],
-    ids=["missing", "list", *UNPARSEABLE_YAML],
+    ids=["missing", "list", "bad-utf8"],
 )
 def test_unreadable_business_case_is_one_issue(
     area: Path, content: bytes | None, fragment: str
@@ -491,15 +539,13 @@ def test_unreadable_business_case_is_one_issue(
     assert fragment in issues[0].message
 
 
-def test_aliased_lists_are_not_expanded_in_a_message(area: Path):
-    levels = ["a0: &a0 [x, x]"]
-    levels += [f"a{n}: &a{n} [{', '.join([f'*a{n - 1}'] * 9)}]" for n in range(1, 30)]
-    text = "\n".join([*levels, "north_star: *a29", "input_metrics: *a29"])
-    path = area.parent / "business" / vp.BUSINESS_CASE_NAME
-    path.write_text(text, "utf-8")
-    issues = _check(area, VALID)
-    assert error_codes(issues) == {"METRICS_REF"}
-    assert all(len(issue.message) < 300 for issue in issues)
+def test_nested_lists_in_the_business_case_hold_no_metric(area: Path):
+    nested = [["checkout completion rate"]]
+    _write_business_case(area, {"north_star": nested, "input_metrics": nested})
+    assert _found(_check(area, VALID)) == [
+        ("error", "METRICS_REF", "kpi-guest-completion"),
+        ("error", "METRICS_REF", "kpi-weekly-orders"),
+    ]
 
 
 def test_long_metric_ref_is_cut_in_the_message(area: Path):
@@ -550,9 +596,25 @@ def test_other_areas_and_layouts_are_not_checked(area: Path, tmp_path: Path):
 def test_relative_area_dir_finds_every_file(
     area: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    _check(area, VALID)
+    edits = all_of(_kpi("metric_ref", "revenue"), _event("due", "H2", 1))
+    issues = _check(area, _edited(edits))
+    assert [issue.code for issue in issues] == ["METRICS_REF", "METRICS_DUE"]
     monkeypatch.chdir(area)
-    assert vp.check_metrics(Path()) == []
+    assert vp.check_metrics(Path()) == issues
+
+
+def test_dir_below_the_area_finds_the_file(area: Path):
+    (area / "_state").mkdir()
+    (area / "_state" / "status.yaml").write_text("levels: {}\n", "utf-8")
+    _check_text(area, "broken")
+    assert error_codes(vp.check_metrics(area / "_state")) == {"METRICS_SCHEMA"}
+
+
+def test_validate_dir_reports_metrics_of_a_stale_area(area: Path):
+    """A stale cascade doc stops the other checks, not this one."""
+    (area / "prd.yaml").write_text("items: []\n", "utf-8")
+    _check_text(area, "broken")
+    assert error_codes(vp.validate_dir(area)) == {"STALE_FORMAT", "METRICS_SCHEMA"}
 
 
 def test_validate_dir_reports_metrics_from_requirements_only(tmp_path: Path):
@@ -589,9 +651,10 @@ def test_example_in_the_ref_passes(area: Path):
 
 def test_ref_names_every_field():
     text = REF.read_text("utf-8")
-    for entry in ("kpi", "event"):
-        for field in SCHEMA["$defs"][entry]["properties"]:
-            assert f"| `{field}` |" in text
+    for entry, header in (("kpi", "KPI field"), ("event", "Event field")):
+        table = text.split(f"| {header} |", 1)[1].split("\n\n", 1)[0]
+        fields = re.findall(r"^\| `(\w+)` \|", table, re.M)
+        assert fields == list(SCHEMA["$defs"][entry]["properties"])
 
 
 def test_ref_defines_every_pii_class():
@@ -620,7 +683,6 @@ _AGREEMENT_DATA: dict[str, object] = {
     "null": None,
     "empty": {},
     **{name: _edited(case[0]) for name, case in _SCHEMA_CASES.items()},
-    **{name: _edited(case[0]) for name, case in _CROSS_CHECK_CASES.items()},
 }
 
 

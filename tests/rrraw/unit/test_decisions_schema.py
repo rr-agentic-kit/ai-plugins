@@ -607,7 +607,7 @@ def test_checker_agrees_with_jsonschema(data: object):
     [
         *(1, 1.0, True, False, 0, None),
         *("a", " a", ""),
-        *([], ["a", 1]),
+        *([], ["a"], ["a", 1]),
         *({"a": 1}, {"b": 1}, {"a": 2, "b": "x"}),
     ],
     ids=repr,
@@ -616,6 +616,11 @@ def test_checker_agrees_with_jsonschema_on_each_keyword(
     data: object, schema: dict[str, Any]
 ):
     assert_agrees_with_jsonschema(data, schema)
+
+
+def test_list_that_is_too_short_is_one_violation():
+    messages = [v.message for v in check_against_schema(["a"], {"minItems": 2})]
+    assert messages == ["must have at least 2 item(s)"]
 
 
 @pytest.mark.parametrize(
