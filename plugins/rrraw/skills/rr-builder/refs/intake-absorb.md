@@ -41,7 +41,7 @@ AskQuestion = legal pipeline moves only (`refs/planning/intake.md`). Never “sk
 
 | Block | Offer |
 |-------|-------|
-| Docs gap / dual-lens / cohesion | peer `rr-requirements` `--intake` / `--change` / `--challenge` |
+| Docs gap / product decision / cohesion | peer `rr-requirements` `--intake` / `--change` / `--challenge` |
 | Discover reopen | `rr-discovery` |
 | Ready 1–6 | continue `--feature` (default) or `--adhoc` (urgent); same session OK |
 

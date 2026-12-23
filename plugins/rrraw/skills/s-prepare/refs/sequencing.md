@@ -10,7 +10,7 @@ Canonical tokens (persist on summary / session): `greenfield` | `brownfield` | `
 |-------|--------|-----------------|
 | `greenfield` | No/minimal application code for pinned capabilities | Foundations (module/skeleton, contracts, migrations) → capability atoms → wiring/UI. Never schedule “integrate with X” before X exists in tree or as an earlier task. Prefer first real seam over doc-only prep. |
 | `brownfield` | Code implements behavior not in Plan/ADRs (code ahead of docs) | **Code wins for mechanism discovery** — reverse-derive tech ADRs and steps from live paths/symbols; mark `doc_drift:` on summary; do not invent a parallel greenfield redesign. Sequence against actual call graph. |
-| `docs_ahead` | Kernel + deltas clear; code absent for that surface | Follow docs/ADR order; cite planned paths; first tasks may mint files. |
+| `docs_ahead` | Kernel clear (deltas and ADRs may still be missing); code absent for that surface | Follow docs/ADR order; cite planned paths; first tasks may mint files. |
 | `conflict` | Code and docs contradict on mechanism | Stop or AskQuestion: adopt code (update ADR) vs adopt docs (task rewrites code). Do not silently average. Text-mode: same options. |
 
 ## DAG rules

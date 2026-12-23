@@ -8,9 +8,9 @@ Execute needs capability atoms, real dependencies, cited tech ADRs, and a PR map
 
 ## What
 
-Owns tech-decision gate (lazy tech ADR), L1 ordered summary, L2 task detail, L3 PR division. Artifacts: global task registry + per-slice task folder.
+Owns the tech-decision gate (open stack, mechanism and UX-shape decisions of the slice; lazy tech ADRs), L1 ordered summary, L2 task detail, L3 PR division. Artifacts: global task registry + per-slice task folder.
 
-**Out of scope:** product PRD/constitution/DEC; application code; forge PR open.
+**Out of scope:** product scope, AC and constitution; application code; forge PR open.
 
 ## When
 
@@ -28,7 +28,7 @@ Owns tech-decision gate (lazy tech ADR), L1 ordered summary, L2 task detail, L3 
 
 ## Philosophy
 
-- **Lazy tech ADRs** — mint only when L1/L2 would invent mechanism
+- **Decide late, on record** — a slice may arrive with How decisions still open; settle them from the backlog, and mint an ADR only when L1/L2 would invent mechanism
 - **Code wins on brownfield mechanism** — reverse-derive; do not redesign against live call graph
 - **Stop after L3** — prepare ≠ implement
 - **Global task ids** — monotonic across slices via registry
@@ -45,11 +45,11 @@ Resolve execute-slice kernel + posture (greenfield / brownfield / docs_ahead / c
 
 ### Clarify
 
-AskQuestion (or text-mode same options) for irreversible tech forks and L1 validation (DAG, grain, requirement map, posture). L2 batches by default; pause after each L2 only when parent requests.
+AskQuestion (or text-mode same options) for structural decisions that are due now and hard to reverse, and for L1 validation (DAG, grain, requirement map, posture). L2 batches by default; pause after each L2 only when parent requests.
 
 ### Output
 
-Per-slice task-summary + numbered task files; optional forced tech ADRs under `docs/rr/{track}/solution/`.
+Per-slice task-summary + numbered task files; tech ADRs and feature deltas under `docs/rr/{track}/solution/` when a decision needed one; updated `docs/rr/decisions.yaml`.
 
 ### Close
 

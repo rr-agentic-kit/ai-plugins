@@ -1,16 +1,27 @@
 # Tech decisions (lazy ADR)
 
-**Audience:** Tech-decision gate (before/alongside L1–L2). Product DEC/constitution stay **rr-requirements**.
+**Audience:** Tech-decision gate (before/alongside L1–L2); also **rr-builder** when it details a task outside a full prepare. Settles the How decisions a slice arrives with. Product scope and constitution stay **rr-requirements**.
 
 ## Inventory (always)
 
-List **technical** decision *topics* needed for the slice: stack, integration, data model, migration, boundaries. Record on `task-summary.md` as `pending_tech`:
+List the decision *topics* the slice needs: stack, integration, data model, migration, boundaries, feature mechanism, and UX-shape for user-facing features. Start from the backlog entries loaded at resolve, then add what the tasks need and nobody recorded. Record on `task-summary.md` as `pending_tech`:
 
 | Field | Meaning |
 |-------|---------|
-| `topic` | Short decision name |
+| `topic` | Short decision name, with its `dec-NNN` id when it has a backlog entry |
 | `blocked_task_ids` | Global ids that cannot detail without the decision |
 | `status` | `pending` \| `forced` \| `resolved` |
+
+## Settle a topic
+
+1. Look for an existing answer: constitution, cited ADR, pinned delta, `decided` entry, live code. Found → cite it; `resolved`.
+2. None → class, `due`, default and ask rule per `refs/planning/decision-horizons.md`. The ask rule holds → ask with 2–3 options. It does not → proceed on the default. Write the outcome to the backlog entry; add one when missing.
+3. `open` with nobody to answer → `pending`; it blocks only the tasks in `blocked_task_ids`. Detail the others.
+4. Record a settled design where implementers look: tech choice → `ADR-n` when forced (below); feature mechanism or UX-shape → `docs/rr/{track}/solution/deltas/<feature-id>.md` (`skills/rr-requirements/refs/doc-standards/feature-delta.md`). Cite the file from the task. Do not edit the frozen `slice.yaml`.
+
+**Done when:** every topic is `resolved`, or `pending` with the tasks it blocks.
+
+An answer that would change scope, an AC or the constitution is a product gap: stop and route it to **rr-requirements**. A missing mechanism, stack or UX-shape is not.
 
 ## When to persist `ADR-n`
 
@@ -25,18 +36,19 @@ When forced:
 
 ## AskQuestion
 
-Only for load-bearing **irreversible** forks. Prefer AskQuestion; text-mode lists the same options and continues without stalling.
+Only when the ask rule holds. Prefer AskQuestion; text-mode lists the same options and continues without stalling.
 
 ## Ownership
 
 | Layer | Owner |
 |-------|--------|
-| Product constitution / DEC / UX-shape | **rr-requirements** |
-| Build-blocking tech ADR gaps for this slice | **s-prepare** (lazy mint) |
+| Product scope, AC, constitution | **rr-requirements** |
+| Open How decisions of this slice: stack, mechanism, UX-shape, tech ADR gaps | **s-prepare** (lazy) |
 | Implement | **s-coder** (later) |
 
 ## Non-goals
 
 - Pre-pass dump of every possible ADR
-- Product mechanism inventing (belongs in deltas)
+- Changing product scope or AC
+- Deciding topics no task of this slice needs
 - Opening PRs

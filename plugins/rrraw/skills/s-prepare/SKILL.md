@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## Purpose
 
-Turn a pin-complete `slice.yaml` (execute-slice kernel) into buildable task artifacts under `docs/rr/tasks/` so a later builder run can execute each task without inventing PRD intent, stack/mechanism, or tech law. Tracks and **lazy-writes** tech ADRs. Does **not** implement code.
+Turn a pin-complete `slice.yaml` (execute-slice kernel) into buildable task artifacts under `docs/rr/tasks/` so a later builder run can execute each task without inventing PRD intent, stack/mechanism, or tech law. Settles the open How decisions the slice needs (stack, mechanism, UX-shape) and **lazy-writes** tech ADRs. Does **not** implement code.
 
 ## When to use
 
@@ -22,7 +22,7 @@ Turn a pin-complete `slice.yaml` (execute-slice kernel) into buildable task arti
 
 | Need | Use instead |
 |------|-------------|
-| Product PRD / constitution / DEC / UX-shape | **rr-requirements** |
+| Product scope, requirements, AC, constitution | **rr-requirements** |
 | Implement / refactor application source | **s-coder** |
 | Open PR/MR or pipeline debug | **s-ci** |
 
@@ -49,8 +49,8 @@ TodoWrite `merge: false` with ids `resolve`, `tech`, `l1`, `l2`, `l3` when the r
 
 **Delivery channels:** Prefer AskQuestion for load-bearing irreversible forks and L1 validation. Text-mode: same options as prose; do not stall waiting for a widget.
 
-1. **resolve** — Load [input-resolution.md](refs/input-resolution.md). Load kernel (explicit path preferred; pathless → one `kernel_path` or stop). Read pinned deltas, constitution INDEX, cited ADRs, AC refs. Classify **posture** token per [sequencing.md](refs/sequencing.md). Missing freeze → stop / **rr-requirements**. **Already-prepared probe:** read only `task-summary.md` frontmatter and the targeted row(s) (`task_id` when the parent passes one, else all rows); `prepare_status: complete` and every targeted row `detailed` or `done` with a `pr_group` → report one line (`already prepared`, ids, statuses) and **stop** — do not re-run tech/l1/l2/l3. Done: session payload emitted (`kernel_path`, `slice_id`, `track`, `posture`, `pins`, `pending_tech`) per input-resolution Output, or the already-prepared stop.
-2. **tech** — Inventory topics and apply mint rules per [tech-decisions.md](refs/tech-decisions.md). List `pending_tech` on summary. AskQuestion only for irreversible forks. Done: pending list and/or forced ADRs written.
+1. **resolve** — Load [input-resolution.md](refs/input-resolution.md). Load kernel (explicit path preferred; pathless → one `kernel_path` or stop). Read pinned deltas, constitution INDEX, cited ADRs, AC refs, and the decision backlog entries due for this slice. Classify **posture** token per [sequencing.md](refs/sequencing.md). Missing freeze → stop / **rr-requirements**. **Already-prepared probe:** read only `task-summary.md` frontmatter and the targeted row(s) (`task_id` when the parent passes one, else all rows); `prepare_status: complete` and every targeted row `detailed` or `done` with a `pr_group` → report one line (`already prepared`, ids, statuses) and **stop** — do not re-run tech/l1/l2/l3. Done: session payload emitted (`kernel_path`, `slice_id`, `track`, `posture`, `pins`, `pending_tech`) per input-resolution Output, or the already-prepared stop.
+2. **tech** — Inventory topics and apply mint rules per [tech-decisions.md](refs/tech-decisions.md). List `pending_tech` on summary. AskQuestion only when the ask rule holds. Done: every topic has a default, a decision, or a `pending` row that names the tasks it blocks.
 3. **l1** — Decompose capabilities into ordered capability atoms ([task-grain.md](refs/task-grain.md), [phase-l1.md](refs/phase-l1.md)). Allocate global ids via [task-template.md](refs/task-template.md) Id allocation (stdout→value). Write `task-summary.md` ([summary-template.md](refs/summary-template.md)). Run [sequencing.md](refs/sequencing.md) Cycle probe. **Pause** for L1 validation (AskQuestion or text-mode) — pass only if: Cycle probe PASS; every row grain-PASS; every row has `requirement_ids` or an explicit prep unlock; posture token noted on summary. Done: validated ordered summary or stop on reject.
 4. **l2** — Detail tasks in dependency order ([phase-l2l3.md](refs/phase-l2l3.md)): research; write `{NNNN}.md` ([task-template.md](refs/task-template.md)); pass [compatibility-gate.md](refs/compatibility-gate.md); mark summary `detailed`. **Default: batch** remaining outlined tasks (`batch_l2: true`). Pause after each L2 only when parent sets `batch_l2: false` / `pause_each_l2`. Compatibility-gate still runs per task before `detailed`. Done: all L1 tasks detailed or stop on gate fail.
 5. **l3** — PR division into summary + frontmatter `pr_group` ([pr-division.md](refs/pr-division.md)). Done when: every detailed task has `pr_group`; summary PR map written; `prepare_status: complete`. **Stop** — do not chain **s-coder**.

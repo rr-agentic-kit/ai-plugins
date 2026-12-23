@@ -84,6 +84,7 @@ Gate: missing intent/desc → one AskQuestion or stop. On rr, only after stages 
 1. Allocate id via `skills/s-prepare/refs/task-template.md` (`docs/rr/tasks/registry.yaml` / max-id under `docs/rr/tasks/`).
 2. Write `{NNNN}.md` under the open slice’s `artifact_root` with **Goal** from user intent; **Steps** grain via prepare grain rules (thin L2 — enough to run plan→…→task-validate).
 3. Body shape + frontmatter cursor fields per task-template. **Obligations cite** absorbed PRD/delta/AC paths — do not invent missing Plan cascade as task-body substitutes for stages 2–4.
+4. Mechanism, stack or UX-shape still open for this task → settle it per `skills/s-prepare/refs/tech-decisions.md` first. It is a How gap, not a reason to go back to rr-requirements.
 
 ### non_rr
 

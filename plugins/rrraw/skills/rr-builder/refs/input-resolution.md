@@ -2,7 +2,7 @@
 
 **Audience:** Every `rr-builder` invocation. Normalize before orchestrate, intake, feature, adhoc, or handoff.
 
-Shared flag meanings: [`../../refs/shared/params.md`](../../../refs/shared/params.md) · Autonomy: [`../../refs/shared/auto-policy.md`](../../../refs/shared/auto-policy.md). Commits: **Read** `skills/s-git/refs/commit.md` whenever **effective `commit`** for executors or parent-owned commits.
+Shared flag meanings: `refs/shared/params.md` · Autonomy: `refs/shared/auto-policy.md`. Commits: **Read** `skills/s-git/refs/commit.md` whenever **effective `commit`** for executors or parent-owned commits.
 
 ## Declared defaults (orchestrate / feature / adhoc)
 
@@ -229,7 +229,7 @@ When `lane: refactor`, normalize per `skills/s-refactor/refs/input-resolution.md
 
 ## Prepare path
 
-When `lane: prepare` or orchestrate stage **prepare**, resolve `docs/rr/slices/{slice_id}/slice.yaml` into `payload.prepare`. Only an old `docs/rr/{track}/plan/execute-slice.yaml` exists → the project is not migrated: stop and point at `refs/planning/setup.md` § Migrate an older layout. Task files written before the migration may cite old paths; resolve them with the table in `refs/planning/output-formats.md` § Tasks, do not edit them. Nested skill owns posture + task tree.
+When `lane: prepare` or orchestrate stage **prepare**, resolve `docs/rr/slices/{slice_id}/slice.yaml` into `payload.prepare`. Only an old `docs/rr/{track}/plan/execute-slice.yaml` exists → the project is not migrated: stop and point at `refs/planning/setup.md` § Migrate an older layout. Task files written before the migration may cite old paths; resolve them with the table in `refs/planning/output-formats.md` § Tasks; do not edit them. Nested skill owns posture + task tree.
 
 ```yaml
 prepare:
@@ -277,7 +277,7 @@ merge: null | { method: default | squash, pull: true, wait_base_ci: true }
 - Manual gate declined / user declines continue
 - `--merge` and `--smerge` together → stop: `one merge method flag`
 - Request is clearly **rr-requirements** or **s-ci**-only → redirect per [anti-overlap.md](anti-overlap.md)
-- Orchestrate with no pin-complete kernel / no `slice_id` → stop or AskQuestion
+- Orchestrate with no pin-complete kernel (`refs/planning/output-formats.md`) / no `slice_id` → stop or AskQuestion. Open How decisions are not a stop: stage **prepare** settles them
 - Hard stop from stage failure / validate FAIL / endless review max-epochs without clear exit (do not chain further under `step` / `task` / `slice`)
 - Feature / adhoc mode after task-validate done-when — do not chain to slice-validate / delivered
 - Intake stage-3 block — do not code; peer-invoke rr-requirements/rr-discovery

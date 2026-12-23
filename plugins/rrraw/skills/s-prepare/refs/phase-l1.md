@@ -31,7 +31,7 @@
 |----------|----------|
 | `task-summary.md` with outlined rows | yes |
 | Updated `registry.yaml` `next_id` | yes if ids minted |
-| Forced `ADR-n` only if L1 order invents mechanism otherwise | optional |
+| Forced `ADR-n` or feature delta only if L1 order invents mechanism otherwise | optional |
 
 ## Stop
 

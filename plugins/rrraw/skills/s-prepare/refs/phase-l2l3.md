@@ -15,13 +15,13 @@
 ## Load (phase must Read)
 
 1. Summary + kernel pins for the active task’s `requirement_ids`
-2. Cited ADRs / code paths for mechanism
+2. Cited ADRs / feature deltas / `dec-NNN` entries / code paths for mechanism
 3. Injected refs
 
 ## L2 work (per task)
 
 1. Research code/docs/web as needed for posture. Brownfield code: start from **s-git** `change_context.py overview` (modules, coupling, warnings) and `callers --symbol <path::name>` / `callers --symbol <file>` for the symbols and modules the task will touch, before reading files (contract + install-confirm gate: `skills/s-git/refs/change-context.md`). Greenfield (no source yet) → skip.
-2. Force-mint ADR if blocked by `pending_tech` and irreversible.
+2. Blocked by a `pending_tech` topic → settle it per [tech-decisions.md](tech-decisions.md) before writing the task.
 3. Write `docs/rr/tasks/{slice_id}/{NNNN}.md`.
 4. Run compatibility gate — FAIL → do not mark `detailed`.
 5. Mark summary row `detailed`; re-check sequencing.
