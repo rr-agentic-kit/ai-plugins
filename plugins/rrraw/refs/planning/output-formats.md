@@ -303,7 +303,7 @@ pins:
 | Fail freeze | Smell-fail AC without hold; Effort without standing record or Effort drivers; UI-facing without UX-shape; empty `delta_paths` when mechanism needed; shrinking the full requirement table to “match the slice” |
 | Validator (when file present) | Required-field + `delta_paths` file existence — `EXECUTE_SLICE_*` codes; judgment owns smell/WWAS |
 
-Kernel contract detail: Plan `skills/rr-planner/refs/execute-handoff.md`. Execute prep = **s-prepare** (builder lane) — Plan has no separate tech-planning ceremony; thin tech ADRs may be completed at prepare. After prepare, implement via **s-coder** (no auto-chain from prepare).
+Kernel contract detail: Plan `skills/rr-requirements/refs/execute-handoff.md`. Execute prep = **s-prepare** (builder lane) — Plan has no separate tech-planning ceremony; thin tech ADRs may be completed at prepare. After prepare, implement via **s-coder** (no auto-chain from prepare).
 
 ## `later.md`
 
@@ -412,7 +412,7 @@ Invoke contract: `scripts/session_state.README.md` (run scripts; do not load scr
 
 `from_code_evidence`: `null` until `--from-code` research; then a structured summary of codebase findings (what shipped, actors if inferable, problem signals, constraints, domain language, reflection notes). Skill-owned. Merge only contradiction clarifications into `checkpoint.pending_clarifications`. Cite in cascade inheritance; do not invent market/TAM from package names (`skills/rr-discovery/refs/from-code.md`).
 
-`preferences.question_mode`: `ask` (default) \| `text` \| `adaptive`. Set via NL during resolve (“adaptive question mode”) or confirm-once persist; legacy `auto` normalizes to `adaptive`; `--text-mode` overrides to `text` for one invocation only ([input-resolution.md](../../skills/rr-planner/refs/input-resolution.md)). When `adaptive`, skill picks per-question `delivery` per [goal-anchor.md](../../skills/rr-planner/refs/goal-anchor.md) § Question patterns (not skill `--auto` autonomy).
+`preferences.question_mode`: `ask` (default) \| `text` \| `adaptive`. Set via NL during resolve (“adaptive question mode”) or confirm-once persist; legacy `auto` normalizes to `adaptive`; `--text-mode` overrides to `text` for one invocation only ([input-resolution.md](../../skills/rr-requirements/refs/input-resolution.md)). When `adaptive`, skill picks per-question `delivery` per [goal-anchor.md](../../skills/rr-requirements/refs/goal-anchor.md) § Question patterns (not skill `--auto` autonomy).
 
 `preferences.questions_per_cycle`: max **AskQuestion** count per address cycle (default `1`). Set via `--questions-per-cycle N` (`skills/rr-discovery/refs/input-resolution.md`); confirm-once persistence. **Anti-trigger:** does not schedule `--challenge` / re-attest — QPC is batch size only ([challenge-layers.md](challenge-layers.md)).
 
@@ -479,13 +479,13 @@ After compose agent draft: orchestrating skill runs `skills/rr-discovery/refs/co
 
 ## Adapter rules
 
-1. Overwrite confirm: `skills/rr-planner/refs/cascade.md` per-level discovery step 8. Skip the prompt when `--input` implied refresh.
+1. Overwrite confirm: `skills/rr-requirements/refs/cascade.md` per-level discovery step 8. Skip the prompt when `--input` implied refresh.
 2. Always write `session-state.json` on stop or level completion for resume (include `raw_history_path`, `project_posture` once confirmed, `viability[]`, `note_sessions`, `composed_docs` paths). Skill is the only writer of this file — **via `scripts/session_state.sh` mutators** (or equivalent atomic JSON write), not full-file editor dumps into context. Skill is also the only writer of `decision-ledger.yaml`, `status.yaml`, `agent.plan.md`, and `future.md`.
 3. Compose writes/merges `items.json`. Skill reads it; skill does not write it. Compose reads `reserved_ids` from the ledger and never re-mints those ids. Compose writes frontmatter `track` / `doc_rev` / `pins`; skill mints `status.yaml` after freeze.
 4. Append a raw-history turn after every Q&A; do not wait for stage-exit. Skill owns `raw-history/`.
-5. Write/append `{level}.notes.yaml` when an off-level answer is parked; do not put parked prose in item headings. Skill owns sidecars; prune: `skills/rr-planner/refs/note-sessions.md`. Next-track notes while `next` is open go to that track's sidecar, not `future.md`.
+5. Write/append `{level}.notes.yaml` when an off-level answer is parked; do not put parked prose in item headings. Skill owns sidecars; prune: `skills/rr-requirements/refs/note-sessions.md`. Next-track notes while `next` is open go to that track's sidecar, not `future.md`.
 6. Research and challenge reports are standalone `.md` files, not merged into cascade docs. Skill persists those reports from findings JSON. Challenge overwrites `{stem}.challenge.report.md` for the challenged stem only (worklist, not history).
 7. Compose writes human cascade docs (`{level}.md` only). Document bodies never travel through chat. Research/challenge still return findings JSON. Compose does not write `status.yaml` / `agent.plan.md` / `future.md`. After compose persist, the skill dirties that doc’s `challenge.status` when it was `clean-shallow`, `clean-deep`, legacy `clean`, or `dirty-accepted`.
 8. After compose Task: parse slim receipt → if clarifications, ask and re-invoke → else read `items.json` to refresh `item_registry` → Gate 3 static ([success-criteria.md](success-criteria.md)). FAIL blocks `final_status: ok`. Sidecars, `future.md`, and `agent.plan.md` are not validator input.
-9. Pause skips pre-save (`skills/rr-planner/refs/proactivity.md`). Freeze is a `frozen_levels` update plus a docs-patch mint in phase `status.yaml` (+ summary refresh), not a second write of the doc (`skills/rr-planner/refs/cascade.md`, [baselines.md](baselines.md)).
+9. Pause skips pre-save (`skills/rr-requirements/refs/proactivity.md`). Freeze is a `frozen_levels` update plus a docs-patch mint in phase `status.yaml` (+ summary refresh), not a second write of the doc (`skills/rr-requirements/refs/cascade.md`, [baselines.md](baselines.md)).
 10. First compose: write phase `status.yaml`, refresh `rrr-status.yaml`, emit `docs/rr/agent.plan.md`, sync the one-liner on existing root SoT, set `claude_config_version` ([agent-config.md](agent-config.md)).

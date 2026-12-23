@@ -37,7 +37,7 @@ AskQuestion before each stage when `drive: manual`; lane/mode ambiguity once; in
 
 | Mode | Trigger | Behavior |
 |------|---------|----------|
-| **Intake** | `--intake` (or NL idea / coverage / “build X” on rr that needs docs/pipeline) | Walk stages 1→7 per [intake-absorb.md](intake-absorb.md); peer planner SKILL for 2–4 when needed; may continue to `--feature` / `--adhoc` when unblocked |
+| **Intake** | `--intake` (or NL idea / coverage / “build X” on rr that needs docs/pipeline) | Walk stages 1→7 per [intake-absorb.md](intake-absorb.md); peer rr-requirements SKILL for 2–4 when needed; may continue to `--feature` / `--adhoc` when unblocked |
 | **Feature** | `--feature` (or NL planned implement when pipeline already clear) | Pipeline preflight → mint/detail if needed → run `drive` × `scope=task` until task-validate ([feature.md](feature.md)); hard stop — no slice-validate/delivered. Refuse if rr stages 2–4 FAIL → Next Up `--intake` |
 | **Adhoc** | `--adhoc` (or NL urgent/unplanned implement when pipeline already clear) | Same runner as feature via [adhoc.md](adhoc.md) urgency wrap; same gates. Refuse if rr stages 2–4 FAIL → Next Up `--intake` |
 | **Orchestrate** | `--auto` / `--manual` / `--next` / `--step` / `--task` / `--slice`, or **no** explicit lane/`--intake`/`--feature`/`--adhoc` flag | Resolve slice/task cursor → run drive×scope loop ([slice-pipeline.md](slice-pipeline.md)) |
@@ -49,7 +49,7 @@ AskQuestion before each stage when `drive: manual`; lane/mode ambiguity once; in
 
 | Signal | Mode | `payload.mode` | `payload.lane` / stage |
 |--------|------|----------------|------------------------|
-| `--intake` | intake | `intake` | situate → peer planner for 2–4 → … per intake-absorb |
+| `--intake` | intake | `intake` | situate → peer rr-requirements for 2–4 → … per intake-absorb |
 | `--feature` | feature | `feature` | planned mint + task run after preflight; see Feature mode below |
 | `--adhoc` | adhoc | `adhoc` | urgent mint + task run after preflight; see Adhoc mode below |
 | Drive/scope flags and/or no lane/`--intake`/`--feature`/`--adhoc` flag | orchestrate | `orchestrate` | resolve `builder_stage` via cursor |
@@ -80,7 +80,7 @@ Procedure SoT: [intake-absorb.md](intake-absorb.md) + shared `refs/planning/inta
 |------|--------|
 | Drive/scope | Omit until continuing into feature/adhoc run; then default `auto` × forced `task` |
 | Lanes | Incompatible with any lane flag → stop: `intake incompatible with lane flags` |
-| Peer | Stages 2–4 via peer `skills/rr-planner/SKILL.md` (Task or Read SKILL + purpose) — not planner refs |
+| Peer | Stages 2–4 via peer `skills/rr-requirements/SKILL.md` (Task or Read SKILL + purpose) — not rr-requirements refs |
 | Intent | Missing title/desc → one AskQuestion or stop |
 | Code | Only after stages 1–6 PASS |
 
@@ -94,7 +94,7 @@ Top-level path (not a lane handoff). Procedure SoT: [feature.md](feature.md).
 | Scope | Forced `task` — reject `--slice` / `--next` / `--step` with one-line stop |
 | Lanes | Incompatible with any lane flag → stop: `feature incompatible with lane flags` |
 | Intent | Missing title/desc → one AskQuestion or stop |
-| Preflight | rr stages 2–4 FAIL → stop + Next Up `--intake` / peer planner (do not mint-to-code) |
+| Preflight | rr stages 2–4 FAIL → stop + Next Up `--intake` / peer rr-requirements (do not mint-to-code) |
 | Payload | `payload.feature` (see Output payload) |
 
 ```yaml
@@ -203,7 +203,7 @@ When `lane: refactor`, normalize per `skills/s-refactor/refs/input-resolution.md
 |-------|---------|
 | Explicit `execute-slice.yaml` / kernel path | `payload.prepare.kernel_path` |
 | `docs/plans/*.md` with implement intent | `payload.plan_path` (orchestrate still prefers task tree under `docs/rr/tasks/`) |
-| Cascade dir with `status.yaml` only, no prepare/implement | `OUT_OF_SCOPE` → **rr-planner** |
+| Cascade dir with `status.yaml` only, no prepare/implement | `OUT_OF_SCOPE` → **rr-requirements** |
 
 ## Natural language (no lane flag → orchestrate, intake, feature, or adhoc)
 
@@ -272,12 +272,12 @@ merge: null | { method: default | squash, pull: true, wait_base_ci: true }
 - `--fix` and `--ci` together (under `--review`)
 - `--endless` and `--ci` together (under `--review`)
 - `--feature` / `--adhoc` / `--intake` with missing intent/desc and user declines AskQuestion
-- `--feature` / `--adhoc` on rr when stages 2–4 FAIL (route intake / peer planner)
+- `--feature` / `--adhoc` on rr when stages 2–4 FAIL (route intake / peer rr-requirements)
 - No lane/mode and user declines AskQuestion
 - Manual gate declined / user declines continue
 - `--merge` and `--smerge` together → stop: `one merge method flag`
-- Request is clearly **rr-planner** or **s-ci**-only → redirect per [anti-overlap.md](anti-overlap.md)
+- Request is clearly **rr-requirements** or **s-ci**-only → redirect per [anti-overlap.md](anti-overlap.md)
 - Orchestrate with no pin-complete kernel / no `slice_id` → stop or AskQuestion
 - Hard stop from stage failure / validate FAIL / endless review max-epochs without clear exit (do not chain further under `step` / `task` / `slice`)
 - Feature / adhoc mode after task-validate done-when — do not chain to slice-validate / delivered
-- Intake stage-3 block — do not code; peer-invoke planner/discovery
+- Intake stage-3 block — do not code; peer-invoke rr-requirements/rr-discovery

@@ -4,7 +4,7 @@ This document explains where every file in this plugin came from, what was remov
 
 ## Why a copy and not a split
 
-rr-discovery and rr-planner share fourteen `refs/planning/*` files, three planning agents and three scripts with rr-builder. Planner also reads several files from inside discovery's folder. Splitting them in place would have meant rewriting rrraw's main pipeline. A copy keeps rrraw stable and lets this plugin cut much harder than rrraw could. The cost is drift: the copies don't follow rrraw automatically (see [Keeping in sync](#keeping-in-sync)).
+rr-discovery and rr-requirements share fourteen `refs/planning/*` files, three planning agents and three scripts with rr-builder. rr-requirements also reads several files from inside discovery's folder. Splitting them in place would have meant rewriting rrraw's main pipeline. A copy keeps rrraw stable and lets this plugin cut much harder than rrraw could. The cost is drift: the copies don't follow rrraw automatically (see [Keeping in sync](#keeping-in-sync)).
 
 ## Where the PM role stops
 
@@ -17,7 +17,7 @@ The cut follows Marty Cagan's four product risks:
 | Usability (can people use it) | Designer | The PM states the **UX-shape** (flows, states, patterns); visual design is out |
 | Feasibility (can we build it, how, at what cost) | Engineering | Out. Handed off as questions; Effort comes back with provenance |
 
-That matches the common working split in which the PM defines the why and the what and engineering decides the how. One practical consequence: rrraw's planner wouldn't accept a RICE Effort score without an architecture pass in the same sitting, which is engineering work. Here, Effort is an input from engineering, recorded as `eng:<who>/<YYYY-MM-DD>`. Features rank on R×I×C until it arrives, and a slice can't freeze without it.
+That matches the common working split in which the PM defines the why and the what and engineering decides the how. One practical consequence: rrraw's rr-requirements wouldn't accept a RICE Effort score without an architecture pass in the same sitting, which is engineering work. Here, Effort is an input from engineering, recorded as `eng:<who>/<YYYY-MM-DD>`. Features rank on R×I×C until it arrives, and a slice can't freeze without it.
 
 Sources:
 
@@ -58,7 +58,7 @@ Verdicts: **KEEP** = copied, with renames only. **STRIP** = copied, then enginee
 | `refs/expert-panel.md`, `refs/goal-anchor.md` | STRIP (light) | SRE error-budget example and "repo scan" wording removed |
 | `refs/challenge-method.md`, `refs/compose-prose.md`, `refs/interview-method.md`, `refs/strategy-lenses.md`, `refs/gtm-framing.md` | KEEP | Already PM-only |
 
-### pm-planner ← skills/rr-planner
+### pm-planner ← skills/rr-requirements
 
 | File | Verdict | What changed |
 |------|---------|--------------|
@@ -109,7 +109,7 @@ Tests live in `tests/product-manager/`. They were copied from `tests/rrraw/` for
 ## Known gaps
 
 - **Cursor dependency:** Cursor manifests can't declare that `humanizer` is required, so Cursor users install it by hand.
-- **Drift:** fixes made to rrraw's discovery, planner, shared refs or validator don't flow here automatically.
+- **Drift:** fixes made to rrraw's discovery, requirements, shared refs or validator don't flow here automatically.
 - **Validator value name:** extraction drafts still carry `maturity: code-extraction`, because the validator checks that exact value. The docs call it an "extraction draft".
 - **No ship tracking:** this plugin doesn't record whether a slice shipped. That belongs to engineering's toolchain.
 
@@ -117,7 +117,7 @@ Tests live in `tests/product-manager/`. They were copied from `tests/rrraw/` for
 
 When rrraw changes something this plugin copied:
 
-1. List what changed: `git log --stat -- plugins/rrraw/skills/rr-discovery plugins/rrraw/skills/rr-planner plugins/rrraw/refs/planning plugins/rrraw/agents/planning plugins/rrraw/scripts/validate_planning_script plugins/rrraw/scripts/session_state_cli.py plugins/rrraw/scripts/mint_compose_ids.py`.
+1. List what changed: `git log --stat -- plugins/rrraw/skills/rr-discovery plugins/rrraw/skills/rr-requirements plugins/rrraw/refs/planning plugins/rrraw/agents/planning plugins/rrraw/scripts/validate_planning_script plugins/rrraw/scripts/session_state_cli.py plugins/rrraw/scripts/mint_compose_ids.py`.
 2. Find the target file using the provenance tables above. Skip anything marked DROP.
 3. Port the PM-relevant part only, applying the same strip rules: no stack, architecture, mechanism, git, CI, tasks or cost estimation.
 4. For validator changes, port them into `scripts/pm_validate/` and copy the matching tests into `tests/product-manager/`, keeping the `pm_` module names.

@@ -1,6 +1,6 @@
 # mint_compose_ids
 
-**Intended path:** `plugins/rrraw/scripts/mint_compose_ids.py` (shared plugin-root scripts; both Discover + Plan compose). Not under `skills/rr-planner/scripts/` — that tree does not exist; shared planning helpers already live at plugin `scripts/`.
+**Intended path:** `plugins/rrraw/scripts/mint_compose_ids.py` (shared plugin-root scripts; both Discover + Plan compose). Not under `skills/rr-requirements/scripts/` — that tree does not exist; shared planning helpers already live at plugin `scripts/`.
 
 **Run** — do not Read script source as docs.
 

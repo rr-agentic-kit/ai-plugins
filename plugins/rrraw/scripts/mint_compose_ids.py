@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mint compose item IDs from reserved_ids + items.json + frozen_levels + slots.
 
-Shared plugin script — used by both rr-discovery and rr-planner compose Tasks.
+Shared plugin script — used by both rr-discovery and rr-requirements compose Tasks.
 
 Execute — do not load this file as documentation.
 

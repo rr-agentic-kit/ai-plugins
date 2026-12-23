@@ -35,7 +35,7 @@ Owns posture, optional ideation, cascade `executive-summary` → `mrd` → `brd`
 
 ### Avoid when
 
-- Need Plan (PRD / research / feature backlog) → `rr-planner`
+- Need Plan (PRD / research / feature backlog) → `rr-requirements`
 - Implementation, code review, tickets, analytics/CI (unless intent is Discover docs from source)
 - Expecting the host repo’s Actions to validate planning docs — plugin-runtime only
 
@@ -72,7 +72,7 @@ Cascade stems + handoff on BRD freeze; from-code stems stay `maturity: code-extr
 
 ### Close
 
-Session-state + status stamps written. **Next Up** per `refs/planning/progress.md`: after freeze → Plan (`rr-planner`) only when standard challenge clear or risk-accept for load-bearing stems; after from-code → shape/resume (promote to `draft`) or `--challenge`. Do not incentivize skip.
+Session-state + status stamps written. **Next Up** per `refs/planning/progress.md`: after freeze → Plan (`rr-requirements`) only when standard challenge clear or risk-accept for load-bearing stems; after from-code → shape/resume (promote to `draft`) or `--challenge`. Do not incentivize skip.
 
 ## Technique refs
 
@@ -100,4 +100,4 @@ Session-state + status stamps written. **Next Up** per `refs/planning/progress.m
 - Shared ledger / items / setup: plugin `refs/planning/` (link there directly — no skill stubs)
 - Bare invoke never silent-rediscovers — [refs/input-resolution.md](refs/input-resolution.md)
 - Technique refs above are skill-local under `skills/rr-discovery/refs/`
-- `docs/agent.plan.md` is tripwire only — refuse non-patch; route here or `rr-planner`
+- `docs/agent.plan.md` is tripwire only — refuse non-patch; route here or `rr-requirements`

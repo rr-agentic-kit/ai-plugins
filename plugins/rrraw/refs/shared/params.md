@@ -60,5 +60,5 @@ Effective value = declared default, flipped only by an explicit user flag (or do
 | Legacy | Resolution |
 |--------|------------|
 | `--epoch-cap N` | Alias of `--max-epochs N` on **s-refactor** only |
-| `question_mode: auto` | Rename to `adaptive` (planner/discovery persisted prefs) |
+| `question_mode: auto` | Rename to `adaptive` (requirements/discovery persisted prefs) |
 | `--full` (builder scope) | `use --slice` |

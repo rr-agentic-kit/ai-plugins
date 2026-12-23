@@ -8,7 +8,7 @@
 |-------|-----------|----------|------|
 | `rr-main` | Orient, explain, situate, suggest; confirm before peer handoff | Doing Discover/Plan/Build/CI work | `skills/rr-main/SKILL.md` |
 | `rr-discovery` | Freeze ES→MRD→BRD to `business-case.yaml`; setup, resume, challenge, from-code | PRD / RICE / stories / architecture authorship | `skills/rr-discovery/SKILL.md` |
-| `rr-planner` | Honest RICE Effort + slice kernel after Discover freeze; PRD, intake, freeze-slice, challenge | Problem/market/viability; coding / `--feature` | `skills/rr-planner/SKILL.md` |
+| `rr-requirements` | Honest RICE Effort + slice kernel after Discover freeze; PRD, intake, freeze-slice, challenge | Problem/market/viability; coding / `--feature` | `skills/rr-requirements/SKILL.md` |
 | `rr-builder` | Orchestrate slice build or hand off one lane; intake / feature / adhoc | Cascade planning; forge-only without ship handoff; local-git-only | `skills/rr-builder/SKILL.md` |
 
 ## Public `s-*` (builder lanes + ops)

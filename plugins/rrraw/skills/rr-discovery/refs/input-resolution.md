@@ -2,7 +2,7 @@
 
 **Owner:** Normalize raw flags and natural-language intent into a canonical discovery payload before any agent invocation.
 
-**Scope:** `rr-discovery` only. Plan actions (`--prd`, `--research`, PRD compose) belong to `rr-planner` — do not invent them here.
+**Scope:** `rr-discovery` only. Plan actions (`--prd`, `--research`, PRD compose) belong to `rr-requirements` — do not invent them here.
 
 Shared schemas and freeze rules: `refs/planning/contracts.md`, `refs/planning/baselines.md`, `refs/planning/output-formats.md`, `refs/planning/setup.md`. Load the shared package directly.
 
@@ -53,10 +53,10 @@ When no primary flag is present, do not emit a payload yet. Run **NL intent fall
 
 | Flag / intent | Resolution |
 |---------------|------------|
-| `--prd` | `OUT_OF_SCOPE` — cite `rr-planner` (Plan: PRD+). Do not expand cascade to PRD. |
-| `--research` | `OUT_OF_SCOPE` — cite `rr-planner`. Discovery challenge is `--challenge` / `--review` only. |
-| NL: product requirements, PRD, features, RICE, stories | `OUT_OF_SCOPE` → `rr-planner` unless a discovery primary is already present |
-| NL: market research phase, competitor deep-dive as post-compose research | `OUT_OF_SCOPE` → `rr-planner --research` |
+| `--prd` | `OUT_OF_SCOPE` — cite `rr-requirements` (Plan: PRD+). Do not expand cascade to PRD. |
+| `--research` | `OUT_OF_SCOPE` — cite `rr-requirements`. Discovery challenge is `--challenge` / `--review` only. |
+| NL: product requirements, PRD, features, RICE, stories | `OUT_OF_SCOPE` → `rr-requirements` unless a discovery primary is already present |
+| NL: market research phase, competitor deep-dive as post-compose research | `OUT_OF_SCOPE` → `rr-requirements --research` |
 
 ## Project root
 
@@ -244,7 +244,7 @@ If the utterance matches a **When not to use** class below → `OUT_OF_SCOPE`. D
 | Artifact-type advice | Asking whether something should be a skill, command, agent, rule, or workflow — unless they asked to discover that product as a venture |
 | Launch / GTM execution | Launch calendar, campaign plan, battlecard, growth-loop execution |
 
-On `OUT_OF_SCOPE`: return `PhaseError` with `message` citing SKILL **When not to use**, and that they may pass `--discover` (or a level flag) for Discover, or load `rr-planner` for Plan/research.
+On `OUT_OF_SCOPE`: return `PhaseError` with `message` citing SKILL **When not to use**, and that they may pass `--discover` (or a level flag) for Discover, or load `rr-requirements` for Plan/research.
 
 ### Posture hints (not an action)
 

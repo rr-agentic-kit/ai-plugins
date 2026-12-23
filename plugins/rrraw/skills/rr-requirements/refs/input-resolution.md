@@ -2,7 +2,7 @@
 
 **Owner:** Normalize raw flags and natural-language intent into a canonical **Plan** payload before any agent invocation.
 
-**Scope:** `rr-planner` only. Discover actions belong to `rr-discovery` — route there. Execute / sprint / release-plan inventiveness → OUT_OF_SCOPE or reframe.
+**Scope:** `rr-requirements` only. Discover actions belong to `rr-discovery` — route there. Execute / sprint / release-plan inventiveness → OUT_OF_SCOPE or reframe.
 
 Shared schemas: `refs/planning/contracts.md`, `refs/planning/baselines.md`, `refs/planning/output-formats.md`, `refs/planning/setup.md`.
 

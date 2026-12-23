@@ -10,7 +10,7 @@ Meta-dev frameworks fail when humans become process owners: freeze-by-say-so wit
 
 ## What
 
-Cross-skill spine: **rr-discovery** (ES→MRD→BRD → `business-case.yaml`) → **rr-planner** (PRD+ / spine / slice → `execute-slice.yaml`) → future Execute. Side path: **rr-test** (test excellence; no planning versions). Shared runtime law lives under `refs/planning/` (baselines, challenge layers, progress).
+Cross-skill spine: **rr-discovery** (ES→MRD→BRD → `business-case.yaml`) → **rr-requirements** (PRD+ / spine / slice → `execute-slice.yaml`) → future Execute. Side path: **rr-test** (test excellence; no planning versions). Shared runtime law lives under `refs/planning/` (baselines, challenge layers, progress).
 
 **Out of scope:** Company process replacement; stuffing Spec into the plugin overview README; rr-test challenge-layer ownership.
 
@@ -75,5 +75,5 @@ Facts that regenerate shared law + skill Specs:
 
 - Install / quick start / skills table: [README.md](README.md)
 - Interactive UX entry (orient / situate / suggest / confirm-handoff): `skills/rr-main/` — not Spec; this file stays spine-focused
-- Per-skill Spec: `skills/rr-discovery/README.md`, `skills/rr-planner/README.md`, `skills/rr-builder/README.md`, `skills/rr-main/README.md`
+- Per-skill Spec: `skills/rr-discovery/README.md`, `skills/rr-requirements/README.md`, `skills/rr-builder/README.md`, `skills/rr-main/README.md`
 - Runtime: `refs/planning/` + skill `refs/`

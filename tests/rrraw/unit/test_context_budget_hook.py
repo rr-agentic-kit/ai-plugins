@@ -102,7 +102,16 @@ def test_soft_file_claude_emit(soft_plan_file: Path) -> None:
     assert "word word word" not in hso["additionalContext"]
 
 
-def test_prompt_without_rr_planner_silent(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "please refactor the auth module",
+        "pip install -r requirements.txt",
+        "run /pm-planner --prd",
+        *(f"run /rr-{other_skill}" for other_skill in ("planner", "builder")),
+    ],
+)
+def test_prompt_without_rr_requirements_silent(tmp_path: Path, prompt: str) -> None:
     plan = tmp_path / "docs" / "rr" / "0.1" / "plan"
     plan.mkdir(parents=True)
     (plan / "constitution.md").write_text(_pad_to_tokens(SOFT), encoding="utf-8")
@@ -110,7 +119,7 @@ def test_prompt_without_rr_planner_silent(tmp_path: Path) -> None:
         runtime="cursor",
         stdin_text=json.dumps(
             {
-                "prompt": "please refactor the auth module",
+                "prompt": prompt,
                 "cwd": str(tmp_path),
                 "workspace_roots": [str(tmp_path)],
             }
@@ -120,7 +129,7 @@ def test_prompt_without_rr_planner_silent(tmp_path: Path) -> None:
     assert out is None
 
 
-def test_prompt_with_rr_planner_resolves_plan_dir(tmp_path: Path) -> None:
+def test_prompt_with_rr_requirements_resolves_plan_dir(tmp_path: Path) -> None:
     plan = tmp_path / "docs" / "rr" / "0.1" / "plan"
     plan.mkdir(parents=True)
     (plan / "constitution.md").write_text("x\n", encoding="utf-8")
@@ -132,7 +141,7 @@ def test_prompt_with_rr_planner_resolves_plan_dir(tmp_path: Path) -> None:
 
     action = resolve_action(
         {
-            "prompt": "run rr-planner standing",
+            "prompt": "run rr-requirements standing",
             "cwd": str(tmp_path),
             "workspace_roots": [str(tmp_path)],
         }
@@ -144,7 +153,7 @@ def test_prompt_with_rr_planner_resolves_plan_dir(tmp_path: Path) -> None:
         runtime="cursor",
         stdin_text=json.dumps(
             {
-                "prompt": "run /rr-planner --optimize",
+                "prompt": "run /rr-requirements --optimize",
                 "cwd": str(tmp_path),
                 "workspace_roots": [str(tmp_path)],
             }

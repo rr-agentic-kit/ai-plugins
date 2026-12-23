@@ -38,7 +38,7 @@ When `subagent_type` matches a row in a skill’s `refs/agent-index.md`:
 | Parent skill | Load this ref | Set `model` when spawning |
 |--------------|---------------|---------------------------|
 | `rr-discovery` | Before compose/challenge `Task` | `author` (compose), `judge` (challenge) |
-| `rr-planner` | Before compose/research/challenge `Task` | `author` (compose), `judge` (research, challenge) |
+| `rr-requirements` | Before compose/research/challenge `Task` | `author` (compose), `judge` (research, challenge) |
 | `s-tester` | Before each phase `Task` | Per phase row in **Classes** (executors via `generalPurpose`) |
 | `s-refactor` | Before collector `Task` | `judge` (`refactor-collector`) |
 | `s-test-endless` | Before leaf `Task` | `judge` (assess, plan), `author` (fix), `tool` (toolchain) |

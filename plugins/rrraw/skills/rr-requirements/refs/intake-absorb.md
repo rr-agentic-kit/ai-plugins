@@ -1,6 +1,6 @@
-# intake-absorb (planner)
+# intake-absorb (rr-requirements)
 
-**Audience:** `rr-planner` when `payload.action: intake`. Wrapper over shared `refs/planning/intake.md` for stages **1–4** only.
+**Audience:** `rr-requirements` when `payload.action: intake`. Wrapper over shared `refs/planning/intake.md` for stages **1–4** only.
 
 **Does not:** Code; mint execute beyond stub sync; run `--feature` / `--adhoc`; `Read` builder `refs/*`; waive stage 3 cohesion/challenge.
 
@@ -18,7 +18,7 @@ Read refs/planning/intake.md
 
 ## Stages
 
-| Stage | Planner work |
+| Stage | rr-requirements work |
 |-------|----------------|
 | **1 Situate** | Match class + evidence; report stage reached / first block |
 | **2 Docs absorb** | PRD (± WWAS) + feature-delta when mechanism/Effort/UX-shape required; selection `_status_`. Prefer `--change` / dual-lens paths already owned by Plan when Effort sitting needed. |
@@ -54,7 +54,7 @@ When task situate / mint/detail / code readiness is needed beyond stub sync: **I
 - Situate report emitted
 - Stages 2–4 complete or first blocking stage named with Next Up
 - Open-task stubs synced when applicable
-- No application source edits; no `--feature` / `--adhoc` run inside planner
+- No application source edits; no `--feature` / `--adhoc` run inside rr-requirements
 
 ## Non-goals
 

@@ -73,7 +73,7 @@ Answer actions stop after answer + optional suggestions. On handoff accept → p
 ## Constraints
 
 - **Invoke:** Manual `@rr-main` / slash — `disable-model-invocation: true`; outcome-first description
-- **Gates:** Confirm before any peer SKILL invoke; situate never mutates; no silent builder/planner/CI
+- **Gates:** Confirm before any peer SKILL invoke; situate never mutates; no silent builder/requirements/CI
 - **Paths:** Plugin-root relative only — no `..` in skill/ref markdown
 - **Catalog:** List only skills in `plugin.json` `skills[]` — do not invent unlisted skills (e.g. absent `rr-test`)
 - **Eval-first:** Fix FAIL audit ids only; preserve outcome (no redesign)

@@ -4,7 +4,7 @@
 
 **Load when:** `payload.action` is `setup`; resolve when rewrite or `--sync-agent-config` already runs (same section names). Phrases: [progress.md](progress.md).
 
-`--setup` is primary-only. It never starts discover/compose. First compose remains the safety net if setup was skipped. Both `rr-discovery` and `rr-planner` invoke the **same** framework setup.
+`--setup` is primary-only. It never starts discover/compose. First compose remains the safety net if setup was skipped. Both `rr-discovery` and `rr-requirements` invoke the **same** framework setup.
 
 ## Invoke
 
@@ -43,7 +43,7 @@ Stub `version: 1` / `traces_from` is discarded, not treated as `doc_rev: 1`. Mis
 
 `rrr-status.yaml` / phase `status.yaml` / `agent.plan.md` alone do **not** count as in-progress discover — later `--discover` still routes `from-0` until a cascade `{stem}.md` exists ([input-resolution.md](../../skills/rr-discovery/refs/input-resolution.md)).
 
-Default skill `output_dir`: discovery → `docs/rr/{track}/discovery/`; planner → `docs/rr/{track}/plan/`. Next track → `docs/rr/{next}/{phase}/`.
+Default skill `output_dir`: discovery → `docs/rr/{track}/discovery/`; requirements → `docs/rr/{track}/plan/`. Next track → `docs/rr/{next}/{phase}/`.
 
 ## Plugin-runtime validate (required)
 

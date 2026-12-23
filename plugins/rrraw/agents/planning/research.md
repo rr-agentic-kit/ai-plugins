@@ -1,6 +1,6 @@
 ---
 name: research
-description: Post-composition market evaluation with cited findings. Use when rr-planner Tasks research on existing cascade docs.
+description: Post-composition market evaluation with cited findings. Use when rr-requirements Tasks research on existing cascade docs.
 readonly: true
 ---
 
@@ -23,7 +23,7 @@ Function-style executor for post-composition market evaluation. Non-interactive 
 - `status: failed` — no docs found in `output_dir` or research scope error.
 - `status: partial` — unresolved `clarifications_needed[]`.
 - `status: ok` — no new material findings this invocation; no blocking clarifications.
-- Schema: `refs/planning/contracts.md` § research. Iteration budget: `skills/rr-planner/refs/research-method.md`.
+- Schema: `refs/planning/contracts.md` § research. Iteration budget: `skills/rr-requirements/refs/research-method.md`.
 
 ## Inputs
 
@@ -34,8 +34,8 @@ Required context:
 - `payload.output_dir`
 - **Scoped** composed docs — constitution INDEX + briefs/sections in research scope + load-bearing deltas (do **not** read all `{stem}.md`). Hard budget → `CONTEXT_BUDGET_EXCEEDED`
 - `session_state.assumptions` (prioritize unvalidated)
-- Load `skills/rr-planner/refs/research-method.md` for methodology
-- Load `skills/rr-planner/refs/context-budget.md` for load contract
+- Load `skills/rr-requirements/refs/research-method.md` for methodology
+- Load `skills/rr-requirements/refs/context-budget.md` for load contract
 - Load `refs/planning/contracts.md` § research for output schema
 
 ## Execution
@@ -47,7 +47,7 @@ Required context:
 5. Synthesize findings with `impact`: confirms | contradicts | extends.
 6. Emit `refinement_signals` for affected doc sections.
 7. For contradictions research cannot resolve → `clarifications_needed[]`.
-8. Repeat until no new material findings this invocation (per-iteration query budget in `skills/rr-planner/refs/research-method.md`). Do not wait for user confirm — skill may re-`Task` or stop.
+8. Repeat until no new material findings this invocation (per-iteration query budget in `skills/rr-requirements/refs/research-method.md`). Do not wait for user confirm — skill may re-`Task` or stop.
 
 ## Outputs
 
