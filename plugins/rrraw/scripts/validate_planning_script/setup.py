@@ -213,6 +213,34 @@ def setup_agent_plan(
     return "fixed", "overwrote to template"
 
 
+def _outside(path: Path, root: Path) -> str | None:
+    """Why ``path`` may not be written: a symlink takes it out of ``root``."""
+    try:
+        resolve_within_root(path, root)
+    except ValueError as exc:
+        return str(exc)
+    return None
+
+
+def _load_problem(path: Path, issues: list[Issue]) -> str:
+    return issues[0].message if issues else f"invalid {path.name}"
+
+
+def _fill_summary(path: Path, version: int, track: str) -> tuple[str, str]:
+    data, issues = load_status(path)
+    if data is None:
+        return "failed", _load_problem(path, issues)
+    filled_track = not data.get("track")
+    if filled_track:
+        data["track"] = track
+    elif not is_track(data["track"]):
+        return "failed", f"`track` in {path} must look like 0.1"
+    if fill_rrr_status_missing(data, version) or filled_track:
+        write_status_yaml(path, data)
+        return "fixed", "filled missing keys"
+    return "ok", "complete"
+
+
 def setup_rrr_status(
     docs: Path,
     injection_version: int,
@@ -225,10 +253,9 @@ def setup_rrr_status(
         return "failed", WHY_TRACK
     found = find_rrr_status_path(docs)
     path = found or rrr_status_path(docs)
-    try:
-        resolve_within_root(path, repo_root or find_repo_root(docs))
-    except ValueError as exc:
-        return "failed", str(exc)
+    problem = _outside(path, repo_root or find_repo_root(docs))
+    if problem is not None:
+        return "failed", problem
     if found is None:
         if migration is not None and migration.blocks(path):
             return "failed", _MSG_NOT_MINTED
@@ -240,19 +267,7 @@ def setup_rrr_status(
         except OSError as exc:
             return "failed", str(exc)
         return "created", "minted summary defaults"
-    data, issues = load_status(path)
-    if data is None:
-        message = issues[0].message if issues else f"invalid {path.name}"
-        return "failed", message
-    filled_track = not data.get("track")
-    if not filled_track and not is_track(data["track"]):
-        return "failed", f"`track` in {path} must look like 0.1"
-    if filled_track:
-        data["track"] = track
-    if fill_rrr_status_missing(data, injection_version) or filled_track:
-        write_status_yaml(path, data)
-        return "fixed", "filled missing keys"
-    return "ok", "complete"
+    return _fill_summary(path, injection_version, track)
 
 
 def setup_status(
@@ -264,10 +279,9 @@ def setup_status(
     repo_root: Path | None = None,
 ) -> tuple[str, str]:
     path = state_path(phase_dir, STATUS_NAME)
-    try:
-        resolve_within_root(path, repo_root or find_repo_root(phase_dir))
-    except ValueError as exc:
-        return "failed", str(exc)
+    problem = _outside(path, repo_root or find_repo_root(phase_dir))
+    if problem is not None:
+        return "failed", problem
     level_stems = stems if stems is not None else stems_for_dir(phase_dir)
     owner = area_owner(phase_dir)
     if not path.is_file():
@@ -286,8 +300,7 @@ def setup_status(
         return "created", "minted unfrozen 0.1.0?"
     data, issues = load_status(path)
     if data is None:
-        message = issues[0].message if issues else "invalid status.yaml"
-        return "failed", message
+        return "failed", _load_problem(path, issues)
     payload_changed, meta_changed = fill_status_missing(
         data, injection_version, stems=level_stems, owner=owner
     )

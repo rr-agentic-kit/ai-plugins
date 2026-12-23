@@ -149,6 +149,11 @@ def legacy_sources(docs: Path, track: str | None) -> Iterator[Source]:
         for child in sorted(root.iterdir()):
             if _is_track_subdir(child):
                 yield Source(child, child.name, area)
+    yield from _phase_sources(docs)
+
+
+def _phase_sources(docs: Path) -> Iterator[Source]:
+    """``docs/rr/{track}/{discovery,plan}/`` roots."""
     if rr_root(docs).is_symlink():
         return
     for track_dir in track_dirs(docs):
