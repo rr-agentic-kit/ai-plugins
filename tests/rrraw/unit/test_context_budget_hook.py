@@ -104,7 +104,12 @@ def test_soft_file_claude_emit(soft_plan_file: Path) -> None:
 
 @pytest.mark.parametrize(
     "prompt",
-    ["please refactor the auth module", "run /pm-planner --prd"],
+    [
+        "please refactor the auth module",
+        "pip install -r requirements.txt",
+        "run /pm-planner --prd",
+        *(f"run /rr-{other_skill}" for other_skill in ("planner", "builder")),
+    ],
 )
 def test_prompt_without_rr_requirements_silent(tmp_path: Path, prompt: str) -> None:
     plan = tmp_path / "docs" / "rr" / "0.1" / "plan"
