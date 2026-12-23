@@ -46,7 +46,7 @@ Skill owns the close offer. User supplies product judgment and **risk acceptance
 | Freeze auto-suggest | Only after **standard** challenge clear (or risk-accept) for the freeze unit — [challenge-layers.md](challenge-layers.md) |
 | Smell-clean alone | Never the freeze Next-Up |
 | Open queues | When `checkpoint.pending_clarifications` is non-empty **or** open challenge findings await absorb → Next Up = drain Qs / remediations (cheaper-first ladder), **not** challenge / re-attest — [challenge-layers.md](challenge-layers.md) |
-| Close-challenges NL | NL “close open challenges” / “ask until challenges close” → Next Up = drain dirty `challenge.*` stems + pending (cheaper-first). **Anti-trigger:** forbid inventing standing/spine/dual-lens redesign sitting under that ask — Plan [input-resolution.md](../../skills/rr-requirements/refs/input-resolution.md) NL |
+| Close-challenges NL | NL “close open challenges” / “ask until challenges close” → Next Up = drain dirty `challenge.*` stems + pending (cheaper-first). **Anti-trigger:** forbid inventing a standing/spine redesign under that ask — Plan [input-resolution.md](../../skills/rr-requirements/refs/input-resolution.md) NL |
 | No re-ensure | Next Up and end-of-turn summaries list only **new or changed** open items. Do not repeat an unchanged open list or re-ask a settled item (ladder steps 2 and 4 in [challenge-layers.md](challenge-layers.md)). Unanswered sub-parts of a partial answer stay silent holds (founder-question step in [challenge-layers.md](challenge-layers.md)). **End-of-turn probe:** each listed open item is (a) in the current phase's scope (Discover: passes the Clarification probe in [challenge-method.md](../../skills/rr-discovery/refs/challenge-method.md)) **and** (b) new or changed — else omit it |
 | Status NL | Discover “what's left / missing / where are we / status” → status report only ([input-resolution.md](../../skills/rr-discovery/refs/input-resolution.md) § Status report) — no compose, no challenge; delivery holds as one pointer line |
 | QPC ≠ challenge | Answering a `questions_per_cycle` batch never makes challenge the Next Up by itself |
@@ -54,7 +54,7 @@ Skill owns the close offer. User supplies product judgment and **risk acceptance
 | Risk-accept | Concrete AskQuestion → stamp `dirty-accepted` on named stems; record reasoning |
 | Quality veto | Refuse freeze-by-say-so over open quality debt without risk-accept |
 
-Discover Next Up after BRD freeze → Plan. Plan Next Up after slice freeze → future Execute. Mid-chain: goal-likelihood / challenge / reopen work — not freeze-by-default. When open queues block challenge, offer drain first; challenge only after the pre-Task probe passes.
+Discover Next Up after BRD freeze → Plan. Plan Next Up after slice freeze → `rr-planner` (How); while the installed plugin does not have it, `rr-builder --prepare`. Mid-chain: goal-likelihood / challenge / reopen work — not freeze-by-default. When open queues block challenge, offer drain first; challenge only after the pre-Task probe passes.
 
 ## Intake pipeline Next Up
 

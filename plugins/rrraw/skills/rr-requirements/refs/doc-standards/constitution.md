@@ -4,7 +4,7 @@
 **Owner:** Standing always-load Plan law — human brief + invariant INDEX (Bind/Prevent/Rule one-liners) + Deferred/Inherited.
 
 **Path:** `docs/rr/{track}/solution/constitution.md`  
-**Load when:** Always for Plan body / dual-lens / research / challenge supporting context. Posture prefers `arch_doc_mode: constitution-primary`.
+**Load when:** Always for Plan body / interview / research / challenge supporting context. Posture prefers `arch_doc_mode: constitution-primary`.
 
 **Does not:** Hold full decision-lite bodies when sharded under `constitution/invariants/`. Does not own feature mechanism (→ `deltas/`). Does not own stack/C4/tech ADR catalogs (→ `architecture.md`).
 
@@ -47,7 +47,7 @@ Write Human brief last from locked rules — no invented claims. Persist only af
 
 ## Rev / draft
 
-Frontmatter may carry `doc_rev: "?"` while draft. Slice freeze may pin `constitution_rev` (prefer) and dual-read `architecture_rev` during transition. **Draft ≠ missing:** freeze still requires Decision + Effort drivers for selected capabilities.
+Frontmatter may carry `doc_rev: "?"` while draft. Slice freeze may pin `constitution_rev` (prefer) and dual-read `architecture_rev` during transition. Draft lines still bind.
 
 ## Done-when
 

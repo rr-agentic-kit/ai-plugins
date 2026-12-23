@@ -1,7 +1,7 @@
 # architecture (tech ADRs)
 
 **Audience: dual** — `refs/planning/doc-standards/dual-audience.md`  
-**Owner:** True **technical** Architecture Decision Records — stack, integration boundaries, data-model standing choices. Plan authors ADRs when Effort drivers need them; **s-prepare** may mint/revise build-blocking `ADR-n` **only when forced** by L1/L2 (lazy — not a pre-pass dump). Product DEC/constitution stay Plan-owned.
+**Owner:** True **technical** Architecture Decision Records — stack, integration boundaries, data-model standing choices. ADRs come from the How phase: **s-prepare** mints/revises build-blocking `ADR-n` **only when forced** by L1/L2 (lazy — not a pre-pass dump). **rr-requirements** records only choices that already hold (existing system, business case); a new choice is a backlog entry. Product constitution stays with rr-requirements.
 
 **Path:** `docs/rr/{track}/solution/architecture.md` and/or `docs/rr/{track}/solution/adrs/`  
 **Load when:** On-demand when a capability cites a tech ADR; not the always-load standing law ([constitution.md](constitution.md)).
@@ -13,7 +13,7 @@
 | Use architecture / ADR | Use elsewhere |
 |------------------------|---------------|
 | Stack / runtime choice that binds implementers | Product non-negotiables → constitution INDEX |
-| Integration boundary / protocol standing choice | Feature mechanism + Effort drivers → `deltas/<id>.md` |
+| Integration boundary / protocol standing choice | Feature mechanism, UX-shape → `deltas/<id>.md` |
 | Data-model standing choice across features | Global UX baseline Bind/Prevent → constitution |
 
 ## Required sections (when file exists)
@@ -36,7 +36,7 @@ Write Human brief last. Persist only after `compose-prose` → `humanizer:humani
 
 ## Rev / draft
 
-Dual-read `architecture_rev` during transition; prefer `constitution_rev` for standing-law pins once constitution-primary. Draft rev OK; draft ≠ missing Decision/Effort drivers on selected capabilities.
+Dual-read `architecture_rev` during transition; prefer `constitution_rev` for standing-law pins once constitution-primary. Draft rev OK.
 
 ## Done-when
 

@@ -27,7 +27,7 @@ flowchart TD
 | Stage | Must happen before code | Owns |
 |-------|-------------------------|------|
 | **1. Situate** | Match class + evidence | Shared this file |
-| **2. Docs absorb** | PRD (± WWAS) + feature-delta when mechanism/Effort/UX-shape required; selection `_status_` | **rr-requirements** via peer `skills/rr-requirements/SKILL.md` entry (`--intake` / `--change`) — builder does **not** thin-patch Plan internals |
+| **2. Docs absorb** | PRD (± WWAS), Effort size with assumptions on new features, selection `_status_`; How questions recorded in `docs/rr/decisions.yaml`; feature-delta only for a decision already settled | **rr-requirements** via peer `skills/rr-requirements/SKILL.md` entry (`--intake` / `--change`) — builder does **not** thin-patch Plan internals |
 | **3. Challenge / impact** | If PRD/delta change is **not cohesive** with frozen Discover (ES/MRD/BRD/business-case) or standing **constitution / tech ADRs / architecture** → Plan challenge (cheaper-first) and/or Discover reopen candidates; mark downstream impact per [baselines.md](baselines.md); **block advance** until resolved, risk-accepted, or correctly routed | rr-requirements challenge path via peer SKILL; builder **stops** and peer-invokes rr-requirements/rr-discovery — does not code through it |
 | **4. Select / slice** | Requirement selected (or open-slice posture consistent); no shrink-table cheats. **When a frozen slice exists** and absorb would pin kernel / mint an open-slice task / extend the freeze set: **Ask** whether to include on the **current slice**, park for a **next cut**, or keep **docs-only** (no task/kernel pin) — do not silent-include. | rr-requirements via peer SKILL |
 | **5. Task create** | Task minted under open slice (rr) | Builder mint (or rr-requirements stub sync only) |
@@ -75,7 +75,7 @@ Run in order; record evidence. Report **pipeline stage reached** and **first blo
 | 1 | `docs/rr/` present? (`docs/rr/status.yaml` preferred) | `project_kind: rr \| non_rr` |
 | 2 | Status / track / phase (`docs/rr/status.yaml`, `docs/rr/{track}/requirements/_state/status.yaml`) | track, phase, open `next`? An older layout present → [setup.md](setup.md) § Migrate an older layout before stage 2 writes |
 | 3 | PRD + selection (`_status_`) for intent surface | docs gap vs covered |
-| 4 | Deltas / constitution / cited tech ADRs for mechanism & Effort | Plan absorb needed? |
+| 4 | Constitution, existing deltas / cited tech ADRs, open entries in `docs/rr/decisions.yaml` | Conflict with standing law → stage 3. An open How decision is not a docs gap: stage 6 settles it |
 | 5 | Tasks under open slice (`docs/rr/tasks/` or non_rr `.ai/tasks/`) | mint needed? thin Goal/Steps? |
 | 6 | Discover parents (ES/MRD/BRD + business-case) + standing arch | cohesion risk for stage 3 |
 
@@ -83,8 +83,8 @@ Run in order; record evidence. Report **pipeline stage reached** and **first blo
 
 | Class | Signal | Default next |
 |-------|--------|--------------|
-| **covered** | Intent already selected + delta/AC + runnable task | stage 6 detail if thin; else stage 7 / `--feature` (or `--adhoc` if urgent) |
-| **docs_gap** | Missing or stale PRD/delta/AC/selection | stage 2 absorb via rr-requirements |
+| **covered** | Intent already selected + AC + runnable task | stage 6 detail if thin; else stage 7 / `--feature` (or `--adhoc` if urgent) |
+| **docs_gap** | Missing or stale PRD/AC/selection, or a delta that contradicts them | stage 2 absorb via rr-requirements |
 | **cohesion_risk** | Docs exist but contradict Discover parents or constitution/ADR | stage 3 challenge/impact via rr-requirements |
 | **no_task** | Docs+select OK; no task under open slice | stage 5 mint (after 2–4 PASS) |
 | **thin_task** | Task exists; Goal/Steps insufficient for plan→build | stage 6 detail |

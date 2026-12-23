@@ -6,7 +6,7 @@
 
 Shared schemas: `refs/planning/contracts.md`, `refs/planning/baselines.md`, `refs/planning/output-formats.md`, `refs/planning/setup.md`.
 
-Skill autonomy: [`../../../refs/shared/params.md`](../../../refs/shared/params.md) · [`../../../refs/shared/auto-policy.md`](../../../refs/shared/auto-policy.md).
+Skill autonomy: `refs/shared/params.md` · `refs/shared/auto-policy.md`.
 
 ## Declared defaults
 
@@ -82,7 +82,7 @@ Default `output_dir` = `{PROJECT_ROOT}/docs/rr/{track}/requirements/` (track fro
 | `--target` | `prd` / standing doc / track | null — required with `--change` |
 | `--freeze-slice` | _(flag)_ or with requirement id list | off |
 | `--intake` | _(flag)_ | off — situate + stages 1–4 absorb |
-| `--questions-per-cycle` | positive integer | `1` |
+| `--questions-per-cycle` | positive integer | `3` |
 
 `--format yaml|json` → `UNSUPPORTED_FORMAT`.
 
@@ -103,7 +103,7 @@ Default `output_dir` = `{PROJECT_ROOT}/docs/rr/{track}/requirements/` (track fro
 
 **Effective mode:** `payload.question_mode` after `--text-mode` override. Challenge / post-report / cheaper-first paths honor **effective** delivery: `text` → inline chat; `ask` → `AskQuestion`; `adaptive` → per-question heuristic ([goal-anchor.md](goal-anchor.md) § Question patterns). Record chosen `delivery` on each raw-history turn and in `pending_clarifications[]`.
 
-`questions_per_cycle` (QPC) = max **AskQuestion** count per **address cycle** (N questions → N answers). Default `ask` + `questions_per_cycle: 1`; confirm-once persistence on explicit `--questions-per-cycle`.
+`questions_per_cycle` (QPC) = max **AskQuestion** count per **address cycle** (N questions → N answers). Default here: `ask` + `questions_per_cycle: 3`. An interview round is one cycle and never has more than 3, also when QPC is higher ([plan-interview.md](plan-interview.md)); confirm-once persistence on explicit `--questions-per-cycle`.
 
 **Anti-trigger:** QPC sizes AskQuestion batches only. It does **not** schedule `--challenge`, re-attest, or any challenge `Task`. Answering one QPC batch never implies “run challenge next.” Drain open remediations / pending clarifications with cheaper moves first — `refs/planning/challenge-layers.md`.
 
@@ -157,7 +157,7 @@ Entry gate still requires frozen BRD + handoff for **freeze mint** and default c
 | freeze this slice, freeze-slice, select slice | `freeze-slice` |
 | research, competitors deep-dive (post-compose) | `research` |
 | challenge, review, critique, pre-mortem, red-team (Plan docs) | `challenge` |
-| close challenges, clear open challenges, ask until challenges close | `challenge` — **drain-first:** cheaper-first ladder on dirty stems / pending (`refs/planning/challenge-layers.md`); **anti-trigger:** do not invent standing/spine/dual-lens redesign under this NL |
+| close challenges, clear open challenges, ask until challenges close | `challenge` — **drain-first:** cheaper-first ladder on dirty stems / pending (`refs/planning/challenge-layers.md`); **anti-trigger:** do not invent a standing/spine redesign under this NL |
 | optimize plan docs, context budget, split architecture, shrink constitution, rename decision-lite | `optimize` |
 | resume, continue planning | `prd` + `resume: true` (or resume route) |
 | change, revise, patch the, update the PRD / delta / AC | `change` |
@@ -273,7 +273,7 @@ Before `prd`, `change` targeting plan docs, `intake`, or `freeze-slice`:
 | `UNSUPPORTED_DEPTH` | Depth not allowed |
 | `OUT_OF_SCOPE` | Discover / Execute / release-plan inventiveness / When-not-to-use |
 | `PLAN_ENTRY_REFUSED` | Frozen BRD + handoff missing |
-| `SLICE_REFUSED` | Smell-fail / Effort-without-architecture / Effort without drivers / UX-shape missing on UI-facing / shrink-full-set |
+| `SLICE_REFUSED` | A row of the Fail-freeze table applies ([execute-handoff.md](execute-handoff.md)); name the row |
 | `CONTEXT_BUDGET_EXCEEDED` | Hard tier (≥8k tokens) on a plan doc; block full-load strategy — scoped load or `--optimize` ([context-budget.md](context-budget.md)) |
 
 Error shape: `refs/planning/contracts.md` `PhaseError`.

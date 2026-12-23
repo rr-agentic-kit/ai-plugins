@@ -1,14 +1,14 @@
 # execute-handoff
 
-**Owner:** Slice freeze mint/fail and the compact `docs/rr/slices/{slice_id}/slice.yaml` 5-field kernel for future Execute — pin-complete, obligation-citing, not PRD section coverage.
+**Owner:** Slice freeze mint/fail and the compact kernel `docs/rr/slices/{slice_id}/slice.yaml` that the How and Do phases build on.
 
-**Load when:** Freezing a selected slice (`--freeze-slice` / NL “freeze this slice”); reading handoff after Plan.
+**Load when:** Freezing a selected slice (`--freeze-slice` / NL “freeze this slice”); reading the handoff after Plan.
 
-**Does not:** Implement `rr-execute`. Does not invent release/version bundling this pass. Does not treat draft architecture rev as “no architecture yet.”
+**Does not:** Decide stack, mechanism or UX-shape. Does not invent release/version bundling.
 
 ## Success metric (north-star)
 
-After freeze, **s-prepare** (builder) turns the kernel into ordered tasks under `docs/rr/tasks/`; later **s-coder** implements. Pin-complete kernel + Effort honesty are **necessary** pass conditions for the mint itself — prepare may complete thin tech ADRs when forced, but Plan does not run a separate tech-planning ceremony.
+The kernel says what this slice must achieve and what binds it. The How phase decides how to build it, then **s-prepare** cuts it into ordered tasks under `docs/rr/tasks/`.
 
 **Plan success** (skill north-star) is broader: the Plan raises the odds the builder reaches the frozen Discover objective / OMTM. Freeze is allowed only when further Plan work stops moving that likelihood **and** no open standing red flag / Discover-reopen blocks it.
 
@@ -20,56 +20,48 @@ Primary Plan freeze = **selected story/phase slice**, not the whole PRD. Whole-P
 
 ## Mint (`docs/rr/slices/{slice_id}/slice.yaml`)
 
-Slices are global: `slice_id` is unique across tracks and equals the directory name; `track` names the track. If the path exists with another `track`, pick a new `slice_id`.
+1. Check the Fail-freeze table. **Done when:** no row applies.
+2. Pick the `slice_id`. Slices are global: it is unique across tracks and equals the directory name; `track` names the track. If the path exists with another `track`, pick a new `slice_id`.
+3. Write the kernel per the field table in `refs/planning/output-formats.md` § `slices/{slice_id}/slice.yaml`: five prose fields, version stamps, `slice_id`, `pins`. **Done when:** the kernel is pin-complete as defined there.
+4. Set the three phase pins:
+   - `pins.posture`: the track's posture from `postures` in `docs/rr/decisions.yaml`. Not recorded yet → record it first (`refs/planning/decision-horizons.md` § Horizons).
+   - `pins.horizon`: the horizon this slice delivers, from that posture's set. Usually the current horizon.
+   - `pins.metrics`: the metric names from `business-case.yaml` (`north_star`, `input_metrics`, `omtm`) this slice moves. `[]` only when it moves none; then `why` says why the slice is still worth it.
+5. Run `sh scripts/validate_planning.sh docs/rr/{track}/requirements`. **Done when:** no `EXECUTE_SLICE_*` or `DECISIONS_*` error.
+6. Stamp `docs/rr/{track}/requirements/_state/status.yaml` `slice:` (`refs/planning/baselines.md`).
+7. Report: the slice path, the assumed defaults it rests on, and the **open How decisions** (backlog entries of other owners due at or before `pins.horizon`, plus the UX-shape of user-facing features when undecided).
 
-Skill writes `refs/planning/output-formats.md` kernel:
-
-| Kernel field | Meaning |
-|--------------|---------|
-| **Why** | Outcome justification for this slice |
-| **Capabilities** | What this slice delivers |
-| **Constraints** | Hard limits that **cite** constitution/delta/tech-ADR obligations (mechanism + UX-shape when UI-facing) — not only product goals |
-| **Non-goals** | Explicit exclusions for this slice |
-| **Success signal** | Observable pass/fail |
-
-Plus **version stamps** (`track`, `docs`, `product` from the `requirements/` status at freeze) and **pins:** requirement ids, parents, `delta_paths` (existing files, relative to `docs/rr/{track}/solution/`, e.g. `deltas/PRD-3.md`), `constitution_rev` (prefer) and/or dual-read `architecture_rev` during transition (may be `draft`), AC refs.
-
-Stamp `docs/rr/{track}/requirements/_state/status.yaml` `slice:` (`refs/planning/baselines.md`).
-
-Execute prep = **s-prepare** (ordered tasks + lazy tech ADRs). Plan still has **no** separate tech-planning ceremony — thin tech ADRs may be completed at prepare. Obligation break → existing classify-the-change / unfreeze.
+Obligation break after freeze → existing classify-the-change / unfreeze.
 
 ## Thin selection at freeze
 
-Prefer a **buildable kernel** over a wide selected set that only looks complete on paper. Shorter Plan cycles are fine when:
+Prefer a **buildable slice** over a wide selected set. Deferred work stays on the full P1–P3 table (`_status_:`) and is named in **Non-goals**.
 
-- Selected leaves have Decision + Effort drivers (+ UX-shape when UI-facing)
-- Deferred work stays on the full P1–P3 table (`_status_:`) and is named in **Non-goals**
-- Kernel stays pin-complete — refuse **doc-only** slices that lack Decision / Effort drivers / UX-shape
-
-Thin ≠ hollow. Narrow selection + honest defer beats breadth without mechanism.
+Thin ≠ hollow. A slice is hollow when its success signal cannot be observed, or its capabilities only restate a goal.
 
 ## Fail freeze when
 
 | Condition | Action |
 |-----------|--------|
 | Smell-fail AC without explicit hold | Refuse |
-| Effort without architecture or without **Effort drivers** ([system-design.md](system-design.md)) | Refuse |
-| UI-facing selected feature without **UX-shape** (pure backend must say `n/a` + reason) | Refuse |
-| Selected capability with no constitution/delta **Decision** + Effort drivers — **draft rev ≠ missing** | Refuse |
-| Empty `delta_paths` for a selected capability that needs mechanism | Refuse |
-| Constraints that only restate product goals (no delta/constitution obligations) | Refuse |
+| Selected feature without an Effort size, or with a size and no assumptions | Refuse — propose both ([system-design.md](system-design.md)) |
+| `pins.horizon`, `pins.posture` or `pins.metrics` missing | Refuse — set them (Mint step 4) |
+| `open` backlog entry with `owner_skill: rr-requirements`, due at or before the slice's horizon | Refuse — settle it, or the user postpones it |
+| Constraints that only restate product goals. Each cites its source: constitution, delta, ADR, PRD NFR, BRD rule or `dec-NNN` | Refuse |
 | Slice shrinks/deletes the full requirement table | Refuse — selection is `_status_:` only |
-| Doc-only / hollow thin slice (selected without Decision / Effort drivers / UX-shape) | Refuse — thin kernel must still be pin-complete |
+| Hollow slice | Refuse |
 | Product AC written as test code | Refuse — AC stays WWAS product pass/fail |
 | Market re-debate | Route to `rr-discovery` |
 | Standing red flag / Discover-reopen candidate open, no founder accept | Refuse / AskQuestion — do not freeze over open flags ([note-sessions.md](note-sessions.md)) |
-| In-scope nature-expectation Done-when unmet, no explicit per-axis HOLD | Refuse — [nature-expectation-packs.md](nature-expectation-packs.md) |
+| In-scope nature expectation that is neither a requirement, nor a backlog entry, nor a stated non-goal | Refuse — [nature-expectation-packs.md](nature-expectation-packs.md) |
 | Standard challenge not clear and no risk-accept | **Quality veto** — do not auto-suggest freeze; AskQuestion for standard challenge or risk-accept (`dirty-accepted`) |
 | User demands freeze over open quality debt | Refuse unless risk-accept AskQuestion completes |
 
-## Draft ≠ missing
+## Undecided is fine, unrecorded is not
 
-Standing constitution may be `constitution_rev: draft` (dual-read `architecture_rev: draft` during transition). That does **not** mean “no standing law.” Block when selected capabilities lack Decision + Effort drivers (and UX-shape when UI-facing). Quiet unfreeze while refining standing layer is forbidden — use conscious unfreeze / lock-target paths.
+Stack, mechanism and UX-shape may be undecided at freeze. A choice that is structural, or that an Effort assumption rests on, must be in the backlog. `delta_paths: []` is normal when no feature-level decision exists yet.
+
+`constitution_rev` / `architecture_rev` may be `draft`. What the constitution already says still binds. Quiet unfreeze while refining the standing layer is forbidden — use conscious unfreeze / lock-target paths.
 
 ## Solid-subset advance
 
@@ -77,11 +69,12 @@ Plan body may proceed citing a **solid subset** of draft Discover when the skill
 
 ## Next Up
 
-Future **Execute** starts with **s-prepare** then **s-coder** / test / review. Future **release/version** grouping may reference frozen slices — not designed here. Close habits: `refs/planning/progress.md`.
+`rr-planner` (How): settle the open How decisions, then plan the build. While the installed plugin does not have it, offer `rr-builder --prepare`, which settles what the slice needs and writes the tasks. Close habits: `refs/planning/progress.md`.
 
 ## Done-when
 
-- Kernel five fields + version stamps (`track` / `docs` / `product`) + pins present; `delta_paths` resolve to files
-- Constraints cite delta/constitution obligations (mechanism + UX-shape when UI-facing)
+- `slice.yaml` is pin-complete and validates without an error
+- Constraints cite their source
 - `slice:` stamped; deferred requirements still on PRD
+- Open How decisions listed in the output
 - Fail conditions not violated; freeze-suggest respected standard-clear or risk-accept
