@@ -16,6 +16,7 @@
 | Skill | One-liner | When not | Peer |
 |-------|-----------|----------|------|
 | `s-prepare` | Settle a frozen slice’s open How decisions and cut it into `docs/rr/tasks/` | Product Plan / implement | `skills/s-prepare/SKILL.md` |
+| `s-ux` | UX structure: journeys, screens, states, dogfood usability check, UI inventory | Colors, fonts, token values; writing UI code | `skills/s-ux/SKILL.md` |
 | `s-coder` | Production implement/refactor standards for scoped change | Test-primary / multi-lane review / CI ship | `skills/s-coder/SKILL.md` |
 | `s-tester` | Flag-driven test excellence via `refs/executors/*` | Planning docs / version mint | `skills/s-tester/SKILL.md` |
 | `s-security` | OWASP audit with confidence gating (report-only) | Auto-fix security findings | `skills/s-security/SKILL.md` |

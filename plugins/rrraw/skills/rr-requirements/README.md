@@ -14,7 +14,7 @@ The skill refuses to start without a frozen BRD, to cut requirements from the ta
 
 ## What
 
-Owns the PRD, feature sizing, KPIs (PRD Measurement section and `metrics.yaml`), acceptance criteria (WWAS), selection, slice freeze (`docs/rr/slices/{slice_id}/slice.yaml`), and research and challenge on those documents. It also keeps the standing **constitution** (product non-negotiables and existing law) and writes a feature delta when a feature-level decision is already settled. Discover (ES→MRD→BRD + business-case) is `rr-discovery`. Cascade `.md` persists only after `skills/rr-discovery/refs/compose-prose.md` → `humanizer:humanizer`.
+Owns the PRD, the user journeys (`journeys.md`, written with `s-ux`), feature sizing, KPIs (PRD Measurement section and `metrics.yaml`), acceptance criteria (WWAS), selection, slice freeze (`docs/rr/slices/{slice_id}/slice.yaml`), and research and challenge on those documents. It also keeps the standing **constitution** (product non-negotiables and existing law) and writes a feature delta when a feature-level decision is already settled. Discover (ES→MRD→BRD + business-case) is `rr-discovery`. Cascade `.md` persists only after `skills/rr-discovery/refs/compose-prose.md` → `humanizer:humanizer`.
 
 **Context budget:** `scripts/context_budget.sh` (tiktoken soft≥5k / hard≥8k). Dual-runtime plugin hooks (Cursor `hooks/cursor.json` + Claude `hooks/hooks.json`) inject soft/hard attention receipts when plan docs grow or the prompt mentions `rr-requirements`. Skill detect after `standing` and before research/challenge; hard → `CONTEXT_BUDGET_EXCEEDED` + scoped load — not auto-rewrite. SoT: [refs/context-budget.md](refs/context-budget.md). Monorepo hook authoring: `.agents/hooks.md`.
 
@@ -90,7 +90,7 @@ AskQuestion on a product decision that is due now and hard to reverse, entry-gat
 
 ### Output
 
-PRD with sized features, KPIs, WWAS AC and selection status; `metrics.yaml`; constitution; `docs/rr/decisions.yaml` with the assumed defaults and open How questions; slice freeze kernel when requested; research/challenge reports (standard/deep only); optimize apply after confirm; cascade prose only after humanize.
+PRD with sized features, KPIs, WWAS AC and selection status; `metrics.yaml`; `journeys.md` when the product has a UI; constitution; `docs/rr/decisions.yaml` with the assumed defaults and open How questions; slice freeze kernel when requested; research/challenge reports (standard/deep only); optimize apply after confirm; cascade prose only after humanize.
 
 ### Close
 
@@ -112,6 +112,7 @@ Session-state + status stamps written. **Next Up** per `refs/planning/progress.m
 | Interview rounds, Coach / Fast | [refs/plan-interview.md](refs/plan-interview.md) |
 | When to ask, and the decision backlog | `refs/planning/decision-horizons.md` |
 | KPIs, events and rollout guardrails | `refs/planning/measurement.md` |
+| User journeys and primary tasks | `skills/s-ux/SKILL.md` (`--journeys`) |
 | Nature expectation method | [refs/nature-expectation-packs.md](refs/nature-expectation-packs.md) |
 | RICE / RIC / on-demand lenses | [refs/prioritization-lens.md](refs/prioritization-lens.md) |
 | Scope boundaries, cost risks, Effort assumptions | [refs/system-design.md](refs/system-design.md) |

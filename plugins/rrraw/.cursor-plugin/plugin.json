@@ -33,6 +33,7 @@
     "./skills/rr-requirements/",
     "./skills/rr-builder/",
     "./skills/s-prepare/",
+    "./skills/s-ux/",
     "./skills/s-coder/",
     "./skills/s-tester/",
     "./skills/s-security/",
