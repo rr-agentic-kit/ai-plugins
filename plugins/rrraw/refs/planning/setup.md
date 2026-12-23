@@ -60,7 +60,7 @@ Procedure:
 1. Run the dry run and show the user the `would move`, `conflict` and `left` lines. Everything inside `discovery/` and `plan/` moves. From `docs/plans/` and `docs/planning/`, which other tools also use, only files with an rrraw name move, and common names (`architecture.md`, `deltas/`, `later.md` and the like) only while one of the files above is there too. `left` lines name the rest, which stay where they are, and an old `agent.plan.md` when `docs/rr/` already has the generated one. **Done-when:** the user has seen the list.
 2. Ask to migrate (`AskQuestion`; text mode: ask in chat). If the user declines or cannot answer, do not migrate and do not write planning files: report the pending migration and stop. **Done-when:** confirmed or stopped.
 3. Run `--migrate-layout` (or `--setup`, which includes it). **Done-when:** exit 0, or conflicts reported.
-4. On conflicts, report each `source → destination: reason` line and let the user decide. Re-run after each fix. **Done-when:** a run prints `already migrated`.
+4. On conflicts, report each `source → destination: reason` line and let the user decide. Settle every line before the re-run: a common name left alone in `docs/plans/` or `docs/planning/` after the rrraw files moved is no longer a conflict, only a `left` line in the dry run. Re-run after each fix. **Done-when:** a run prints `already migrated`.
 
 | Output | Meaning | Exit |
 |--------|---------|------|
