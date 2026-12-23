@@ -40,9 +40,9 @@ Owned by the **affected** document, not a global inbox. Same write / load / unlo
 | Load | On that level's entry: interview-load that file (mandatory). |
 | Unload | After that level's compose persist: prune merged/discarded; delete the file if empty. Other levels' files untouched. |
 
-- Sidecar `{output-dir}/{level}.notes.yaml` — always YAML, like raw-history. Not selected by `--format`. Not an item. Not validator input. **File presence means unfinished notes.**
-- `future.md` is not a notes sidecar. Unassigned / beyond-next only (`refs/planning/output-formats.md`). If `status.yaml.next` is already open, park notes for that track in `{level}.notes.yaml` under `docs/rr/{next}/plan/` — do not duplicate into `future.md`.
-- Mirror index in `session_state.note_sessions[level][]` for resume.
+- Sidecar `{output_dir}/_state/{level}.notes.yaml` (the area that owns the level) — always YAML, like raw-history. Not selected by `--format`. Not an item. Not validator input. **File presence means unfinished notes.**
+- `inbox/future.md` is not a notes sidecar. Unassigned / beyond-next only (`refs/planning/output-formats.md`). If `status.yaml.next` is already open, park notes for that track in `docs/rr/{next}/requirements/_state/{level}.notes.yaml` — do not duplicate into `inbox/future.md`.
+- Mirror index in `session_state.note_sessions[level][]` for resume; `sidecar` is relative to the directory of `session-state.json`.
 - Do **not** inject parked prose into composed item headings (closed vocabulary / validator).
 
 ```yaml
@@ -99,7 +99,7 @@ Do not skip cascade: parent pointers still require the parent level to exist at 
 
 ## Interview on level entry
 
-When Plan enters a level (`docs/rr/{track}/plan/` `current_level`), **before** new doc-standard questions:
+When Plan enters a level (`docs/rr/{track}/requirements/` `current_level`), **before** new doc-standard questions:
 
 1. Load `{level}.notes.yaml` if present. Mandatory — not optional presentation.
 2. Walk every note:
@@ -143,7 +143,7 @@ Distinct from parked off-level notes. **Standing red flags** are goal-likelihood
 
 | Rule | Detail |
 |------|--------|
-| Persist | `session_state.standing_red_flags[]` (and optionally glance `docs/rr/future.md`) — not only chat memory |
+| Persist | `session_state.standing_red_flags[]` (and optionally glance `docs/rr/inbox/future.md`) — not only chat memory |
 | Resurface | On Plan resume, every goal re-anchor ([goal-anchor.md](goal-anchor.md)), and pre-freeze |
 | Close | Only with explicit founder confirmation — never silently as “accepted residual” |
 | Freeze | Open flag without founder accept → Fail freeze ([execute-handoff.md](execute-handoff.md)); do not offer freeze as Next-Up ([cascade.md](cascade.md)) |
@@ -164,7 +164,7 @@ Discover-reopen candidates use the same persistence/resurface rules until routed
 
 ## Failure modes this blocks
 
-- Mechanism detail recorded as executive-summary facts instead of `tech.md`
+- Mechanism detail recorded as executive-summary facts instead of `inbox/tech.md`
 - Losing a feature the user mentioned at the wrong time
 - Composing PRD before parents exist because the user volunteered a story
 - Re-asking the same content when the cascade finally reaches that level

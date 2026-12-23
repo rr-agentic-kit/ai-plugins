@@ -72,8 +72,8 @@ Run in order; record evidence. Report **pipeline stage reached** and **first blo
 
 | Step | Probe | Output |
 |------|-------|--------|
-| 1 | `docs/rr/` present? (`rrr-status.yaml` preferred) | `project_kind: rr \| non_rr` |
-| 2 | Status / track / phase (`rrr-status.yaml`, plan `status.yaml`) | track, phase, open `next`? |
+| 1 | `docs/rr/` present? (`docs/rr/status.yaml` preferred) | `project_kind: rr \| non_rr` |
+| 2 | Status / track / phase (`docs/rr/status.yaml`, `docs/rr/{track}/requirements/_state/status.yaml`) | track, phase, open `next`? An older layout present → [setup.md](setup.md) § Migrate an older layout before stage 2 writes |
 | 3 | PRD + selection (`_status_`) for intent surface | docs gap vs covered |
 | 4 | Deltas / constitution / cited tech ADRs for mechanism & Effort | Plan absorb needed? |
 | 5 | Tasks under open slice (`docs/rr/tasks/` or non_rr `.ai/tasks/`) | mint needed? thin Goal/Steps? |

@@ -40,7 +40,7 @@ Required context:
 
 ## Execution
 
-1. Load scoped planning docs from `payload.output_dir` (constitution INDEX + in-scope sections + load-bearing deltas) — **no corpus dump**.
+1. Load scoped planning docs from `payload.output_dir` (in-scope sections) and the sibling `solution/` (constitution INDEX + load-bearing deltas) — **no corpus dump**.
 2. Extract claims, assumptions, and gaps needing external validation.
 3. Plan research queries per iteration (3–5 queries each).
 4. Execute web searches; collect citations per research-method format.

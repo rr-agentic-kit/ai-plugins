@@ -27,6 +27,24 @@ def test_is_plan_markdown() -> None:
     assert not is_plan_markdown(Path("/proj/docs/rr/0.1/plan/spec.yaml"))
 
 
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("requirements/prd.md", True),
+        ("requirements/_state/prd.challenge.report.md", True),
+        ("solution/constitution.md", True),
+        ("solution/deltas/PRD-1.md", True),
+        ("solution/notes.yaml", False),
+        ("business/brd.md", False),
+        ("../slices/slice-001/readme.md", False),
+        ("../tasks/solution/0001.md", False),
+        ("../inbox/later.md", False),
+    ],
+)
+def test_is_plan_markdown_area_layout(path: str, expected: bool) -> None:
+    assert is_plan_markdown(Path("/proj/docs/rr/0.1") / path) is expected
+
+
 def test_count_tokens_exact_cl100k_base() -> None:
     assert count_tokens("hello world") == 2
     assert count_tokens("") == 0
@@ -85,6 +103,29 @@ def test_plan_dir_walks_and_links(
     paths = {Path(f["path"]).name for f in out["files"]}
     assert "constitution.md" in paths
     assert "PRD-1.md" in paths
+
+
+@pytest.mark.parametrize("start", ["requirements", "solution", ""])
+def test_plan_dir_covers_both_areas_of_the_track(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], start: str
+) -> None:
+    track = tmp_path / "docs" / "rr" / "0.1"
+    docs = {
+        "requirements/prd.md": "prd\n",
+        "solution/constitution.md": "law\n",
+        "solution/deltas/PRD-1.md": "delta\n",
+        "business/brd.md": "brd\n",
+    }
+    for name, text in docs.items():
+        (track / name).parent.mkdir(parents=True, exist_ok=True)
+        (track / name).write_text(text, encoding="utf-8")
+    assert run_plan_dir(track / start) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert sorted(Path(f["path"]).name for f in out["files"]) == [
+        "PRD-1.md",
+        "constitution.md",
+        "prd.md",
+    ]
 
 
 def test_cli_requires_mode() -> None:

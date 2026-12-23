@@ -21,7 +21,7 @@ When orient has no role and a short filter helps, AskQuestion once: Founder-PM |
 | `rr-discovery --challenge` | Pre-mortem / red-team on Discover stems |
 | `rr-requirements --prd` | Compose PRD+ after frozen business-case |
 | `rr-requirements --intake` | Absorb idea / coverage into Plan docs+select |
-| `rr-requirements --freeze-slice` | Mint buildable `execute-slice.yaml` |
+| `rr-requirements --freeze-slice` | Mint buildable `docs/rr/slices/{slice_id}/slice.yaml` |
 | `rr-requirements --challenge` | Challenge Plan targets |
 
 Peer indexes: `skills/rr-discovery/README.md`, `skills/rr-requirements/README.md`.

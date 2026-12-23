@@ -47,7 +47,7 @@ Base envelope passed to every agent (via Task prompt + JSON block).
 | `status` | `ok` \| `partial` \| `failed` | Completion state |
 | `data` | object | Phase-specific contract (below) |
 | `summary` | string | One-line human summary |
-| `artifacts` | string[] | Paths **this agent** wrote this invocation. Compose: the cascade doc, `items.json`, rewritten child docs. Research/challenge: empty — skill persists those reports. |
+| `artifacts` | string[] | Paths **this agent** wrote this invocation. Compose: the cascade doc, `_state/items.json`, rewritten child docs. Research/challenge: empty — skill persists those reports. |
 
 ### PhaseError
 
@@ -99,7 +99,7 @@ Record chosen `delivery` on each surfaced clarification and raw-history turn. Lo
 
 ### compose
 
-Compose **must** persist `{level}.md` and merge this level into `items.json`, then return a slim receipt. Compose PhaseOutput must never include `doc_content`, `items[]`, or a document body; a fat receipt means the contract failed.
+Compose **must** persist `{level}.md` and merge this level into `_state/items.json`, then return a slim receipt. Compose PhaseOutput must never include `doc_content`, `items[]`, or a document body; a fat receipt means the contract failed.
 
 ```json
 {
@@ -231,7 +231,7 @@ Execution (posture required, notes ingest, sidecar prune): `skills/rr-requiremen
 | `clarifications_needed` | Questions that block severity assessment. Discover stems: only questions passing the Clarification probe ([challenge-method.md](../../skills/rr-discovery/refs/challenge-method.md)) |
 | `docs_reviewed` | Target doc scanned this invocation (`.md` filename) |
 | `self_check_meta` | Counts from mandatory pre-return self-check (`grounding` · `level_fit` · `action_fit` · `non_duplicate` · `distance` · `candor`). Failures dropped or downgraded before persist. |
-| `parent_summary` | **Compact reviewer contract for the parent skill** — verdict + top finding ids + kill-assumptions only. Full narrative lives in `{stem}.challenge.report.md`. Parent must not re-ingest the full report body into chat. |
+| `parent_summary` | **Compact reviewer contract for the parent skill** — verdict + top finding ids + kill-assumptions only. Full narrative lives in `_state/{stem}.challenge.report.md`. Parent must not re-ingest the full report body into chat. |
 
 **Method inject (orchestrator):**
 

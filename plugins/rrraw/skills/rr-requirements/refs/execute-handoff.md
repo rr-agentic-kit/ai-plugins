@@ -1,6 +1,6 @@
 # execute-handoff
 
-**Owner:** Slice freeze mint/fail and the compact `execute-slice.yaml` 5-field kernel for future Execute — pin-complete, obligation-citing, not PRD section coverage.
+**Owner:** Slice freeze mint/fail and the compact `docs/rr/slices/{slice_id}/slice.yaml` 5-field kernel for future Execute — pin-complete, obligation-citing, not PRD section coverage.
 
 **Load when:** Freezing a selected slice (`--freeze-slice` / NL “freeze this slice”); reading handoff after Plan.
 
@@ -18,7 +18,9 @@ After freeze, **s-prepare** (builder) turns the kernel into ordered tasks under 
 
 Primary Plan freeze = **selected story/phase slice**, not the whole PRD. Whole-PRD freeze = optional structure lock only.
 
-## Mint (`execute-slice.yaml`)
+## Mint (`docs/rr/slices/{slice_id}/slice.yaml`)
+
+Slices are global: `slice_id` is unique across tracks and equals the directory name; `track` names the track. If the path exists with another `track`, pick a new `slice_id`.
 
 Skill writes `refs/planning/output-formats.md` kernel:
 
@@ -30,9 +32,9 @@ Skill writes `refs/planning/output-formats.md` kernel:
 | **Non-goals** | Explicit exclusions for this slice |
 | **Success signal** | Observable pass/fail |
 
-Plus **version stamps** (`track`, `docs`, `product` from Plan phase status at freeze) and **pins:** requirement ids, parents, `delta_paths` (existing files), `constitution_rev` (prefer) and/or dual-read `architecture_rev` during transition (may be `draft`), AC refs.
+Plus **version stamps** (`track`, `docs`, `product` from the `requirements/` status at freeze) and **pins:** requirement ids, parents, `delta_paths` (existing files, relative to `docs/rr/{track}/solution/`, e.g. `deltas/PRD-3.md`), `constitution_rev` (prefer) and/or dual-read `architecture_rev` during transition (may be `draft`), AC refs.
 
-Stamp `plan/status.yaml` `slice:` (`refs/planning/baselines.md`).
+Stamp `docs/rr/{track}/requirements/_state/status.yaml` `slice:` (`refs/planning/baselines.md`).
 
 Execute prep = **s-prepare** (ordered tasks + lazy tech ADRs). Plan still has **no** separate tech-planning ceremony — thin tech ADRs may be completed at prepare. Obligation break → existing classify-the-change / unfreeze.
 

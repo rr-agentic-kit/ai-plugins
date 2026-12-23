@@ -26,7 +26,7 @@ Prove a product (venture or internal) exists before naming Plan capabilities. Ow
 - PRD compose, RICE/stories, research reports, feature backlog → `rr-requirements`
 - Implementation, code review, tickets, launch calendars, analytics/CI (except `--from-code` when intent is Discover docs from source)
 - Expecting host-repo PR/Actions to validate `docs/rr/` — that is plugin-runtime only (`validate_planning.sh` when skills run)
-- Architecture / `tech.md` mechanism authorship as Discover deliverable
+- Architecture / `inbox/tech.md` mechanism authorship as Discover deliverable
 - Jumping to features before freeze — park via [note-sessions.md](refs/note-sessions.md)
 
 ## Procedure
@@ -35,7 +35,7 @@ TodoWrite `merge: false` before step 1 with stable ids `resolve`, `posture`, `id
 
 Phrases: `refs/planning/progress.md` on every invocation.
 
-1. **resolve** — Load [input-resolution.md](refs/input-resolution.md). Accept legacy `--exec-summary` → `executive-summary`. No `--prd` / `--research` as primary. Status-first: read `docs/rr/rrr-status.yaml` then `docs/rr/{track}/discovery/status.yaml` + **session-state via** `sh scripts/session_state.sh view --path {output_dir}/session-state.json` (never full-file `Read`). If cascade docs exist, rewrite via `sh scripts/validate_planning.sh --rewrite <dir>` from **this skill’s plugin root**. Sync agent config via `refs/planning/agent-config.md`. Done: payload emitted; resume/status-first tool output includes a session-state projection. Stop: that ref's deterministic errors.
+1. **resolve** — Load [input-resolution.md](refs/input-resolution.md). Accept legacy `--exec-summary` → `executive-summary`. No `--prd` / `--research` as primary. Status-first: read `docs/rr/status.yaml` then `docs/rr/{track}/business/_state/status.yaml` + **session-state via** `sh scripts/session_state.sh view --path {output_dir}/_state/session-state.json` (never full-file `Read`). An older layout present (`refs/planning/setup.md` § Migrate an older layout) → run that migration procedure before any write. If cascade docs exist, rewrite via `sh scripts/validate_planning.sh --rewrite <dir>` from **this skill’s plugin root**. Sync agent config via `refs/planning/agent-config.md`. Done: payload emitted; resume/status-first tool output includes a session-state projection. Stop: that ref's deterministic errors.
 
 | `payload.action` | Next | Todos after `resolve` |
 |------------------|------|------------------------|
@@ -47,7 +47,7 @@ Phrases: `refs/planning/progress.md` on every invocation.
 
 If `payload.chain` includes `challenge`, run step 4 after last freeze and before step 6.
 
-2. **setup** — Load `refs/planning/setup.md`. Run `sh scripts/validate_planning.sh --setup --repo-root <PROJECT_ROOT>` from **this skill’s plugin root** (same package as `SKILL.md` / `scripts/` — not an older cache version). Completes `write`. Do not start discover. Do **not** install host CI/Actions for planning validation — validate only when the plugin runs `validate_planning.sh`. Default `output_dir` = `docs/rr/{track}/discovery/`.
+2. **setup** — Load `refs/planning/setup.md`. Older layout present → its § Migrate an older layout first (dry run, show, confirm). Run `sh scripts/validate_planning.sh --setup --repo-root <PROJECT_ROOT>` from **this skill’s plugin root** (same package as `SKILL.md` / `scripts/` — not an older cache version). Completes `write`. Do not start discover. Do **not** install host CI/Actions for planning validation — validate only when the plugin runs `validate_planning.sh`. Default `output_dir` = `docs/rr/{track}/business/`.
 
 3. **discover** — Load [project-posture.md](refs/project-posture.md) (includes `domain_context`). Done: that ref's persist condition.
    - **Ideation gate** — If problem space without concrete idea → load [ideation.md](refs/ideation.md) before L1 compose; else skip. Persist OST/assumptions/pretotype when produced (humanize session artifacts via [compose-prose.md](refs/compose-prose.md)). **Skip entirely when `action` is `from-code`.**
@@ -58,11 +58,11 @@ If `payload.chain` includes `challenge`, run step 4 after last freeze and before
 
 3a. **from-code** — Load [from-code.md](refs/from-code.md) after posture. Research codebase (`--input` root or `PROJECT_ROOT`); persist `from_code_evidence`; compose stems with `maturity: code-extraction`; ask **contradictions only**; stop without freeze. On later `--resume` / continue-shaping that edits toward normal Discover: promote maturity → `draft`, then enter step 3 discover chain (gates/freeze as interview-sourced).
 
-4. **challenge** — Load `refs/planning/contracts.md`, [challenge-method.md](refs/challenge-method.md), [blind-spots.md](refs/blind-spots.md), `refs/planning/decision-ledger.md`, `refs/planning/challenge-layers.md`. `Task` challenge agent for **exactly one** ES/MRD/BRD stem; **inject** `challenge-method.md` path into the Task prompt. Default depth = **standard**; `deep` only when explicit. Before the `Task`, run `sh scripts/validate_planning.sh --sync-status <output_dir>` (pre-challenge sync). Persist `{stem}.challenge.report.md` (humanize prose body). Stamp `docs/rr/{track}/discovery/status.yaml` challenge per `refs/planning/baselines.md`. Drain findings with the cheaper-first ladder in `refs/planning/challenge-layers.md` — record search before any founder question; a stated answer is final. Completes `write`.
+4. **challenge** — Load `refs/planning/contracts.md`, [challenge-method.md](refs/challenge-method.md), [blind-spots.md](refs/blind-spots.md), `refs/planning/decision-ledger.md`, `refs/planning/challenge-layers.md`. `Task` challenge agent for **exactly one** ES/MRD/BRD stem; **inject** `challenge-method.md` path into the Task prompt. Default depth = **standard**; `deep` only when explicit. Before the `Task`, run `sh scripts/validate_planning.sh --sync-status <output_dir>` (pre-challenge sync). Persist `_state/{stem}.challenge.report.md` (humanize prose body). Stamp `docs/rr/{track}/business/_state/status.yaml` challenge per `refs/planning/baselines.md`. Drain findings with the cheaper-first ladder in `refs/planning/challenge-layers.md` — record search before any founder question; a stated answer is final. Completes `write`.
 
 5. **freeze-handoff** (after BRD Gates 1–7) — Load [business-case-handoff.md](refs/business-case-handoff.md). **Refuse** while any stem is `maturity: code-extraction`. Mint freeze, write `business-case.yaml`, stamp detail + summary (`discovery_complete`, `phase`, `summary` line), require conditional artifacts if techniques ran. Fail freeze on missing required fields or decorative metrics. **Auto-suggest** Plan Next Up only after standard challenge clear or risk-accept (`refs/planning/challenge-layers.md`, `refs/planning/progress.md`).
 
-6. **write** — Apply `refs/planning/success-criteria.md`, pre-save ([proactivity.md](refs/proactivity.md)), persist `session-state.json` **via** `scripts/session_state.sh` mutators + phase `status.yaml` + refresh `rrr-status.yaml` per `refs/planning/output-formats.md`. Next Up habits: `refs/planning/progress.md`. Done: session-state + statuses written (no full-file checkpoint `Read`).
+6. **write** — Apply `refs/planning/success-criteria.md`, pre-save ([proactivity.md](refs/proactivity.md)), persist `session-state.json` **via** `scripts/session_state.sh` mutators + `{output_dir}/_state/status.yaml` + refresh the summary `docs/rr/status.yaml` per `refs/planning/output-formats.md`. Next Up habits: `refs/planning/progress.md`. Done: session-state + statuses written (no full-file checkpoint `Read`).
 
 ## Shared refs (load on demand)
 

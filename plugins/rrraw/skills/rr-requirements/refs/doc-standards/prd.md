@@ -71,7 +71,7 @@ After scoring, validate RICE/RIC consistency and adherence to parent feature int
 | Product-facing NFR / WWAS AC | PRD |
 | Standing invariants | `constitution.md` (+ tech `architecture.md` / ADRs on demand) |
 | Feature mechanism | `deltas/<feature-id>.md` |
-| Discover early parking only | Root `tech.md` — **Plan does not author AC/ADR there** |
+| Discover early parking only | `docs/rr/inbox/tech.md` — **Plan does not author AC/ADR there** |
 
 ## Extraction method (Plan interview)
 

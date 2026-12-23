@@ -13,7 +13,7 @@ Cross-reference: [blind-spots.md](blind-spots.md) categories may trigger this re
 Present **one row per constituent decision**. Columns = cascade levels **actually in play** for this topic (omit unused levels). Content is domain-specific judgment — no universal row schema across domains.
 
 ```markdown
-| Decision | executive-summary | brd | prd | tech.md |
+| Decision | executive-summary | brd | prd | inbox/tech.md |
 |----------|--------------|-----|-----|---------|
 | …        | …            | …   | …   | …       |
 ```
@@ -22,7 +22,7 @@ After user approval, place items and tags per the table. Do not persist the tabl
 
 ## Example 1 — GDPR / privacy (T1)
 
-| Decision | executive-summary | brd | prd | tech.md |
+| Decision | executive-summary | brd | prd | inbox/tech.md |
 |----------|--------------|-----|-----|---------|
 | **Regime** | Constraint (`regulatory` tag): "Must comply with GDPR" + `domain_context.regulatory_regime` | Business objective if compliance is a measured outcome | — | — |
 | **Consent outcome** | Constraint (`regulatory` tag): "Consent required for taste profile + feedback; see/delete/change" | Business rule: lawful basis, data categories, retention policy, vendor DPA | Product backlog items for consent UX flows | Mechanism: consent capture, storage, audit trail |
@@ -48,7 +48,7 @@ Evidence preference: real enforcement-in-practice/case statistics over literal s
 
 ## Example 3 — Distribution ladder (O3)
 
-| Decision | executive-summary | brd | prd | tech.md |
+| Decision | executive-summary | brd | prd | inbox/tech.md |
 |----------|--------------|-----|-----|---------|
 | **Strategy** (when success-critical) | Functional deliverable or constraint: "Distributed via market-compatible channels" (e.g. iOS + Android stores) | Stakeholder/approver rules for channel commitments | — | — |
 | **Path family** (lawful enrichment) | Constraint or functional deliverable: "≥1 lawful path family viable" (manual curation / licensed provider / aggregator API / policy-compliant collection) | Business rules for vendor relationships | Channel pick + integration detail | API integration, scraping policy |
@@ -60,5 +60,5 @@ Evidence preference: real enforcement-in-practice/case statistics over literal s
 
 1. Mint or refile items per the approved table.
 2. Apply `_tag_:` on ES constraints where helpful (`regulatory`, `capacity`, `quality`, `technical`, …).
-3. Append mechanism overflow to `tech.md` when placement column says so.
+3. Append mechanism overflow to `docs/rr/inbox/tech.md` when placement column says so.
 4. Log optional `type: domain_routing` entry in `raw-history/{UTC}.yaml` for judgment calls worth preserving.

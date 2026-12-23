@@ -75,7 +75,7 @@ Runs **after** stage-exit (Gate 6), Gate 7, and `refs/planning/success-criteria.
 4. **Max one fix cycle** — re-compose once if user supplies fixes.
 5. Then skill writes `session-state.json` only.
 
-Do not invent Plan AC into `tech.md`. Do not spawn the challenge agent at pre-save.
+Do not invent Plan AC into `inbox/tech.md`. Do not spawn the challenge agent at pre-save.
 
 ## Output to session state
 

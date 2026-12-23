@@ -102,7 +102,7 @@ An internal project that reports TAM/SAM/SOM is a protocol failure — the numbe
 
 ## Premise test (route-back only)
 
-Plan does **not** re-run the ES premise test. If Gate 7 / challenge surfaces a premise-critical market or viability reopen → park and route to `rr-discovery` (roster rows for ES/MRD/BRD below are for that route-back + advisory dissent context). Do not invent ES sections under `docs/plan/`.
+Plan does **not** re-run the ES premise test. If Gate 7 / challenge surfaces a premise-critical market or viability reopen → park and route to `rr-discovery` (roster rows for ES/MRD/BRD below are for that route-back + advisory dissent context). Do not invent ES sections under `docs/rr/{track}/requirements/`.
 
 ## Gate 7 (Plan levels)
 

@@ -29,7 +29,7 @@ Thorough pass under Discover scope only. `--input` may name a research root (dir
 
 Reflect before compose:
 
-1. Outcome vs mechanism — park mechanism in `tech.md`; Discover owns problem/market/viability framing.
+1. Outcome vs mechanism — park mechanism in `inbox/tech.md`; Discover owns problem/market/viability framing.
 2. Discover vs Plan — features, RICE, stories → notes / Plan; do not mint PRD here.
 3. Best framing of the bet given evidence — weak sections stay thin or `hold`.
 

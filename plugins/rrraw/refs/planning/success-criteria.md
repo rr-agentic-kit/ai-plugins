@@ -13,7 +13,7 @@ Planning docs are **not ready to freeze/accept** until static checks pass and ju
 Run from plugin root:
 
 ```bash
-sh scripts/validate_planning.sh <output-dir>
+sh scripts/validate_planning.sh <output-dir>   # the area dir, e.g. docs/rr/0.1/business
 ```
 
 `--challenge` static pass runs this script. Challenge agent does **not** re-check refs if the script ran.
@@ -29,7 +29,7 @@ sh scripts/validate_planning.sh <output-dir>
 - `spec == ready` ⇒ real rank present (`—` does not count); cross-doc parent `ready` (same-doc container exempt)
 - md `_key_:` headers vs `items.json` drift
 - Ranked-leaf `Rationale` present and resolving when `decision-ledger.yaml` exists (`LEDGER_MISSING` is a warning and skips these checks)
-- When `status.yaml` exists: `PARENT_UNFROZEN`, `STALE_PIN`, `REV_WHILE_OPEN`, `HAND_BUMP` ([baselines.md](baselines.md)). Do **not** FAIL major/minor policy, `NEXT_LOCKED`, or `CURRENT_NOT_PATCH`. Independent product/docs patches are valid. `future.md` and `agent.plan.md` are not script input. **Plugin-runtime** `validate_planning.sh` (skill-invoked) is the authoritative fail-closed path — host CI is out of scope ([setup.md](setup.md)).
+- When `status.yaml` exists: `PARENT_UNFROZEN`, `STALE_PIN`, `REV_WHILE_OPEN`, `HAND_BUMP` ([baselines.md](baselines.md)). Do **not** FAIL major/minor policy, `NEXT_LOCKED`, or `CURRENT_NOT_PATCH`. Independent product/docs patches are valid. `inbox/*` and `agent.plan.md` are not script input. **Plugin-runtime** `validate_planning.sh` (skill-invoked) is the authoritative fail-closed path — host CI is out of scope ([setup.md](setup.md)).
 
 Schema: [schemas/items.schema.json](schemas/items.schema.json).
 

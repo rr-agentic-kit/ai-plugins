@@ -61,7 +61,7 @@ def test_planning_doc_path_returns_resolved_in_dir_path(tmp_path: Path) -> None:
     assert ws.planning_doc_path(planning, "prd") == planning.resolve() / "prd.md"
     assert (
         ws.challenge_report_path(planning, "prd")
-        == planning.resolve() / "prd.challenge.report.md"
+        == planning.resolve() / "_state" / "prd.challenge.report.md"
     )
 
 

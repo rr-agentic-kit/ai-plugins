@@ -49,7 +49,7 @@ AskQuestion (or text-mode same options) for irreversible tech forks and L1 valid
 
 ### Output
 
-Per-slice task-summary + numbered task files; optional forced tech ADRs under plan architecture paths.
+Per-slice task-summary + numbered task files; optional forced tech ADRs under `docs/rr/{track}/solution/`.
 
 ### Close
 
@@ -65,7 +65,7 @@ Mark prepare complete; stop. Do not chain **s-coder**.
 
 ## Notes
 
-- Kernel: `docs/rr/{track}/plan/execute-slice.yaml` (track from `docs/rr/rrr-status.yaml` / plan `status.yaml`)
+- Kernel: `docs/rr/slices/{slice_id}/slice.yaml` (`slice_id` from the `slice:` block in `docs/rr/{track}/requirements/_state/status.yaml`; track from `docs/rr/status.yaml`)
 - Tasks: `docs/rr/tasks/registry.yaml` + `docs/rr/tasks/{slice_id}/` (`task-summary.md`, `{NNNN}.md`)
 - Pack layout: `SKILL.md`, `refs/` (input, sequencing, tech-decisions, grain, PR, templates, compatibility, phase contracts)
 - Lexicon: plugin `GLOSSARY.md` / `ACRONYMS.md`

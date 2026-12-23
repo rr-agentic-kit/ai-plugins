@@ -87,7 +87,7 @@ Do not paste the full report into the fused sitting chat.
 
 ## Report shape
 
-`{stem}.challenge.report.md` body includes: steelman, pre-mortem table, red-team ranks, kill-assumptions, blind-spot category mapping, residual accepts vs open. Frontmatter `depth` matches mode map above.
+`_state/{stem}.challenge.report.md` body includes: steelman, pre-mortem table, red-team ranks, kill-assumptions, blind-spot category mapping, residual accepts vs open. Frontmatter `depth` matches mode map above.
 
 ## Done-when
 

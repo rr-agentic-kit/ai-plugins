@@ -31,7 +31,7 @@ Versioning lives on the Discover→Plan→(Execute) spine only: shared track + d
 flowchart LR
   M[rr-main<br/>guide] -.->|confirm handoff| D
   D[rr-discovery<br/>ES→MRD→BRD] -->|freeze handoff<br/>business-case.yaml| P[rr-requirements<br/>PRD+ / slice]
-  P -->|execute-slice.yaml| B[rr-builder<br/>prepare→delivered]
+  P -->|slice.yaml| B[rr-builder<br/>prepare→delivered]
 ```
 
 Versioning (track / docs patch / product patch / pins) is owned by the Discover→Plan→(Execute) spine only. `rr-main` and `humanizer:humanizer` do not load or mint versions.

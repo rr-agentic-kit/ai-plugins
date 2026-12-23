@@ -3,7 +3,7 @@
 **Audience: dual** — `refs/planning/doc-standards/dual-audience.md`  
 **Owner:** Standing always-load Plan law — human brief + invariant INDEX (Bind/Prevent/Rule one-liners) + Deferred/Inherited.
 
-**Path:** `docs/rr/{track}/plan/constitution.md`  
+**Path:** `docs/rr/{track}/solution/constitution.md`  
 **Load when:** Always for Plan body / dual-lens / research / challenge supporting context. Posture prefers `arch_doc_mode: constitution-primary`.
 
 **Does not:** Hold full decision-lite bodies when sharded under `constitution/invariants/`. Does not own feature mechanism (→ `deltas/`). Does not own stack/C4/tech ADR catalogs (→ `architecture.md`).

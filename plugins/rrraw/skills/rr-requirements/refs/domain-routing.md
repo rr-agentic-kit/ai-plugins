@@ -20,7 +20,7 @@ Present **one row per constituent decision**. Columns = surfaces **actually in p
 
 After user approval, place items and tags per the table. Do not persist the table as a separate artifact.
 
-**Plan rule:** Product AC and WWAS live on PRD. Standing invariants → `architecture.md` (+ constitution). Feature mechanism → `deltas/<feature-id>.md`. Root `tech.md` is Discover parking only — do not route Plan AC/ADR there.
+**Plan rule:** Product AC and WWAS live on PRD. Standing invariants → `architecture.md` (+ constitution). Feature mechanism → `deltas/<feature-id>.md`. `docs/rr/inbox/tech.md` is Discover parking only — do not route Plan AC/ADR there.
 
 ## Example 1 — GDPR / privacy
 
@@ -31,7 +31,7 @@ After user approval, place items and tags per the table. Do not persist the tabl
 | **Security outcome** | Constraint (`quality` tag): protected in transit/at rest | Policies, contractual obligations | Product-facing security features | Controls / encryption in spine or delta |
 | **Anonymous vs login** | Mode policy constraint | Approver rules if legal mandates identity | Mode matrix + AC | Auth implementation in delta |
 
-**Skill rule:** ES names **whether** compliance is a success gate. BRD owns negotiable rules. Challenge flags GDPR **mechanism** at ES as `scope_misfiling` → Plan delta/spine or PRD outcome — not `tech.md` AC.
+**Skill rule:** ES names **whether** compliance is a success gate. BRD owns negotiable rules. Challenge flags GDPR **mechanism** at ES as `scope_misfiling` → Plan delta/spine or PRD outcome — not `inbox/tech.md` AC.
 
 ## Example 2 — Legal-risk tiers (T6-1)
 
@@ -72,5 +72,5 @@ Keep axes **separate**. Do not merge invite / register-tenant / session login / 
 
 1. Mint or refile items per the approved table.
 2. Apply `_tag_:` on ES constraints where helpful.
-3. Route Plan mechanism to spine/delta — **not** Plan AC into `tech.md`.
+3. Route Plan mechanism to spine/delta — **not** Plan AC into `inbox/tech.md`.
 4. Log optional `type: domain_routing` entry in `raw-history/{UTC}.yaml`.

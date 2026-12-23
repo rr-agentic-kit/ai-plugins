@@ -8,7 +8,7 @@
 
 **Complements:** Blind-spot taxonomy in [blind-spots.md](blind-spots.md) (category scan). This ref owns **how** to attack strategy and kill criteria — not the full taxonomy table.
 
-**Does not:** auto-unfreeze, mint versions, invent TAM, or rewrite cascade docs without skill compose. Findings persist as `{stem}.challenge.report.md`; skill stamps `status.yaml` challenge attestation (`refs/planning/baselines.md`).
+**Does not:** auto-unfreeze, mint versions, invent TAM, or rewrite cascade docs without skill compose. Findings persist as `_state/{stem}.challenge.report.md`; skill stamps `status.yaml` challenge attestation (`refs/planning/baselines.md`).
 
 ## Depth modes
 
@@ -79,7 +79,7 @@ Score each finding 1–5 on impact, likelihood, cheapness-to-test (5 = cheapest)
 
 ## Report shape
 
-Orchestrator persists `{stem}.challenge.report.md` with frontmatter `depth`. Body must include:
+Orchestrator persists `_state/{stem}.challenge.report.md` with frontmatter `depth`. Body must include:
 
 1. Steelman paragraph
 2. Pre-mortem table (Tiger / Paper-Tiger / Elephant + rank + disposition)
