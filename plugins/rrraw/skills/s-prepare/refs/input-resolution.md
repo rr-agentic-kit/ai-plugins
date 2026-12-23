@@ -19,7 +19,8 @@
 4. Cited tech ADRs only (on-demand from architecture.md / `adrs/`)
 5. AC refs named in pins
 6. Entries of this `track` in `docs/rr/decisions.yaml` (`refs/planning/decision-horizons.md`). No file → none.
-   - `decided` → use `chosen`; `assumed` → use `default`, whatever its `due`
+   - `decided` → use `chosen`
+   - `assumed` → apply the ask rule, reading *current horizon* as `pins.horizon`. It holds → set the entry to `open` and treat it as below. It does not → use `default`
    - `open`, due at or before `pins.horizon` → a topic for the tech gate. Owned by `rr-requirements` or `rr-discovery` → **stop** and route to that owner: it is a product decision
    - `open`, due later → leave it
 

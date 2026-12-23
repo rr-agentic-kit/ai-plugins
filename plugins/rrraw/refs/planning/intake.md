@@ -141,7 +141,7 @@ Keep drive×scope `--task` and rr-requirements `--change` as scoped work — not
 - No skipping challenge when Discover/arch incoherent
 - No builder thin-Plan absorb that bypasses rr-requirements Procedure
 - No cross-skill `Read` of peer `refs/*` — peer `SKILL.md` entry only
-- **How decisions are not Plan patching:** in stage 6 the builder may settle an open How decision per `skills/s-prepare/refs/tech-decisions.md`. That covers the backlog entry, the ADR or feature delta that records it, and reading the two doc-standards for them. It never covers the PRD, AC or constitution
+- **How decisions are not Plan patching:** in stage 6 the builder may settle an open How decision per `skills/s-prepare/refs/tech-decisions.md`. That covers the backlog entry, the ADR or feature delta that records it, and reading `architecture.md`, `feature-delta.md` and `decision-lite.md` of rr-requirements for them. It never covers the PRD, AC or constitution
 - `--feature` / `--adhoc` never past task-validate; never invents missing Plan truth
 - No “cascade edits = task obligations only” as a substitute for stages 2–4
 - No silent include of intake absorb on a **frozen** slice (kernel pin / open-slice task / freeze-set extend) without the stage-4 Ask (current \| next cut \| docs-only)

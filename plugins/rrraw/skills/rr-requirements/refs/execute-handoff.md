@@ -25,7 +25,7 @@ Primary Plan freeze = **selected story/phase slice**, not the whole PRD. Whole-P
    - `pins.posture`: the track's posture from `postures` in `docs/rr/decisions.yaml`. Not recorded yet → record it first (`refs/planning/decision-horizons.md` § Horizons).
    - `pins.horizon`: the horizon this slice delivers, from that posture's set. Usually the current horizon.
    - `pins.metrics`: the metric names from `business-case.yaml` (`north_star`, `input_metrics`, `omtm`) this slice moves. `[]` only when it moves none; then `why` says why the slice is still worth it.
-3. Check the Fail-freeze table. **Done when:** no row applies.
+3. Apply the ask rule again to the track's `assumed` entries, reading *current horizon* as `pins.horizon`; where it now holds, set the entry to `open` (`refs/planning/decision-horizons.md`). Then check the Fail-freeze table. **Done when:** no row applies.
 4. Write the kernel per the field table in `refs/planning/output-formats.md` § `slices/{slice_id}/slice.yaml`: five prose fields, version stamps, `slice_id`, `pins`. **Done when:** the kernel is pin-complete as defined there.
 5. Run `sh scripts/validate_planning.sh docs/rr/{track}/requirements`. **Done when:** no `EXECUTE_SLICE_*` or `DECISIONS_*` error.
 6. Stamp `docs/rr/{track}/requirements/_state/status.yaml` `slice:` (`refs/planning/baselines.md`).

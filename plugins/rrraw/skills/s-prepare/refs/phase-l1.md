@@ -20,9 +20,11 @@
 
 ## Work
 
+Only for a slice without a validated summary; otherwise resume per SKILL.md step 3.
+
 1. Decompose Capabilities into ordered capability atoms (grain rubric).
 2. Allocate global ids; build DAG `depends_on`; run sequencing **Cycle probe** → PASS or FAIL+cycle.
-3. Write `docs/rr/tasks/{slice_id}/task-summary.md`.
+3. Write `docs/rr/tasks/{slice_id}/task-summary.md` with `prepare_status: l1`.
 4. Fill `blocked_task_ids` of each `pending` topic; add topics the L1 order brings up.
 
 ## Output
@@ -35,4 +37,4 @@
 
 ## Stop
 
-Return to parent. Parent **validates L1** with human/session before L2. Do not write `{NNNN}.md` in this phase.
+Return to parent. Parent **validates L1** with human/session before L2, then sets `prepare_status: l2`. Do not write `{NNNN}.md` in this phase.
