@@ -37,6 +37,7 @@ Before minting structure, recommend `prd_shape` + `scope_mode` (+ optional `arch
 | **Product overview** | One-paragraph product description tied to vision | Prose (unnumbered) |
 | **Goals** | Product goals mapped to BRD objectives | Ranked leaves; `_goal-type_: primary \| support` |
 | **User personas** | Primary personas with goals, pain points, context | Prose (unnumbered); meaningful default for B2C, optional for B2B |
+| **Journeys** | One line: `Journeys: [journeys.md](journeys.md)`, or `No user-facing surface: <reason>`. The journeys themselves live in `docs/rr/{track}/requirements/journeys.md`, written after the PRD is persisted (`skills/s-ux/SKILL.md` `--journeys`) | Prose (unnumbered); no new IDs |
 | **User stories / outcomes** | Outcome-oriented capabilities (not implementation) | Ranked leaves; RIC scoring; optional job-story body |
 | **Features** | Capabilities that deliver stories | Ranked leaves; full RICE; Effort size + `Effort assumptions:` in the body |
 | **Measurement** | One row per feature and KPI: the metric it moves, formula, segment, target / kill threshold, measurable by. A feature without a non-decorative metric link gets a one-line reason instead. Fixed columns: `refs/planning/measurement.md` § PRD Measurement section | Prose (unnumbered); no new IDs |
@@ -86,9 +87,10 @@ Follow `skills/rr-requirements/refs/plan-interview.md`: objective → capability
 6. Name the metric each feature moves and propose its KPIs, or the reason it has none (`refs/planning/measurement.md` § Procedure).
 7. Capture full requirement set with P1–P3; select via status.
 8. WWAS + `skills/rr-requirements/refs/req-smell.md` before slice freeze.
-9. Write or refresh **Human brief** from locked facts last — claim-check; no invented claims (`refs/planning/doc-standards/dual-audience.md`).
-10. Persist cascade `.md` only after skill `compose-prose` → `humanizer:humanizer`; then the skill writes `metrics.yaml` to match Measurement.
-11. Slice freeze → `skills/rr-requirements/refs/execute-handoff.md`.
+9. Write the **Journeys** line: does anyone use the product through a UI? The file follows in the `journeys` phase.
+10. Write or refresh **Human brief** from locked facts last — claim-check; no invented claims (`refs/planning/doc-standards/dual-audience.md`).
+11. Persist cascade `.md` only after skill `compose-prose` → `humanizer:humanizer`; then the skill writes `metrics.yaml` to match Measurement and runs `journeys`.
+12. Slice freeze → `skills/rr-requirements/refs/execute-handoff.md`.
 
 ## Traceability (C2-7)
 
@@ -107,6 +109,7 @@ Follow `skills/rr-requirements/refs/plan-interview.md`: objective → capability
 - [ ] Leaves and AC name properties, not technologies (“secure”, not “SSL” or “SSH”; no file modes, env names, algorithms, ports) unless an external source fixes the technology; mechanism sits in the backlog, delta or ADR (`skills/rr-requirements/refs/req-smell.md` Altitude rule)
 - [ ] Features have RICE factors (or explicit `—` while `idea`/`draft`); every Effort size states its assumptions
 - [ ] Every feature has a Measurement row or a one-line reason (`--change` and `--intake`: every feature they touch); no row is decorative; `metrics.yaml` matches the table and validates without a `METRICS_*` error
+- [ ] The Journeys line is there; `journeys.md` exists and covers every user-facing feature (`--change` and `--intake`: every one they touch), or the line gives the reason for none
 - [ ] No open How question in the text: stack, mechanism, UX-shape and configuration values are in the backlog
 - [ ] Requirement leaves have P1–P3; selection via `_status_` without shrinking the set
 - [ ] WWAS AC smell-clean (or holds) before slice freeze
