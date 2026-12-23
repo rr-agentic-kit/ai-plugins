@@ -440,6 +440,15 @@ def test_each_event_with_a_wrong_due_is_reported(area: Path):
     ]
 
 
+@pytest.mark.parametrize("last", [0, 1])
+def test_earliest_kpi_counts_wherever_it_is_listed(area: Path, last: int):
+    ids = [VALID["kpis"][1 - last]["id"], VALID["kpis"][last]["id"]]
+    edits = all_of(_event("feeds_kpi", ids, 1), _event("due", "H2", 1))
+    issues = _check(area, _edited(edits))
+    assert _found(issues) == [("error", "METRICS_DUE", "checkout_completed")]
+    assert "H1 of kpi-weekly-orders" in issues[0].message
+
+
 def test_event_may_be_due_before_its_kpis(area: Path):
     assert _check(area, _edited(_event("due", "H0", 1))) == []
 
@@ -553,6 +562,22 @@ def test_name_that_is_not_text_is_named_in_an_issue(area: Path):
     assert issues[1].message == (
         "input_metrics[2] of business-case.yaml must be text, got a mapping (quote it)"
     )
+
+
+def test_every_name_that_is_not_text_is_named(area: Path):
+    names = {"north_star": ["a"], "omtm": False, "input_metrics": [2026, None]}
+    _write_business_case(area, names)
+    kpi = {**VALID["kpis"][0], "metric_ref": "2026"}
+    issues = _check(area, {"version": 1, "kpis": [kpi], "events": []})
+    assert [issue.item_id for issue in issues] == [kpi["id"], None, None, None]
+    assert [issue.message for issue in issues[1:]] == [
+        f"{field} of business-case.yaml must be text, got {shown} (quote it)"
+        for field, shown in (
+            ("north_star", "a list"),
+            ("omtm", "false"),
+            ("input_metrics[0]", "2026"),
+        )
+    ]
 
 
 def test_long_metric_ref_is_cut_in_the_message(area: Path):
