@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import copy
 import json
 import re
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +11,15 @@ import pytest
 import validate_planning_script as vp
 import yaml
 from helpers import VALID_FILES, VALID_LEDGER, error_codes, write_planning
+from helpers.schema_files import (
+    UNPARSEABLE_YAML,
+    Edit,
+    all_of,
+    assert_agrees_with_jsonschema,
+    edited,
+    ref_codes,
+    ref_example,
+)
 from jsonschema import Draft202012Validator
 from validate_planning_script.schema_check import (
     UnsupportedSchemaError,
@@ -58,13 +65,9 @@ VALID: dict[str, Any] = {
     ],
 }
 
-type Edit = Callable[[dict[str, Any]], object]
-
 
 def _edited(edit: Edit) -> dict[str, Any]:
-    data = copy.deepcopy(VALID)
-    edit(data)
-    return data
+    return edited(VALID, edit)
 
 
 def _set(field: str, value: object, index: int = 0) -> Edit:
@@ -73,10 +76,6 @@ def _set(field: str, value: object, index: int = 0) -> Edit:
 
 def _drop(field: str) -> Edit:
     return lambda data: data["decisions"][0].pop(field)
-
-
-def _all_of(*edits: Edit) -> Edit:
-    return lambda data: [edit(data) for edit in edits]
 
 
 @pytest.fixture
@@ -103,7 +102,7 @@ def test_valid_file_has_no_issues(area: Path):
 
 @pytest.mark.parametrize("chosen", [None, "buy"])
 def test_superseded_entry_may_have_a_chosen_or_not(area: Path, chosen: str | None):
-    edit = _all_of(_set("status", "superseded"), _set("chosen", chosen))
+    edit = all_of(_set("status", "superseded"), _set("chosen", chosen))
     assert _check(area, _edited(edit)) == []
 
 
@@ -267,7 +266,7 @@ def test_schema_violation_is_reported(area: Path, case: tuple[Edit, str, str | N
 
 def test_every_schema_violation_is_reported(area: Path):
     issues = _check(
-        area, _edited(_all_of(_set("class", "tactical"), _set("approval", "maybe", 1)))
+        area, _edited(all_of(_set("class", "tactical"), _set("approval", "maybe", 1)))
     )
     assert [(i.code, i.item_id) for i in issues] == [
         ("DECISIONS_SCHEMA", "dec-001"),
@@ -307,12 +306,11 @@ def test_content_that_is_not_a_mapping_is_a_schema_issue(area: Path, text: str):
 
 
 @pytest.mark.parametrize(
-    "text",
-    ["decisions: [", "a: 1\n---\nb: 2\n", "due: 2026-99-99\n", "[" * 5000],
-    ids=["unclosed", "two-documents", "bad-date", "deep-nesting"],
+    "content", UNPARSEABLE_YAML.values(), ids=UNPARSEABLE_YAML.keys()
 )
-def test_unparseable_yaml_is_one_parse_issue(area: Path, text: str):
-    issues = _check_text(area, text)
+def test_unparseable_yaml_is_one_parse_issue(area: Path, content: bytes):
+    (area.parents[1] / vp.DECISIONS_NAME).write_bytes(content)
+    issues = vp.check_decisions(area)
     assert [(i.severity, i.code) for i in issues] == [("error", "DECISIONS_PARSE")]
 
 
@@ -395,7 +393,7 @@ def test_cross_check_is_reported(area: Path, case: tuple[Edit, str, str]):
 
 
 def test_every_cross_check_issue_is_reported(area: Path):
-    edits = _all_of(
+    edits = all_of(
         _set("due", "B1"),
         _set("chosen", None),
         _set("status", "decided", 1),
@@ -541,15 +539,12 @@ def test_validate_dir_reports_the_backlog_of_a_stale_area(area: Path):
 
 
 def test_example_in_the_ref_passes(area: Path):
-    example = re.search(
-        r"^### Example\n+```yaml\n(.*?)^```", REF.read_text("utf-8"), re.M | re.S
-    )
-    assert example is not None
+    example = ref_example(REF)
     ledger = area.parent / "requirements" / "_state" / "decision-ledger.yaml"
     ledger.parent.mkdir(parents=True)
     ledger.write_text("rationales: {r-014: {}}\n", "utf-8")
-    assert _check_text(area, example[1]) == []
-    entries = yaml.safe_load(example[1])["decisions"]
+    assert _check_text(area, example) == []
+    entries = yaml.safe_load(example)["decisions"]
     fields = SCHEMA["$defs"]["decision"]["properties"]
     assert {e["class"] for e in entries} == set(fields["class"]["enum"])
 
@@ -563,20 +558,9 @@ def test_schema_enums_match_the_horizon_sets():
 
 
 def test_ref_names_every_code():
-    text = REF.read_text("utf-8")
     codes = {code for _, code, _ in _CROSS_CHECK_CASES.values()}
     codes |= {"DECISIONS_PARSE", "DECISIONS_SCHEMA", "DECISIONS_DUE"}
-    assert codes == set(re.findall(r"^\| `(DECISIONS_[A-Z_]+)` \|", text, re.M))
-
-
-def _assert_agreement(data: object, schema: dict[str, Any]) -> None:
-    theirs = {tuple(e.absolute_path) for e in _reference_errors(data, schema)}
-    ours = {violation.path for violation in check_against_schema(data, schema)}
-    assert ours == theirs
-
-
-def _reference_errors(data: object, schema: dict[str, Any]) -> list[Any]:
-    return list(Draft202012Validator(schema).iter_errors(data))
+    assert codes == ref_codes(REF, "DECISIONS")
 
 
 def test_schema_file_is_a_valid_json_schema():
@@ -595,7 +579,7 @@ _AGREEMENT_DATA: dict[str, object] = {
 
 @pytest.mark.parametrize("data", _AGREEMENT_DATA.values(), ids=_AGREEMENT_DATA.keys())
 def test_checker_agrees_with_jsonschema(data: object):
-    _assert_agreement(data, SCHEMA)
+    assert_agrees_with_jsonschema(data, SCHEMA)
 
 
 @pytest.mark.parametrize(
@@ -606,6 +590,8 @@ def test_checker_agrees_with_jsonschema(data: object):
         {"type": ["number", "null"]},
         {"type": "array", "items": {"type": "string"}},
         {"items": {"type": "number"}},
+        {"minItems": 1},
+        {"type": "array", "minItems": 2},
         {"pattern": "\\S"},
         {"pattern": "^a"},
         {"required": ["a"]},
@@ -629,7 +615,7 @@ def test_checker_agrees_with_jsonschema(data: object):
 def test_checker_agrees_with_jsonschema_on_each_keyword(
     data: object, schema: dict[str, Any]
 ):
-    _assert_agreement(data, schema)
+    assert_agrees_with_jsonschema(data, schema)
 
 
 @pytest.mark.parametrize(

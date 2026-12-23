@@ -42,6 +42,8 @@ from .constants import (
     LEGACY_DOC_STEMS,
     LEGACY_EFFORT_VALUES,
     MATURITY_VALUES,
+    METRICS_NAME,
+    METRICS_SCHEMA_PATH,
     MINT_EXCLUDED_KEYS,
     MOSCOW_VALUES,
     PARENT_DOC,
@@ -64,6 +66,7 @@ from .decisions import check_decisions
 from .layout_migrate import migrate_layout
 from .layout_plan import plan_migration
 from .ledger import check_rationale, load_ledger
+from .metrics import check_metrics
 from .models import Issue, Item, has_errors
 from .parse import (
     detect_doc_format,
@@ -144,6 +147,8 @@ __all__ = [
     "LEGACY_DOC_STEMS",
     "LEGACY_EFFORT_VALUES",
     "MATURITY_VALUES",
+    "METRICS_NAME",
+    "METRICS_SCHEMA_PATH",
     "MINT_EXCLUDED_KEYS",
     "MOSCOW_VALUES",
     "PARENT_DOC",
@@ -171,6 +176,7 @@ __all__ = [
     "check_drift",
     "check_execute_slice",
     "check_kind_and_children",
+    "check_metrics",
     "check_numbering",
     "check_parents",
     "check_plan_entry",

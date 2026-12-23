@@ -56,6 +56,7 @@ from .constants import (
 )
 from .models import Issue, Item
 from .schema_check import show_value
+from .yaml_file import read_yaml
 
 _UNFROZEN_REV = "0.1.0?"
 _PINS_DELTA_PATHS = "pins.delta_paths"
@@ -318,11 +319,9 @@ def default_rrr_status(
 
 
 def load_status(path: Path) -> tuple[dict[str, Any] | None, list[Issue]]:
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    # ValueError: bad UTF-8 or bad date. RecursionError: absurd nesting.
-    except (yaml.YAMLError, ValueError, RecursionError) as exc:
-        return None, [Issue.error("HAND_BUMP", f"{path.name}: {exc}")]
+    data, problem = read_yaml(path)
+    if problem is not None:
+        return None, [Issue.error("HAND_BUMP", f"{path.name}: {problem}")]
     if not isinstance(data, dict):
         return None, [Issue.error("HAND_BUMP", f"{path.name} must be a mapping")]
     return data, []
@@ -1146,21 +1145,19 @@ def _business_case_path(planning_dir: Path) -> Path:
     return path
 
 
-def _load_business_case(path: Path) -> tuple[dict[str, Any] | None, list[Issue]]:
-    """Parse the business-case file; a non-empty issue list means load failed."""
+def load_business_case(
+    planning_dir: Path,
+) -> tuple[dict[str, Any] | None, list[Issue]]:
+    """Parse the track's business case; a non-empty issue list means load failed."""
+    path = _business_case_path(planning_dir)
     if not path.is_file():
         return None, [
             Issue.error("MISSING_BUSINESS_CASE", f"{BUSINESS_CASE_NAME} is required")
         ]
-    try:
-        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as exc:
-        return None, [
-            Issue.error(
-                "BUSINESS_CASE_PARSE",
-                f"{BUSINESS_CASE_NAME} is not valid YAML: {exc}",
-            )
-        ]
+    payload, problem = read_yaml(path)
+    if problem is not None:
+        message = f"{BUSINESS_CASE_NAME} is not valid YAML: {problem}"
+        return None, [Issue.error("BUSINESS_CASE_PARSE", message)]
     if not isinstance(payload, dict):
         return None, [
             Issue.error(
@@ -1172,7 +1169,7 @@ def _load_business_case(path: Path) -> tuple[dict[str, Any] | None, list[Issue]]
 
 def check_business_case(planning_dir: Path) -> list[Issue]:
     """Validate business-case.yaml shape when the file is present."""
-    payload, load_issues = _load_business_case(_business_case_path(planning_dir))
+    payload, load_issues = load_business_case(planning_dir)
     if payload is None:
         return load_issues
     issues: list[Issue] = []
@@ -1303,12 +1300,10 @@ def _is_name_list(value: object) -> bool:
 
 
 def _load_slice(path: Path, label: str) -> tuple[dict[str, Any] | None, list[Issue]]:
-    try:
-        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (yaml.YAMLError, ValueError, RecursionError) as exc:
-        return None, [
-            Issue.error("EXECUTE_SLICE_PARSE", f"{label} is not valid YAML: {exc}")
-        ]
+    payload, problem = read_yaml(path)
+    if problem is not None:
+        message = f"{label} is not valid YAML: {problem}"
+        return None, [Issue.error("EXECUTE_SLICE_PARSE", message)]
     if not isinstance(payload, dict):
         return None, [Issue.error("EXECUTE_SLICE_SHAPE", f"{label} must be a mapping")]
     return payload, []
