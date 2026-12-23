@@ -10,9 +10,9 @@
 
 1. Read `docs/rr/decisions.yaml` if it exists. **Done when:** you know whether the decision is already there.
    - `decided`: use `chosen`; do not ask again without new evidence.
-   - `open` or `assumed`: apply the ask rule again, because the current horizon may have moved. All three conditions hold → set it to `open` and ask.
+   - `open` or `assumed`: keep the entry and go to step 3; the current horizon may have moved.
 2. Set class, `due`, decider and approval from the tables below. **Done when:** every field of the entry has a value.
-3. Apply the ask rule. **Done when:** the decision is asked, or its default is recorded.
+3. Apply the ask rule. When it holds, set the entry to `open`, and ask if you are its `owner_skill` or your current work depends on the answer. **Done when:** the decision is asked, left `open` for its owner, or its default is recorded.
 4. Write the entry and run `sh scripts/validate_planning.sh <area dir>`. **Done when:** no `DECISIONS_*` error.
 5. At close, list the `assumed` entries of this run under "assumed defaults (change anytime)". **Done when:** the user can see each default and its id.
 
@@ -59,7 +59,7 @@ A slice token that differs from the recorded posture does not change it: a new s
 
 ## Decider and approval
 
-More than one row can fit. Take the first that does, in the order `evidence`, a role, `user`, `agent`.
+More than one row can fit. Take the first that does, in the order `evidence`, a role, `user`, `agent`. A role fits only when someone other than the user holds it in this project.
 
 | `decider` | Decides | `approval` |
 |-----------|---------|------------|
@@ -177,6 +177,11 @@ decisions:
 | `decided` | The decider settled it; `chosen` holds the outcome, also when it equals `default` | `superseded` |
 | `superseded` | Replaced or no longer relevant | Final |
 
+The user's answer sets the status:
+
+- Picks an option, or accepts the default, also "for now": `decided`, with that value in `chosen`.
+- Postpones: `assumed`, with `due` moved to the later horizon the user agrees to. Do not ask again before it.
+
 To change a `decided` entry, set it to `superseded` and add a new entry with a new id. Never delete an entry.
 
 ## Boundary with the ledger and the session log
@@ -187,7 +192,7 @@ To change a `decided` entry, set it to `superseded` and add a new entry with a n
 | `{area}/_state/decision-ledger.yaml` ([decision-ledger.md](decision-ledger.md)) | Why: evidence, rationale graph, `flips_when` |
 | `{area}/_state/session-state.json` `decisions[]` (`goal-anchor.md` of the skill) | What the user said in this session, as a log |
 
-Point from an entry to its reasons with `rationale_ref`; do not write reasons into the backlog. When the user settles a backlog entry, log the answer in `decisions[]` as usual, name the `dec-NNN` id in its `text`, and update the entry. The backlog is the current state; the log is never read to override it.
+Point from an entry to its reasons with `rationale_ref`; do not write reasons into the backlog. When the user settles a backlog entry, log the answer in `decisions[]` as usual, name the `dec-NNN` id in its `text`, and update the entry. For a `decided` entry the backlog wins over the log. When the log already answers an `open` or `assumed` entry, settle the entry from it and do not ask.
 
 ## Validator surface
 

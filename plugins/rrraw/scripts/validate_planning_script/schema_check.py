@@ -28,7 +28,7 @@ class Violation:
 
     def format(self) -> str:
         where = "".join(
-            f"[{part}]" if isinstance(part, int) else f".{part}" for part in self.path
+            f"[{_show(part)}]" if isinstance(part, int) else f".{part}" for part in self.path
         ).removeprefix(".")
         return f"{where}: {self.message}" if where else self.message
 
