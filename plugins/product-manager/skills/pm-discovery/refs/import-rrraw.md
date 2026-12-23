@@ -12,18 +12,18 @@ An engineer using rrraw on a live product often has the best written record of w
 
 ## Source map (read-only)
 
-`<path>` is the source project root or its `docs/rr/` folder. Track = the source's current track from `docs/rr/rrr-status.yaml` unless the user names one.
+`<path>` is the source project root or its `docs/rr/` folder. Track = the source's current track from `docs/rr/status.yaml` unless the user names one. A project that has not migrated to the rrraw 1.0 layout keeps the same files at the older path: when the first path is missing, read the older one.
 
-| Read | Use |
-|------|-----|
-| `docs/rr/rrr-status.yaml` | Current track, phase, which stems exist — **ignore** freeze, product version, and ship fields |
-| `docs/rr/{track}/discovery/executive-summary.md`, `mrd.md`, `brd.md` | Discover stems → land as extraction drafts |
-| `docs/rr/{track}/discovery/items.json` | Item records — keep item IDs |
-| `docs/rr/{track}/discovery/status.yaml` | Which stems exist + challenge history (as evidence only) — never copy revs, pins, digests, `mint_hash` |
-| `docs/rr/{track}/discovery/decision-ledger.yaml` | Product reasons / assumptions / risks — filtered (below) |
-| `docs/rr/{track}/discovery/business-case.yaml` | Evidence only (seed facts, metrics, beachhead) — never landed as a handoff file |
-| `docs/rr/{track}/plan/prd.md` + `items.json` | PRD stem + items → land in `docs/pm/{track}/plan/` as extraction draft |
-| `docs/rr/{track}/plan/constitution.md` | Product principles + UX baseline rows only (below) |
+| Read | Older path | Use |
+|------|------------|-----|
+| `docs/rr/status.yaml` | `docs/rr/rrr-status.yaml` | Current track, phase, which stems exist — **ignore** freeze, product version, and ship fields |
+| `docs/rr/{track}/business/executive-summary.md`, `mrd.md`, `brd.md` | same names in `docs/rr/{track}/discovery/` | Discover stems → land as extraction drafts |
+| `docs/rr/{track}/business/_state/items.json` | `docs/rr/{track}/discovery/items.json` | Item records — keep item IDs |
+| `docs/rr/{track}/business/_state/status.yaml` | `docs/rr/{track}/discovery/status.yaml` | Which stems exist + challenge history (as evidence only) — never copy revs, pins, digests, `mint_hash` |
+| `docs/rr/{track}/business/_state/decision-ledger.yaml` | `docs/rr/{track}/discovery/decision-ledger.yaml` | Product reasons / assumptions / risks — filtered (below) |
+| `docs/rr/{track}/business/business-case.yaml` | `docs/rr/{track}/discovery/business-case.yaml` | Evidence only (seed facts, metrics, beachhead) — never landed as a handoff file |
+| `docs/rr/{track}/requirements/prd.md` + `_state/items.json` | `docs/rr/{track}/plan/prd.md` + `items.json` | PRD stem + items → land in `docs/pm/{track}/plan/` as extraction draft |
+| `docs/rr/{track}/solution/constitution.md` | `docs/rr/{track}/plan/constitution.md` | Product principles + UX baseline rows only (below) |
 
 Anything not listed is not read.
 
@@ -31,9 +31,9 @@ Anything not listed is not read.
 
 | Drop | Why / what instead |
 |------|--------------------|
-| `tech.md`, `architecture.md`, `deltas/` | Engineering decisions — not PM scope; not read |
+| `tech.md`, `architecture.md`, `adrs/`, `deltas/` | Engineering decisions — not PM scope; not read |
 | Constitution rows about stack, architecture, mechanism, code rules, testing, infra | Keep product principles, global UX baseline, product non-goals only |
-| `execute-slice.yaml`, `tasks/` | Engineering execution — not read |
+| `slices/`, `execute-slice.yaml`, `tasks/` | Engineering execution — not read |
 | Decision-ledger entries about mechanism / how-to-build | Drop; when the entry implies a product constraint, restate the constraint and park the open question in `docs/pm/eng-handoff.md` as Engineering handoff (out of PM scope) |
 | Item text that prescribes mechanism | Keep the user-observable outcome; park the mechanism wording to `docs/pm/eng-handoff.md` |
 | Effort values without engineering provenance | Keep the value in `_effort_:` but mark **Effort pending (eng)** until engineering confirms (`skills/pm-planner/refs/effort-request.md`); freeze refuses until sourced |

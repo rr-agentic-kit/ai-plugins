@@ -48,7 +48,7 @@ Default skill `output_dir`: `rr-discovery` → `docs/rr/{track}/business/`; `rr-
 
 ## Migrate an older layout
 
-**An older layout is present when any of these exist:** `docs/rr/{track}/discovery/` or `docs/rr/{track}/plan/`; `docs/rr/rrr-status.yaml`; `future.md`, `tech.md` or `later.md` directly in `docs/rr/` or `docs/`; `docs/discovery/`, `docs/plan/`; `docs/rrr-status.yaml`; `docs/plans/` or `docs/planning/` holding a cascade `{stem}.md`, `status.yaml` or `session-state.json` (many projects keep unrelated plans there: without those files it is not an rrraw layout). The scripts still read those paths, but every new write goes to the new layout. A skill that writes first splits the project over two layouts, so migrate before the first write.
+**An older layout is present when any of these exist:** `docs/rr/{track}/discovery/` or `docs/rr/{track}/plan/`; `docs/rr/rrr-status.yaml`; `future.md`, `tech.md` or `later.md` directly in `docs/rr/` or `docs/`; `docs/discovery/`, `docs/plan/`; `docs/rrr-status.yaml`; `docs/agent.plan.md`; `docs/plans/` or `docs/planning/` holding a cascade `{stem}.md` or `{stem}.yaml`, `status.yaml` or `session-state.json` (many projects keep unrelated plans there: without those files it is not an rrraw layout). When in doubt, run the dry run below: `0 move(s), 0 conflict(s)` means there is no older layout. The scripts still read those paths, but every new write goes to the new layout. A skill that writes first splits the project over two layouts, so migrate before the first write.
 
 ```bash
 sh scripts/validate_planning.sh --migrate-layout --dry-run --repo-root <PROJECT_ROOT>   # list moves, write nothing

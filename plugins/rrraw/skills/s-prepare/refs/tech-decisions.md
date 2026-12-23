@@ -18,7 +18,7 @@ List **technical** decision *topics* needed for the slice: stack, integration, d
 
 When forced:
 
-1. Write/revise `ADR-n` under plan `architecture.md` and/or `adrs/` per Plan `skills/rr-requirements/refs/doc-standards/architecture.md` + decision-lite
+1. Write/revise `ADR-n` in `docs/rr/{track}/solution/architecture.md` and/or `docs/rr/{track}/solution/adrs/` per `skills/rr-requirements/refs/doc-standards/architecture.md` + decision-lite
 2. Brownfield: reverse-derive from live code; cite paths/symbols
 3. Cite the ADR from blocked task files (`adr_refs`)
 4. Update `pending_tech` → `resolved`
