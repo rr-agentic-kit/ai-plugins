@@ -1,11 +1,11 @@
-"""Walk plan dirs and resolve linked markdown/yaml docs."""
+"""Walk requirements/solution areas and resolve linked markdown/yaml docs."""
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
-from .constants import LINK_EXTS, is_plan_markdown
+from .constants import LINK_EXTS, area_roots, is_plan_markdown
 
 _MD_LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 _BARE_PATH = re.compile(
@@ -54,9 +54,9 @@ def extract_linked_paths(text: str, base: Path) -> list[Path]:
     return out
 
 
-def _include_linked(linked: Path, plan_dir: Path) -> bool:
-    """Keep linked docs under plan_dir, plan markdown, or .md under docs/rr."""
-    if linked.is_relative_to(plan_dir) or is_plan_markdown(linked):
+def _include_linked(linked: Path, roots: list[Path]) -> bool:
+    """Keep linked docs under a walk root, area markdown, or .md under docs/rr."""
+    if any(linked.is_relative_to(root) for root in roots) or is_plan_markdown(linked):
         return True
     if linked.suffix.lower() != ".md":
         return False
@@ -65,9 +65,9 @@ def _include_linked(linked: Path, plan_dir: Path) -> bool:
 
 
 def collect_plan_and_linked(plan_dir: Path) -> list[Path]:
-    """Plan markdown plus explicitly linked docs under/near the plan tree."""
-    plan_dir = plan_dir.resolve()
-    files = collect_plan_markdown(plan_dir)
+    """Markdown of the track's areas plus explicitly linked docs near them."""
+    roots = area_roots(plan_dir.resolve())
+    files = [path for root in roots for path in collect_plan_markdown(root)]
     seen = set(files)
     queue = list(files)
     while queue:
@@ -78,7 +78,7 @@ def collect_plan_and_linked(plan_dir: Path) -> list[Path]:
         for linked in extract_linked_paths(text, current):
             if linked in seen:
                 continue
-            if not _include_linked(linked, plan_dir):
+            if not _include_linked(linked, roots):
                 continue
             seen.add(linked)
             files.append(linked)
