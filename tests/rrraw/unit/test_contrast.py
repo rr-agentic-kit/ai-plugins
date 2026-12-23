@@ -72,9 +72,9 @@ def test_shorthand_and_optional_hash_match_the_long_form() -> None:
 
 
 def test_order_of_the_colors_does_not_change_the_ratio() -> None:
-    assert contrast.contrast_ratio("#123", "#fed") == contrast.contrast_ratio(
-        "#fed", "#123"
-    )
+    one, other = contrast.measure("#123", "#fed"), contrast.measure("#fed", "#123")
+    assert one["ratio"] == other["ratio"] > 1
+    assert one["passes"] == other["passes"]
 
 
 @pytest.mark.parametrize(
@@ -95,6 +95,30 @@ def test_boundary_near_aa_text(foreground: str, shown: float, aa_text: bool) -> 
     assert pair["passes"]["aaa_text"] is False
 
 
+@pytest.mark.parametrize(
+    ("foreground", "shown", "flags", "expected"),
+    [
+        ("#e969a1", 3.0, ("aa_large_text", "non_text"), True),
+        ("#989a30", 2.99, ("aa_large_text", "non_text"), False),
+        ("#33642c", 7.0, ("aaa_text",), True),
+        ("#960fb1", 6.99, ("aaa_text",), False),
+    ],
+)
+def test_boundary_of_the_3_and_7_thresholds(
+    foreground: str, shown: float, flags: tuple[str, ...], expected: bool
+) -> None:
+    pair = contrast.measure(foreground, "#ffffff")
+    assert pair["ratio"] == shown
+    assert all(pair["passes"][flag] is expected for flag in flags)
+
+
+@pytest.mark.parametrize(
+    ("dark", "shown"), [("#060606", 20.26), ("#121212", 18.73), ("#333333", 12.63)]
+)
+def test_dark_colors_on_both_sides_of_the_srgb_cutoff(dark: str, shown: float) -> None:
+    assert contrast.measure(dark, "#ffffff")["ratio"] == shown
+
+
 def test_several_pairs_keep_their_order(capsys: pytest.CaptureFixture[str]) -> None:
     code, payload = _run(capsys, "--pair", "#000", "#fff", "--pair", "#fff", "#fff")
     assert code == 0
@@ -102,7 +126,8 @@ def test_several_pairs_keep_their_order(capsys: pytest.CaptureFixture[str]) -> N
 
 
 @pytest.mark.parametrize(
-    "color", ["#ggg", "#12345", "red", "", "#", "##fff", "#fff\n", "rgb(0,0,0)"]
+    "color",
+    ["#ggg", "#12345", "#1234567", "red", "", "#", "##fff", "#fff\n", "rgb(0,0,0)"],
 )
 def test_bad_color_exits_2(color: str, capsys: pytest.CaptureFixture[str]) -> None:
     code, payload = _run(capsys, "--pair", "#000", "#fff", "--pair", "#000", color)

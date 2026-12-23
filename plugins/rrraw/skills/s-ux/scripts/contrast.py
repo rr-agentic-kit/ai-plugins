@@ -40,7 +40,7 @@ class _Parser(argparse.ArgumentParser):
         raise ContrastError(message)
 
 
-def normalize(color: str) -> str:
+def _normalize(color: str) -> str:
     """Return the color as lowercase ``#rrggbb``."""
     match = _HEX_RE.fullmatch(color)
     digits = match.group(1).lower() if match else ""
@@ -64,15 +64,15 @@ def _linear(channel: int) -> float:
 
 
 def _luminance(color: str) -> float:
+    """WCAG 2.2 relative luminance of a ``#rrggbb`` color; the constants are its own."""
     red, green, blue = (_linear(int(color[i : i + 2], 16)) for i in (1, 3, 5))
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 
 
-def contrast_ratio(foreground: str, background: str) -> float:
-    """Unrounded ratio, 1 to 21. The order of the colors does not matter."""
-    first = _luminance(normalize(foreground))
-    second = _luminance(normalize(background))
-    return (max(first, second) + 0.05) / (min(first, second) + 0.05)
+def _ratio(first: str, second: str) -> float:
+    """Unrounded WCAG 2.2 contrast ratio, 1 to 21, of two ``#rrggbb`` colors."""
+    darker, lighter = sorted((_luminance(first), _luminance(second)))
+    return (lighter + 0.05) / (darker + 0.05)
 
 
 def measure(foreground: str, background: str) -> dict[str, Any]:
@@ -81,10 +81,11 @@ def measure(foreground: str, background: str) -> dict[str, Any]:
     The flags use the unrounded ratio. The printed one is cut to two decimals, so it
     never shows a threshold that the pair misses.
     """
-    ratio = contrast_ratio(foreground, background)
+    foreground, background = _normalize(foreground), _normalize(background)
+    ratio = _ratio(foreground, background)
     return {
-        "foreground": normalize(foreground),
-        "background": normalize(background),
+        "foreground": foreground,
+        "background": background,
         "ratio": math.floor(ratio * 100) / 100,
         "passes": {name: ratio >= minimum for name, minimum in _THRESHOLDS.items()},
     }
