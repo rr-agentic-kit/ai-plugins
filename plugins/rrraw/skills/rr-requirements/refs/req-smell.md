@@ -22,12 +22,12 @@ Acceptance = **Why** / **What** / observable **Acceptance** — product pass/fai
 | Open-ended lists | “including but not limited to…” | Finite enumerated set or deferred status |
 | Incomplete conditionals | “If X…” with no else / timeout | Full branch or non-goal |
 | Unobservable AC | “user is happy” | Measurable or inspectable signal |
-| Mechanism-as-AC | “use Redis lock”, “mode 0600”, “over TLS 1.3”, “env var X”, “sha256” | Name the **property**, not the technology: “locked”, “private to the owner”, “secure in transit”, “not visible to the agent”. Protocol, algorithm, file mode, env/field names, ports, versions → delta/spine |
+| Mechanism-as-AC | “use Redis lock”, “mode 0600”, “over TLS 1.3”, “env var X”, “sha256” | Name the **property**, not the technology: “locked”, “private to the owner”, “secure in transit”, “not visible to the agent”. Protocol, algorithm, file mode, env/field names, ports, versions → backlog, or the delta/ADR when decided |
 | Sprint ceremony | “fits in one sprint” | Slice / phase language only |
 
 ## Altitude rule (PRD text)
 
-PRD leaves, stories and AC say *what* and *how well* (secure, private, recoverable, within N seconds), never *with what* (SSL/SSH, AES, Redis, file modes, env var or header names, library names). A technology name is allowed only when the business case or an external party fixes it as a requirement; then cite that source. Fix by rewording to the property and moving the technology to the delta or ADR. Do not park it.
+PRD leaves, stories and AC say *what* and *how well* (secure, private, recoverable, within N seconds), never *with what* (SSL/SSH, AES, Redis, file modes, env var or header names, library names). A technology name is allowed only when the business case or an external party fixes it as a requirement; then cite that source. Fix by rewording to the property and moving the technology to the delta or ADR when it is decided, else to the backlog ([altitude-router.md](altitude-router.md)). Do not keep it as a finding.
 
 ## Gate behavior
 

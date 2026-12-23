@@ -4,6 +4,8 @@
 
 **Load when:** Entire Plan pass at every Plan level (always-on). Not a trigger. Standing self-challenge (**auto-reflection** layer — `refs/planning/challenge-layers.md`) at every phase transition. Also on parent/child fact conflict, posture confirm, and off-level owner ambiguity.
 
+A blocking question takes a place in the current interview round and counts toward its cap ([plan-interview.md](plan-interview.md)).
+
 Unclear and ambiguous user statements are **blocking**. Do not record them as facts, and do not treat an unresolved guess as a true assumption, until the protocol below completes or the user explicitly accepts an `assumption` with `blocking` set.
 
 ## Unclear vs ambiguous
@@ -44,7 +46,7 @@ Static vs judgment: `refs/planning/success-criteria.md`. This ref owns judgment 
 | Implied fact from context | Search the record first (`refs/planning/challenge-layers.md` ladder step 2). Recorded or user-stated → record with a citation, no question. Silent and blocking → confirm |
 | Inferred `existence` / `commitment` from repo scan | Confirm before recording `project_posture` ([project-posture.md](project-posture.md)) |
 | Off-level owner unclear | Ask which document owns this answer ([note-sessions.md](note-sessions.md)); do not record on the current level |
-| Industry default | State the default; ask accept/reject/modify |
+| Industry default | Record it as an `assumed` backlog entry and list it; ask only when the ask rule holds (`refs/planning/decision-horizons.md`) |
 | Prior level fact seems wrong | A later user statement or recorded decision corrects it → fix the stale wording across stems, no question. Two user statements conflict → reconcile per **Conflict resolution** below; skip if already clarified in session state or raw-history unless new evidence reopens the tension |
 | User accepts a gap | Record as `assumption` with `blocking` set as the user stated; not as fact |
 
@@ -150,7 +152,7 @@ Do not copy `flips_when`, evidence claims, or graveyard snapshots into this log.
 | Multi-select | `AskQuestion` multi-select | Bulleted options; "reply with numbers or names" | ≥3 substantive options or long labels → inline text |
 | Confirm | `AskQuestion` confirm | "Confirm: [statement] — yes/no?" | Yes/no or short confirm → `AskQuestion` |
 | Free-text follow-up | `AskQuestion` with Other | "Or describe in your own words:" | Long prompt or multi-paragraph fork → inline text always |
-| Challenge remediation fork | `AskQuestion` when effective `ask` | Full A\|B\|C context inline when effective `text` | Multi-paragraph post-report fork → **text** always ([challenge-layers.md](../../../refs/planning/challenge-layers.md)) |
+| Challenge remediation fork | `AskQuestion` when effective `ask` | Full A\|B\|C context inline when effective `text` | Multi-paragraph post-report fork → **text** always (`refs/planning/challenge-layers.md`) |
 
 **Adaptive heuristic (canonical):** when effective mode is `adaptive`, choose `delivery` per clarification:
 

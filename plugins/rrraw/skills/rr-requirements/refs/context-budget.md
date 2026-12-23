@@ -92,7 +92,7 @@ Pins: dual-read `architecture_rev` during transition; prefer `constitution_rev` 
 
 | Phase | Load |
 |-------|------|
-| `dual-lens` | constitution index + that feature’s delta (+ cited tech ADR only) |
+| `interview` | constitution index + that feature’s delta when one exists (+ cited tech ADR only) |
 | `research` | **no** “read all”; brief/sections in scope + constitution index + load-bearing deltas |
 | `challenge` | one target; supporting = index + named contradiction candidates |
 | `slice-freeze` | existing `delta_paths` + constitution/tech pins as needed |
@@ -115,4 +115,4 @@ Standards: [doc-standards/constitution.md](doc-standards/constitution.md), [doc-
 - Soft/hard detected via script (not char guess)
 - Hooks inject receipts only when soft/hard; silent otherwise
 - Hard blocks full-load; `--optimize` is suggest→AskQuestion→apply
-- Scoped load respected for research/challenge/dual-lens
+- Scoped load respected for research/challenge/interview

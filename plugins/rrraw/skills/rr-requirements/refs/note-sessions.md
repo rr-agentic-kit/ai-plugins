@@ -13,6 +13,7 @@ After every user answer, classify which cascade level owns it using that level's
 | Owner | Action |
 |-------|--------|
 | Same as `current_level` | Record on current Plan level (`level_facts`) |
+| No cascade level: stack, mechanism, UX-shape, configuration value | Backlog entry ([altitude-router.md](altitude-router.md)). No sidecar. |
 | Other level | Do **not** record as a current-level fact. Park, deepen, or apply (below). |
 | Ambiguous | Goal-anchor: "which document?" — [goal-anchor.md](goal-anchor.md) |
 
@@ -164,7 +165,7 @@ Discover-reopen candidates use the same persistence/resurface rules until routed
 
 ## Failure modes this blocks
 
-- Mechanism detail recorded as executive-summary facts instead of `inbox/tech.md`
+- Mechanism detail recorded as PRD facts instead of a backlog entry ([altitude-router.md](altitude-router.md))
 - Losing a feature the user mentioned at the wrong time
 - Composing PRD before parents exist because the user volunteered a story
 - Re-asking the same content when the cascade finally reaches that level

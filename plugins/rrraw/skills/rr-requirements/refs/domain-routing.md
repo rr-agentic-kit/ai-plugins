@@ -20,7 +20,7 @@ Present **one row per constituent decision**. Columns = surfaces **actually in p
 
 After user approval, place items and tags per the table. Do not persist the table as a separate artifact.
 
-**Plan rule:** Product AC and WWAS live on PRD. Standing invariants → `architecture.md` (+ constitution). Feature mechanism → `deltas/<feature-id>.md`. `docs/rr/inbox/tech.md` is Discover parking only — do not route Plan AC/ADR there.
+**Plan rule:** Product AC and WWAS live on PRD. Standing invariants → `architecture.md` (+ constitution). Feature mechanism → `deltas/<feature-id>.md` once decided, else a backlog entry ([altitude-router.md](altitude-router.md)); the mechanism cells below follow the same rule. `docs/rr/inbox/tech.md` is Discover parking only — do not route Plan AC/ADR there.
 
 ## Example 1 — GDPR / privacy
 
@@ -72,5 +72,5 @@ Keep axes **separate**. Do not merge invite / register-tenant / session login / 
 
 1. Mint or refile items per the approved table.
 2. Apply `_tag_:` on ES constraints where helpful.
-3. Route Plan mechanism to spine/delta — **not** Plan AC into `inbox/tech.md`.
+3. Route mechanism to the backlog, or to spine/delta when already decided — **not** Plan AC into `inbox/tech.md`.
 4. Log optional `type: domain_routing` entry in `raw-history/{UTC}.yaml`.

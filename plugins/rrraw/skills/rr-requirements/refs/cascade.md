@@ -8,18 +8,16 @@ Canonical order for `--prd` / first Plan. Todo ids match SKILL Procedure. Auto-r
 
 **Hard rule:** `compose`/`humanize` after requirements facts are ready, **before** select / exit-gates / tech-challenge / slice-freeze. Never after freeze.
 
-**Hard rule:** Interview and score/architect are one `dual-lens` sitting — neither completes without the other.
-
 ```mermaid
 flowchart TD
   resolve[resolve] --> entryGate[entry-gate]
   entryGate --> posture[posture]
   posture --> standing[standing]
   standing --> budgetDetect[context-budget detect]
-  budgetDetect -->|under hard| dualLens[dual-lens]
+  budgetDetect -->|under hard| interview[interview]
   budgetDetect -->|hard exceeded| optimizeHint[Next Up --optimize]
-  optimizeHint -.-> dualLens
-  dualLens --> requirements[requirements]
+  optimizeHint -.-> interview
+  interview --> requirements[requirements]
   requirements --> compose[compose-prd]
   compose --> humanize[humanize]
   humanize --> select[select]
@@ -34,8 +32,8 @@ flowchart TD
 | 1 | `resolve` | Status-first + payload | Discover flags → route out |
 | 2 | `entry-gate` | Frozen BRD + `business-case.yaml` | Fail → AskQuestion; no silent compose |
 | 3 | `posture` | PRD-shape + `arch_doc_mode` + Coach/Fast once | Confirm before mint |
-| 4 | `standing` | Constitution INDEX (± tech ADRs); skill-owned mint + humanize; then [context-budget.md](context-budget.md) detect | Draft rev OK; hard → block full-load; Next Up `--optimize` |
-| 5 | `dual-lens` | Interview **and** system-design **same sitting** (scoped load per [context-budget.md](context-budget.md)); RICE + Effort drivers / UX-shape | Refuse Effort-without-architecture ([system-design.md](system-design.md)); `CONTEXT_BUDGET_EXCEEDED` blocks corpus dump |
+| 4 | `standing` | Constitution INDEX: product non-negotiables and existing law. A new stack or mechanism choice is a backlog entry, not a new line here. Skill-owned mint + humanize; then [context-budget.md](context-budget.md) detect | Draft rev OK; hard → block full-load; Next Up `--optimize` |
+| 5 | `interview` | Pick-from-options rounds ([plan-interview.md](plan-interview.md)); questions routed by [altitude-router.md](altitude-router.md); RICE with an Effort size and assumptions | No open load-bearing decision; `CONTEXT_BUDGET_EXCEEDED` blocks corpus dump |
 | 6 | `requirements` | Full P1–P3 retained in facts | Do not shrink table |
 | 7 | `compose` → `humanize` | Compose `Task` (`doc_type: prd`) then `compose-prose` | Gate 4; mandatory humanize |
 | 8 | `select` | Thin `_status_:` subset for buildable kernel | Selection ≠ delete rows |
@@ -68,7 +66,7 @@ Before minting PRD / standing structure, run [project-posture.md](project-postur
 Same spine as Happy path (Plan) above — do not invent a shorter order:
 
 ```
-resolve → entry-gate → posture → standing → dual-lens → requirements → compose → humanize → select → exit-gates → tech-challenge → slice-freeze → write
+resolve → entry-gate → posture → standing → interview → requirements → compose → humanize → select → exit-gates → tech-challenge → slice-freeze → write
 ```
 
 Parents are frozen Discover docs — do not recompose them in Plan. Item identity: `refs/planning/doc-standards/item-schema.md`. Standing docs: [constitution.md](doc-standards/constitution.md), [architecture.md](doc-standards/architecture.md), [feature-delta.md](doc-standards/feature-delta.md).
@@ -78,7 +76,7 @@ Parents are frozen Discover docs — do not recompose them in Plan. Item identit
 | Artifact | Inherits from | Narrows to |
 |----------|---------------|------------|
 | prd | Frozen ES + MRD + BRD + handoff | Capabilities, full requirements, WWAS AC, selection |
-| architecture / deltas | Discover constraints + PRD capabilities | Tech ADRs + feature mechanism |
+| architecture / deltas | Discover constraints + PRD capabilities | Decisions already made; the How phase adds the rest |
 | constitution | Discover constraints + product non-negotiables | Always-load INDEX |
 
 ### Inheritance rules
@@ -98,8 +96,8 @@ Orchestration owns the skill (SKILL Procedure step 4). For `prd` / `change` / `f
 |----------|----------------|
 | Load | [prd.md](doc-standards/prd.md) + item-schema + [plan-interview.md](plan-interview.md) |
 | `entry-gate` + `posture` | Re-decision sweep (`refs/planning/decision-ledger.md`); [note-sessions.md](note-sessions.md) sidecar; handoff summary; then Pre-Plan posture above |
-| `standing` | Constitution (+ tech ADRs on demand); skill-owned mint + humanize; **context-budget detect** ([constitution.md](doc-standards/constitution.md), [architecture.md](doc-standards/architecture.md), [feature-delta.md](doc-standards/feature-delta.md), [decision-lite.md](decision-lite.md), [context-budget.md](context-budget.md)) |
-| `dual-lens` | Interview **and** system-design **same sitting** — scoped load per [context-budget.md](context-budget.md); [plan-interview.md](plan-interview.md) → [prioritization-lens.md](prioritization-lens.md); Effort gated by [system-design.md](system-design.md); feature deltas when scoring; mint ledger rationale on ranked leaves; after Q&A → notes + raw-history; reflect → [proactivity.md](proactivity.md). Neither interview nor score completes without the other. |
+| `standing` | Constitution; existing tech ADRs on demand; skill-owned mint + humanize; **context-budget detect** ([constitution.md](doc-standards/constitution.md), [architecture.md](doc-standards/architecture.md), [feature-delta.md](doc-standards/feature-delta.md), [decision-lite.md](decision-lite.md), [context-budget.md](context-budget.md)) |
+| `interview` | [plan-interview.md](plan-interview.md) rounds, candidates routed by [altitude-router.md](altitude-router.md); scoped load per [context-budget.md](context-budget.md); score with [prioritization-lens.md](prioritization-lens.md) and [system-design.md](system-design.md); mint ledger rationale on ranked leaves; after Q&A → notes + raw-history; reflect → [proactivity.md](proactivity.md). One or several sittings. |
 | `requirements` | Full P1–P3 set retained in facts — never shrink the table |
 | `compose` → `humanize` | Compose `Task` (`doc_type: prd` only) → **mandatory** `skills/rr-discovery/refs/compose-prose.md`; clarification loop (`refs/planning/contracts.md`); dirty challenge attestation when clean (`refs/planning/baselines.md`). **Before** select / exit / challenge / freeze. |
 | `select` | Thin `_status_:` subset for buildable kernel — prefer shorter Plan cycles over doc-only breadth; defer with status — do not delete rows or invent a “docs-complete” slice ([execute-handoff.md](execute-handoff.md)) |
@@ -117,7 +115,7 @@ Stop / resume: leave drafts on disk; checkpoint `session-state.json` with `check
 | 2 Goal anchor | [goal-anchor.md](goal-anchor.md) | That ref's conditions **including Standing self-challenge (auto-reflection)** at phase transitions |
 | 3 Inheritance integrity | `refs/planning/success-criteria.md` | Static + judgment |
 | 4 Compose acceptance | contracts + prd standard | Compose ok/accepted partial; humanize done |
-| 5 Proactivity | [proactivity.md](proactivity.md) | Dual-lens; Effort gated per [system-design.md](system-design.md) |
+| 5 Proactivity | [proactivity.md](proactivity.md) | Reflection pass done; Effort sizes carry assumptions |
 | 6 Stage-exit | [blind-spots.md](blind-spots.md) | Technical-plan row; premise-critical → Gate 7 |
 | 7 Viability | [expert-panel.md](expert-panel.md) | Advisory weight vs Discover binding — still required |
 | Slice | [execute-handoff.md](execute-handoff.md) + req-smell + challenge-layers | Kernel mint; selection intact; freeze-suggest = standard-clear or risk-accept |
@@ -127,7 +125,7 @@ Stop / resume: leave drafts on disk; checkpoint `session-state.json` with `check
 | Event | Rule |
 |-------|------|
 | First compose of PRD | Mint dense sibling IDs. Frontmatter `doc_rev: "?"`. |
-| Slice freeze | Primary handoff — `docs/rr/slices/{slice_id}/slice.yaml` + `slice:` stamp; constitution/architecture may be `draft`. |
+| Slice freeze | Primary handoff — `docs/rr/slices/{slice_id}/slice.yaml` + `slice:` stamp; constitution/architecture may be `draft`. Open How decisions stay in `docs/rr/decisions.yaml`. |
 | Whole-PRD structure lock | Optional — add `prd` to `frozen_levels` + docs-patch mint. |
 | Later insert on frozen PRD | Append next integer. Do not renumber. |
 | Explicit re-compose | Allowed with remap; obligation-preserving → lock-target. |
@@ -139,7 +137,7 @@ Unlock / patch-only-current: `refs/planning/baselines.md`.
 
 | Condition | Action |
 |-----------|--------|
-| Smell-clean (or holds); constitution present; selection intact; **and** auto-reflection clear; **and** no open standing red flag / Discover-reopen (or founder accept); **and** nature Done-when met or per-axis HOLD; **and** standard challenge clear **or** risk-accept — freeze bar SoT [execute-handoff.md](execute-handoff.md) + `refs/planning/challenge-layers.md` | Skill may **auto-suggest** slice freeze; mint kernel on confirm |
+| Smell-clean (or holds); constitution present; selection intact; **and** auto-reflection clear; **and** no open standing red flag / Discover-reopen (or founder accept); **and** nature Done-when met; **and** standard challenge clear **or** risk-accept — freeze bar SoT [execute-handoff.md](execute-handoff.md) + `refs/planning/challenge-layers.md` | Skill may **auto-suggest** slice freeze; mint kernel on confirm |
 | Standing red flag / Discover-reopen open | Do **not** offer freeze as Next-Up; route `ask-discover` or record founder accept ([note-sessions.md](note-sessions.md)) |
 | Smell-clean alone | **Anti-trigger** — per [execute-handoff.md](execute-handoff.md); run auto-reflection + standard challenge (or risk-accept) first |
 | Open quality debt, user says freeze | **Quality veto** — refuse unless risk-accept AskQuestion → `dirty-accepted` |
@@ -153,4 +151,4 @@ Next Up close habits: `refs/planning/progress.md`. Process-ownership: `INTENT.md
 
 ## Session state
 
-Persist: `refs/planning/output-formats.md`. Skill updates `level_facts`, `item_registry`, `frozen_levels`, `composed_docs`, ledger, `status.yaml` (incl. `slice:`). Compose writes `prd.md` + `items.json`; skill owns standing docs mint paths (constitution-primary) and slice kernel.
+Persist: `refs/planning/output-formats.md`. Skill updates `level_facts`, `item_registry`, `frozen_levels`, `composed_docs`, ledger, `docs/rr/decisions.yaml`, `status.yaml` (incl. `slice:`). Compose writes `prd.md` + `items.json`; skill owns standing docs mint paths (constitution-primary) and slice kernel.
