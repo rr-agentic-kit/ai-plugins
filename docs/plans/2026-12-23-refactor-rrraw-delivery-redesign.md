@@ -542,7 +542,7 @@ The s-* specialists support the new task sections:
 - Visual regression tooling (parametric, due H2; leave a pointer in `workbench.md` only).
 
 ### S12: Lexicon, READMEs and parity close-out
-status: validating
+status: done
 
 depends: S11
 risk: trivial
