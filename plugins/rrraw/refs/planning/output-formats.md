@@ -125,7 +125,7 @@ Create `--output-dir` and its `_state/` if they do not exist. Create `solution/`
 
 ### Tasks (`docs/rr/tasks/`)
 
-Global under `docs/rr/tasks/` — **not** per-track folders. **Never** copy-on-write when opening a next track. Out of cascade validator scope; `--delivery-plan` reads them (§ Delivery plan files). Authored by **s-prepare**, loaded by **rr-planner** or by **rr-builder** `--prepare`; not Plan compose.
+Global under `docs/rr/tasks/` — **not** per-track folders. **Never** copy-on-write when opening a next track. Out of cascade validator scope; `--delivery-plan` reads them (§ Delivery plan files). Authored by **s-prepare** (a whole slice, loaded by **rr-planner** or called by hand) and by **rr-planner** (one task, `skills/rr-planner/refs/mint.md`). **rr-builder** changes only cursor fields and checkboxes, and adds its sidecars. Not Plan compose.
 
 ```
 docs/rr/tasks/
@@ -377,7 +377,7 @@ pins:
 | Fail freeze | `skills/rr-requirements/refs/execute-handoff.md` § Fail freeze when |
 | Validator (when file present) | Validating `{track}/requirements/` checks every slice of that track: required fields, `slice_id` = directory name, `delta_paths` file existence, `horizon` / `posture` / `metrics` — `EXECUTE_SLICE_*` codes. None of those three present → one warning, `EXECUTE_SLICE_LEGACY_PINS`; some present → each missing or invalid one is an error. Judgment owns smell/WWAS and whether the pins are well chosen |
 
-Kernel contract detail: Plan `skills/rr-requirements/refs/execute-handoff.md`. The How phase (**rr-planner**) settles the open How decisions, and **s-prepare** writes the tasks. After prepare, implement via **s-coder** (no auto-chain from prepare).
+Kernel contract detail: Plan `skills/rr-requirements/refs/execute-handoff.md`. The How phase (**rr-planner**) settles the open How decisions, and **s-prepare** writes the tasks. After prepare, implement via **rr-builder** (no auto-chain from prepare).
 
 ## `inbox/later.md`
 

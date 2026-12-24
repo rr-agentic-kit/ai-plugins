@@ -13,7 +13,7 @@
 
 **Still fits** when `docs` and `requirement_ids` equal those of `slice.yaml`: then refresh only § Goal, § Scope, § Decisions, § KPIs and § Task map, plus § Flow when `ux-flow.md` changed since and § Architecture when the solution brief, a delta or an ADR did. Otherwise write it again.
 
-The builder can prepare a slice without this skill. Then there is no `brief.md`, or an older one: `task-summary.md` is the source for tasks.
+A task that was minted alone ([mint.md](mint.md)), or cut by calling **s-prepare** by hand, can exist without a `brief.md` or with an older one. `task-summary.md` is the source for tasks.
 
 ## Format
 

@@ -2,7 +2,7 @@
 
 **Owner:** The gate between a delivery plan and **rr-builder**: the script and its codes, and the checks that need a reader.
 
-**Load when:** **check** stage.
+**Load when:** **check** stage; one task at a time through [mint.md](mint.md) § Gate for one task.
 
 **Does not:** Define the rules it checks: each row names the ref that does. Check the requirements, or the work of the builder.
 
@@ -71,7 +71,7 @@ The script does not see these. **New only:** skip the row for tasks in `unchecke
 | **Superseded decisions** | No task that is not started lists a `superseded` entry in `decision_ids` | [decisions.md](decisions.md) |
 | **Brief content** | `brief.md` has all its sections, and its task map matches `task-summary.md` | [slice-brief.md](slice-brief.md) |
 | **Requirements files** | `sh scripts/validate_planning.sh docs/rr/{track}/requirements` reports no error | `refs/planning/decision-horizons.md` § Validator surface |
-| **Kept** | Each id in the `requirement_ids` of a task is pinned by the slice, or the summary lists the task under **Kept** | `skills/s-prepare/refs/phase-l1.md` § Slice frozen again |
+| **Kept** | Each id in the `requirement_ids` of a task is pinned by the slice, or the summary lists the task under **Kept**. A task with neither `requirement_ids` nor `unlocks` is listed there too | `skills/s-prepare/refs/summary-template.md` |
 
 ## Older plans
 

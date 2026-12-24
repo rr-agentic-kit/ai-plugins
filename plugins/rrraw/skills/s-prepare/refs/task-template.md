@@ -76,7 +76,7 @@ All four are in every new task. One that does not apply has exactly one line as 
 | **Guardrails** | `pins.posture: brownfield` and `risk` is `medium` or `high` | Four bullets: `**Flag:**` its name and where it is asked; `**Kill switch:**` how to turn the change off without a deploy, and what happens to people in the middle of it; `**Alert:**` the signal, its threshold and who gets it, including the slice's guardrail KPIs; `**Rollback:**` the steps back, and what happens to data written meanwhile. **Flag** and **Kill switch** may be `none: <reason>`, for example for a migration; the other two always apply |
 
 - **A KPI without an event:** it is computed from data the product already has. Its row has `none` as the event and the source under **Where**: `| none | orders table | kpi-repeat-guardrail |`. Every id in `kpi_ids` is in at least one row.
-- **No `ux-flow.md`, or one that does not cover the task** (minted by **rr-builder** outside the slice's flow): **Flow** says in one to three lines what the person does and sees, and names the screen's path in the code. Screens and states come from the code.
+- **No `ux-flow.md`, or one that does not cover the task** (minted alone: `skills/rr-planner/refs/mint.md`): **Flow** says in one to three lines what the person does and sees, and names the screen's path in the code. Screens and states come from the code.
 - **No kernel:** the posture comes from `docs/rr/decisions.yaml`. Without that file, `brownfield` when people already use the product.
 - Event properties stay in `metrics.yaml`, wording and layout in the UX files. Cite, do not copy.
 

@@ -1,6 +1,6 @@
 # Tech decisions (lazy ADR)
 
-**Audience:** Tech-decision gate (before/alongside L1–L2); also **rr-planner** when it records a settled decision, and **rr-builder** when it details a task outside a full prepare. Settles the How decisions a slice still arrives with. Product scope and constitution stay **rr-requirements**.
+**Audience:** Tech-decision gate (before/alongside L1–L2); also **rr-planner** when it records a settled decision or writes a single task (`skills/rr-planner/refs/mint.md`). Settles the How decisions a slice still arrives with. Product scope and constitution stay **rr-requirements**.
 
 ## Inventory (always)
 
@@ -45,7 +45,7 @@ Only when the ask rule holds. Prefer AskQuestion; text-mode lists the same optio
 |-------|--------|
 | Product scope, AC, constitution | **rr-requirements** |
 | How decisions of the track, before tasks need them (`owner_skill: rr-planner`) | **rr-planner** |
-| What is still open when a task of this slice needs it: stack, mechanism, UX-shape, tech ADR gaps | **s-prepare** (lazy), also when **rr-builder** loads it without a planner run |
+| What is still open when a task of this slice needs it: stack, mechanism, UX-shape, tech ADR gaps | **s-prepare** (lazy), also when it is called by hand; for a single task **rr-planner** |
 | Implement | **s-coder** (later) |
 
 ## Non-goals

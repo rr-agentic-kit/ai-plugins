@@ -7,7 +7,7 @@
 | Input | Action |
 |-------|--------|
 | Explicit `slice.yaml` path | Load that file |
-| `--prepare` / NL without path | Prefer asking parent for an explicit path. If still omitted: read current track from `docs/rr/status.yaml` → `slice.id` from `docs/rr/{track}/requirements/_state/status.yaml` → open `docs/rr/slices/{slice.id}/slice.yaml` only if its `track` matches and it is pin-complete (`refs/planning/output-formats.md` § `slices/{slice_id}/slice.yaml`) → else **Stop** → **rr-requirements**. Emit one `kernel_path` (or empty→stop). **Do not** glob-dump planning trees into context for the LLM to filter. |
+| No path | Prefer asking the parent for one. If still omitted: read current track from `docs/rr/status.yaml` → `slice.id` from `docs/rr/{track}/requirements/_state/status.yaml` → open `docs/rr/slices/{slice.id}/slice.yaml` only if its `track` matches and it is pin-complete (`refs/planning/output-formats.md` § `slices/{slice_id}/slice.yaml`) → else **Stop** → **rr-requirements**. Emit one `kernel_path` (or empty→stop). **Do not** glob-dump planning trees into context for the LLM to filter. |
 | Only `docs/rr/{track}/plan/execute-slice.yaml` exists | Project not migrated. **Stop** → `refs/planning/setup.md` § Migrate an older layout; do not write tasks first |
 | Missing or unfrozen | **Stop** → **rr-requirements** (`execute-handoff` / freeze) |
 
@@ -55,4 +55,4 @@ pending_tech: []   # filled in tech gate; [] or list of {topic, blocked_task_ids
 
 - No freeze / kernel not pin-complete / missing delta files. An undecided mechanism, stack or UX-shape is not a stop: [tech-decisions.md](tech-decisions.md)
 - Planning-only request without prepare intent → **rr-requirements**
-- Implement intent without prepare → **s-coder** (parent router)
+- Implement intent without prepare → **rr-builder**

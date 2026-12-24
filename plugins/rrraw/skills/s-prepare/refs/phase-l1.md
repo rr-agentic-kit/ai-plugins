@@ -41,11 +41,11 @@ The same number → the slice, its AC and its flow are as they were: skip the `i
 
 ## Files without a row
 
-Other skills write `{NNNN}.md` into the folder of the slice and add no row.
+A task normally has a row, also one that was minted alone (`skills/rr-planner/refs/mint.md`). Two kinds of files have none.
 
 | The file | Do |
 |----------|----|
-| Is started, or has filled **Steps** and **Verify / done** (`rr-builder --feature`) | The ids in its `requirement_ids` have a task. Leave it |
+| Is started, or has filled **Steps** and **Verify / done**: written by an older `rr-builder --feature` | The ids in its `requirement_ids` have a task. Leave it |
 | Is a stub with little more than a goal (`rr-requirements --intake`) | Add an `outlined` row with its own id, placed by the order rules, and set `prepare_status: l1`. L2 writes the file in full |
 
 ## Slice frozen again
@@ -55,14 +55,16 @@ Compare the slice with all rows, after § Files without a row. *Started* is defi
 | Found | Do |
 |-------|----|
 | A pinned id that is in no `requirement_ids` of a row or of a file that stays without one | Decompose it like above. Add `outlined` rows with new global ids, placed by the order rules. Set `prepare_status: l1` until they are validated |
-| `inputs_sum` does not match | Compare every `detailed` task with `slice.yaml` (its capabilities, constraints and non-goals too), its AC and `ux-flow.md` as they are now. No longer matches and not started → back to `outlined`. A removed id, or a non-goal that says the same, does not count here: the rows below decide about it, and a task under **Kept** is already decided. Started or `done` → name it to the user. Then apply [sequencing.md](sequencing.md) § Order by horizon again: a later `pins.horizon` can ask for work that no row has. Add it as `outlined` rows and set `prepare_status: l1` |
+| `inputs_sum` does not match, or the summary has none | Compare every `detailed` task with `slice.yaml` (its capabilities, constraints and non-goals too), its AC and `ux-flow.md` as they are now. No longer matches and not started → back to `outlined`. A removed id, or a non-goal that says the same, does not count here: the rows below decide about it, and a task under **Kept** is already decided. Started or `done` → name it to the user. Then apply [sequencing.md](sequencing.md) § Order by horizon again: a later `pins.horizon` can ask for work that no row has. Add it as `outlined` rows and set `prepare_status: l1` |
 | An `outlined` row, not under **Kept**, with only removed ids | Drop the task |
 | An `outlined` row, not under **Kept**, with removed ids and pinned ones | Take the removed ids out of the row |
 | A `detailed` task that is not started, with a removed id | Ask once per task. **Drop** it; **trim** it (take the id out, back to `outlined`); or **keep** it, listed under **Kept** in the summary with the reason. Nobody can answer → change nothing and name it |
 | A started or `done` task with a removed id | Keep it, list it under **Kept** as started, and name it to the user |
-| A task with only `unlocks`, not started, that no other task depends on any more | Drop the task |
+| A task with only `unlocks`, not under **Kept**, not started, that no other task depends on any more | Drop the task |
 
 **Kept** covers only the ids that its line names: another id that is removed later is asked about like any other. An id that is pinned again is taken out of the line.
+
+A `fix` or `guardrail` line under **Kept** names a task that never delivered a pinned id. No row above drops it. When `inputs_sum` does not match, compare it only with the AC or the source that its line names.
 
 **Drop a task:** remove its row, its file, and its id from every `depends_on`. The id is not used again.
 

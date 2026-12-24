@@ -9,7 +9,7 @@
 slice_id: slice-001
 track: "0.1"
 kernel_path: docs/rr/slices/slice-001/slice.yaml
-inputs_sum: "2837465120"   # phase-l1.md § Inputs sum
+inputs_sum: "2837465120"   # phase-l1.md § Inputs sum; only s-prepare writes it, after comparing all tasks
 posture: greenfield   # greenfield | brownfield | docs_ahead | conflict
 prepare_status: l1 | l2 | complete
 builder_stage: null | prepare | plan | build | refactor | review | step_validate | ship | task_validate | slice_validate | delivered
@@ -30,11 +30,17 @@ doc_drift: null
 |----|-------|------------|-----------------|--------|----------|---------|------|---------|
 | 1 | … | [] | […] | outlined \| detailed | null \| g1 | one-line | foundation \| ui \| other | H0 |
 
-Rows are in build order. A task that only prepares others has `[]` as `requirement_ids` and names the ids it unlocks in `outcome`. The row and the frontmatter of `{NNNN}.md` share `depends_on`, `requirement_ids`, `pr_group`, `kind` and `horizon`: change both in one edit. `status` counts in the row; a task sent back to `outlined` keeps its old file until it is written again. `kind` and `horizon` as in [task-template.md](task-template.md). A summary written without these two columns stays valid; add them when you add rows, and leave the cells of old rows empty.
+Rows are in build order. A task that only prepares others has `[]` as `requirement_ids` and names the ids it unlocks in `outcome`. So has a task that is under **Kept** from the start; its `outcome` says what it is for. The row and the frontmatter of `{NNNN}.md` share `depends_on`, `requirement_ids`, `pr_group`, `kind` and `horizon`: change both in one edit. `status` counts in the row; a task sent back to `outlined` keeps its old file until it is written again. `kind` and `horizon` as in [task-template.md](task-template.md). A summary written without these two columns stays valid; add them when you add rows, and leave the cells of old rows empty.
 
 **Foundation:** one line under the table, only when the solution brief has no usable status ([sequencing.md](sequencing.md) § Foundation first): each part of `skills/rr-planner/refs/foundation.md` § Parts with its status.
 
-**Kept:** one line per task that keeps a requirement the slice no longer has: `7: PRD-1.2, started`. No such task → leave it out.
+**Kept:** a list with one line per task that stays although the slice asks for nothing it delivers. No such task → leave it out.
+
+| Line | The task |
+|------|----------|
+| `7: PRD-1.2, started` | Delivers an id that the slice no longer has, and the reason it stays |
+| `12: fix, PRD-2.4` | Restores what this AC describes; the slice does not pin it |
+| `13: guardrail, <source>` | Limits or prevents a harm; the source is the incident (`skills/rr-planner/refs/guardrails.md`) |
 
 Optional column / note: `doc_drift` when brownfield posture marked drift.
 

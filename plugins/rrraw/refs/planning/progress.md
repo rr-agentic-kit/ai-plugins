@@ -66,10 +66,10 @@ Shared stages: [intake.md](intake.md). AskQuestion options = **legal pipeline mo
 | Docs gap (2) | `intake docs` | rr-requirements absorb / `--intake` |
 | Cohesion / Discover-arch drift (3) | `intake challenge` | Plan challenge / Discover reopen / baselines Ask / risk-accept — **block code** |
 | Select / slice (4) | `intake select` | Thin select or rr-requirements select |
-| No task (5) | `intake mint` | Builder mint after 2–4 PASS |
-| Thin task (6) | `intake detail` | Goal/Steps / plan stage |
-| Ready (1–6 PASS) | `intake ready` | **`--feature`** (default) or **`--adhoc`** (urgent) or orchestrate `--task`/`--step` |
-| rr-requirements intake done | — | Peer **rr-builder** `--feature` / `--adhoc` for stages 5–7 — rr-requirements never codes |
-| Builder stage-3 block | — | Peer-invoke rr-requirements/rr-discovery SKILL; resume intake/`--feature`/`--adhoc` only after return |
+| No task (5) | `intake mint` | **rr-planner** mints after 2–4 PASS: `rr-planner --feature` / `--adhoc`, or through `rr-builder` with the same flag |
+| Thin task (6) | `intake detail` | The same: **rr-planner** writes the missing sections |
+| Ready (1–6 PASS) | `intake ready` | **`rr-builder --feature`** (default) or **`--adhoc`** (urgent) or orchestrate `--task`/`--step` |
+| rr-requirements intake done | — | Peer **rr-builder** `--feature` / `--adhoc` for stages 5–7, or **rr-planner** with the same flag for 5–6 — rr-requirements never codes |
+| Stage-3 block in rr-planner or rr-builder | — | Peer-invoke rr-requirements/rr-discovery SKILL; resume `--intake`/`--feature`/`--adhoc` only after return |
 
 **Anti-triggers on close:** do not offer “code now” while stages 2–6 incomplete on rr; do not frame obligation-only task body as substitute for docs absorb.

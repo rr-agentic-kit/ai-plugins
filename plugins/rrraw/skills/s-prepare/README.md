@@ -17,13 +17,13 @@ Owns the tech-decision gate (what is still open when a task needs it; lazy tech 
 ### Use when
 
 - **rr-planner** has planned the foundation and the brief of a slice, and the slice needs tasks
-- **rr-builder** meets a slice without complete tasks (`--prepare`, or its prepare stage)
+- You want to run only this step by hand
 - A slice was frozen again and its tasks no longer match its requirements
 
 ### Avoid when
 
 - Authoring product Plan docs → **rr-requirements**
-- Planning a slice from the start → **rr-planner**
+- Planning a slice from the start, or a single task → **rr-planner**
 - Implementing code → **s-coder**
 - Opening PR/MR → **s-ci**
 
@@ -39,7 +39,7 @@ Owns the tech-decision gate (what is still open when a task needs it; lazy tech 
 
 ### Invoke
 
-**rr-planner** loads it in its prepare stage. **rr-builder** loads it on `--prepare` or in its own prepare stage, and then the planner's files may be missing. A manual `/s-prepare` works too.
+**rr-planner** loads it in its prepare stage. You can also call `/s-prepare` yourself; the two briefs that the planner writes may then be missing. **rr-builder** does not load it. It stops when the tasks are not ready.
 
 ### Intake
 
