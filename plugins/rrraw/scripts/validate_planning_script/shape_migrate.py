@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -613,7 +614,13 @@ def archive_frd_to_tech(planning_dir: Path) -> list[Issue]:
     ]
 
 
-def migrate_planning_shapes(planning_dir: Path) -> list[Issue]:
+def migrate_planning_shapes(
+    planning_dir: Path, would_lose_content: Callable[[str, str], bool]
+) -> list[Issue]:
+    """Bring older docs to the current shape.
+
+    A doc for which ``would_lose_content(text, name)`` holds keeps its text.
+    """
     issues: list[Issue] = []
     issues.extend(split_challenge_report(planning_dir))
     issues.extend(archive_frd_to_tech(planning_dir))
@@ -621,17 +628,19 @@ def migrate_planning_shapes(planning_dir: Path) -> list[Issue]:
     es_path = planning_dir / "executive-summary.md"
     if es_path.is_file():
         text = es_path.read_text(encoding="utf-8")
-        migrated, migrate_issues = migrate_exec_summary_shape(text, es_path.name)
-        if migrated != text:
-            es_path.write_text(migrated, encoding="utf-8")
-        issues.extend(migrate_issues)
+        if not would_lose_content(text, es_path.name):
+            migrated, migrate_issues = migrate_exec_summary_shape(text, es_path.name)
+            if migrated != text:
+                es_path.write_text(migrated, encoding="utf-8")
+            issues.extend(migrate_issues)
     prd_path = planning_dir / "prd.md"
     if prd_path.is_file():
         text = prd_path.read_text(encoding="utf-8")
-        migrated, migrate_issues = _migrate_prd_shape(text, prd_path.name)
-        if migrated != text:
-            prd_path.write_text(migrated, encoding="utf-8")
-        issues.extend(migrate_issues)
+        if not would_lose_content(text, prd_path.name):
+            migrated, migrate_issues = _migrate_prd_shape(text, prd_path.name)
+            if migrated != text:
+                prd_path.write_text(migrated, encoding="utf-8")
+            issues.extend(migrate_issues)
     return issues
 
 

@@ -423,6 +423,12 @@ def _frontmatter_for_doc(stem: str, status: dict[str, Any] | None) -> dict[str, 
     return result
 
 
+def _own_frontmatter_keys(fm: dict[str, Any]) -> dict[str, Any]:
+    """Keys a person added; every rewrite carries them over unchanged."""
+    known = {*FRONTMATTER_KEYS, "maturity", *STUB_FRONTMATTER_KEYS}
+    return {key: value for key, value in fm.items() if key not in known}
+
+
 def dump_frontmatter(fm: dict[str, Any]) -> str:
     lines = [
         "---",
@@ -446,6 +452,11 @@ def dump_frontmatter(fm: dict[str, Any]) -> str:
         ).rstrip()
         lines.append(pin_yaml)
     lines.append(f"created: {fm['created']}")
+    own = _own_frontmatter_keys(fm)
+    if own:
+        lines.append(
+            yaml.safe_dump(own, sort_keys=False, allow_unicode=True).rstrip("\n")
+        )
     lines.append("---")
     return "\n".join(lines) + "\n"
 
@@ -461,7 +472,11 @@ def ensure_doc_frontmatter(
     had_stub = any(key in old_fm for key in STUB_FRONTMATTER_KEYS)
     missing_required = any(key not in old_fm for key in FRONTMATTER_KEYS)
     built = _frontmatter_for_doc(stem, status)
-    new_fm = {**built, "created": _preserve_created(old_fm.get("created"))}
+    new_fm = {
+        **built,
+        "created": _preserve_created(old_fm.get("created")),
+        **_own_frontmatter_keys(old_fm),
+    }
     old_maturity = old_fm.get("maturity")
     if (
         "maturity" not in new_fm
