@@ -6,7 +6,7 @@
 
 When `payload.mode: intake`:
 
-1. **Read** [intake-absorb.md](intake-absorb.md) (shared `refs/planning/intake.md` via wrapper).
+1. **Read** `skills/rr-planner/refs/intake-absorb.md` (shared `refs/planning/intake.md` via wrapper).
 2. Walk pipeline per wrapper; stages 2–4 via peer `skills/rr-requirements/SKILL.md` (Task or Read SKILL + purpose) — never rr-requirements refs.
 3. On stage-3 block → stop + peer rr-requirements/rr-discovery.
 4. When stages 1–6 PASS, continue into [feature.md](feature.md) (default) or [adhoc.md](adhoc.md) (urgent) or AskQuestion offer.

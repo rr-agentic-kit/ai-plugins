@@ -4,7 +4,7 @@
 
 **Load when:** Any `--intake` / NL idea / coverage check / “build X” on rr; direct `--feature` / `--adhoc` preflight; rr-builder/rr-requirements absorb wrappers.
 
-**Wrappers:** rr-requirements `skills/rr-requirements/refs/intake-absorb.md` (stages 2–4); builder `skills/rr-builder/refs/intake-absorb.md` (situate + peer rr-requirements for 2–4 when needed; continue 5–7 when unblocked). Post-pipeline runners: builder `skills/rr-builder/refs/feature.md` (planned) and `skills/rr-builder/refs/adhoc.md` (urgent wrap).
+**Wrappers:** rr-requirements `skills/rr-requirements/refs/intake-absorb.md` (stages 2–4); builder `skills/rr-planner/refs/intake-absorb.md` (situate + peer rr-requirements for 2–4 when needed; continue 5–7 when unblocked). Post-pipeline runners: builder `skills/rr-builder/refs/feature.md` (planned) and `skills/rr-builder/refs/adhoc.md` (urgent wrap).
 
 **Does not:** Replace Plan compose ceremony (`--prd` / `--change`); invent `docs/rr/` in non_rr; authorize code before stages 1–6 PASS on rr.
 

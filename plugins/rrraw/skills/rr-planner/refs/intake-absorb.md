@@ -22,8 +22,8 @@ Read refs/planning/intake.md
 |-------|------------------|
 | **1 Situate** | Match class; report stage reached / first block |
 | **2–4 Docs / challenge / select** | **Peer rr-requirements only** — invoke `skills/rr-requirements/SKILL.md` with purpose. Do **not** thin-absorb Plan internals or load rr-requirements refs. |
-| **5–6 Mint + detail** | After 2–4 PASS — contracts in [feature.md](feature.md) (adhoc wraps same) |
-| **7 Code** | Continue into [feature.md](feature.md) or [adhoc.md](adhoc.md) run loop (AskQuestion: `--feature` default \| `--adhoc` if urgent) |
+| **5–6 Mint + detail** | After 2–4 PASS — contracts in `skills/rr-builder/refs/feature.md` (adhoc wraps same) |
+| **7 Code** | Continue into `skills/rr-builder/refs/feature.md` or `skills/rr-builder/refs/adhoc.md` run loop (AskQuestion: `--feature` default \| `--adhoc` if urgent) |
 
 ## Peer invoke
 
@@ -48,7 +48,7 @@ AskQuestion = legal pipeline moves only (`refs/planning/intake.md`). Never “sk
 ## Done-when
 
 - Situate + first blocking stage reported
-- Either peer-invoked rr-requirements before code with clear Next Up, or stages 1–6 PASS and stage 7 started/offered via [feature.md](feature.md) / [adhoc.md](adhoc.md)
+- Either peer-invoked rr-requirements before code with clear Next Up, or stages 1–6 PASS and stage 7 started/offered via `skills/rr-builder/refs/feature.md` / `skills/rr-builder/refs/adhoc.md`
 - No code while stages 2–6 incomplete on rr
 - No builder-owned Plan patching (recording a How decision is not: `refs/planning/intake.md` § Anti-triggers)
 

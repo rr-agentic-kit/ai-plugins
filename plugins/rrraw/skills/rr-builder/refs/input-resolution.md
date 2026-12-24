@@ -37,7 +37,7 @@ AskQuestion before each stage when `drive: manual`; lane/mode ambiguity once; in
 
 | Mode | Trigger | Behavior |
 |------|---------|----------|
-| **Intake** | `--intake` (or NL idea / coverage / “build X” on rr that needs docs/pipeline) | Walk stages 1→7 per [intake-absorb.md](intake-absorb.md); peer rr-requirements SKILL for 2–4 when needed; may continue to `--feature` / `--adhoc` when unblocked |
+| **Intake** | `--intake` (or NL idea / coverage / “build X” on rr that needs docs/pipeline) | Walk stages 1→7 per `skills/rr-planner/refs/intake-absorb.md`; peer rr-requirements SKILL for 2–4 when needed; may continue to `--feature` / `--adhoc` when unblocked |
 | **Feature** | `--feature` (or NL planned implement when pipeline already clear) | Pipeline preflight → mint/detail if needed → run `drive` × `scope=task` until task-validate ([feature.md](feature.md)); hard stop — no slice-validate/delivered. Refuse if rr stages 2–4 FAIL → Next Up `--intake` |
 | **Adhoc** | `--adhoc` (or NL urgent/unplanned implement when pipeline already clear) | Same runner as feature via [adhoc.md](adhoc.md) urgency wrap; same gates. Refuse if rr stages 2–4 FAIL → Next Up `--intake` |
 | **Orchestrate** | `--auto` / `--manual` / `--next` / `--step` / `--task` / `--slice`, or **no** explicit lane/`--intake`/`--feature`/`--adhoc` flag | Resolve slice/task cursor → run drive×scope loop ([slice-pipeline.md](slice-pipeline.md)) |
@@ -74,7 +74,7 @@ Builder-local — **not** in shared [`params.md`](../../../refs/shared/params.md
 
 ### Intake mode (`--intake`)
 
-Procedure SoT: [intake-absorb.md](intake-absorb.md) + shared `refs/planning/intake.md`.
+Procedure SoT: `skills/rr-planner/refs/intake-absorb.md` + shared `refs/planning/intake.md`.
 
 | Rule | Detail |
 |------|--------|

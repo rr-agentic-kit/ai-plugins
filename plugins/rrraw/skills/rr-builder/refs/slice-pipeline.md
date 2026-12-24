@@ -1,6 +1,6 @@
 # Slice pipeline (builder orchestration)
 
-**Audience:** `rr-builder` in **orchestrate**, **intake**, or **adhoc** mode (drive/scope flags, `--intake`, `--adhoc`, or no lane flag). SoT for lifecycle, task-step stage contracts, cursor, and drive×scope run loop. Handoff mode does **not** advance this pipeline beyond the explicit nested skill. Handoff load table: [routing.md](routing.md). Intake walk: [intake-absorb.md](intake-absorb.md). Adhoc mint + hard stop: [adhoc.md](adhoc.md).
+**Audience:** `rr-builder` in **orchestrate**, **intake**, or **adhoc** mode (drive/scope flags, `--intake`, `--adhoc`, or no lane flag). SoT for lifecycle, task-step stage contracts, cursor, and drive×scope run loop. Handoff mode does **not** advance this pipeline beyond the explicit nested skill. Handoff load table: [routing.md](routing.md). Intake walk: `skills/rr-planner/refs/intake-absorb.md`. Adhoc mint + hard stop: [adhoc.md](adhoc.md).
 
 ## Artifact root (durable paths)
 

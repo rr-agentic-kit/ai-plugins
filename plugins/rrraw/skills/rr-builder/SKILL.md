@@ -51,13 +51,13 @@ TodoWrite `merge: false` with ids `resolve`, `mode`, `load`, `execute` when the 
 1. **resolve** — Load [refs/input-resolution.md](refs/input-resolution.md). Normalize flags / NL into `payload.mode` (`orchestrate` \| `intake` \| `feature` \| `adhoc` \| `handoff`), `payload.drive` / `payload.scope` (orchestrate defaults: `auto` × `step`; feature/adhoc: `auto` × forced `task`), optional `payload.lane` / `payload.feature` / `payload.adhoc`, and slice/task cursor fields. Explicit lane → omit/ignore drive/scope. Done: payload emitted or one AskQuestion.
 2. **mode** — If `--intake` → **intake**. Else if `--feature` → **feature**. Else if `--adhoc` → **adhoc**. Else if explicit lane flag → **handoff**. Else → **orchestrate** (probe cursor per [refs/slice-pipeline.md](refs/slice-pipeline.md)). Explicit flag wins over cursor. Done: exactly one mode.
 3. **load** — Follow [refs/routing.md](refs/routing.md):
-   - **Intake:** `Read` [refs/intake-absorb.md](refs/intake-absorb.md) (+ shared `refs/planning/intake.md`). Peer Plan work → Task or Read `skills/rr-requirements/SKILL.md` + purpose (not rr-requirements refs).
+   - **Intake:** `Read` `skills/rr-planner/refs/intake-absorb.md` (+ shared `refs/planning/intake.md`). Peer Plan work → Task or Read `skills/rr-requirements/SKILL.md` + purpose (not rr-requirements refs).
    - **Feature:** `Read` [refs/feature.md](refs/feature.md), then stage contracts from [refs/slice-pipeline.md](refs/slice-pipeline.md) with `scope=task`.
    - **Adhoc:** `Read` [refs/adhoc.md](refs/adhoc.md) (→ feature.md), then stage contracts with `scope=task`.
    - **Handoff:** `Read` only the matching nested `SKILL.md` once.
    - **Orchestrate:** load stage contract from [refs/slice-pipeline.md](refs/slice-pipeline.md) (full nested skill, plan allowlist, or validate rubric). Do not preload every nested skill. When Task run applies, load [refs/task-run.md](refs/task-run.md) + the phase executor + template; when Isolated step run applies and cursor is inside a task-step, load the step executor + template (do not preload every stage skill into the parent).
 4. **execute** — Per mode:
-   - **Intake:** situate→peer rr-requirements for 2–4→… per [refs/intake-absorb.md](refs/intake-absorb.md); on stage-3 block stop + peer rr-requirements/rr-discovery; when 1–6 PASS continue into `--feature` (default) or `--adhoc` (urgent).
+   - **Intake:** situate→peer rr-requirements for 2–4→… per `skills/rr-planner/refs/intake-absorb.md`; on stage-3 block stop + peer rr-requirements/rr-discovery; when 1–6 PASS continue into `--feature` (default) or `--adhoc` (urgent).
    - **Feature / Adhoc:** preflight + detect/mint/detail/branch per [refs/feature.md](refs/feature.md) (adhoc via [refs/adhoc.md](refs/adhoc.md)), then the drive×scope loop with hard stop at task-validate (**parent-inline** — not Isolated step run). Refuse if rr stages 2–4 FAIL.
    - **Orchestrate:** apply the drive×scope run loop from [refs/slice-pipeline.md](refs/slice-pipeline.md). Under Task run: loop per [refs/task-run.md](refs/task-run.md). Under Isolated step run: parent **prepare** if needed → spawn step Task → **dirty-tree gate** → parent **ship** on `needs_ship` → parent **pr-validate** when tip pushed → parent **task-validate** / **slice-validate**. Manual gates use AskQuestion (+ Delivery channels fallback). Persist `builder_stage` / `step_index` / step done markers after each done-when.
    - **Handoff:** run only the nested skill loaded in step 3; no drive/scope chaining.
@@ -77,7 +77,7 @@ All `s-*` skills except **s-git** set `disable-model-invocation: true` (manual u
 |-----|------|
 | [refs/input-resolution.md](refs/input-resolution.md) | Every invocation |
 | [refs/routing.md](refs/routing.md) | After resolve (intake + feature + adhoc + handoff table + orchestrate pointers) |
-| [refs/intake-absorb.md](refs/intake-absorb.md) | `--intake` pipeline walk |
+| `skills/rr-planner/refs/intake-absorb.md` | `--intake` pipeline walk |
 | [refs/feature.md](refs/feature.md) | `--feature` planned stages 5–7 runner (SoT for mint/run) |
 | [refs/adhoc.md](refs/adhoc.md) | `--adhoc` urgent wrap over feature.md |
 | `refs/planning/intake.md` | Shared situate + stages 1–7 |
