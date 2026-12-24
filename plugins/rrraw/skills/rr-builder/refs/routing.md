@@ -28,7 +28,7 @@ When `payload.mode: show`: **Read** [show.md](show.md) and follow § `--show`. I
 | `coder` | `skills/s-coder/SKILL.md` | Implement/refactor only for scoped request |
 | `tester` | `skills/s-tester/SKILL.md` | Forward test payload; parent does not re-parse conflicts |
 | `security` | `skills/s-security/SKILL.md` | Report-only |
-| `review` | `skills/s-review/SKILL.md` | Nested `--code|--test|--security|--all|--fix|--ci|--endless` per `skills/s-review/refs/params.md` |
+| `review` | `skills/s-review/SKILL.md` | Nested `--code|--test|--security|--ux|--all|--fix|--ci|--endless` per `skills/s-review/refs/params.md` |
 | `refactor` | `skills/s-refactor/SKILL.md` | Fixed-point behavior-invariant refactor; `Task` `refactor-collector` only when >50 files per `skills/s-refactor/refs/agent-index.md` |
 | `ux` | `skills/s-ux/SKILL.md` | One of its modes; pass its flags on, `--slice <slice_id>` included. `--evaluate` returns a report and writes none: save it as `.ai/ux/<runId>/evaluate.md`, name the screenshot directory beside it, keep `.ai/ux/` out of git ([ux-validate.md](ux-validate.md) § Procedure), and repeat its verdict as it is. `incomplete` is not a pass |
 | `add_endless_test` | `skills/s-test-endless/SKILL.md` | Coverage-first multi-epoch loop; `Task` for gateway + leaf agents per `skills/s-test-endless/refs/orchestration.md` |
@@ -66,6 +66,7 @@ When `s-review` runs assess:
 | `code` | `skills/s-coder/SKILL.md` |
 | `test` | `skills/s-tester/SKILL.md` |
 | `security` | `skills/s-security/SKILL.md` |
+| `ux` (UI diff, or `--ux`) | `skills/s-ux/SKILL.md` `--evaluate`, as `skills/s-review/refs/ux-lane.md` says |
 
 Review orchestration (brief, chunk, Challenge, merge report) stays in **s-review**; lane rubrics stay in nested skills.
 

@@ -144,6 +144,8 @@ Does it use injected fakes/stubs (FakeHelm, mock repository, stub HTTP) with no 
 | `validateEmail(string)` | Unit | Pure validation, deterministic |
 | `useAuth` composable (refs/computed only) | Unit | Pure reactive logic, no DOM |
 | `UserForm.vue` render + submit emit | Component | Renders in simulated DOM; asserts emit/DOM output |
+| `PaymentForm` in its error state, one interaction | Component, in its workbench story | Same level as a component test; which of the two: [story-tests.md](story-tests.md) |
+| Product event after an accepted payment | The level where the payment is stored, mostly Integration | Asserts what the seam sent: [emit-tests.md](emit-tests.md) |
 | `findOrdersByStatus()` query | Integration | Tests query against real DB |
 | `POST api/orders` (internal) | Integration | API endpoint + DB |
 | `POST api/orders` (external) | Contract + Integration | Contract: schema; Integration: full behavior |

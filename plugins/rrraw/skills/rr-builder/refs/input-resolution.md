@@ -70,7 +70,7 @@ AskQuestion before each stage when `drive: manual`; lane/mode ambiguity once; fe
 | `--security` (without `--review`) | handoff | `handoff` | `security` |
 | `--review` | handoff | `handoff` | `review` (+ nested review flags) |
 | `--refactor` | handoff | `handoff` | `refactor` |
-| `--ux` | handoff | `handoff` | `ux` (+ the flags of **s-ux**) |
+| `--ux` (without `--review`) | handoff | `handoff` | `ux` (+ the flags of **s-ux**) |
 | `--add-endless-test` | handoff | `handoff` | `add_endless_test` |
 
 ### Process flags (orchestrate / feature / adhoc)
@@ -162,14 +162,14 @@ Conflicting pairs (`--auto` + `--manual`, or any two of `--next` \| `--step` \| 
 | **`--auto`** | Run cursor-next stage; stop when its done-when met | Chain until step boundary: non-final → step-validate PASS; **final** step (or cursor on `task_validate`) → task-validate PASS ≡ `--task` for that run | **Task run** ([task-run.md](task-run.md)), or **Isolated step run** for step-granularity tasks ([slice-pipeline.md](slice-pipeline.md)), until task-validate PASS | Same loop per task, then parent validate until **delivered** or hard stop |
 | **`--manual`** | Present next stage; wait for confirm/edit; execute that one | Same step boundary (incl. last-step ≡ task); AskQuestion before each stage | Same task boundary; AskQuestion before each stage | Ready vs **blocked**; mark cursor **`(next)`**; AskQuestion among ready; re-list until boundary / decline / hard stop |
 
-**Breaking:** no compat aliases for retired top-level review-only entry flags (`--code` / `--test` / `--all` / `--fix` / `--ci` as sole top-level router). Those nested flags apply **under `--review`** only (or via auto review stage). Multiple explicit lane flags → stop: `one lane flag only`. `--review --security` is one: a review flag.
+**Breaking:** no compat aliases for retired top-level review-only entry flags (`--code` / `--test` / `--all` / `--fix` / `--ci` as sole top-level router). Those nested flags apply **under `--review`** only (or via auto review stage). Multiple explicit lane flags → stop: `one lane flag only`. `--review --security` is one, and so is `--review --ux`: a review flag.
 
 ## Review flags (under `--review` or auto review stage)
 
 Parse into `payload.review` when `lane: review` **or** when orchestrate stage is **review** (builder forces `--fix --all --endless`):
 
 ```yaml
-lanes: [code, test, security]   # default --all (also when --fix / report-only with no lane flags)
+lanes: [code, test, security]   # default --all (also when --fix / report-only with no lane flags); s-review adds ux for a UI diff, --ux asks for it
 outcome: report | fix | ci        # --fix | --ci; auto review stage forces fix
 endless: false | true             # forced true when outcome: fix (--fix or auto); --endless alone still forces fix
 max_epochs: 5                     # --max-epochs; default 5 when endless
@@ -180,7 +180,7 @@ paths: []                         # optional positional narrowers
 
 Rules mirror `skills/s-review/refs/params.md`. Incompatible `--fix` + `--ci` → stop with one-line error. `--endless` + `--ci` → stop. `--endless` without `--fix` under handoff → stop or force `outcome: fix`. **Handoff `--fix` forces `endless: true`** (same as auto) — do not run single-shot fix-then-exit.
 
-**Auto review stage:** ignore report-only omission — set `outcome: fix`, `lanes: [code, test, security]`, `endless: true`, `max_epochs: 5` (or parsed `--max-epochs`).
+**Auto review stage:** ignore report-only omission — set `outcome: fix`, the lanes of `--all`, `endless: true`, `max_epochs: 5` (or parsed `--max-epochs`).
 
 ## Tester flags (under `--tester` handoff)
 

@@ -35,7 +35,8 @@
       "properties": {
         "code": { "type": "string" },
         "test": { "type": "string" },
-        "security": { "type": "string" }
+        "security": { "type": "string" },
+        "ux": { "type": "string" }
       }
     },
     "fix_plan": { "type": ["string", "null"] }

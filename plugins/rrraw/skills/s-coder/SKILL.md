@@ -61,3 +61,11 @@ Load via explicit `Read`, in order. Matrix below is intentional — stack detect
 | Rust | [rust.md](refs/rust.md) |
 | Go 1.26+ | [go-1.26.md](refs/go-1.26.md) |
 | LLM integration | [ai-engineer.md](refs/ai-engineer.md), [langchain.md](refs/langchain.md), [langgraph.md](refs/langgraph.md) |
+
+6. **By what the change does (additive)** — Only the rows that hold; none for most changes:
+
+| The change | Ref |
+|------------|-----|
+| Adds or changes a component and the repo has a workbench, or the task has **Stories** that are not `n/a` | [workbench.md](refs/workbench.md) |
+| Sends or changes product events, or the task has **Emits** that are not `n/a` | [instrumentation.md](refs/instrumentation.md) |
+| Is behind a flag, needs a kill switch, or changes a contract, schema or event that old and new versions share | [feature-flags.md](refs/feature-flags.md) |

@@ -4,7 +4,7 @@ Multi-lane review hub for **rr-builder**. Scratch and terminal paths: see **Note
 
 ## Why
 
-Code, test, and security assess need one orchestrator that briefs, chunks, Challenges, and merges — without embedding forge POST scripts. Done when endless/report outcome completes and the terminal path is written: task sidecar when orchestrate supplies cursor, else scratch `report.md` for handoff without cursor.
+Code, test, security, and UX assess need one orchestrator that briefs, chunks, Challenges, and merges — without embedding forge POST scripts. Done when endless/report outcome completes and the terminal path is written: task sidecar when orchestrate supplies cursor, else scratch `report.md` for handoff without cursor.
 
 ## What
 
@@ -14,7 +14,7 @@ Parses lanes, mints `runId`, builds brief (with a graph-backed **Blast radius**:
 
 ### Use when
 
-- **rr-builder** `--review` with nested `--code` / `--test` / `--security` / `--all`
+- **rr-builder** `--review` with nested `--code` / `--test` / `--security` / `--ux` / `--all`
 - Optional nested `--fix` (inline apply **and** endless until clear — `--endless` optional), or `--ci` (forge POST after Challenge)
 - Builder orchestrate **review** stage (forced `--fix --all --endless`; drive/scope per parent)
 - "Review my changes" / PR review intent with multi-lane findings
@@ -30,7 +30,8 @@ Parses lanes, mints `runId`, builds brief (with a graph-backed **Blast radius**:
 
 - **Challenge before consumers** — unchallenged challengeable rows stop the report
 - **Keep-only** — consumers use Challenge `keep` rows; dropped observations stay dropped
-- **Endless until clear** — `--fix` forces endless; residual probe before clear; re-assess until code+test zero-keep (or security-only `warnings`) or `--max-epochs` (default 5)
+- **Endless until clear** — `--fix` forces endless; residual probe before clear; re-assess until every lane is clean, or only security findings and an unchecked UX lane are left (`warnings`), or `--max-epochs` (default 5)
+- **Unchecked is not passed** — when the UI could not be opened, the report says `not checked` and the best decision is `warnings`
 - **Scratch vs durable** — in-run scratch vs orchestrate task terminal; no `step_review_done` without sidecar
 - **Forge handoff** — `--ci` loads **s-ci** after Challenge; review does not embed glab/gh scripts
 - **Parent session** — assess/Challenge runs inline
@@ -59,12 +60,13 @@ Flat locked filenames under scratch (see `refs/artifacts.md`); endless uses epoc
 
 ## Constraints
 
-- Default lanes: `[code, test, security]` — including `--fix` / report-only with no lane flags; narrow with `--code`/`--test`/`--security`
+- Default lanes: `[code, test, security]`, plus `ux` when the diff changes the UI (`refs/params.md`), including `--fix` / report-only with no lane flags; narrow with `--code`/`--test`/`--security`/`--ux`
 - `--fix` and `--ci` are mutually exclusive
 - `--fix` forces `endless: true`; `--endless` without `--fix` forces fix+endless; both incompatible with `--ci`
 - Orchestrate review always forces `--fix --all --endless`
 - Orchestrate done-when requires task review sidecar when cursor present — hard-stop if missing
-- Security lane is report-only on `--fix`
+- Security lane is report-only on `--fix`; the UX lane fixes only Critical findings whose cause is in the code
+- When the review belongs to a planned task, the code lane also checks that the task's product events are sent (`refs/emits-check.md`)
 - `disable-model-invocation: true` — manual `@s-*` / slash invoke
 
 ## Notes
@@ -72,5 +74,5 @@ Flat locked filenames under scratch (see `refs/artifacts.md`); endless uses epoc
 - Scratch: `.ai/review/<runId>/` (`runId` = `yyyymmdd-NN` local)
 - Orchestrate terminal: `docs/rr/tasks/{slice_id}/{NNNN}-{step}.review.md`
 - Handoff terminal (no cursor): `.ai/review/<runId>/report.md`
-- Flag surface under **rr-builder** `--review`: `[--code] [--test] [--security] [--all] [--fix | --ci] [--endless] [--max-epochs <n>] [--scope MR|PR|all|full] [--base <branch>] [paths…]`. Auto review **and** handoff `--fix` force endless until clear. Report-only: `--review` without `--fix`.
+- Flag surface under **rr-builder** `--review`: `[--code] [--test] [--security] [--ux] [--all] [--fix | --ci] [--endless] [--max-epochs <n>] [--scope MR|PR|all|full] [--base <branch>] [paths…]`. Auto review **and** handoff `--fix` force endless until clear. Report-only: `--review` without `--fix`.
 - Helpers: `scripts/chunk_scope.py`, `scripts/render_review_report.py` (see `scripts/README.md`); scope + blast radius via **s-git** `scripts/change_context.py` (needs code-review-graph; installed only after the user confirms)
