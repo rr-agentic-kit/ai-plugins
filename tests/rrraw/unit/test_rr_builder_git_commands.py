@@ -129,6 +129,36 @@ def test_closed_tasks_are_listed_with_their_branch(repo: Path):
     ]
 
 
+def test_only_what_is_built_on_the_left_out_work_goes_with_it(repo: Path):
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "switch", "-q", "-c", "left-out")
+    start = _commit(repo, "docs/rr/plan.md")
+    _commit(repo, "src/rejected.py")
+    _git(repo, "switch", "-q", "-c", "stacked")
+    _commit(repo, "src/stacked.py")
+    _git(repo, "switch", "-q", "left-out")
+    _commit(repo, "src/more.py")
+    _git(repo, "switch", "-q", "-c", "left-out-2", start)
+    _commit(repo, "src/again.py")
+
+    def goes_with_it(branch: str) -> bool:
+        command = _command(
+            "slice-pipeline.md",
+            "built on a left-out one",
+            _FENCED,
+            ("{left out}", "refs/heads/left-out"),
+            ("{start}", start),
+            ("{default}", "main"),
+            ("{branch}", f"refs/heads/{branch}"),
+        )
+        result = subprocess.run(["sh", "-c", command], cwd=repo, check=False)
+        assert result.returncode in (0, 1)
+        return result.returncode == 0
+
+    assert goes_with_it("stacked")
+    assert not goes_with_it("left-out-2")
+
+
 # --- ship.md § Procedure, Resolve base
 
 

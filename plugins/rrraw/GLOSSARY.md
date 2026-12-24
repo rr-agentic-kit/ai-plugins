@@ -42,7 +42,7 @@
 | ship (builder) | Orchestrate stage: resolve plan **Ship** branch/base → hand off **s-ci**; then re-enter validate | Forge CLI inside builder; slice **delivered** only; **pr-validation** | Entered when shippable validate hits Forge/PR miss (`ship_after` ≠ `never`) — not after PASS |
 | ship_after | Plan Ship field: `step_validate` \| `task_validate` \| `never` | Always-ship / CI `after_script` | Required on every step plan; `never` = non-shippable (no Forge/PR gate) |
 | shippable | Step/task with `ship_after` of `step_validate` or `task_validate` | Feature branch alone; `never` | Validate PASS requires open PR/MR for `Ship.branch`; tip push then **pr-validation** |
-| prior_open_pr | Plan Ship `base`: tip of latest still-open PR in same `pr_group` chain | Always base = default branch | Stacked PRs; fall back to default if none open |
+| prior_open_pr | Plan Ship `base`: the open PR whose work is on the branch | Always base = default branch | Stacked PRs; fall back to default if none open |
 | capability atom | Smallest prepare task that delivers observable value (or unlocks it) | Full PRD leaf; pure rename | Grain rubric in s-prepare |
 | Sonar fix | s-ci `--fix --sonar`: scripted issue list + agent remediations; no human issue dump | Cursor sonar-list/fix slash skills; CI `code-quality-reports` | Envelope via `sonar-list-issues` |
 | pull-dependabot | s-ci CLI/skill path: merge `origin/dependabot/**` → verify → delete remotes | Renovate onboarding; ad-hoc chat merge loops; Dependabot security alerts | Invoke `--pull-dependabot`; agent only on exit 2 |
