@@ -52,7 +52,7 @@ flowchart TD
 | `research` / `challenge` alone | `resolve` → context-budget detect → research/challenge (scoped load per [context-budget.md](context-budget.md)) → `write` |
 | `optimize` | `resolve` → audit + suggest alternatives → AskQuestion → apply ≤2 loops → `write` ([context-budget.md](context-budget.md)) |
 | `freeze-slice` (selection already done) | `resolve` → `entry-gate` → `exit-gates` (smell) → `tech-challenge?` → `slice-freeze` → `write` |
-| `intake` | `resolve` → `entry-gate` → [intake-absorb.md](intake-absorb.md) stages 1–4 (+ open-task sync) → `write`; **never code**; Next Up peer builder `--feature` / `--adhoc` for 5–7. Stage 3 may spawn challenge / Discover reopen per `refs/planning/intake.md` |
+| `intake` | `resolve` → `entry-gate` → [intake-absorb.md](intake-absorb.md) stages 1–4 (+ open-task sync) → `write`; **never code**; Next Up for 5–7 per that ref. Stage 3 may spawn challenge / Discover reopen per `refs/planning/intake.md` |
 | `measure` | `resolve` → `entry-gate` → `measure` (`refs/planning/measurement.md`) → `compose` → `humanize` → `metrics.yaml` → `write`. Needs an existing PRD. Touches only the Measurement section, and the Human brief when the change matters there; after a metric rename also `pins.metrics` of the track's slices. Same **Stop-rule** as `change`, also when no item changed |
 | `change` | Same spine, section-scoped; re-enter at affected phase, not full replay from posture unless redirect. `journeys` refreshes only the journeys that cite a changed feature, and adds one for a new user-facing feature. **Stop-rule:** any constitution / PRD / delta prose persist → mandatory `compose-prose` humanize + dirty challenge attestation **before** any challenge `Task` |
 

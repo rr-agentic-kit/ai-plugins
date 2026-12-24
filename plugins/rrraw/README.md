@@ -23,7 +23,7 @@ Versioning lives on the Discover→Plan→(Execute) spine only: shared track + d
 | **rr-main** | [`skills/rr-main/`](skills/rr-main/README.md) | Orient / explain / situate / suggest; confirm-before-handoff | No Discover/Plan/Build/CI side effects; not static Spec |
 | **rr-discovery** | [`skills/rr-discovery/`](skills/rr-discovery/README.md) | ES→MRD→BRD cascade + `business-case.yaml` freeze | Not PRD, RICE, stories, or architecture authorship |
 | **rr-requirements** | [`skills/rr-requirements/`](skills/rr-requirements/README.md) | What to build: PRD, sized features and a frozen slice from the business case | Needs a frozen BRD and handoff. Does not pick stack or design; those questions wait in `docs/rr/decisions.yaml` |
-| **rr-builder** | [`skills/rr-builder/`](skills/rr-builder/README.md) | Slice orchestrate / intake / feature / adhoc / lane handoff | Not cascade planning; forge-only → `s-ci`; local-git-only → `s-git` |
+| **rr-builder** | [`skills/rr-builder/`](skills/rr-builder/README.md) | Builds a planned slice or a single task, or hands off to one lane | Does not plan: it stops when a slice has no current tasks and names `rr-planner`. Not cascade planning; forge-only → `s-ci`; local-git-only → `s-git` |
 
 ## Pipeline
 
@@ -31,7 +31,8 @@ Versioning lives on the Discover→Plan→(Execute) spine only: shared track + d
 flowchart LR
   M[rr-main<br/>guide] -.->|confirm handoff| D
   D[rr-discovery<br/>ES→MRD→BRD] -->|freeze handoff<br/>business-case.yaml| P[rr-requirements<br/>PRD+ / slice]
-  P -->|slice.yaml| B[rr-builder<br/>prepare→delivered]
+  P -->|slice.yaml| H[rr-planner<br/>plan the build]
+  H -->|tasks| B[rr-builder<br/>build→delivered]
 ```
 
 Versioning (track / docs patch / product patch / pins) is owned by the Discover→Plan→(Execute) spine only. `rr-main` and `humanizer:humanizer` do not load or mint versions.
@@ -59,9 +60,14 @@ rr-requirements --prd
 → After freeze: compose PRD+ (entry gate must pass).
 
 ```
+rr-planner
+```
+→ Plan how the frozen slice gets built, down to ordered tasks.
+
+```
 rr-builder
 ```
-→ Advance a frozen execute-slice (defaults `auto` × `step`).
+→ Build the planned tasks (defaults `auto` × `step`).
 
 Flags, actions, and gates → each skill’s [README](skills/rr-main/README.md).
 

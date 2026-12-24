@@ -35,10 +35,12 @@ Peer indexes: `skills/rr-discovery/README.md`, `skills/rr-requirements/README.md
 | How | `rr-planner` | Plan the build of a frozen slice; again after it was frozen with other requirements |
 | How | `rr-planner --assess` / `--shape` | Check stack and libraries, or plan UI structure and foundation, also before a slice is frozen |
 | How | `rr-planner --decisions` | See and settle the design decisions that are due |
-| Do | `rr-builder` (defaults) | Advance frozen slice (`auto` × `step`) |
-| Do | `rr-builder --feature` | Planned post-pipeline mint → task-validate |
-| Do | `rr-builder --adhoc` | Urgent / unplanned wrap (same gates) |
-| Do | `rr-builder --intake` | Docs→task pipeline walk (peer rr-requirements for Plan stages) |
+| How | `rr-planner --prepare` | Tasks no longer match the slice, or `rr-builder` stopped because the plan is not ready |
+| How | `rr-planner --intake` | From an idea to one planned task (docs through `rr-requirements`) |
+| How | `rr-planner --protect` / `--replan` | Guardrail tasks after an incident; feedback on a shown version into the remaining tasks |
+| Do | `rr-builder` (defaults) | Advance a planned slice (`auto` × `step`) |
+| Do | `rr-builder --feature` | Plan one task through `rr-planner`, then build it → task-validate |
+| Do | `rr-builder --adhoc` | The same for urgent / unplanned work (same gates) |
 | Do | `rr-builder --coder` / `--tester` / `--review` / `--refactor` | Single-lane when scoped |
 
 Peer indexes: `skills/rr-planner/README.md`, `skills/rr-builder/README.md`. Nested lanes are path-loaded by builder; prefer builder flags over raw `@s-*` unless the user already knows the lane.

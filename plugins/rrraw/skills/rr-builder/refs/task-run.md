@@ -6,12 +6,12 @@
 
 | Predicate | Detail |
 |-----------|--------|
-| Mode | `payload.mode: orchestrate` (not `--adhoc` / `--intake`, not handoff) |
+| Mode | `payload.mode: orchestrate` (not `--feature` / `--adhoc`, not handoff) |
 | Drive × scope | `drive: auto` ∧ `scope: task` \| `slice` |
-| Granularity | `pipeline_granularity: task` on `{NNNN}.md` (locked at first task-plan write) |
-| Cursor | Inside a remaining **task** (not prepare / slice-validate / delivered) |
+| Granularity | `pipeline_granularity` on `{NNNN}.md` is `task`, or not set yet: the default for a new task, locked at the first task-plan write |
+| Cursor | Inside a remaining **task** (not slice-validate / delivered) |
 
-**Out of this cell:** `--intake` / `--adhoc` (parent-inline), `--manual`, `--auto --next`, `--auto --step`, explicit lane handoffs. Adhoc-mode parity is a tracked follow-up.
+**Out of this cell:** `--feature` / `--adhoc` (parent-inline), `--manual`, `--auto --next`, `--auto --step`, explicit lane handoffs. Parity for feature and adhoc mode is a tracked follow-up.
 
 **Mid-flight:** A task started under `pipeline_granularity: step` finishes its in-flight step with step-mode rules ([slice-pipeline.md](slice-pipeline.md) task-step contracts). After that step closes, the task plan covers only **remaining** steps; earlier step sidecars stay as evidence.
 
@@ -21,7 +21,7 @@ One task plan → **build** per unit (light verify only inside build) → one **
 
 ```mermaid
 flowchart TD
-  prep[Parent: prepare if needed] --> plan[Task plan: NNNN.plan.md]
+  gate0[Parent: plan gate] --> plan[Task plan: NNNN.plan.md]
   plan --> units{More build units?}
   units -->|yes| build[Build Task per unit: code, tests, unit hooks, commit]
   build --> gate[Parent dirty-tree gate]
@@ -41,7 +41,7 @@ Under this cell, plan `ship_after: step_validate` is treated as **`task_validate
 
 | Owner | Owns |
 |-------|------|
-| **Parent** | resolve / mode / load; **prepare**; spawn phase Tasks per isolation table; **dirty-tree gate** after each return; **ship** / **s-ci** on `needs_ship`; **slice-validate** + delivered (`scope: slice` only) |
+| **Parent** | resolve / mode / load; **plan gate**; spawn phase Tasks per isolation table; **dirty-tree gate** after each return; **ship** / **s-ci** on `needs_ship`; **slice-validate** + delivered (`scope: slice` only) |
 | **Phase executor** | `plan` \| `build` \| `refactor` \| `review` \| `validate` \| `pr_validate` per [executors/phase.md](executors/phase.md). Spec: [templates/phase-task.template.md](templates/phase-task.template.md). Returns `ok` \| `needs_ship` \| `failed`. Executor `ok` does **not** imply CI green. |
 
 Parent does **not** implement build/refactor/review inline under this cell ([routing.md](routing.md) anti-pattern).
@@ -68,7 +68,8 @@ The parent **never** Reads application source, test output, review reports, or C
 ## Loop
 
 ```
-parent: prepare if needed
+parent: plan gate (stop when it fails)
+  → settle the branch, then slice-pipeline.md § Branch and plan
   → task plan ({NNNN}.plan.md) — Task or inline per threshold
   → while build_unit_index < unit count:
        spawn build Task for current unit
@@ -80,7 +81,7 @@ parent: prepare if needed
        ← ok | needs_ship | failed
        needs_ship → parent ship → re-validate inline → dirty-tree gate
   → if open tip landed → spawn pr-validate Task
-  → scope task → stop; scope slice → next task or slice-validate → delivered
+  → scope task → stop; scope slice → from the plan gate on for the next task; none left → slice-validate → delivered
 ```
 
 ### Dirty-tree gate
@@ -96,7 +97,13 @@ After each Task return (and after parent post-ship commit), parent runs `git sta
 
 **Failure path:** executor must **not** commit; dirty tree expected; parent stops.
 
-**Parent-owned edits:** the parent's own writes (`task-summary.md` mirror fields, cursor fixes) also dirty the tree. Commit them yourself — stage only the paths the parent wrote, one docs-only commit with the same message policy and trailers handed to executors, no push — **before** the next dirty-tree gate or spawn. At the first plan handoff, overwrite stale summary values (`builder_stage`, `active_ship_branch`) left by a previous task with the active task's values; a stale mirror is not cursor evidence.
+### Parent-owned edits
+
+Also valid for Isolated step run.
+
+**Planning files:** after the plan gate, and before the first phase or step Task of a task, the parent settles the task's branch itself ([feature-branch.md](feature-branch.md)) and follows [slice-pipeline.md](slice-pipeline.md) § Branch and plan. It passes the settled `branch` to the executor.
+
+**Own writes:** the parent's own writes (`task-summary.md` mirror fields, cursor fixes) also dirty the tree. Commit them yourself — stage only the paths the parent wrote, one docs-only commit with the same message policy and trailers handed to executors, no push — **before** the next dirty-tree gate or spawn. At the first plan handoff, overwrite stale summary values (`builder_stage`, `active_ship_branch`) left by a previous task with the active task's values; a stale mirror is not cursor evidence.
 
 ### `needs_ship`
 
@@ -119,7 +126,7 @@ Prefer extending `{NNNN}.md` frontmatter — no third parallel state file.
 | Field | Where | Values / notes |
 |-------|--------|----------------|
 | `pipeline_granularity` | `{NNNN}.md` | `task` \| `step` — **locked** at first task-plan write; mid-flight step tasks keep `step` until that step closes |
-| `builder_stage` | `{NNNN}.md` | Reused values: `prepare` \| `plan` \| `build` \| `refactor` \| `review` \| `task_validate` \| `ship` \| `pr_validate` \| `slice_validate` \| `delivered` |
+| `builder_stage` | `{NNNN}.md` | Reused values: `prepare` \| `plan` \| `build` \| `refactor` \| `review` \| `task_validate` \| `ship` \| `pr_validate` \| `slice_validate` \| `delivered`. `prepare`: not started |
 | `task_plan_done` | `{NNNN}.md` | `true` \| `false` |
 | `build_unit_index` | `{NNNN}.md` | 0-based index into task plan **Build units** |
 | `task_build_base_sha` | `{NNNN}.md` | Commit SHA at **first build unit** start (`git rev-parse HEAD` before first build commit). SoT for refactor build-touched scope |
@@ -138,8 +145,8 @@ Update fields when a stage’s done-when passes — **before** looping or stoppi
 First match wins — **next** stage for `scope: next` equivalent within task-run; head of remaining path for `scope: task` / `slice`.
 
 1. **No pin-complete kernel / no `slice_id`** → stop or AskQuestion.
-2. **Missing / incomplete prepare** → stage **prepare** → **s-prepare**. Stop on `pending` decisions as in [slice-pipeline.md](slice-pipeline.md) cursor step 2.
-3. **`task_plan_done` ≠ `true`** → **plan** (task plan `{NNNN}.plan.md`).
+2. **Plan not ready or out of date** → **hard stop** ([slice-pipeline.md](slice-pipeline.md) § Plan gate). Under `scope: slice`, again before each next task.
+3. **`task_plan_done` ≠ `true`** on the active task ([slice-pipeline.md](slice-pipeline.md) § Cursor algorithm) → **plan** (task plan `{NNNN}.plan.md`).
 4. **`build_unit_index` < unit count** → **build** for current unit.
 5. **All units built and `task_refactor_done` ≠ `true`** → **refactor** (task diff scope; see below).
 6. **`task_refactor_done: true` and `task_review_done` ≠ `true`** → **review** (`--fix --all --endless`).

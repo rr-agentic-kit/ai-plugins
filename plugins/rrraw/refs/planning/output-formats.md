@@ -33,6 +33,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
         slice.yaml                  # slice kernel, written on slice freeze
         ux-flow.md                  # flow, states and Experience AC of the slice (s-ux --plan)
         brief.md                    # overview every task of the slice reads first (rr-planner)
+        show-{n}.md                 # feedback on a version that was shown (conditional; read by rr-planner --replan)
     tasks/                          # global task tree — registry.yaml + {slice_id}/ (not CoW on open-next)
     0.1/                            # current track (every track is version-first)
       business/                     # Discover output
@@ -95,6 +96,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
 | slice UX flow | `rr/slices/{slice_id}/ux-flow.md` (`owner: s-ux`; **not** validator input) |
 | solution brief | `{track}/solution/solution-brief.md` (`owner: rr-planner`; **not** validator input — § Delivery plan files) |
 | slice brief | `rr/slices/{slice_id}/brief.md` (`owner: rr-planner`; **not** cascade validator input — § Delivery plan files) |
+| show feedback | `rr/slices/{slice_id}/show-{n}.md` (conditional; **not** validator input). What it has to contain, whoever writes it: `skills/rr-planner/refs/replan.md` § Input |
 | execute slice kernel | `rr/slices/{slice_id}/slice.yaml` (machine; skill-owned on slice freeze; **skip humanize**) |
 | business-case handoff | `{track}/business/business-case.yaml` (machine; Discover freeze; Plan entry gate; **skip humanize**) |
 | KPIs and events | `{track}/requirements/metrics.yaml` (always YAML; skill-owned; validator input; **skip humanize**; one per track — [measurement.md](measurement.md)) |
@@ -125,7 +127,7 @@ Create `--output-dir` and its `_state/` if they do not exist. Create `solution/`
 
 ### Tasks (`docs/rr/tasks/`)
 
-Global under `docs/rr/tasks/` — **not** per-track folders. **Never** copy-on-write when opening a next track. Out of cascade validator scope; `--delivery-plan` reads them (§ Delivery plan files). Authored by **s-prepare**, loaded by **rr-planner** or by **rr-builder** `--prepare`; not Plan compose.
+Global under `docs/rr/tasks/` — **not** per-track folders. **Never** copy-on-write when opening a next track. Out of cascade validator scope; `--delivery-plan` reads them (§ Delivery plan files). Authored by **s-prepare** (a whole slice, loaded by **rr-planner** or called by hand) and by **rr-planner** (one task, `skills/rr-planner/refs/mint.md`). **rr-builder** changes only cursor fields and checkboxes, and adds its sidecars. Not Plan compose.
 
 ```
 docs/rr/tasks/
@@ -140,7 +142,7 @@ docs/rr/tasks/
 | Rule | |
 |------|--|
 | `{slice_id}` | Kernel `slice_id` (e.g. `slice-001`) |
-| Global task ids | First task ever is `1` → `0001.md`; next slice continues at `N+1` (does not restart). Allocate via `registry.yaml` (`next_id`); on mint, scan max existing id if registry missing |
+| Global task ids | First task ever is `1` → `0001.md`; next slice continues at `N+1` (does not restart). Allocate with the command of `skills/s-prepare/refs/task-template.md` § Id allocation: above `next_id`, the task files and the branches `feat/{NNNN}-*` |
 | Filename | Zero-padded four-digit id; frontmatter `id:` integer |
 | Frontmatter | `track`, `slice_id`, kernel/PRD pins, `depends_on` (global task ids) |
 | Supersedes | Former reserved naming `tsk-{NNN}-{intent}/tsk-{NNN}-{desc}.md` |
@@ -377,7 +379,7 @@ pins:
 | Fail freeze | `skills/rr-requirements/refs/execute-handoff.md` § Fail freeze when |
 | Validator (when file present) | Validating `{track}/requirements/` checks every slice of that track: required fields, `slice_id` = directory name, `delta_paths` file existence, `horizon` / `posture` / `metrics` — `EXECUTE_SLICE_*` codes. None of those three present → one warning, `EXECUTE_SLICE_LEGACY_PINS`; some present → each missing or invalid one is an error. Judgment owns smell/WWAS and whether the pins are well chosen |
 
-Kernel contract detail: Plan `skills/rr-requirements/refs/execute-handoff.md`. The How phase (**rr-planner**) settles the open How decisions, and **s-prepare** writes the tasks. After prepare, implement via **s-coder** (no auto-chain from prepare).
+Kernel contract detail: Plan `skills/rr-requirements/refs/execute-handoff.md`. The How phase (**rr-planner**) settles the open How decisions, and **s-prepare** writes the tasks. After prepare, implement via **rr-builder** (no auto-chain from prepare).
 
 ## `inbox/later.md`
 

@@ -29,7 +29,7 @@ Owns the PRD, the user journeys (`journeys.md`, written with `s-ux`), feature si
 | `setup` | docs/ framework bootstrap | Shared setup |
 | `prd` | Compose PRD + standing Plan path | Entry gate passed |
 | `change` | Patch PRD / delta / AC section | `--change` + section + target |
-| `intake` | Situate + docs absorb + cohesion/challenge + select; open-task sync; **no code** | `--intake` / idea / coverage / “build X” needing Plan |
+| `intake` | The idea is in the docs, checked against the rest and selected or parked. No task and no code | `--intake` / idea / coverage / “build X” needing Plan |
 | `measure` | Add or repair the KPIs of an existing PRD: Measurement section and `metrics.yaml` | `--measure`; a PRD without Measurement, or metric names that changed in Discover |
 | `freeze-slice` | Mint `slice.yaml` + stamp slice | Selected requirements + standard challenge clear or risk-accept (smell-clean alone insufficient); every selected feature has a size with assumptions, and a KPI or a reason for having none |
 | `research` | Cited findings on existing docs (scoped load) | Post-compose |
@@ -43,7 +43,7 @@ Owns the PRD, the user journeys (`journeys.md`, written with `s-ux`), feature si
 ### Use when
 
 - Frozen BRD + `business-case.yaml` exist and you need Plan (`--prd`, `--change`, `--intake`, `--freeze-slice`)
-- Absorb an ad-hoc idea / requirement / “build X” into docs+selection before builder code (`--intake`)
+- Absorb an ad-hoc idea / requirement / “build X” into the docs, before it becomes a task (`--intake`). To end with a planned task instead, use `rr-planner --intake`
 - The PRD exists, but it does not say how you will know that a feature worked (`--measure`)
 - Research or challenge **Plan** docs (`--research`, `--challenge`) with scoped load
 - Plan docs hit soft/hard token tiers (`--optimize`) or ambient hook attention
@@ -56,7 +56,7 @@ Owns the PRD, the user journeys (`journeys.md`, written with `s-ux`), feature si
 - Asking for sprint planning / velocity as Plan process
 - Asking this skill to invent a release/version plan this pass
 - Asking which stack, library or UI pattern to use → `rr-planner`
-- Asking this skill to code / run `--feature` / `--adhoc` — Next Up peer **rr-builder** after stages 1–4
+- Asking this skill to plan a task or to write code → `rr-planner` and `rr-builder`, after the requirement is in the docs
 - Expecting silent auto-rewrite of fat docs without AskQuestion
 - Expecting the host repo’s Actions to validate planning docs — plugin-runtime only
 
@@ -94,7 +94,7 @@ PRD with sized features, KPIs, WWAS AC and selection status; `metrics.yaml`; `jo
 
 ### Close
 
-Session-state + status stamps written. **Next Up** per `refs/planning/progress.md`: after `--intake` stages 1–4 PASS → peer **rr-builder** `--feature` (default) or `--adhoc` (urgent) for mint/detail/code (never Plan code; SKILL entry only); offer slice freeze only after standard challenge clear (or risk-accept) + auto-reflection / red-flag / Discover-reopen check ([cascade.md](refs/cascade.md), [execute-handoff.md](refs/execute-handoff.md)); after hard budget → `--optimize`; after freeze → `rr-planner` (How); after compose → research/challenge or goal-likelihood gap work — **not** freeze-by-default after smell-clean. Do not incentivize skip.
+Session-state + status stamps written. **Next Up** per `refs/planning/progress.md`: after `--intake` it depends on where the idea went: nothing to build yet when it waits for the next slice or stays in the docs, **rr-planner** when the slice was frozen again, otherwise **rr-builder** `--feature` or `--adhoc`; offer slice freeze only after standard challenge clear (or risk-accept) + auto-reflection / red-flag / Discover-reopen check ([cascade.md](refs/cascade.md), [execute-handoff.md](refs/execute-handoff.md)); after hard budget → `--optimize`; after freeze → `rr-planner` (How); after compose → research/challenge or goal-likelihood gap work — **not** freeze-by-default after smell-clean. Do not incentivize skip.
 
 ## Technique index
 
