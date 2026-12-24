@@ -28,7 +28,7 @@
 
 **When builder calls it:** `--evaluate` inside [ux-validate.md](ux-validate.md), on what a task or slice changed. **s-ux** returns the report and writes no file; the builder saves it. `--ux` hands off to one of its modes and stops.
 
-**rr-builder does not:** fix a finding in the UX files, soften a severity, or read `incomplete` as a pass. A Critical finding in the code is a validate FAIL: the run stops, and goes on when the code is fixed. One in the flow → `rr-planner --replan`.
+**rr-builder does not:** fix a finding in the UX files, soften a severity, or read `incomplete` as a pass. A Critical finding in the code is a validate FAIL: the run stops. In a task it goes on when the code is fixed; after slice-validate the fix is a new task, through `rr-planner --replan`. One in the flow → `rr-planner --replan`.
 
 **Stop phrase:** "The flow itself is wrong — use **rr-planner --replan**."
 
@@ -53,7 +53,7 @@
 
 **Owns:** Local git safety, worktrees, **merge-from-target** (parent/`--target`), **`--fix-conflicts`** (no merge), squash, conflict resolution, merged branch cleanup (`--clean`), **commit/push/hook-fix** — `skills/s-git/refs/commit.md`, `skills/s-git/refs/merge-from-target.md`.
 
-**rr-builder owns (narrow):** (1) **`--feature` / `--adhoc`** task-branch ensure per [feature.md](feature.md) (`feat/{NNNN}-{short-desc}` + origin AskQuestion). (2) At orchestrate **plan** start, **ensure** the task-step feature branch per [feature-branch.md](feature-branch.md) (`feat/{NNNN}-{step}-{short-desc}`). Both are create/checkout (+ optional rename/origin after AskQuestion) only — not squash/worktree/prune.
+**rr-builder owns (narrow):** (1) **`--feature` / `--adhoc`** task-branch ensure per [feature.md](feature.md) (`feat/{NNNN}-{short-desc}` + origin AskQuestion). (2) At orchestrate **plan** start, **ensure** the task-step feature branch per [feature-branch.md](feature-branch.md) (`feat/{NNNN}-{step}-{short-desc}`). Both are create/checkout (+ optional rename/origin after AskQuestion) only — not squash/worktree/prune. (3) Merging a branch of the same slice into the task branch ([slice-pipeline.md](slice-pipeline.md) § Branch and plan step 0); a conflict in code stops the run.
 **rr-builder may Read** `skills/s-git/refs/safety.md` when the feature-branch probe chooses rename/`-D`, or worktree refs during review `--fix`. It does **not** replace **s-git** for squash, worktrees, prune, or standalone git tasks.
 
 **Stop phrase (standalone git):** "Local git only — use **s-git**." (Does not apply to the plan-stage feature-branch ensure.)

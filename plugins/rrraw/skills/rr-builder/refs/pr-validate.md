@@ -55,12 +55,17 @@ The **closing commit** is the one that persists this stage's report + cursor and
 
 **Epoch cap:** `epoch_cap: 5` (same as review). Each push→re-poll cycle counts one epoch. Hitting the cap without PASS → hard-stop.
 
+### After a fix in a UI task
+
+The task is `kind: ui`, and a fix of this stage changed application source ([ux-validate.md](ux-validate.md) § Scope, Same source prints something) → when the checks are green, and before the closing commit and any merge, run ux-validate again, then the rows of [task-validate.md](task-validate.md) that the fix touches. Update both reports. `FAIL` → this stage fails too, `builder_stage` goes back to `task_validate`, and the last line of the task report says so.
+
 ### Recoverable stop
 
 1. Write the report as far as it is: outcome `pending` or `forge down`, the fix epochs used, last line `pr-validate: FAIL`. That line means *not passed yet* here.
 2. Commit it. Do not push it: under `pipeline_pending` that would start the pipeline again, under `forge_down` it cannot work. Fixes in the working tree are committed the same way, as their own commit.
 3. The parent takes over ([run-ledger.md](run-ledger.md) § Auto-resume); an executor returns `recoverable` with the cause.
-4. The stage runs again → read the epochs from the report and go on counting. Look at the checks of the SHA that the PR has as its head: local commits may be above it. A fix that was not pushed yet goes out first.
+4. **The pending run belongs to the closing commit** (the report already said PASS) → name its SHA in the report. That run is green when the stage runs again → write PASS and commit; do not push, it goes out with the next landing.
+5. The stage runs again → read the epochs from the report and go on counting. Look at the checks of the SHA that the PR has as its head: local commits may be above it. A fix that was not pushed yet goes out first.
 
 Do **not** re-enter full **review** after a CI fix unless a later live miss demands it.
 
@@ -130,8 +135,9 @@ Mid-flight cursors without `pr_validate` / missing `step_pr_validate_done`: trea
 
 - Report written with overall **PASS** (or **FAIL** when `payload.merge` was set and merge/pull handoff failed).
 - Tip still includes prior validate sidecars (re-push after fixes if dirty).
-- The **closing commit** (report + cursor) was pushed to the open tip, and either it carried the skip token (probe passed — the report names the code-bearing SHA that is the evidence) or the run it triggered reached a terminal **PASS**. A poll taken *before* the closing commit was pushed is not evidence for a tip that has a new run.
+- The **closing commit** (report + cursor) was pushed to the open tip, and either it carried the skip token (probe passed — the report names the code-bearing SHA that is the evidence) or the run it triggered reached a terminal **PASS**, also when that was seen only after a resume (§ Recoverable stop, item 4). A poll taken *before* the closing commit was pushed is not evidence for a tip that has a new run.
 - When `payload.merge` is set and pr-validate CI path **PASS**: **Merge (opt-in)** completed (`outcome: merged`) **or** engineer chose skip in manual AskQuestion (`outcome: n/a`). Forge merge/pull error → **FAIL** — do not set `step_pr_validate_done` or advance cursor.
+- A `ui` task whose source was fixed here was walked again (§ After a fix in a UI task).
 - `step_pr_validate_done: true` when step-scoped and overall PASS per above.
 
 ## Anti-trigger: report-push retrigger

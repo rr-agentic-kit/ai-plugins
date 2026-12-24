@@ -98,6 +98,7 @@ After each Task return (and after parent post-ship commit), parent runs `git sta
 | Porcelain | Action |
 |-----------|--------|
 | **Non-empty** | Hard-stop: list dirty paths; do **not** spawn next phase; do **not** silent-commit. Carry-to-next does **not** waive this gate ([task-validate.md](task-validate.md) isolation exception). |
+| **Only files of § Parent-owned edits, On the base**, after a merge with pull | Continue. |
 | **Empty** | Continue. |
 
 **Success path:** phase executor **commits** work (app source + durable sidecars + cursor flags) **before** returning `ok` or `needs_ship`.
@@ -110,9 +111,9 @@ Also valid for Isolated step run.
 
 **Planning files:** after the plan gate, and before the first phase or step Task of a task, the parent settles the task's branch itself ([feature-branch.md](feature-branch.md)) and follows [slice-pipeline.md](slice-pipeline.md) § Branch and plan. It passes the settled `branch` to the executor.
 
-**Own writes:** the parent's own writes (`task-summary.md` mirror fields, cursor fixes, `ledger.md`, and the report or show file that a Task of [ux-validate.md](ux-validate.md) § Prompt just returned) also dirty the tree. Commit them yourself — stage only the paths the parent wrote, one docs-only commit with the same message policy and trailers handed to executors, no push — **before** the next dirty-tree gate or spawn. At the first plan handoff, overwrite stale summary values (`builder_stage`, `active_ship_branch`) left by a previous task with the active task's values; a stale mirror is not cursor evidence.
+**Own writes:** the parent's own writes (`task-summary.md` mirror fields, cursor fixes, `ledger.md`, and the report or show file that a Task of [ux-validate.md](ux-validate.md) § Prompt just returned) also dirty the tree. Commit them yourself — by path (`git add -- {paths}`, then `git commit -F - -- {paths}`), so that what a failed executor staged stays out; one docs-only commit with the same message policy and trailers handed to executors, no push — **before** the next dirty-tree gate or spawn. At the first plan handoff, overwrite stale summary values (`builder_stage`, `active_ship_branch`) left by a previous task with the active task's values; a stale mirror is not cursor evidence.
 
-**On the base:** after a merge with pull ([pr-validate.md](pr-validate.md) § Merge) HEAD is the base branch. Do not commit there. Leave these files open: [slice-pipeline.md](slice-pipeline.md) § Branch and plan step 3 commits them on the next task's branch. Until then the dirty-tree gate does not count them, and Finish names them.
+**On the base:** after a merge with pull ([pr-validate.md](pr-validate.md) § Merge) HEAD is the base branch. Nobody commits there, parent or executor. These files stay open: `ledger.md`, the mirror fields of `task-summary.md`, the cursor in `{NNNN}.md`, its `pr-validate.md`, and the slice's `show-{n}.md`, `ux-validate.md` and `validate.md`. The dirty-tree gate accepts exactly these; [slice-pipeline.md](slice-pipeline.md) § Branch and plan step 3 commits them on the next task's branch. No next task → Finish names them.
 
 ### `needs_ship`
 

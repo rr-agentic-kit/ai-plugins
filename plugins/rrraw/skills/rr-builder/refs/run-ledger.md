@@ -17,6 +17,7 @@ Default: `docs/rr/tasks/{slice_id}/ledger.md`. Only the parent writes it, never 
 
 - status: running
 - branch: feat/0002-guest-pays
+- start: 3f2a9c1
 - stage: pr_validate
 - stop: recoverable: forge_down
 - resumes: 2/3
@@ -30,6 +31,7 @@ Default: `docs/rr/tasks/{slice_id}/ledger.md`. Only the parent writes it, never 
 |------|-------|
 | `status` | `running` \| `done` \| `stopped` \| `skipped` \| `aborted` |
 | `branch` | The settled branch; `none` before there is one |
+| `start` | `git rev-parse HEAD` right after § Branch and plan, before any work on the task. Written once |
 | `stage` | The `builder_stage` it is in |
 | `stop` | `none`, `recoverable: <cause>` or `terminal: <reason>` |
 | `resumes` | `n/3`. § Auto-resume |
@@ -83,32 +85,43 @@ Write `stop: terminal: <reason>` (not at the plan gate), then ask once (Delivery
 
 | Answer | Do |
 |--------|----|
-| **Continue after I intervene** | Log it with date and name, set `resumes: 0/3`. Run the plan gate and the stage again |
+| **Continue after I intervene** | Log it with date and name, set `resumes: 0/3`. Whatever stopped is run again, gates and measurement included: no answer goes past a gate. The plan gate comes first; feature and adhoc have steps 1 and 2 of [feature.md](feature.md) with `--task {id}` instead |
 | **Abort** | `aborted`. § Finish |
-| **Skip** — only `scope: slice`, and not at the plan gate or for `slice-validate` | § Skip a task |
+| **Skip** — only `scope: slice`, and not at the plan gate, for `slice-validate`, or for a started task without `start` | § Skip a task |
 | Nobody can answer | `stopped`. § Finish. Do not pick for the user, and do not skip |
 
 ### Skip a task
 
 1. The tree has to be clean. Open work → ask to commit it on its branch; never discard it.
 2. Write `skipped`. Tasks that depend on it wait.
-3. Go on with the next row whose dependencies are all closed and that was not skipped in this run. None → § Finish. Its branch starts from the base of the skipped one, not from its HEAD ([feature-branch.md](feature-branch.md) § Task-run branch).
+3. Go on with the next row whose dependencies are all closed and that was not skipped in this run. None → § Finish. Its branch starts at `start` of the skipped one ([feature-branch.md](feature-branch.md) § Task-run branch): the plan is there, the unfinished work is not.
 
-While a task is skipped, slice-validate does not run. A later run takes it up again.
+While a task is skipped, slice-validate does not run. A later run takes it up again on its branch, and first merges what was closed meanwhile ([slice-pipeline.md](slice-pipeline.md) § Branch and plan step 0).
 
 ## Travelling
 
-The run moves to a branch that was not made from the old HEAD: the previous PR is merged, a task was skipped, or the task already has a branch. What the parent wrote after the last push is missing there. List it on the new branch:
+A **new** branch that does not start at the old HEAD, because the previous PR is merged or a task was skipped, lacks what the parent wrote there last. On the new branch:
 
 ```bash
 git diff --name-only HEAD {old branch} -- docs/rr/tasks/{slice_id}/ledger.md 'docs/rr/slices/{slice_id}/show-*.md' docs/rr/slices/{slice_id}/ux-validate.md docs/rr/slices/{slice_id}/validate.md
 ```
 
-- Only on the old branch → `git checkout {old branch} -- {path}`.
-- On both → keep what each side has. In the ledger, the block of this branch's own task stays, every other block comes from the old branch. A show file keeps the marks and bullets of both.
-- Only on the new branch → leave it.
+Take each with `git checkout {old branch} -- {path}`; one that has something newer here → § Two versions. § Branch and plan step 3 commits them. They are no part of the plan: its step 1 does not compare them.
 
-§ Branch and plan step 3 commits them. They are no part of the plan: its step 1 does not compare them. One of these files is open and git refuses the switch → copy it to `.ai/`, `git checkout -- {path}`, switch, and work the copy in. Do this with these files only.
+**Git refuses a switch** because one of the files of [task-run.md](task-run.md) § Parent-owned edits, On the base, is open → `git stash push --include-untracked -- {the open ones}`, switch, and `git stash pop` after § Branch and plan step 0. The run stops before that → name the stash. Only these files.
+
+## Two versions
+
+After a merge or a `stash pop`, settle only what this skill wrote:
+
+| Conflict in | Take |
+|-------------|------|
+| A block of the ledger; cursor fields, checkboxes or a sidecar of a task | The side on which that task is further along. Logged answers of both stay |
+| Mirror fields of `task-summary.md` | The side that is merged in |
+| A show file | The marks and bullets of both |
+| `validate.md`, `ux-validate.md` of the slice | The newer one |
+
+Anything else differs, code above all → `git merge --abort`, and a terminal stop: merge conflict.
 
 ## Finish
 
@@ -117,17 +130,19 @@ At every end of a run, whatever ended it, print:
 - the blocks of the units of this run;
 - every decision in them, with its `dec-NNN` when there is one, and the ids that were not in `decisions.yaml`;
 - every not-checked row, and what is needed to check it;
-- the open Major findings of the `ux-validate.md` reports, with their `due`;
-- docs commits that are on no pushed branch (`git log --oneline --branches --not --remotes -- docs/rr`), and files left open on the base;
+- the open Major findings of the `ux-validate.md` reports, with their `due`. Add the missing ones to the newest show file ([show.md](show.md) § Majors);
+- docs commits that are on no pushed branch: `git log --oneline {branches} --not --remotes -- docs/rr`, with the branches of this run whose PR is not merged (none → nothing to list); and files left open on the base;
 - one Next Up, the first row that fits:
 
 | State | Next Up |
 |-------|---------|
 | A stop named a route | That route |
-| A stop without one | `rr-builder` with the same flags |
+| `--feature`, `--adhoc` finished | The command of the first of `more_tasks`; none → nothing |
 | The newest show file has feedback without a mark | `rr-planner --replan` |
 | `--to` boundary | [slice-pipeline.md](slice-pipeline.md) § Horizon limit |
-| Tasks are left | `rr-builder` with the same flags |
+| A stop without a route | `rr-builder` with the same flags |
+| Tasks are left | The same, without the id of `--task` |
+| All tasks are closed, the slice is not validated | `rr-builder --slice` |
 | Delivered | **s-ci** for what is not shipped; all shipped → nothing |
 
 ## Done-when

@@ -232,7 +232,7 @@ Building starts only on a plan that is complete and was cut from the slice as it
 - **Compute it** with the command of `skills/s-prepare/refs/phase-l1.md` § Inputs sum. Quoted or not, compare the digits.
 - **When:** at the start of every orchestrate run, and under `scope: slice` again before each next task. Not between the stages of one task.
 - **Delivered:** the gate is skipped only when `builder_stage` of the summary is `delivered` and every row is closed. A row that is not closed → the slice is not delivered, whatever the field says: run the gate. All closed, and the sum differs → still delivered; say that the slice may have changed and name `rr-planner --prepare`.
-- **It is a hard stop in every drive and scope**, terminal in [run-ledger.md](run-ledger.md) § Terminal: *continue* runs the gate again, it does not go past it. `--manual` cannot confirm past it either, and a started task stops too: `rr-planner --prepare` keeps started work and proposes a task for what it no longer covers.
+- **It is a hard stop in every drive and scope**, terminal in [run-ledger.md](run-ledger.md) § Terminal. `--manual` cannot confirm past it, and a started task stops too: `rr-planner --prepare` keeps started work and proposes a task for what it no longer covers.
 - **Only one task matters right now,** its row is `detailed`, it is not started, and what it depends on is closed → also name `rr-builder --feature --task {id}`. It has that task compared alone and builds it without the rest of the slice.
 - `--feature` and `--adhoc` do not run this gate: **rr-planner** has compared their one task. § Branch and plan holds for them too.
 
@@ -257,6 +257,7 @@ When a task that is *not started* is about to start, in every mode and scope tha
 
 For every run that builds, `--feature` and `--adhoc` included. When: the branch of the task is settled ([feature-branch.md](feature-branch.md), or [feature.md](feature.md) § Branch ensure), and nothing is committed or built yet. Under `scope: slice`, again for each task.
 
+0. **bring in closed tasks** — Orchestrate only. A task of the slice is open here and closed on another branch (§ Cursor algorithm, second bullet) → commit the open planning files as in step 3, then `git merge --no-edit` the branch that has it: `origin/{base}` when it is merged, else the newest task branch, which becomes the base (`Ship.base: prior_open_pr`). Never rebase. Conflict → [run-ledger.md](run-ledger.md) § Two versions. Done: every task that is closed somewhere is closed here.
 1. **same plan here?** — Only when this run created or switched a branch: that branch may start from an older plan, or from none. Made from the HEAD on which the plan was read → it holds. Else all of this has to be true on the new HEAD:
    - § Inputs sum, computed again, gives the number that § Plan gate accepted, or in feature and adhoc mode the one of the return block. Not on `non_rr`.
    - `{NNNN}.md` and its row are there, and are the ones the run has read. An open file came along unchanged; a committed one does not differ from `git show {branch before}:{path}`.
@@ -269,7 +270,7 @@ For every run that builds, `--feature` and `--adhoc` included. When: the branch 
    - **Plan again here:** stop and name `rr-planner --prepare`; in feature and adhoc mode step 1 of [feature.md](feature.md) with `--task {id}`.
 
    Done: the plan holds on HEAD, or the run stopped.
-3. **commit the plan** — First bring along what the last branch has and this one lacks: [run-ledger.md](run-ledger.md) § Travelling. **rr-planner** does not commit, and neither does `--show`. All open files under `docs/rr/`, whoever wrote them, go into one docs-only commit; on `non_rr` those under `artifact_root` and `.ai/tasks/registry.yaml`. Commit by path, so that a file somebody staged before stays out:
+3. **commit the plan** — First take over what a new branch lacks: [run-ledger.md](run-ledger.md) § Travelling. **rr-planner** does not commit, and neither does `--show`. All open files under `docs/rr/`, whoever wrote them, go into one docs-only commit; on `non_rr` those under `artifact_root` and `.ai/tasks/registry.yaml`. Commit by path, so that a file somebody staged before stays out:
 
    ```bash
    git add -- docs/rr
@@ -280,13 +281,18 @@ For every run that builds, `--feature` and `--adhoc` included. When: the branch 
 
    `git status --porcelain -- docs/rr` is empty → no commit. Any other open path is named and never part of this commit; Task run and Isolated step run stop there with the list, before the first spawn. Name the branch that has the plan now. The commit has files of other tasks → say that the plan of the slice goes along with this branch, and is on no other until it is merged. Done: no planning file is open.
 
-Git refuses a switch because an open file differs on the other side → HEAD has not moved and nothing is lost. Offer the current branch as base, or stop. Never discard or overwrite a file to get through.
+Git refuses a switch because an open file differs on the other side → HEAD has not moved and nothing is lost. Files the builder wrote: [run-ledger.md](run-ledger.md) § Travelling. Others: offer the current branch as base, or stop. Never discard or overwrite a file to get through.
 
 ## Cursor algorithm
 
 **Active task:** the task of `--task {id}`, else the first row that is not closed and whose `depends_on` are all closed (`skills/s-prepare/refs/task-template.md` § State of a task).
 
 - **Closed, but its PR still waits:** `builder_stage` of the task is `task_validate` or `pr_validate`, its PR is open ([task-validate.md](task-validate.md) § Forge landing, tip resolution), and `{NNNN}.pr-validate.md` has no `pr-validate: PASS`. Finish it before the next row: forge landing when the report is not on the tip (step 11), then step 12.
+- **Closed on another branch** counts as closed: it is not built again, and the run does not switch to it, except for a PR that waits (first bullet). § Branch and plan step 0 merges it into the branch of the active task. No open task left, and HEAD still lacks one: a task branch → that merge now; the base → stop and name the branch. Its PR was closed without a merge → stop and name it. After `git fetch`, this lists them as `ref:path`:
+
+  ```bash
+  git grep -l '^task-validate: PASS$' $(git for-each-ref --format='%(refname)' refs/heads refs/remotes) -- 'docs/rr/tasks/{slice_id}/*.task-validate.md'
+  ```
 - Before the first stage of a run on this task, whichever stage it is, in this order: § Decision gate, only when it is not started; § Branch and plan; its block in the ledger ([run-ledger.md](run-ledger.md)); its pack ([context-pack.md](context-pack.md)).
 - With `payload.to`, only rows up to that horizon count (§ Horizon limit). A task that was skipped in this run does not count.
 - A given task that is closed, and whose PR does not wait → say so and stop.
@@ -349,7 +355,7 @@ Explicit lane flag wins over this cursor even if `builder_stage` says otherwise 
 
 **Review sidecar hard-stop:** never set `step_review_done: true` and never advance past review unless `docs/rr/tasks/{slice_id}/{NNNN}-{step}.review.md` exists after endless success. Missing sidecar = incomplete review (treat as hard-stop, not a soft skip).
 
-**Between two tasks:** the unit of the first is finished in the ledger; then the first checkpoint of [show.md](show.md) § Preview checkpoints, when it is due; then the plan gate.
+**After a task:** finish its unit in the ledger; then the first checkpoint of [show.md](show.md) § Preview checkpoints, when it is due; then stop at the scope boundary, or go on with the plan gate.
 
 ## Scope stop boundaries
 
@@ -369,9 +375,9 @@ Explicit lane flag wins over this cursor even if `builder_stage` says otherwise 
 
 `--to <horizon>` is a limit on `scope: slice`; every other rule for `slice` holds.
 
-1. **check** — Before anything is built. The horizon belongs to the set of `pins.posture`, or of the track's posture in `docs/rr/decisions.yaml` when the kernel has no pin (`refs/planning/decision-horizons.md` § Horizons). It does not → stop and list the set. An open row without a horizon, in the row and in the file → stop, and name `--slice` or `--task {id}`. Done: every open row has a horizon.
+1. **check** — Before anything is built. The horizon belongs to the set of `pins.posture`, or of the track's posture in `docs/rr/decisions.yaml` when the kernel has no pin (`refs/planning/decision-horizons.md` § Horizons). It does not → stop and list the set. No posture on record → stop and name `--slice`. An open row without a horizon, in the row and in the file → stop, and name `--slice` or `--task {id}`. Done: every open row has a horizon.
 2. **run** — Each open task whose `horizon` is at or before the limit. Done: none is left.
-3. **boundary** — No open row left in the whole slice → slice-validate, as with `--slice`. Else stop; no slice-validate. Next Up: `rr-builder --show` when the slice has a `ui` row, else `rr-builder --to {next horizon}`.
+3. **boundary** — No open row left in the whole slice → slice-validate, as with `--slice`. Else stop; no slice-validate. Next Up: `rr-builder --show` when the slice has a `ui` row, else `rr-builder --to` with the next horizon that has an open row.
 
 ## Readiness set (`drive: manual`, `scope: slice`)
 
@@ -421,7 +427,7 @@ parent: plan gate, § Decision gate (stop when one fails)
              → next step or exit loop
   → parent task-validate (+ forge landing)
   → if open tip → parent pr-validate
-  → ledger: unit end
+  → ledger: unit end; first preview checkpoint when due (show.md)
   → scope slice only: next task; none left → parent slice-validate → delivered
 ```
 
@@ -432,6 +438,7 @@ After each Task return (and after parent post-ship commit), parent runs `git sta
 | Porcelain | Action |
 |-----------|--------|
 | **Non-empty** | Hard-stop: list dirty paths; do **not** spawn the next step; do **not** silent-commit. Under this cell, **carry-to-next does not waive** a dirty tree ([task-validate.md](task-validate.md) isolation exception). |
+| **Only files of [task-run.md](task-run.md) § Parent-owned edits, On the base**, after a merge with pull | Continue. |
 | **Empty** | Continue (next spawn, or parent ship / task-validate). |
 
 **Success path:** executor **commits** step work (app source + this step’s durable sidecars + cursor flags) **before** return so porcelain is empty.

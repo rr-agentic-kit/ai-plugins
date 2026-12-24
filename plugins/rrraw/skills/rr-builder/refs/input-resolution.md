@@ -1,6 +1,6 @@
 # rr-builder input resolution
 
-**Audience:** Every `rr-builder` invocation. Normalize before orchestrate, feature, adhoc, or handoff.
+**Audience:** Every `rr-builder` invocation. Normalize before orchestrate, feature, adhoc, show, or handoff.
 
 Shared flag meanings: `refs/shared/params.md` · Autonomy: `refs/shared/auto-policy.md`. Commits: **Read** `skills/s-git/refs/commit.md` whenever **effective `commit`** for executors or parent-owned commits.
 
@@ -149,9 +149,9 @@ Same runner as feature: [adhoc.md](adhoc.md) → [feature.md](feature.md).
 
 Conflicting pairs (`--auto` + `--manual`, or any two of `--next` \| `--step` \| `--task` \| `--slice`) → stop: `one drive flag` / `one scope flag`.
 
-**Horizon (`--to <horizon>`):** a limit on `scope: slice`, `payload.to: H1`. Alone it means `--slice`; together with `--slice` it is fine. With `--next`, `--step` or `--task` → stop: `one scope flag`. Without a value, or with one that is not a horizon of the slice's posture → stop and list them. What it does: [slice-pipeline.md](slice-pipeline.md) § Horizon limit.
+**Horizon (`--to <horizon>`):** a limit on `scope: slice`, `payload.to: H1`. Alone it means `--slice`; together with `--slice` it is fine. With `--next`, `--step` or `--task` → stop: `one scope flag`. Without a value, or with one that is not a horizon of the slice's posture → stop and list them; no posture on record → stop and name `--slice`. What it does: [slice-pipeline.md](slice-pipeline.md) § Horizon limit.
 
-**`--show`** runs alone: with a scope flag, `--to`, `--feature`, `--adhoc` or a lane flag → stop: `--show builds nothing; run it alone`. Drive flags have no effect on it.
+**`--show`** runs alone: with a scope flag, `--to`, `--feature`, `--adhoc` or a lane flag → stop: `--show builds nothing; run it alone`. Drive flags, `--merge`, `--smerge` and `--no-ux-checkpoint` have no effect on it.
 
 **Task target (`--task <id>`):** a number or zero-padded id right after `--task` (`--task 23`, `--task 0023`) is a **cursor target**, not a second scope flag: set `payload.task_id` (zero-padded, 4 digits) and resolve it to `{artifact_root}/{NNNN}.md`. Unknown id → one-line stop. `--task` with no id keeps the cursor's active task. With `--feature` / `--adhoc` it names the existing task that **rr-planner** checks or completes. Under a handoff lane the id is a **target selector** for that lane — pass it through; drive/scope are still ignored.
 
@@ -224,7 +224,7 @@ Decide by the words alone. Read nothing for it.
 | "build X", "implement feature X", "implement planned feature", PRD/requirement id | `mode: feature`. Its planner refuses when the docs are missing |
 | "urgent", "unplanned", "interrupt", "ship this now", "implement this adhoc", "ad-hoc task" | `mode: adhoc`; the same gates |
 | "ad-hoc feature" (legacy phrasing) | Urgency words → `adhoc`, else `feature` |
-| "build up to H1", "only what the alpha needs" (names a horizon) | `mode: orchestrate`; `scope: slice`, `payload.to` |
+| "build up to H1", "up to the dogfood", "until the canary" (a horizon of `refs/planning/decision-horizons.md`) | `mode: orchestrate`; `scope: slice`, `payload.to`. Another word, such as "alpha" → ask once which horizon |
 | "show me what we have", "demo the slice", "I want to give feedback on what is built" | `mode: show` |
 | "continue build", "build the slice", "pick a stage" | `mode: orchestrate`; default `drive: auto`, `scope: step` unless user says otherwise |
 | "next stage only", "just the next step" | `mode: orchestrate`, `drive: manual`, `scope: next` |
@@ -238,7 +238,7 @@ Decide by the words alone. Read nothing for it.
 | "prepare slice", "decompose execute-slice", "tech plan for slice" | § Removed flags, `--prepare` line |
 | "implement", "write tests only", "OWASP audit", "review my PR", "endless test", "perfect tests loop" **with** clear single-lane intent | AskQuestion once if ambiguous between handoff vs orchestrate vs feature/adhoc; else map to matching handoff lane |
 | "refactor my MR", "behavior-invariant refactor", "phased refactor on this branch" | handoff `refactor` when clearly refactor-only (not full-slice orchestrate) |
-| Ambiguous | AskQuestion once: feature \| adhoc \| orchestrate (auto/manual × next/step/task/slice) \| coder \| tester \| security \| review \| refactor \| ux |
+| Ambiguous | AskQuestion once: feature \| adhoc \| show \| orchestrate (auto/manual × next/step/task/slice) \| coder \| tester \| security \| review \| refactor \| ux |
 
 ## Slice kernel
 

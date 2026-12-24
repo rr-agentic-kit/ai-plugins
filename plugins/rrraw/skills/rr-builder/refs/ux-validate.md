@@ -2,7 +2,7 @@
 
 **Owner:** Checking the built UI by using it: `{NNNN}.ux-validate.md` and the `ux-validate.md` of a slice.
 
-**Load when:** **task-validate** of a `kind: ui` task, before its rubric; **slice-validate** of a slice that has an `ux-flow.md` or a `ui` row. Not on step-validate. It is part of those stages: no `builder_stage` and no cursor field of its own.
+**Load when:** **task-validate** of a `kind: ui` task, before its rubric; **pr-validate** after a fix in the UI of such a task; **slice-validate** of a slice that has an `ux-flow.md` or a `ui` row. Not on step-validate. It is part of those stages: no `builder_stage` and no cursor field of its own.
 
 **Does not:** Fix findings, or judge usability by rules of its own: that is `skills/s-ux/SKILL.md` `--evaluate`.
 
@@ -11,14 +11,18 @@
 | Level | Walks | Report |
 |-------|-------|--------|
 | Task | The `eac-…`, states and stories in its **Experience** and **Stories** | `{artifact_root}/{NNNN}.ux-validate.md` |
-| Slice | Every `eac-…` of `ux-flow.md`, on the final state of the slice, also those that a task passed. No such file → the **Experience** of its `ui` tasks | `docs/rr/slices/{slice_id}/ux-validate.md` |
+| Slice | Every `eac-…` of `ux-flow.md`, on the final state of the slice, also those that a task passed; and the **Experience** of each `ui` task that cites none of them | `docs/rr/slices/{slice_id}/ux-validate.md` |
 
 **Experience** is `n/a: <reason>`, or the task is from before the section existed → no walk; [task-validate.md](task-validate.md) says what the row gets.
 
-**Same source:** the report holds for a re-validate as long as no application source changed since its `commit`. This prints nothing:
+**Later:** at task level, a line of **Expect**, an **Also** run or a state that a task depending on this one delivers, or that `task-summary.md` lists under **Goes on as planned**, gets the result `later: task N`. It counts neither as a miss nor as unseen; tell **s-ux** that it is out of scope. At slice level nothing is later.
+
+**Same source:** the report holds for a re-validate as long as neither application source nor the flow changed since its `commit`. This prints nothing:
 
 ```bash
 git diff --name-only {commit} -- . ':(exclude)docs/rr' ':(exclude).ai'
+git diff --name-only {commit} -- docs/rr/slices/{slice_id}/ux-flow.md
+git ls-files --others --exclude-standard -- . ':(exclude)docs/rr' ':(exclude).ai'
 ```
 
 It prints something, or the commit is unknown → run again. A `NOT CHECKED` or `FAIL` report holds only for the re-validate after **ship** in the same run: any other time look again, because what was missing may be there now.
@@ -27,7 +31,7 @@ It prints something, or the commit is unknown → run again. A `NOT CHECKED` or 
 
 | Run | Who |
 |-----|-----|
-| Task run, task level | The **validate** phase Task; for a `ui` task that phase is never inline |
+| Task run, task level | The **validate** phase Task, for a `ui` task never inline; after a fix in pr-validate the **pr_validate** Task |
 | Isolated step run at task level; every `auto` × `slice` run at slice level | One fresh Task, § Prompt |
 | Every other run, or no `Task` tool | This session |
 
@@ -49,7 +53,7 @@ The parent commits the report as its own write.
 1. **probe** — Find out what can run here: how the app starts (README, scripts of the project), whether there is a workbench, and a browser. A browser is a browser tool in the tool list of this session, or one the project runs from the shell, such as its own Playwright. Go by the tools, not by the name of the runtime: Codex CLI, the CLI agent of Cursor, Antigravity CLI and headless Claude Code (`claude -p`) without a browser MCP server or extension have none of their own as far as known; check the tool list. Never install a browser or a workbench to get past this step. Done: app, workbench and browser are each there, or missing with the reason.
 2. **start** — Start app and workbench in a local or test environment, with test data; the task's flag from **Guardrails** is on. Never production. A step that would send a real message or move real money only runs in the test mode of the provider. Done: both answer, or it is noted why not.
 3. **states** — Render each story of **Stories**, with its accessibility check, and force each state of **States** (slice: the states table of `ux-flow.md`). Take a screenshot of each. No workbench → show the states in the app. Done: each story and state has a result.
-4. **walk** — Do each `eac-…` as written: **Start**, **Do**, each line of **Expect**, and every run under **Also**. A task without `ux-flow.md` → walk what **Flow** describes. Done: each run has a result.
+4. **walk** — Do each `eac-…` as written: **Start**, **Do**, each line of **Expect**, and every run under **Also**. A task that cites no `eac-…` → walk what **Flow** describes. Done: each run has a result.
 5. **evaluate** — Read `skills/s-ux/SKILL.md` and run `--evaluate --scope` on the changed screens and components. Name the screenshot directory to it. It writes no file: its report goes into the one below. Done: its verdict is known.
 6. **report** — § Report. Stop the processes this run started, and no others. Done: the file is on disk.
 
@@ -63,7 +67,7 @@ First match wins.
 |---------|------|
 | **FAIL** | **s-ux** says `blocked`; a line of an `eac-…` is not met; a state or a story is missing or broken |
 | **NOT CHECKED** | **s-ux** says `incomplete`; or an `eac-…`, one of its runs, a state or a story was not seen. Give the reason, and what is needed |
-| **PASS** | **s-ux** says `pass`, and every `eac-…`, state and story was really seen |
+| **PASS** | **s-ux** says `pass`, and every `eac-…`, state and story was really seen, except those that come later |
 
 - No app or no browser → NOT CHECKED. Reading the code can prove a miss, never a pass.
 - No workbench → the states count when the app showed them. The stories were not rendered: NOT CHECKED.
@@ -71,7 +75,7 @@ First match wins.
 | Finding | Do |
 |---------|----|
 | **Critical** | Blocks: the verdict is FAIL |
-| **Major** | Does not block. Into the table **Carried**, `due` at the next horizon of the posture after the one of the task (slice: after `pins.horizon`); there is none → the last one. Shown at Finish and in the next show file |
+| **Major** | Does not block. Into the table **Carried**, `due` at the next horizon of the posture after the one of the task (slice: after `pins.horizon`); there is none → the last one. The task has no horizon → `none recorded`. Shown at Finish and in the newest show file ([show.md](show.md) § Majors) |
 | **Minor** | Stays in the report |
 
 ## Report
@@ -93,6 +97,7 @@ screenshots: .ai/ux/slice-001/0002/
 |-----|-----|--------|----------|
 | eac-pay-as-guest | as written | met / not met / not seen | `pay-1.png`; <what happened> |
 | eac-pay-as-guest | keyboard only | … | … |
+| eac-pay-as-guest | payment refused | later: task 5 | |
 
 ## States and stories
 

@@ -33,7 +33,7 @@ Build the report’s **Validation plan** from:
 | **step-validate** | Plan **Verify hooks** (`- [ ]` items) + Goal of step + Obligations (if cited for the step) + **Emits** and **Stories**, only for what the step plan lists + **Forge / PR** when shippable + **Ship intent** when `never` |
 | **task-validate** | Task **Verify / done** checkboxes + Goal + Obligations + Open risks / Non-goals gates + **Experience** + **Emits** + **Stories** + **Forge / PR** for any pending `ship_after: task_validate` + **Ship intent** review when `never` |
 
-Do **not** invent criteria absent from plan/task. Each plan/task checkbox becomes one report row. A checkbox that names an `eac-…`, an event or a story is judged in the row **Experience**, **Emits** or **Stories**, and does not count in the row Verify.
+Do **not** invent criteria absent from plan/task. Each plan/task checkbox becomes one report row. A checkbox that names an `eac-…`, an event or a story is judged in the row **Experience**, **Emits** or **Stories**, and does not count in the row Verify. Step-validate has no Experience row: there a hook that names an `eac-…` stays in Verify.
 
 ## Rubric
 
@@ -60,11 +60,11 @@ Do **not** invent criteria absent from plan/task. Each plan/task checkbox become
 |---------|------|
 | `PASS` \| `FAIL` | As in § Rubric |
 | `N/A` | Only a section whose body is `n/a: <reason>`. The reason is the evidence |
-| `NOT CHECKED` | Only **Experience**, **Emits** and **Stories**: ux-validate says `NOT CHECKED`, the means to check are missing, or the task was written before these sections existed. Say which, and what is needed. Never write it as `PASS` or `N/A` |
+| `NOT CHECKED` | **Experience**, **Emits** and **Stories**: ux-validate says `NOT CHECKED`, the means to check are missing, or the task was written before these sections existed. A **Verify** item: only when it needs a browser or an app that is not there; one that can run is run. Say which, and what is needed. Never write it as `PASS` or `N/A` |
 
-**The diff contradicts `n/a`** → `FAIL`: a UI file changed, or the task is `kind: ui`, although Experience is `n/a`; a component was added although Stories is `n/a`; `kpi_ids` is filled although Emits is `n/a`.
+**`n/a` that is not true** → `FAIL`: the diff contradicts the reason given. A changed UI file or a new component is where to look, not the verdict: a shell, tokens or an unchanged primitive of the kit can be built without a story and before anybody meets them in a journey. Always untrue: `kind: ui` with Experience `n/a`, and filled `kpi_ids` with Emits `n/a`.
 
-**Overall:** `PASS` when no row is `FAIL`. With a `NOT CHECKED` row, the line right above the final one is `not checked: <rows, each with its reason>`. Repeat it wherever the result is reported: the return, the ledger, Finish, the hand-off to **s-ci**, slice-validate. The task is closed and the run goes on; the slice is not delivered before slice-validate has settled the row.
+**Overall:** `PASS` when no row is `FAIL`. With a `NOT CHECKED` row, the line right above the final one is `not checked: <rows, each with its reason>`. Task-validate takes over what the step reports of the task left unchecked and it could not check either. Repeat the line wherever the result is reported: the return, the ledger, Finish, the hand-off to **s-ci**, slice-validate. The task is closed and the run goes on; the slice is not delivered before slice-validate has settled the row.
 
 ## Report body
 

@@ -10,13 +10,13 @@
 
 Needs a slice with at least one closed task on HEAD. None → stop, and name the branch that has one. It builds nothing, so there is no plan gate and no ledger.
 
-1. **reuse** — The newest show file here has the same `tasks` and the same source ([ux-validate.md](ux-validate.md) § Scope) → no second demo: print it, and go to step 6. Done: reused, or a new one is needed.
+1. **reuse** — The newest show file here has the same `tasks` and the same source ([ux-validate.md](ux-validate.md) § Scope) → no second demo: § Majors, print it, and go to step 6. Done: reused, or a new one is needed.
 2. **start** — App and workbench, as in [ux-validate.md](ux-validate.md) § Procedure, steps 1 and 2. Neither can run → write no file. `--show` stops with what is missing; a checkpoint writes the reason to the ledger, and the run goes on. Done: at least one runs.
-3. **demo** — Go through what the closed tasks built: the `eac-…` they cite, their stories, a screenshot of each screen (into `.ai/ux/{slice_id}/show-{n}/`). No browser → `not taken`; the file then says how to look. Done: each closed task that people can see is covered.
+3. **demo** — Go through what the closed tasks built: the `eac-…` they cite, their stories, a screenshot of each screen (into `.ai/ux/{slice_id}/show-{n}/`; keep it out of git as [ux-validate.md](ux-validate.md) § Procedure says). No browser → `not taken`; the file then says how to look. Done: each closed task that people can see is covered.
 4. **metrics** — § Metrics. Done: each KPI of the slice has a value or a reason.
 5. **write** — § File, with the number of § Number. Done: the file is on disk.
 6. **feedback** — Ask once what the user thinks of it, with the path and how to look. Write each remark as a bullet. Nobody answers → `none`. Done: `## Feedback` is filled.
-7. **close** — Print path, how to look and open findings. Next Up `rr-planner --replan`; `## Feedback` is `none` → `rr-builder`. `--show` does not commit: say that the next building run does. Done: one Next Up.
+7. **close** — Print path, how to look and open findings. Next Up `rr-planner --replan`; `## Feedback` is `none` → the table in [run-ledger.md](run-ledger.md) § Finish. `--show` does not commit: say that the next building run does. Done: one Next Up.
 
 ## Number
 
@@ -37,7 +37,7 @@ What `rr-planner --replan` relies on: `skills/rr-planner/refs/replan.md` § Inpu
 ```markdown
 ---
 slice_id: slice-001
-tasks: [2, 3]          # the closed tasks that were shown
+tasks: [1, 2, 3]       # all closed tasks on HEAD; the table Shown has the visible ones
 commit: 3f2a9c1        # HEAD when it was shown
 ---
 
@@ -67,12 +67,18 @@ Demo data, not a KPI result.
 
 ## Feedback
 
-- ux-validate, `checkout`: "The error is not announced to a screen reader"
+- ux-validate, `checkout`, due H2: "The error is not announced to a screen reader"
 - Ana (support), `checkout`: "I did not see that the payment was refused"
 ```
 
-- **Open findings:** the **Carried** rows of the `ux-validate.md` reports that are still open, and what was not checked. Each Major is also a bullet under **Feedback**, with `ux-validate` as the speaker, unless an earlier show file has it.
-- Everything above **Feedback** is written once. An existing file is never overwritten. Bullets may be added to the newest file as long as step 1 would reuse it; the first one replaces `none`. Marks after `→` belong to `--replan`.
+- **Open findings:** the **Carried** rows of the `ux-validate.md` reports that are still open, and what was not checked.
+- Everything above **Feedback** is written once. An existing file is never overwritten. Bullets may be added to the newest file; what the user says only as long as step 1 would reuse it. The first one replaces `none`. Marks after `→` belong to `--replan`.
+
+### Majors
+
+Every open Major of the `ux-validate.md` reports is a bullet under **Feedback**, once in all show files: `ux-validate` as the speaker, and its `due`. Add what is missing to the newest file when one is written or reused, when a checkpoint is skipped, and at Finish.
+
+A Major is **open** until a newer ux-validate report of the same screen no longer has it, or the task that its bullet names after `→` is closed.
 
 ## Metrics
 
@@ -85,7 +91,7 @@ In orchestrate with `drive: auto`, for a slice with a `ui` row, unless `--no-ux-
 | After | Skip when |
 |-------|-----------|
 | The walking skeleton is closed, and its PR does not wait any more. That is the first `ui` row in table order | A show file has this task in `tasks` |
-| **slice-validate** PASS, before § Finish | A show file has every closed task of the slice in `tasks` |
+| **slice-validate** PASS, before [run-ledger.md](run-ledger.md) § Finish | A show file has every closed task of the slice in `tasks`: only § Majors |
 
 1. Run steps 2 to 5 of § `--show`. Under Task run and Isolated step run one Task does it, with the prompt of [ux-validate.md](ux-validate.md) § Prompt.
 2. Commit the file as the parent's own write ([task-run.md](task-run.md) § Parent-owned edits).

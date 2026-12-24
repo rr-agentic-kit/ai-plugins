@@ -28,6 +28,7 @@ On ok, needs_ship or recoverable: commit before return so porcelain is empty. On
 - task_review_done: {task_review_done}
 - task_ship_done: {task_ship_done}
 - scope: {scope}
+- merge: {merge}   # pr_validate only
 
 ## Context pack (Read only these lines; the parent measured them)
 {pack}
@@ -49,7 +50,7 @@ Trailers (verbatim, last lines of every commit message):
 6. skills/rr-builder/refs/feature-branch.md
 7. skills/rr-builder/refs/task-validate.md (validate phase)
 8. skills/rr-builder/refs/pr-validate.md (pr_validate phase only)
-9. skills/rr-builder/refs/ux-validate.md (validate phase of a kind: ui task)
+9. skills/rr-builder/refs/ux-validate.md (validate phase of a kind: ui task; pr_validate after a fix in its UI)
 
 ## Lane refs (phase-conditional)
 - phase=build → skills/s-coder/SKILL.md AND skills/s-tester/SKILL.md
@@ -99,6 +100,7 @@ Trailers (verbatim, last lines of every commit message):
 | `{build_unit_index}` | 0-based; required when `phase: build` |
 | `{builder_stage}` / task-run `task_*_done` | Resume cursor fields |
 | `{scope}` | `task` \| `slice` |
+| `{merge}` | `none` \| `default` \| `squash`, from `payload.merge` (`refs/pr-validate.md` § Merge). With pull: leave report and cursor open on the base, return ok and name them |
 | `{pack}` | One line per item: path, anchor, `lines` of the JSON, or `whole` (`refs/context-pack.md`) |
 | `{on_demand}` | Paths and symbols from **Read-first**, whole deltas, and what was trimmed; or `none`. For `pr_validate` leave out both sections |
 | `{COMMIT_POLICY}` | Parent fills: **Read** `skills/s-git/refs/commit.md` — hooks-on commit, `--fix` default for hook failures, short why-focused HEREDOC; no silent `--no-verify`; amend only when hook auto-fixed the just-created unpushed commit; no push (except parent/s-ci authorized push); Edit tool over `sed -i` |

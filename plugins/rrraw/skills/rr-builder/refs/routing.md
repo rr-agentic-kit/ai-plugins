@@ -30,7 +30,7 @@ When `payload.mode: show`: **Read** [show.md](show.md) and follow § `--show`. I
 | `security` | `skills/s-security/SKILL.md` | Report-only |
 | `review` | `skills/s-review/SKILL.md` | Nested `--code|--test|--security|--all|--fix|--ci|--endless` per `skills/s-review/refs/params.md` |
 | `refactor` | `skills/s-refactor/SKILL.md` | Fixed-point behavior-invariant refactor; `Task` `refactor-collector` only when >50 files per `skills/s-refactor/refs/agent-index.md` |
-| `ux` | `skills/s-ux/SKILL.md` | One of its modes; pass its flags on, `--slice <slice_id>` included. `--evaluate` returns a report and writes none: save it as `.ai/ux/<runId>/evaluate.md`, name the screenshot directory beside it, and repeat its verdict as it is. `incomplete` is not a pass |
+| `ux` | `skills/s-ux/SKILL.md` | One of its modes; pass its flags on, `--slice <slice_id>` included. `--evaluate` returns a report and writes none: save it as `.ai/ux/<runId>/evaluate.md`, name the screenshot directory beside it, keep `.ai/ux/` out of git ([ux-validate.md](ux-validate.md) § Procedure), and repeat its verdict as it is. `incomplete` is not a pass |
 | `add_endless_test` | `skills/s-test-endless/SKILL.md` | Coverage-first multi-epoch loop; `Task` for gateway + leaf agents per `skills/s-test-endless/refs/orchestration.md` |
 
 After review `--ci` findings: **Read** `skills/s-ci/SKILL.md` for forge POST. Do not open PR from other lanes.

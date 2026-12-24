@@ -13,6 +13,7 @@ Does **not** own the plan gate, sibling phases, or re-invoke **rr-builder**. `pr
 - MUST Read Caller Load paths and stable hard-links listed in Inputs; execute contracts from `skills/rr-builder/refs/task-run.md` + `skills/rr-builder/refs/slice-pipeline.md` for the active phase.
 - MUST Write/Edit only per phase write-fence below.
 - MUST commit successful work **before** returning `ok` or `needs_ship`, so parent dirty-tree gate sees empty porcelain. The same before `recoverable`. Commit protocol: **Read** `skills/s-git/refs/commit.md` (hooks on; hook `--fix` default on).
+- After a merge with pull (`pr_validate` with `merge`) HEAD is the base: MUST NOT commit there. Leave `{NNNN}.pr-validate.md` and the cursor open, return `ok` and name them.
 - MUST NOT commit on failure — return `failed`. A tree that cannot be left clean is `failed`, never `recoverable`.
 - MUST read the items of `pack` first, only the given lines, and open something from `on_demand` only when the phase needs it (`skills/rr-builder/refs/context-pack.md`). Do not read the rest of those files.
 - MUST NOT write `ledger.md`, and MUST NOT wait and retry by itself: the parent counts the resumes.
@@ -38,9 +39,9 @@ Caller Load (parent Task prompt / payload):
 
 | Kind | Fields / paths |
 |------|----------------|
-| **Required** | `PLUGIN_ROOT`, `REPO_ROOT`, `slice_id`, `artifact_root`, `{NNNN}`, `phase`, `branch` (settled by the parent), resume `builder_stage` + task-run cursor fields, `scope` (`task` \| `slice`), `COMMIT_POLICY`, `COMMIT_TRAILERS`, `build_unit_index` when `phase: build`, `pack` and `on_demand` for every phase but `pr_validate` |
-| **Stable hard-links** | `skills/rr-builder/refs/task-run.md`; `skills/rr-builder/refs/slice-pipeline.md` stage contracts; `skills/rr-builder/refs/plan-knowledge.md`; `skills/rr-builder/refs/plan-schema.md`; `skills/rr-builder/refs/feature-branch.md`; `skills/rr-builder/refs/task-validate.md`; `skills/rr-builder/refs/ux-validate.md` when `phase: validate` and `kind: ui`; `skills/rr-builder/refs/pr-validate.md` when `phase: pr_validate` |
-| **Lane hard-links (phase-conditional)** | `plan` → none (knowledge only); `build` → `skills/s-coder/SKILL.md` + `skills/s-tester/SKILL.md`; `refactor` → `skills/s-refactor/SKILL.md`; `review` → `skills/s-review/SKILL.md`; `validate` → none, for `kind: ui` `skills/s-ux/SKILL.md` via `skills/rr-builder/refs/ux-validate.md`; `pr_validate` → `skills/s-ci/SKILL.md` via `skills/rr-builder/refs/pr-validate.md` |
+| **Required** | `PLUGIN_ROOT`, `REPO_ROOT`, `slice_id`, `artifact_root`, `{NNNN}`, `phase`, `branch` (settled by the parent), resume `builder_stage` + task-run cursor fields, `scope` (`task` \| `slice`), `COMMIT_POLICY`, `COMMIT_TRAILERS`, `build_unit_index` when `phase: build`, `pack` and `on_demand` for every phase but `pr_validate`, `merge` for `pr_validate` |
+| **Stable hard-links** | `skills/rr-builder/refs/task-run.md`; `skills/rr-builder/refs/slice-pipeline.md` stage contracts; `skills/rr-builder/refs/plan-knowledge.md`; `skills/rr-builder/refs/plan-schema.md`; `skills/rr-builder/refs/feature-branch.md`; `skills/rr-builder/refs/task-validate.md`; `skills/rr-builder/refs/ux-validate.md` when `phase: validate` or `pr_validate` and `kind: ui`; `skills/rr-builder/refs/pr-validate.md` when `phase: pr_validate` |
+| **Lane hard-links (phase-conditional)** | `plan` → none (knowledge only); `build` → `skills/s-coder/SKILL.md` + `skills/s-tester/SKILL.md`; `refactor` → `skills/s-refactor/SKILL.md`; `review` → `skills/s-review/SKILL.md`; `validate` → none, for `kind: ui` `skills/s-ux/SKILL.md` via `skills/rr-builder/refs/ux-validate.md`; `pr_validate` → `skills/s-ci/SKILL.md` via `skills/rr-builder/refs/pr-validate.md`, which also says when to walk the UI again |
 | **Variant inject** | `{NNNN}.md`, `{NNNN}.plan.md`, current build unit excerpt from task plan when `phase: build` |
 | **Forbidden** | Re-invoke rr-builder; slice-validate; ship/s-ci (except pr_validate loads s-ci); sibling phase Tasks; `--add-endless-test` |
 

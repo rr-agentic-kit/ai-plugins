@@ -52,7 +52,7 @@ Optional frontmatter on the plan file: `task_id`, `step`, `step_index`, `slice_i
 | Who marks | **step-validate** flips matching items to `- [x]` on that item’s **PASS**; FAIL leaves `- [ ]` and records FAIL in the validate report ([task-validate.md](task-validate.md) — report is SoT for FAIL evidence) |
 | Empty | At least one checkbox required; empty Verify section = plan incomplete |
 
-**Browser:** a hook that needs a browser which is not there is reported as not checked, not as passed ([task-validate.md](task-validate.md) § Verdicts).
+**Browser or app missing:** what happens to a hook that needs one: [task-validate.md](task-validate.md) § Verdicts.
 
 ### Ship (required)
 
