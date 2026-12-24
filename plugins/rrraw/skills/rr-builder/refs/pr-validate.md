@@ -117,7 +117,7 @@ Runs **only** when `payload.merge` is set (from `--merge` / `--smerge` or NL in 
    - `method: squash` → **`--smerge-pull`**
    Forge procedure: nested **s-gh** / **s-glab** [refs/merge.md](../../s-gh/refs/merge.md) (GitLab: [../../s-glab/refs/merge.md](../../s-glab/refs/merge.md)).
 5. **Stacked tips (`prior_open_pr`):** merge **this** open tip when **this** pr-validate clears — no deferral; base may be a prior feature branch.
-6. **Forge cannot be reached** → `forge_down` (§ Recoverable stop), not a failed merge. On the repeat ask first whether it is merged. Merged, but not pulled → write nothing on the base: go back to the task branch for report and count, then only pull.
+6. **Forge cannot be reached** → `forge_down` (§ Recoverable stop), not a failed merge. On the repeat ask first whether it is merged. Merged, but not pulled → write nothing on the base: go back to the task branch for report and count, then only pull, with git: `git fetch`, `git checkout "{base}"`, `git pull --ff-only` (`--pull` of **s-ci** wants an open PR).
 7. **Report** — record forge return in **Merge (opt-in)** (`outcome: merged` \| `fail` \| `n/a`). On merge failure → overall `pr-validate: FAIL` — do not advance cursor.
 
 **Authorization:** `--merge` / `--smerge` lift the builder ban on undraft+merge ([ship.md](ship.md)); execution stays **s-ci** → forge only.

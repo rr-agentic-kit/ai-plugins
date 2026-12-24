@@ -121,7 +121,7 @@ After a merge or a `stash pop`, settle only what this skill wrote:
 | A show file | The marks and bullets of both |
 | `validate.md`, `ux-validate.md` of the slice | The newer one |
 
-Then `git add`, and `git commit --no-edit` without paths after a merge, or `git stash drop` after a pop. Anything else differs, code above all → terminal stop, merge conflict: `git merge --abort`; a stash stays, name it.
+Then `git add`, and `git commit --no-edit` without paths after a merge, or `git stash drop` after a pop with a conflict (a clean pop has dropped it already). Anything else differs, code above all → terminal stop, merge conflict: `git merge --abort`; a stash stays, name it.
 
 ## Finish
 
