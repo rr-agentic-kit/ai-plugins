@@ -57,40 +57,44 @@ def _validate(data: dict[str, Any]) -> None:
     raise SystemExit(2) from None
 
 
+def _render_stdlib(data: dict[str, Any]) -> str:
+    """Same shape as review-report.md.j2, for installs without jinja2."""
+    epoch = data.get("epoch")
+    epoch_line = (
+        f"- **Epoch:** {epoch} of {data.get('max_epochs') or '?'}\n"
+        if epoch is not None
+        else ""
+    )
+    scratch = data.get("scratch")
+    scratch_line = f"- **Scratch:** `{scratch}`\n" if scratch else ""
+    fix = data.get("fix_plan")
+    fix_block = f"\n## Fix plan\n{fix}\n" if fix else ""
+    lanes = data["lanes"]
+    ux = lanes.get("ux")
+    ux_block = f"\n## UX\n{ux}\n" if ux else ""
+    return (
+        "# Review report\n\n"
+        f"- **Scope:** {data['scope']}\n"
+        f"- **Mode:** {data['mode']}\n"
+        f"- **Run id:** {data['run_id']}\n"
+        f"{epoch_line}"
+        f"- **Brief path:** {data.get('brief_path') or 'REVIEW_DIR/brief.md'}\n"
+        f"- **Goal source:** {data.get('goal_source') or 'unresolved'}\n"
+        f"- **Review decision:** {data['decision']}\n"
+        f"{scratch_line}\n"
+        f"## Code\n{lanes['code']}\n\n"
+        f"## Test\n{lanes['test']}\n\n"
+        f"## Security\n{lanes['security']}\n"
+        f"{ux_block}"
+        f"{fix_block}"
+    )
+
+
 def _render(data: dict[str, Any]) -> str:
     try:
         from jinja2 import BaseLoader, Environment, select_autoescape
     except ImportError:
-        # Stdlib fallback matching review-report.md.j2 shape
-        epoch = data.get("epoch")
-        epoch_line = (
-            f"- **Epoch:** {epoch} of {data.get('max_epochs') or '?'}\n"
-            if epoch is not None
-            else ""
-        )
-        scratch = data.get("scratch")
-        scratch_line = f"- **Scratch:** `{scratch}`\n" if scratch else ""
-        fix = data.get("fix_plan")
-        fix_block = f"\n## Fix plan\n{fix}\n" if fix else ""
-        lanes = data["lanes"]
-        ux = lanes.get("ux")
-        ux_block = f"\n## UX\n{ux}\n" if ux else ""
-        return (
-            "# Review report\n\n"
-            f"- **Scope:** {data['scope']}\n"
-            f"- **Mode:** {data['mode']}\n"
-            f"- **Run id:** {data['run_id']}\n"
-            f"{epoch_line}"
-            f"- **Brief path:** {data.get('brief_path') or 'REVIEW_DIR/brief.md'}\n"
-            f"- **Goal source:** {data.get('goal_source') or 'unresolved'}\n"
-            f"- **Review decision:** {data['decision']}\n"
-            f"{scratch_line}\n"
-            f"## Code\n{lanes['code']}\n\n"
-            f"## Test\n{lanes['test']}\n\n"
-            f"## Security\n{lanes['security']}\n"
-            f"{ux_block}"
-            f"{fix_block}"
-        )
+        return _render_stdlib(data)
 
     env = Environment(
         loader=BaseLoader(),
