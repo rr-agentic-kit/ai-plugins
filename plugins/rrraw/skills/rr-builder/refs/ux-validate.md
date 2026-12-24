@@ -22,7 +22,7 @@
 | `later: task N` | Task | A line of **Expect**, an **Also** run or a state that a task depending on this one, directly or through others, delivers, or that `task-summary.md` lists under **Goes on as planned** |
 | `replaced by task N` | Slice | Old wording in a task's own Experience, Stories or Verify that later work changed. Evidence: the file of task N says that it changes this behaviour, or `ux-flow.md` has the new wording. Walk the new one instead. No evidence → it is a miss |
 
-**Same source:** the report holds for a re-validate as long as neither application source nor the flow changed since its `commit`. This prints nothing:
+**Same source:** the report holds for a re-validate as long as neither application source nor the flow changed since its `commit`. These commands print no file that counts:
 
 ```bash
 git diff --name-only {commit} -- . ':(exclude)docs/rr' ':(exclude).ai'
@@ -30,7 +30,7 @@ git diff --name-only {commit} -- docs/rr/slices/{slice_id}/ux-flow.md
 git ls-files --others --exclude-standard -- . ':(exclude)docs/rr' ':(exclude).ai'
 ```
 
-It prints something, or the commit is unknown → run again. A `NOT CHECKED` or `FAIL` report holds only for the re-validate after **ship** in the same run: any other time look again, because what was missing may be there now.
+A test, a workflow file and a document do not count, except `ux-flow.md`; everything else does. A file that counts, or an unknown commit → run again. A `NOT CHECKED` or `FAIL` report holds only for the re-validate after **ship** in the same run: any other time look again, because what was missing may be there now.
 
 ## Who runs it
 

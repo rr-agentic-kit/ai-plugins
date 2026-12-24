@@ -19,7 +19,7 @@ Once per run, for all chunks together; under endless once per epoch, and only as
 
 Only with a task. Neither a finding nor `not run`; list it as `later: step N` or `later: task N`:
 
-- In the review of one step: what the other steps of the task build. That is everything of the task's **Experience** and **Stories** that **Experience** of `{NNNN}-{step}.plan.md` does not name.
+- In the review of one step: what a later step of the task builds. That is everything of the task's **Experience** and **Stories** that **Experience** names neither in the plan of this step (`{NNNN}-{step}.plan.md`) nor in that of an earlier one. A plan without the section → its **Goal of step** and **Non-goals** say what it builds. What an earlier step built is in question: the diff can break it.
 - What `skills/rr-builder/refs/ux-validate.md` § Scope calls *Not in question here* at task level.
 
 ### Safety

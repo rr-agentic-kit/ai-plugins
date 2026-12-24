@@ -61,5 +61,5 @@ export const ErrorState: Story = {
 | The accessibility check is switched off, or cannot fail the run | `weak_assertion` |
 
 - A story with assertions that a command of the repo runs is a test of its component: no `missing_test` for that component.
-- A signal goes on the path of the component, never on that of the story. The story file itself is `non_testable`, category `fixture` ([coverage-exclusions.md](coverage-exclusions.md)); its component is not.
+- A signal goes on the path of the component, never on that of the story. Only the story changed, so that the component is not in `production_files` → add it there and score it too, or the counts of `reconcile_missing.py` do not add up. The story file itself is `non_testable`, category `fixture` ([coverage-exclusions.md](coverage-exclusions.md)); its component is not.
 - The runner could not start here → say `not checked`, with the reason. Never report the stories as passed.

@@ -145,4 +145,4 @@ Parent session. **`Read`** [refs/severity-triage.md](refs/severity-triage.md) + 
 - Assess failed for lane needed by `--fix` → skip lane fix; note in report
 - `--ci` + unchallenged blocker-tier rows → refuse POST
 - Endless epoch cap without clear/`warnings-only` → stop per [refs/endless.md](refs/endless.md)
-- `outcome: fix` + kept Critical of the `ux` lane whose cause is in the flow, not the code → skip step 8, write the report of step 9 with `blocked`, then stop per [refs/ux-lane.md](refs/ux-lane.md) § Fix. `report` and `ci` go on
+- `outcome: fix` + kept Critical of the `ux` lane whose cause is in the flow, not the code → skip step 8, run step 9.1 only (`REVIEW_DIR/report.md`, no task sidecar) with `blocked`, then stop per [refs/ux-lane.md](refs/ux-lane.md) § Fix. `report` and `ci` go on

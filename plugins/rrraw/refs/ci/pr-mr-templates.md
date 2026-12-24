@@ -83,7 +83,7 @@ Only for a PR/MR that belongs to a task. That is the one the caller names; else 
 
 | Section | Only when the task has | Content |
 |---------|------------------------|---------|
-| **UX** | **Experience** or **Stories** that is not `n/a` | The last line of `{NNNN}.ux-validate.md` beside the task file, word for word: `PASS`, `FAIL` or `NOT CHECKED`. No report yet, or it no longer holds (`skills/rr-builder/refs/ux-validate.md` § Scope, **Same source**: its commands print something, or the commit is unknown) → `not run yet`. Then the stories by name |
+| **UX** | **Experience** or **Stories** that is not `n/a` | The last line of `{NNNN}.ux-validate.md` beside the task file, word for word: `PASS`, `FAIL` or `NOT CHECKED`. No report yet, or it no longer holds (`skills/rr-builder/refs/ux-validate.md` § Scope, **Same source**: its commands print a file that counts, or the commit is unknown) → `not run yet`. Then the stories by name |
 | **Metrics** | **Emits** that is not `n/a` | A table of the events and the KPIs they feed, both from **Emits**. Event `none` → its data source |
 
 ```markdown

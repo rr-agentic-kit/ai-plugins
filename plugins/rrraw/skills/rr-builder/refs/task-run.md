@@ -49,7 +49,7 @@ Parent does **not** implement build/refactor/review inline under this cell ([rou
 
 ### Parent read-fence
 
-The parent **never** Reads application source, test output, review reports, or CI logs. It consumes only Task returns (at most ~15 lines each), the planning files it needs for the gates and the pack (`{NNNN}.md`, `task-summary.md`, `decisions.yaml`), `ledger.md`, and the JSON of a script. Of `brief.md` and the cited sections it reads the size, not the text. Token budget is not measurable in-session — enforcement is via this read-fence plus isolation thresholds below.
+The parent **never** Reads application source, test output, review reports, or CI logs. It consumes only Task returns (at most ~15 lines each), the planning files it needs for the gates and the pack (`{NNNN}.md`, `task-summary.md`, `decisions.yaml`), `ledger.md`, the frontmatter and the last line of `{NNNN}.ux-validate.md` for the PR text, and the JSON of a script. Of `brief.md` and the cited sections it reads the size, not the text. Token budget is not measurable in-session — enforcement is via this read-fence plus isolation thresholds below.
 
 ## Isolation policy (hybrid)
 
