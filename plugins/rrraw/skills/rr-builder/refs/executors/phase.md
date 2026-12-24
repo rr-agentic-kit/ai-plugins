@@ -18,7 +18,7 @@ Does **not** own the plan gate, sibling phases, or re-invoke **rr-builder**. `pr
 - MUST read the items of `pack` first, only the given lines, and open something from `on_demand` only when the phase needs it (`skills/rr-builder/refs/context-pack.md`). Do not read the rest of those files.
 - MUST NOT write `ledger.md`, and MUST NOT wait and retry by itself: the parent counts the resumes.
 - MUST follow the Caller Load **Commit policy** block verbatim. `pr_validate` may push CI fixes to the PR branch only; no other phase pushes.
-- MUST NOT invoke **rr-builder**, spawn Tasks for a different phase, run `--add-endless-test`, or open forge POST (return `needs_ship` from validate when appropriate).
+- MUST NOT invoke **rr-builder**, spawn Tasks for a different phase, run `--add-endless-test`, or open forge POST (return `needs_ship` from validate when appropriate). `pr_validate` may update the description of the PR that is already open.
 - MUST NOT prompt the user — clarifications as short markdown bullets.
 - Nested lane skills: this executor **is** their parent session; leaf Tasks those skills document stay allowed.
 

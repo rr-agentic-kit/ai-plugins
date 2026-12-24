@@ -79,11 +79,11 @@ A PR/MR of a planned task can have `## UX` and `## Metrics` between the Summary 
 
 ### UX and Metrics
 
-Only for a PR/MR that belongs to a task. That is the one the caller names; else the branch is `feat/{NNNN}-…` and exactly one file `docs/rr/tasks/**/{NNNN}.md` or `.ai/tasks/**/{NNNN}.md` exists. No task → neither section, no line, no remark about it.
+Only for a PR/MR that belongs to a task. That is the one the caller names; else the branch is `feat/{NNNN}-…` and exactly one file `docs/rr/tasks/**/{NNNN}.md` or `.ai/tasks/**/{NNNN}.md` exists. Two such files → ask which one; nobody can answer → leave the sections out and say in the chat that the task is not settled. No task → neither section, no line, no remark about it.
 
 | Section | Only when the task has | Content |
 |---------|------------------------|---------|
-| **UX** | **Experience** or **Stories** that is not `n/a` | The last line of `{NNNN}.ux-validate.md` beside the task file, word for word: `PASS`, `FAIL` or `NOT CHECKED`. No report yet, or application source changed after its `commit` → `not run yet`. Then the stories by name |
+| **UX** | **Experience** or **Stories** that is not `n/a` | The last line of `{NNNN}.ux-validate.md` beside the task file, word for word: `PASS`, `FAIL` or `NOT CHECKED`. No report yet, or it no longer holds (`skills/rr-builder/refs/ux-validate.md` § Scope, **Same source**: its commands print something, or the commit is unknown) → `not run yet`. Then the stories by name |
 | **Metrics** | **Emits** that is not `n/a` | A table of the events and the KPIs they feed, both from **Emits**. Event `none` → its data source |
 
 ```markdown
@@ -102,11 +102,14 @@ ux-validate: NOT CHECKED
 | none: orders table | kpi-repeat-guardrail |
 
 not checked: Experience and Stories (no browser in this session)
+
+---
 ```
 
-- **Only what this PR/MR contains:** list the stories and events that its diff adds or changes. When it holds one step of the task, that is what the step plan names. The diff has no UI of the task → no UX section; it sends none of the events → no Metrics section.
-- **Links and screenshots** only with an address the reviewer can open, such as a published workbench. Never a path under `.ai/`: those files are not committed.
-- **`not checked:`** — the newest validate report of the task (`{NNNN}.task-validate.md`, else that of the step) has such a line → repeat it unchanged, once, as the last line above the `---`, also when neither section is there. Without a `---` block it is the last line of the description.
+- **Only what this PR/MR contains:** list the stories and events that its diff adds or changes. When it holds one step of the task, that is what the step plan names; the KPIs come from the task, and so does everything when an older step plan has no such sections. The diff has no UI of the task → no UX section. It has none of the rows of **Emits** → no Metrics section; a row `none` counts when this PR/MR builds its data source or relies on it.
+- **The verdict covers the whole task.** The PR/MR that carries `{NNNN}.task-validate.md` has the UX section also when its own diff has no UI. One of an earlier step says `ux-validate: not run yet (it runs once, after the last step)`.
+- **Links and screenshots** only with an address the reviewer can open, such as a published workbench. Take the address from the docs of the repo or the checks of this PR/MR; none there → names only. Never a path under `.ai/`: those files are not committed. Do not upload or commit a screenshot to get an address: it can show personal data.
+- **`not checked:`** — the newest validate report of the task (`{NNNN}.task-validate.md`, else that of the step) has such a line → repeat it unchanged, once, as the last line above the `---`, also when neither section is there. An empty line stays between the two, or Markdown makes a heading of it and the fold is gone. Without a `---` block it is the last line of the description. It has a credential, data of a person or an internal address in it → correct the report first.
 - These are facts, not prose: the Summary humanize gate leaves them alone.
 
 Headings below `---` follow [Keep a Changelog](https://keepachangelog.com/): **Added**, **Changed**, **Fixed**, **Removed**, **Deprecated**, **Security**. Omit empty sections.

@@ -40,7 +40,7 @@ It prints something, or the commit is unknown → run again. A `NOT CHECKED` or 
 | Isolated step run at task level; every `auto` × `slice` run at slice level | One fresh Task, § Prompt |
 | Every other run, or no `Task` tool | This session |
 
-The parent does not open screenshots, app output or the report. It takes the return.
+The parent does not open screenshots, app output or the report, except the frontmatter and the last line of the report for the text of the PR. It takes the return.
 
 ### Prompt
 
