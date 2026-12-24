@@ -66,9 +66,9 @@ Runs after step 2, because the name needs the task id. Distinct from the per-ste
 | else | AskQuestion **origin**: `origin/main` \| `origin/master` \| **current branch** → `git checkout --no-track -b feat/{NNNN}-{short-desc} {base}` |
 
 - **Recommend an origin and say why.** `git fetch`, then `git diff --name-only {origin} HEAD` lists what differs there. Recommend the **current branch** in two cases, and say that this PR then builds on the one of that branch, when it has one. Neither holds → the default branch.
-  - The summary, this task or a report of a task it depends on is listed: the plan is not on that origin yet.
+  - The summary, this task or a report of a task it depends on is listed, or the PR of such a task is still open: the plan or that code is not on that origin yet.
   - An uncommitted file is listed, often `registry.yaml` or the summary: git refuses that origin. To build on it, switch before planning: whoever wants that stops this run.
-- Step 1 committed the work of another task → the origin is the commit before that one, instead of the current branch.
+- Step 1 committed the work of another task → the origin is the commit before that one, instead of the current branch. Git refuses it → the current branch; say that the unfinished work is then part of this one.
 - Uncommitted work comes along, the planner's files included. Say which other paths come with it.
 - Origin is a branch with an open PR → `Ship.base: prior_open_pr`.
 - Afterwards the plan stage treats `feat/{NNNN}-*` as **Stay**: one branch for the task, no new one per step.

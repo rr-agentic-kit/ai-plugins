@@ -57,6 +57,7 @@ defaults:
 |-----------|--------------------------------|-------------------|-------------|
 | No PRD | Stop → `rr-requirements --prd` | The same | Go on |
 | No frozen slice, or not pin-complete | Stop → `rr-requirements --freeze-slice`. Say that `--assess` and `--shape` work without one | Go on for the whole track: scope is every feature with a requirement selected, or all features when none is | Go on with the track |
+| No summary with `inputs_sum` here, and the command of `skills/s-prepare/refs/phase-l1.md` § Inputs sum prints a branch | Stop → the same call on the first branch printed: its plan, brief and decisions are not here. The user says that it is abandoned → go on | Go on | Go on |
 | No `docs/rr/decisions.yaml` | Go on; the first entry creates it | The same | Go on with the design notes. None either → say that nothing is due and stop |
 
 The other actions, with `docs/rr/`:
