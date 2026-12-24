@@ -19,7 +19,10 @@ _MESSAGE_CAP = 10_000
 _TRUNCATION_RESERVE = 100  # room for the truncation suffix
 _PLAN_WALK_UP_DEPTH = 8
 _DOCS_RR_WALK_UP_DEPTH = 12
-_REQUIREMENTS_RE = re.compile(r"rr-requirements", re.I)
+# Skills that load the requirements/ and solution/ docs of a track.
+_PLAN_SKILLS_RE = re.compile(r"rr-(?:requirements|planner)", re.I)
+_PLANNER_DOCS = frozenset({"solution-brief.md", "brief.md"})
+_UX_DOCS = frozenset({"journeys.md", "ux-flow.md"})
 
 
 @dataclass(frozen=True)
@@ -45,8 +48,8 @@ def parse_hook_payload(raw: str) -> dict[str, Any] | None:
     return data
 
 
-def _prompt_mentions_requirements(prompt: str) -> bool:
-    return bool(_REQUIREMENTS_RE.search(prompt or ""))
+def _prompt_mentions_plan_skill(prompt: str) -> bool:
+    return bool(_PLAN_SKILLS_RE.search(prompt))
 
 
 def _enclosing_plan_dir(cur: Path) -> Path | None:
@@ -141,7 +144,7 @@ def resolve_action(data: dict[str, Any]) -> Action | None:
         return FileAction(path=Path(file_path))
 
     prompt = _extract_prompt(data)
-    if not prompt or not _prompt_mentions_requirements(prompt):
+    if not prompt or not _prompt_mentions_plan_skill(prompt):
         return None
 
     plan: Path | None = None
@@ -156,6 +159,15 @@ def resolve_action(data: dict[str, Any]) -> Action | None:
     return PlanDirAction(path=plan)
 
 
+def _size_hint(path: Path) -> str:
+    """Name who shortens the file: ``--optimize`` skips files of other skills."""
+    if path.name in _PLANNER_DOCS:
+        return "ask rr-planner to shorten it"
+    if path.name in _UX_DOCS or path.parent.name == "ux":
+        return "ask s-ux to shorten it"
+    return "consider rr-requirements --optimize"
+
+
 def attention_message(files: list[dict[str, Any]]) -> str | None:
     lines: list[str] = []
     for f in files:
@@ -166,7 +178,7 @@ def attention_message(files: list[dict[str, Any]]) -> str | None:
         tokens = f.get("tokens", "?")
         lines.append(
             f"- {path}: {tokens} tokens ({tier}) — needs attention; "
-            "consider rr-requirements --optimize"
+            f"{_size_hint(Path(path))}"
         )
     if not lines:
         return None

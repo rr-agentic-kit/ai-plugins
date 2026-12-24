@@ -34,7 +34,7 @@ States a user meets (empty, denied, expired, failed) are requirements. How the s
 
 A number is live config even when users notice it: "invites expire" is the requirement, "after 7 days" the default. Only a number that the business case, a contract or a regulator fixes is a requirement.
 
-**rr-planner** is the How-phase skill. While the installed plugin does not have it, **s-prepare** (`rr-builder --prepare`) settles the entries it owns.
+**rr-planner** is the How-phase skill. It settles its entries when they are due (`--decisions`); **s-prepare** settles what is still open when a task needs it.
 
 ## Examples
 

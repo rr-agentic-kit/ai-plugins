@@ -8,7 +8,7 @@
 
 ## Success metric (north-star)
 
-The kernel says what this slice must achieve and what binds it. The How phase decides how to build it, then **s-prepare** cuts it into ordered tasks under `docs/rr/tasks/`.
+The kernel says what this slice must achieve and what binds it. The How phase (**rr-planner**) decides how to build it and cuts it into ordered tasks under `docs/rr/tasks/`.
 
 **Plan success** (skill north-star) is broader: the Plan raises the odds the builder reaches the frozen Discover objective / OMTM. Freeze is allowed only when further Plan work stops moving that likelihood **and** no open standing red flag / Discover-reopen blocks it.
 
@@ -71,7 +71,7 @@ Plan body may proceed citing a **solid subset** of draft Discover when the skill
 
 ## Next Up
 
-`rr-planner` (How): settle the open How decisions, then plan the build. While the installed plugin does not have it, offer `rr-builder --prepare`, which settles what the slice needs and writes the tasks. Close habits: `refs/planning/progress.md`.
+`rr-planner` (How): settle the open How decisions and plan the build. Also after a slice was frozen again: it brings the existing tasks in line with the new requirements. Close habits: `refs/planning/progress.md`.
 
 ## Done-when
 

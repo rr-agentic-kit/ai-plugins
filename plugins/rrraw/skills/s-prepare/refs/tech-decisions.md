@@ -1,6 +1,6 @@
 # Tech decisions (lazy ADR)
 
-**Audience:** Tech-decision gate (before/alongside L1–L2); also **rr-builder** when it details a task outside a full prepare. Settles the How decisions a slice arrives with. Product scope and constitution stay **rr-requirements**.
+**Audience:** Tech-decision gate (before/alongside L1–L2); also **rr-planner** when it records a settled decision, and **rr-builder** when it details a task outside a full prepare. Settles the How decisions a slice still arrives with. Product scope and constitution stay **rr-requirements**.
 
 ## Inventory (always)
 
@@ -16,8 +16,9 @@ List the decision *topics* the slice needs: stack, integration, data model, migr
 
 1. Look for an existing answer: constitution, cited ADR, pinned delta, `decided` entry, live code. Found → cite it; `resolved`.
 2. None → class, `due`, default and ask rule per `refs/planning/decision-horizons.md`. For a slice, read *current horizon* as `pins.horizon`. The ask rule holds → ask with 2–3 options. It does not → proceed on the default. Write the outcome to the backlog entry; add one when missing.
-3. `open` with nobody to answer → `pending`. Detail the tasks that do not depend on it; then prepare stops (SKILL.md step 4).
+3. `open` with nobody to answer, or already asked in this run by the parent → `pending`; do not ask again. Detail the tasks that do not depend on it; then prepare stops (SKILL.md step 4).
 4. Record a settled design where implementers look: tech choice → `ADR-n` when forced (below); feature mechanism or UX-shape → `docs/rr/{track}/solution/deltas/<feature-id>.md` (`skills/rr-requirements/refs/doc-standards/feature-delta.md`). Cite the file from the task. A topic that runs on an assumed default counts as `resolved`: cite its `dec-NNN` and put the detail in the task's Steps, not in a delta. Do not edit the frozen `slice.yaml`.
+5. The answer differs from what `detailed` tasks were written on → look for the `dec-NNN`, and for the one it replaces, in their `decision_ids`, `adr_refs` and text. A task that is not started (`step_plan_done` is not `true`, `builder_stage` empty or `prepare`) goes back to `outlined` in the summary, and `prepare_status` to `l2`, unless it is `l1`; the next prepare run writes it again under the same id and `pr_group`. Name the started ones to the user.
 
 **Done when:** every topic is `resolved` or `pending`. L1 fills `blocked_task_ids` once the tasks have ids.
 
@@ -43,7 +44,8 @@ Only when the ask rule holds. Prefer AskQuestion; text-mode lists the same optio
 | Layer | Owner |
 |-------|--------|
 | Product scope, AC, constitution | **rr-requirements** |
-| Open How decisions of this slice: stack, mechanism, UX-shape, tech ADR gaps | **s-prepare** (lazy) |
+| How decisions of the track, before tasks need them (`owner_skill: rr-planner`) | **rr-planner** |
+| What is still open when a task of this slice needs it: stack, mechanism, UX-shape, tech ADR gaps | **s-prepare** (lazy), also when **rr-builder** loads it without a planner run |
 | Implement | **s-coder** (later) |
 
 ## Non-goals

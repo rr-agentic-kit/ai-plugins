@@ -30,7 +30,7 @@ Artifacts: full feature requirement sets, a backlog scored with Effort sizes (`S
 - Problem, market, viability, ideation, GTM framing, or BRD work → `rr-discovery`
 - Traditional sprint / capacity / velocity ceremony → refuse; reframe as slice selection
 - Release/version bundling of slices → deferred; do not invent those artifacts this pass
-- Choosing stack, architecture, mechanism or UX-shape → How phase: `rr-planner`, or `rr-builder --prepare` while the installed plugin does not have it
+- Choosing stack, architecture, mechanism or UX-shape → How phase: **rr-planner**
 - Implementation, Execute, ship-check, code review, or ticket writing that is not cascade planning → **rr-builder**
 - Artifact-type advice (skill vs command, process checklist) that is not a product to plan
 - Inventing docs to run research or challenge — those actions require existing docs ([input-resolution.md](refs/input-resolution.md))

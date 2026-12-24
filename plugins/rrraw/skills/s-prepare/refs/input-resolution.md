@@ -23,10 +23,18 @@
    - `assumed` → apply the ask rule, reading *current horizon* as `pins.horizon`. It holds → set the entry to `open` and treat it as below. It does not → use `default`
    - `open`, due at or before `pins.horizon` → a topic for the tech gate. Owned by `rr-requirements` or `rr-discovery` → **stop** and route to that owner: it is a product decision
    - `open`, due later → leave it
+7. `docs/rr/{track}/solution/solution-brief.md`: patterns to follow, choices, § Foundation. No file → go on
+8. `docs/rr/slices/{slice_id}/brief.md`. No file → go on
+9. A slice with a UI: `ux-flow.md` of the slice (§ UI slice), and of `docs/rr/{track}/solution/ux/structure.md` only the rows of the screens and components that `ux-flow.md` names. Brownfield also **Reuse first** of `ux/inventory.md`
+10. KPIs and events of the slice: `refs/planning/measurement.md` § Names and the chain. No `metrics.yaml` → none
 
 Task files written before the layout migration may cite old paths: resolve them with the table in `refs/planning/output-formats.md` § Tasks; do not edit them.
 
 Do not load full PRD into context unless a pin forces a specific section.
+
+## UI slice
+
+`skills/rr-planner/refs/foundation.md` § Does the scope have a UI? decides. Yes, and `docs/rr/slices/{slice_id}/ux-flow.md` is missing or out of date (`skills/rr-planner/refs/shape.md` § Still fits) → load `skills/s-ux/SKILL.md` with `--plan --slice <slice_id>` before the tech gate. It runs its own `--journeys` or `--inventory` first when one is missing. The UX-shape choices it leaves `open` become topics of the tech gate. The planner already ran it → nothing to load.
 
 ## Posture classify
 
