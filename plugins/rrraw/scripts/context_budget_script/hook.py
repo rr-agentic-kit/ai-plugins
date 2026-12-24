@@ -21,6 +21,8 @@ _PLAN_WALK_UP_DEPTH = 8
 _DOCS_RR_WALK_UP_DEPTH = 12
 # Skills that load the requirements/ and solution/ docs of a track.
 _PLAN_SKILLS_RE = re.compile(r"rr-(?:requirements|planner)", re.I)
+_PLANNER_DOCS = frozenset({"solution-brief.md", "brief.md"})
+_UX_DOCS = frozenset({"journeys.md", "ux-flow.md"})
 
 
 @dataclass(frozen=True)
@@ -159,9 +161,9 @@ def resolve_action(data: dict[str, Any]) -> Action | None:
 
 def _size_hint(path: Path) -> str:
     """Name who shortens the file: ``--optimize`` skips files of other skills."""
-    if path.name == "solution-brief.md":
+    if path.name in _PLANNER_DOCS:
         return "ask rr-planner to shorten it"
-    if path.name == "journeys.md" or path.parent.name == "ux":
+    if path.name in _UX_DOCS or path.parent.name == "ux":
         return "ask s-ux to shorten it"
     return "consider rr-requirements --optimize"
 

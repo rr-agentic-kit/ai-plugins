@@ -194,15 +194,18 @@ def test_prompt_with_rr_requirements_resolves_plan_dir(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("doc", "hint"),
     [
-        ("requirements/prd.md", "consider rr-requirements --optimize"),
-        ("solution/architecture.md", "consider rr-requirements --optimize"),
-        ("solution/solution-brief.md", "ask rr-planner to shorten it"),
-        ("solution/ux/structure.md", "ask s-ux to shorten it"),
-        ("requirements/journeys.md", "ask s-ux to shorten it"),
+        ("0.1/requirements/prd.md", "consider rr-requirements --optimize"),
+        ("0.1/solution/architecture.md", "consider rr-requirements --optimize"),
+        ("0.1/solution/solution-brief.md", "ask rr-planner to shorten it"),
+        ("slices/slice-001/brief.md", "ask rr-planner to shorten it"),
+        ("0.1/solution/ux/structure.md", "ask s-ux to shorten it"),
+        ("0.1/solution/ux/inventory.md", "ask s-ux to shorten it"),
+        ("0.1/requirements/journeys.md", "ask s-ux to shorten it"),
+        ("slices/slice-001/ux-flow.md", "ask s-ux to shorten it"),
     ],
 )
 def test_attention_message_names_who_shortens_the_file(doc: str, hint: str) -> None:
-    path = f"/repo/docs/rr/0.1/{doc}"
+    path = f"/repo/docs/rr/{doc}"
     message = attention_message([{"path": path, "tokens": 6000, "tier": "soft"}])
     assert message is not None
     assert message.splitlines()[1:] == [

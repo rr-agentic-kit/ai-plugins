@@ -78,7 +78,7 @@ web `CheckoutPage` → orders API → order service → payment adapter → prov
 | Architecture | Constitution, ADRs, deltas, solution brief, code. At most 15 lines: what is new, what changes, which seams it crosses. A part nobody decided yet is named with its `dec-NNN` |
 | Task map | `task-summary.md` |
 | Decisions | Entries the slice depends on, with status and value |
-| KPIs | `refs/planning/measurement.md` § Names and the chain. An event that is already sent names the code or the earlier task that sends it |
+| KPIs | `refs/planning/measurement.md` § Names and the chain. An event that no task of this slice sends says where it comes from: the code or an earlier task, or the `PRD-n.n` outside this slice that will bring it |
 
 ## Budget
 

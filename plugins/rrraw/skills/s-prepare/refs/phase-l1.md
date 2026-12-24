@@ -23,20 +23,39 @@
 
 For a slice without a validated summary. A resumed one runs only § Slice frozen again.
 
-1. Decompose Capabilities into ordered capability atoms (grain rubric), with each foundation task before the first one that uses it ([sequencing.md](sequencing.md) § Foundation first).
+1. Look for § Files without a row. Decompose Capabilities, without what those files cover, into ordered capability atoms (grain rubric), with each foundation task before the first one that uses it ([sequencing.md](sequencing.md) § Foundation first).
 2. Give each atom its `kind` and `horizon` ([task-template.md](task-template.md)).
 3. Allocate global ids; build DAG `depends_on`; run sequencing **Cycle probe** → PASS or FAIL+cycle.
-4. Write `docs/rr/tasks/{slice_id}/task-summary.md` with `prepare_status: l1` and `slice_docs`.
+4. Write `docs/rr/tasks/{slice_id}/task-summary.md` with `prepare_status: l1` and `inputs_sum`.
 5. Fill `blocked_task_ids` of each `pending` topic; add topics the L1 order brings up. Write the checkpoints ([sequencing.md](sequencing.md) § Decision checkpoints).
+
+## Inputs sum
+
+`inputs_sum` in the summary tells whether what the tasks were cut from has changed since. Compute it from the project root:
+
+```bash
+cat docs/rr/slices/{slice_id}/slice.yaml docs/rr/{track}/requirements/prd.md docs/rr/slices/{slice_id}/ux-flow.md 2>/dev/null | cksum | cut -d' ' -f1
+```
+
+The same number → nothing to compare. Another number says only that something changed, maybe elsewhere in the PRD: § Slice frozen again finds out what.
+
+## Files without a row
+
+Other skills write `{NNNN}.md` into the folder of the slice and add no row.
+
+| The file | Do |
+|----------|----|
+| Is started, or has filled **Steps** and **Verify / done** (`rr-builder --feature`) | The ids in its `requirement_ids` have a task. Leave it |
+| Is a stub with little more than a goal (`rr-requirements --intake`) | Add an `outlined` row with its own id, placed by the order rules, and set `prepare_status: l1`. L2 writes the file in full |
 
 ## Slice frozen again
 
-Compare the slice with all rows, and with task files in the folder that have no row: `rr-builder --feature` writes such files, and the ids in their `requirement_ids` have a task. *Started* is defined in [tech-decisions.md](tech-decisions.md) § Settle a topic, step 5.
+Compare the slice with all rows, after § Files without a row. *Started* is defined in [tech-decisions.md](tech-decisions.md) § Settle a topic, step 5.
 
 | Found | Do |
 |-------|----|
-| A pinned id that is in no `requirement_ids` | Decompose it like above. Add `outlined` rows with new global ids, placed by the order rules. Set `prepare_status: l1` until they are validated |
-| `slice_docs` differs from `docs` of the slice | Compare every `detailed` task with its AC, the pins and `ux-flow.md` as they are now. No longer matches and not started → back to `outlined`. Started or `done` → name it to the user |
+| A pinned id that is in no `requirement_ids` of a row or of a file that stays without one | Decompose it like above. Add `outlined` rows with new global ids, placed by the order rules. Set `prepare_status: l1` until they are validated |
+| `inputs_sum` does not match | Compare every `detailed` task with its AC, the pins and `ux-flow.md` as they are now. No longer matches and not started → back to `outlined`. Started or `done` → name it to the user |
 | An `outlined` row with only removed ids | Drop the task |
 | An `outlined` row with removed and kept ids | Take the removed ids out of the row |
 | A `detailed` task that is not started, with a removed id | Ask once per task. **Drop** it; **trim** it (take the id out, back to `outlined`); or **keep** it, listed under **Kept** in the summary with the reason. Nobody can answer → change nothing and name it |
@@ -45,7 +64,7 @@ Compare the slice with all rows, and with task files in the folder that have no 
 
 **Drop a task:** remove its row, its file, and its id from every `depends_on`. The id is not used again.
 
-Nothing differs → change nothing. A new row never changes the `depends_on` of a started task: when built work would need it, report that instead. At the end set `slice_docs` to the `docs` of the slice.
+Nothing differs → change nothing. A new row never changes the `depends_on` of a started task: when built work would need it, report that instead. At the end write the new `inputs_sum`, but not while a question from this table is unanswered: then the next run asks again.
 
 ## Output
 

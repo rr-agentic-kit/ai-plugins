@@ -29,4 +29,6 @@
 | `structure.md` | Its `prd_rev` differs from the PRD, or a user-facing feature in scope has no screen |
 | `ux-flow.md` | Its `prd_rev` differs from the PRD, or a requirement of the slice that a person meets on a screen is in no **Checks** of its Experience AC, or a **Checks** cites one that the slice no longer has |
 
-A `prd_rev` of `"?"` proves nothing: compare the cited items. Both files fit → do not load s-ux for them.
+`structure.md` and `ux-flow.md` are also out of date when an entry of `docs/rr/decisions.yaml` that they cite is `superseded`, or has another value than the one they apply.
+
+A `prd_rev` of `"?"` proves nothing: compare the cited items. Both files are there and fit → do not load s-ux for them.

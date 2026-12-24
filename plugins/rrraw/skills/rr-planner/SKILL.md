@@ -39,7 +39,7 @@ Exactly one per run. No flag → the default flow: **assess → shape → prepar
 | *(no flag)* | A frozen slice | What `--assess`, `--shape` and `--prepare` write |
 | `--assess` | A PRD | `docs/rr/{track}/solution/solution-brief.md`; marks in `docs/rr/inbox/tech.md` |
 | `--shape` | A PRD | § Foundation of the solution brief; the UX structure files, through **s-ux** |
-| `--prepare` | A frozen slice | `docs/rr/slices/{slice_id}/brief.md`; the tasks, through **s-prepare**. Ends with **check** |
+| `--prepare` | A frozen slice | `docs/rr/slices/{slice_id}/brief.md`; the tasks, through **s-prepare**; what `--assess` and `--shape` write, when it is missing or out of date. Ends with **check** |
 | `--decisions` | `docs/rr/decisions.yaml` or `docs/rr/inbox/tech.md` | Settled entries in `docs/rr/decisions.yaml`; marks in `docs/rr/inbox/tech.md`; the settled design in an ADR or feature delta; what rests on it in both briefs and in `task-summary.md` |
 
 Every action may add or settle entries in `docs/rr/decisions.yaml`. None edits the PRD, `metrics.yaml`, `slice.yaml`, the constitution, a `status.yaml` or application source, and none mints a version. File contracts: `refs/planning/output-formats.md`.
@@ -55,7 +55,7 @@ TodoWrite `merge: false` with `resolve`, the stages of the action, and `close`.
 1. **resolve** — Follow [input-resolution.md](refs/input-resolution.md). Done: payload emitted, or stopped with the route it names.
 2. **assess** — Follow [assess.md](refs/assess.md). Done: the solution brief covers every feature in scope.
 3. **shape** — Follow [shape.md](refs/shape.md) with [foundation.md](refs/foundation.md). Done: every foundation part has a status, and a scope with a UI has its structure file.
-4. **prepare** — With `--prepare`, first bring its inputs up to date: run **assess** when [assess.md](refs/assess.md) § Still fits fails; run **shape** when § Foundation is `n/a` or [shape.md](refs/shape.md) § Still fits finds a file of a UI slice out of date; otherwise only check the part statuses again ([foundation.md](refs/foundation.md) § Status). Write `brief.md` per [slice-brief.md](refs/slice-brief.md). Load `skills/s-prepare/SKILL.md` with the kernel path; it stops after its own last step. Then fill § Task map and refresh § Decisions of `brief.md`. Done: `prepare_status: complete`, or s-prepare stopped on open decisions → skip **check** and go to **close**.
+4. **prepare** — With `--prepare`, first bring its inputs up to date: run **assess** when [assess.md](refs/assess.md) § Still fits fails; run **shape** when § Foundation is `n/a` or [shape.md](refs/shape.md) § Still fits finds a file of a UI slice missing or out of date; otherwise only check the part statuses again ([foundation.md](refs/foundation.md) § Status). Write `brief.md` per [slice-brief.md](refs/slice-brief.md). Load `skills/s-prepare/SKILL.md` with the kernel path; it stops after its own last step. Then fill § Task map and refresh § Decisions of `brief.md`. Done: `prepare_status: complete`, or s-prepare stopped on open decisions → skip **check** and go to **close**.
 5. **check** — Run § Check. Fix a miss in the file that owns it, then run the whole list again: at most 2 rounds. Done: every row passes, or the misses that remain are listed.
 6. **decisions** — Only for `--decisions`: follow [decisions.md](refs/decisions.md) § Procedure instead of steps 2–5. Done: every due entry is settled, or listed with its decider.
 7. **close** — Name the files written, the `assumed` entries under "assumed defaults (change anytime)", what s-ux and s-prepare returned for the close, and one Next Up:
@@ -70,8 +70,8 @@ TodoWrite `merge: false` with `resolve`, the stages of the action, and `close`.
    | No PRD | `rr-requirements --prd` |
    | No frozen slice | `rr-requirements --freeze-slice` |
    | The slice has no tasks | `rr-planner` |
-   | A row is `outlined`, or `prepare_status` is not `complete` | `rr-planner --prepare` |
-   | Check passed, or the tasks are complete and this run changed nothing they rest on | `rr-builder` |
+   | A row is `outlined`, `prepare_status` is not `complete`, or `inputs_sum` no longer matches (`skills/s-prepare/refs/phase-l1.md` § Inputs sum) | `rr-planner --prepare` |
+   | None of the above | `rr-builder`. Name the started tasks that rest on something this run changed |
 
    The first row that fits wins. Done: exactly one Next Up offered.
 
@@ -82,12 +82,12 @@ Read the files; do not answer from memory. Tasks without a `kind` were written b
 | # | Passes when | Rule in |
 |---|-------------|---------|
 | 1 | The cycle probe says PASS | `skills/s-prepare/refs/sequencing.md` |
-| 2 | Each id in `pins.requirement_ids` is in the `requirement_ids` of at least one task. `unlocks` does not count | `skills/s-prepare/refs/task-grain.md` |
+| 2 | Each id in `pins.requirement_ids` is in the `requirement_ids` of a row, or of a task file without a row that is not a stub (`skills/s-prepare/refs/phase-l1.md` § Files without a row). `unlocks` does not count | `skills/s-prepare/refs/task-grain.md` |
 | 3 | Every row is `detailed` or `done` and has a `pr_group` | `skills/s-prepare/refs/summary-template.md` |
 | 4 | Each task has the body sections of the template in their order, filled or `n/a: <reason>` | `skills/s-prepare/refs/task-template.md` |
-| 5 | Each foundation part that this slice uses exists in the code, or a task builds it. Each task that uses the part comes after that task and depends on it, directly or through others | [foundation.md](refs/foundation.md) |
+| 5 | Each foundation part that this slice uses exists in the code, or a task builds it. Each task that is not started and uses the part comes after that task and depends on it, directly or through others | [foundation.md](refs/foundation.md) |
 | 6 | Tasks are in order of `horizon`, none lies after `pins.horizon`, and a brownfield slice has the work that `B0` and `B2` ask for | `skills/s-prepare/refs/sequencing.md` |
-| 7 | Each event of the slice that is due by `pins.horizon` is in the **Emits** of a task, or `brief.md` § KPIs names the code or the earlier task that already sends it | `refs/planning/measurement.md` § Names and the chain |
+| 7 | Each event of the slice that is due by `pins.horizon` is in the **Emits** of a task, or `brief.md` § KPIs says where else it comes from: the code or an earlier task that already sends it, or a requirement outside this slice | `refs/planning/measurement.md` § Names and the chain |
 | 8 | No task that is not started lists a `decision_ids` entry that is `superseded`, or `open` and due at or before the task's `horizon` | [decisions.md](refs/decisions.md) |
 | 9 | `brief.md` has all its sections, its task map matches `task-summary.md`, and it is within budget | [slice-brief.md](refs/slice-brief.md) |
 | 10 | `sh scripts/validate_planning.sh docs/rr/{track}/requirements` reports no error | `refs/planning/decision-horizons.md` § Validator surface |

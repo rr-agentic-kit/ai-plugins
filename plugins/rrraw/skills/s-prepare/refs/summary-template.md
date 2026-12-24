@@ -9,7 +9,7 @@
 slice_id: slice-001
 track: "0.1"
 kernel_path: docs/rr/slices/slice-001/slice.yaml
-slice_docs: "0.1.7"   # `docs` of the slice.yaml these tasks were cut from
+inputs_sum: "2837465120"   # phase-l1.md § Inputs sum
 posture: greenfield   # greenfield | brownfield | docs_ahead | conflict
 prepare_status: l1 | l2 | complete
 builder_stage: null | prepare | plan | build | refactor | review | step_validate | ship | task_validate | slice_validate | delivered
