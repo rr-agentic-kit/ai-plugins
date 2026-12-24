@@ -21,7 +21,7 @@ A skill never asks about sections outside its scope. When a skipped section is e
    | Section | Ask |
    |---------|-----|
    | `global` | `base_dir` (default `~/jobseeker`); `name`; `languages` |
-   | `search` | Countries (+ cities, work modes, visa need); remote outside those countries (`remote_anywhere`: enabled + condition); roles (title, seniority, keywords, excludes); companies (specific names and/or general criteria; excludes); filters (comp floor, freshness, max results) |
+   | `search` | Countries (+ cities, work modes, visa need); when any country needs a visa, `visa_unknown` (keep or drop postings silent on sponsorship); remote outside those countries (`remote_anywhere`: enabled + condition); roles (title, seniority, keywords, excludes); companies (specific names and/or general criteria; excludes); filters (comp floor, freshness, max results) |
    | `resume` | Variant slugs and which is default; map each to a `search.roles` entry when one exists |
    | `cover_letter` | Default channel |
 

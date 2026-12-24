@@ -17,7 +17,7 @@ Opportunity field names, absorb hints, and `templates/audit-redesign-output.temp
 | `classify.md` | `ar-1-load` (type) |
 | `ui-brand.md` | `ar-1-load` (banner) |
 | `rubrics/audit-redesign.rubric.md` | `ar-2-judge`, `ar-3-challenge` |
-| `improvement-patterns.md` | `ar-4-filter-rank` |
+| `improvement-patterns.md` | `ar-2-judge` (**Token waste**), `ar-4-filter-rank` |
 | `templates/audit-redesign-output.template.md` | `ar-5-report` |
 | `gate-prompts.md` | `ar-5-report` (**post-audit-redesign-routing**) |
 | `close-contract.md` | `ar-5-report` |

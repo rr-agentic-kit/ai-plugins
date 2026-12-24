@@ -20,6 +20,7 @@ SoT for the jobseeker settings file, shared by every skill in this plugin. Write
     "countries": [{ "code": "PT", "cities": [], "work_modes": ["remote", "hybrid"], "visa_needed": false }],
     "roles": [{ "title": "AI Engineer", "variant_slug": "ai-engineer", "seniority": ["senior", "staff"], "keywords": [], "exclude": [] }],
     "remote_anywhere": { "enabled": false, "condition": "" },
+    "visa_unknown": "include",
     "companies": {
       "include": [{ "name": "Stripe" }, { "criteria": { "stage": "series-b+", "industry": ["fintech"] } }],
       "exclude": []
@@ -50,6 +51,8 @@ SoT for the jobseeker settings file, shared by every skill in this plugin. Write
 | `global.languages` | string[] | ISO 639-1 codes; first = default output language |
 | `search.countries[].code` | string | ISO 3166-1 alpha-2 |
 | `search.countries[].work_modes` | enum[] | `remote` `hybrid` `onsite` |
+| `search.countries[].visa_needed` | bool | `true` = the user needs a visa or work permit there. Drives the visa filter in `job-search-expert` `js-s4`; `false` never drops a location |
+| `search.visa_unknown` | enum | `include` (default when absent) or `exclude`. Applies to a location in a `visa_needed` country whose posting is silent on sponsorship and work rights. A posting that says it does not sponsor is always dropped |
 | `search.remote_anywhere` | object | `enabled` bool; `condition` free text (for example "visa obtainable by me, or timezone allowed"). When enabled, fully remote postings outside `search.countries` are kept if the posting's allowed regions or time zones meet `condition`. Unknown eligibility stays `unknown`, never dropped |
 | `search.roles[].variant_slug` | slug | Links a role to `resume.variants[].slug` (kebab-case) |
 | `search.roles[].seniority` | enum[] | `mid` `senior` `staff` `principal` `lead` `manager` |
@@ -102,7 +105,7 @@ A role open in several cities or countries is one opportunity folder with a `loc
 
 `{opp}` = `{posted}.{company}.{role}.{countries}`. Dates lead the name so folders sort by age and old ones are easy to delete.
 
-- `{posted}`: the posting's publication date, `YYYY-MM-DD`. Not stated by the posting → `undated`. Never substitute the found date. Frontmatter `posted` in `position-details.md` must match.
+- `{posted}`: the posting's publication date, `YYYY-MM-DD`. Not stated by the posting → the found date (today), as a folder-name fallback only; never write the fallback into frontmatter. Frontmatter `posted` in `position-details.md` is the stated date, else `unknown`.
 - `{countries}`: lowercase ISO codes of the posting's matching locations, sorted, joined by `-` (`pt-de`). More than 3 → `multi`. Remote with no country → `remote`.
 - `{countries}` is fixed when the folder is created. A location found later is added to `position-details.md` (`locations`, `countries`) and the folder name stays; the name is a creation-time label, not a live index.
 - Sent dates live in the file names inside the folder (`resume.sent-2026-12-12.pdf`), so a folder shows when each version went out.
