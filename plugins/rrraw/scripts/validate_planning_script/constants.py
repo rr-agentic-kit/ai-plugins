@@ -102,6 +102,12 @@ HORIZONS_BY_POSTURE: dict[str, tuple[str, ...]] = {
     "greenfield": ("H0", "H1", "H2", "H3"),
     "brownfield": ("B0", "B1", "B2", "B3", "B4"),
 }
+ALL_HORIZONS: tuple[str, ...] = tuple(
+    horizon for horizons in HORIZONS_BY_POSTURE.values() for horizon in horizons
+)
+# Frontmatter values of docs/rr/tasks/{slice_id}/{NNNN}.md.
+TASK_KINDS: tuple[str, ...] = ("foundation", "ui", "other")
+TASK_RISKS: tuple[str, ...] = ("low", "medium", "high")
 FLIP_KINDS = frozenset({"metric", "fact", "event"})
 CONDITION_STRENGTHS = frozenset({"measurable", "observable", "vague"})
 RATIONALE_DECISIONS = frozenset({"accept", "reject", "postpone", "pivot"})
@@ -232,6 +238,8 @@ BUSINESS_CASE_REQUIRED_FIELDS: frozenset[str] = frozenset(
 )
 EXECUTE_SLICE_NAME = "execute-slice.yaml"  # legacy, one per plan/ dir
 SLICE_NAME = "slice.yaml"  # docs/rr/slices/{slice_id}/slice.yaml
+BRIEF_NAME = "brief.md"  # docs/rr/slices/{slice_id}/brief.md
+TASK_SUMMARY_NAME = "task-summary.md"  # docs/rr/tasks/{slice_id}/task-summary.md
 # Compact Execute kernel — required top-level keys when the file is present.
 EXECUTE_SLICE_REQUIRED_FIELDS: frozenset[str] = frozenset(
     {

@@ -94,7 +94,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
 | UI inventory | `{track}/solution/ux/inventory.md` (`owner: s-ux`; **not** validator input) |
 | slice UX flow | `rr/slices/{slice_id}/ux-flow.md` (`owner: s-ux`; **not** validator input) |
 | solution brief | `{track}/solution/solution-brief.md` (`owner: rr-planner`; **not** validator input — § Delivery plan files) |
-| slice brief | `rr/slices/{slice_id}/brief.md` (`owner: rr-planner`; **not** validator input) |
+| slice brief | `rr/slices/{slice_id}/brief.md` (`owner: rr-planner`; **not** cascade validator input — § Delivery plan files) |
 | execute slice kernel | `rr/slices/{slice_id}/slice.yaml` (machine; skill-owned on slice freeze; **skip humanize**) |
 | business-case handoff | `{track}/business/business-case.yaml` (machine; Discover freeze; Plan entry gate; **skip humanize**) |
 | KPIs and events | `{track}/requirements/metrics.yaml` (always YAML; skill-owned; validator input; **skip humanize**; one per track — [measurement.md](measurement.md)) |
@@ -125,7 +125,7 @@ Create `--output-dir` and its `_state/` if they do not exist. Create `solution/`
 
 ### Tasks (`docs/rr/tasks/`)
 
-Global under `docs/rr/tasks/` — **not** per-track folders. **Never** copy-on-write when opening a next track. Out of cascade validator scope (same class as `inbox/`). Authored by **s-prepare**, loaded by **rr-planner** or by **rr-builder** `--prepare`; not Plan compose.
+Global under `docs/rr/tasks/` — **not** per-track folders. **Never** copy-on-write when opening a next track. Out of cascade validator scope; `--delivery-plan` reads them (§ Delivery plan files). Authored by **s-prepare**, loaded by **rr-planner** or by **rr-builder** `--prepare`; not Plan compose.
 
 ```
 docs/rr/tasks/
@@ -316,6 +316,8 @@ A UX-shape **decision** lives in `decisions.yaml` and, once decided, in the feat
 ## Delivery plan files
 
 Written by **rr-planner** only, `owner: rr-planner` in the frontmatter. Not cascade docs: they cite ids and mint none, have no challenge attestation, and are no pins of `slice.yaml`. They sum up; the cited PRD, decision, ADR, delta or task summary wins when they differ. **Skip humanize.**
+
+`sh scripts/validate_planning.sh --delivery-plan {slice_id}` checks `brief.md` together with `slice.yaml`, `decisions.yaml` and the tasks of the slice, and prints JSON. Codes: `skills/rr-planner/refs/check.md`. Validating an area directory reads neither `brief.md` nor the tasks.
 
 | File | Holds | Content and done-when |
 |------|-------|-----------------------|

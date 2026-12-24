@@ -15,13 +15,27 @@ from .models import Issue
 from .schema_check import Violation, check_against_schema
 
 
-def read_yaml(path: Path) -> tuple[object, str | None]:
-    """Parsed content, or None and the reason it cannot be read."""
+def read_text(path: Path) -> tuple[str, str | None]:
+    """The file as text, or no text and the reason it cannot be read."""
     try:
-        return yaml.safe_load(path.read_text(encoding="utf-8")), None
-    # ValueError: bad UTF-8 or bad date. RecursionError: absurd nesting.
+        return path.read_text(encoding="utf-8"), None
+    except (OSError, UnicodeDecodeError) as exc:
+        return "", str(exc)
+
+
+def parse_yaml(text: str) -> tuple[object, str | None]:
+    """Parsed content, or None and the reason it is not valid."""
+    try:
+        return yaml.safe_load(text), None
+    # ValueError: bad date. RecursionError: absurd nesting.
     except (yaml.YAMLError, ValueError, RecursionError) as exc:
         return None, str(exc)
+
+
+def read_yaml(path: Path) -> tuple[object, str | None]:
+    """Parsed content, or None and the reason it cannot be read."""
+    text, problem = read_text(path)
+    return (None, problem) if problem is not None else parse_yaml(text)
 
 
 def duplicate_id_issues(code: str, ids: Iterable[str]) -> list[Issue]:

@@ -1,0 +1,28 @@
+version: 1
+postures:
+  "0.1": brownfield
+decisions:
+  - id: dec-001
+    question: "Which component kit do the new screens use?"
+    class: structural
+    due: B0
+    decider: user
+    approval: confirm
+    default: "the existing one"
+    chosen: "the existing one"
+    reversible: false
+    status: decided
+    track: "0.1"
+    owner_skill: rr-planner
+  - id: dec-002
+    question: "One checkout page or a wizard?"
+    class: parametric
+    due: B1
+    decider: agent
+    approval: notify
+    default: "one page"
+    chosen: null
+    reversible: true
+    status: assumed
+    track: "0.1"
+    owner_skill: rr-planner
