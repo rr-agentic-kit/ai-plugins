@@ -129,6 +129,43 @@ def test_closed_tasks_are_listed_with_their_branch(repo: Path):
     ]
 
 
+# --- ship.md § Procedure, Resolve base
+
+
+def _counts(root: Path, head: str, base: str) -> bool:
+    command = _command(
+        "ship.md",
+        "**Resolve base**",
+        r"`(git merge-base --is-ancestor [^`]*)`",
+        ("{head}", head),
+        ("{its base}", base),
+    )
+    result = subprocess.run(["sh", "-c", command], cwd=root, check=False)
+    assert result.returncode in (0, 1)
+    return result.returncode == 1
+
+
+def test_pr_below_counts_also_when_somebody_pushed_to_it(repo: Path):
+    def push(branch: str) -> None:
+        _git(repo, "update-ref", f"refs/remotes/origin/{branch}", branch)
+
+    push("main")
+    _git(repo, "switch", "-q", "-c", "below")
+    _commit(repo, "src/below.py")
+    _git(repo, "switch", "-q", "-c", "no-pr")
+    _commit(repo, "src/no_pr.py")
+    _git(repo, "switch", "-q", "below")
+    _commit(repo, "src/suggestion.py")
+    push("below")
+    _git(repo, "switch", "-q", "-c", "sibling", "main")
+    _commit(repo, "src/sibling.py")
+    push("sibling")
+    _git(repo, "switch", "-q", "-c", "ship", "no-pr")
+    _commit(repo, "src/ship.py")
+    assert _counts(repo, "below", "main")
+    assert not _counts(repo, "sibling", "main")
+
+
 # --- run-ledger.md § Finish
 
 

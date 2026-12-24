@@ -14,7 +14,7 @@ feat/{NNNN}-{step}-{short-desc}
 | `{step}` | **1-based** Steps list item (`step_index + 1`) |
 | `{short-desc}` | Kebab-case from the step’s Goal (≤6 words, only `[a-z0-9-]`) |
 
-**Names from git, the forge or a file:** put a branch into a command only when it matches `^[A-Za-z0-9][A-Za-z0-9._/-]*$`, and `start` only when it is hex; quote both. Another name → stop and name it.
+**Names from git, the forge or a file:** put a branch into a command only when it matches `^[A-Za-z0-9][A-Za-z0-9._/-]*$`, and `start` only when it is hex; quote both. Another name → stop and name it. A branch that was left out ([slice-pipeline.md](slice-pipeline.md) § Cursor algorithm) has the name of `TARGET` → add `-2` to `TARGET`.
 
 Step granularity only; under Task run use **Task-run branch** below.
 
@@ -72,10 +72,10 @@ Name: `feat/{NNNN}-{short-desc}` — `{short-desc}` is kebab-case from the task 
 |-----------|--------|
 | `HEAD_BRANCH` equals `TARGET`, or is the `branch` the parent settled for this task | No-op |
 | `HEAD_BRANCH` matches `feat/{NNNN}-*` (same task) | **Stay**; record the branch in plan Risks; no AskQuestion |
-| Another branch `feat/{NNNN}-*` of this task exists, and it was not left out ([slice-pipeline.md](slice-pipeline.md) § Cursor algorithm) | `git checkout` it. A left-out one has the name of `TARGET` → add `-2` to `TARGET` |
+| Another branch `feat/{NNNN}-*` of this task exists, and it was not left out ([slice-pipeline.md](slice-pipeline.md) § Cursor algorithm) | `git checkout` it. |
 | `HEAD_BRANCH` is `main`/`master` or a harness scaffold branch (no commits beyond base) | `git checkout -b TARGET`; carry uncommitted `docs/rr/tasks/**` sidecars |
 | `HEAD_BRANCH` is the branch of a task that was skipped, in this run or by its ledger block | `git checkout --no-track -b TARGET {start}`, with `start` of its ledger block. `Ship.base: prior_open_pr` when that commit has the work of a task whose PR is still open, else `default` |
-| `HEAD_BRANCH` is the branch of another task of the same slice | No AskQuestion. Its PR is merged → `git fetch`, then `git checkout --no-track -b TARGET origin/{base}`, with the base it was merged into (gone, or merged itself → the default branch). Otherwise → `git checkout -b TARGET`, `Ship.base: prior_open_pr` |
+| `HEAD_BRANCH` is the branch of another task of the same slice | No AskQuestion. Its PR is merged → `git fetch`, then `git checkout --no-track -b TARGET origin/{base}`, with the base it was merged into (gone, or merged itself → the default branch). Its PR was closed without a merge → ask as in [slice-pipeline.md](slice-pipeline.md) § Cursor algorithm; **leave it out** → `git checkout --no-track -b TARGET {start}`, with `start` of its ledger block (none → the default branch). Otherwise → `git checkout -b TARGET`, `Ship.base: prior_open_pr` |
 | Any other branch | AskQuestion per **Probe** above |
 
 Whether a PR is merged: ask the forge through `skills/s-ci/SKILL.md`. After a squash merge git alone does not show it.
