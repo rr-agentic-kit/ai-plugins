@@ -156,13 +156,21 @@ def test_section_ends_at_the_next_heading_of_its_level(
 def test_anchor_is_the_one_of_github(
     docs: Path, capsys: pytest.CaptureFixture[str], heading: str, anchor: str
 ):
-    (docs / "a.md").write_text(f"{heading}\ntext\n", encoding="utf-8")
+    # The second heading only starts with the anchor: the exact one has to win.
+    text = f"{heading}\ntext\n## {anchor} more\n"
+    (docs / "a.md").write_text(text, encoding="utf-8")
     assert _lines(capsys, f"a.md#{anchor}") == [1, 2]
 
 
 @pytest.mark.parametrize(
     "fence",
-    ["````\n```\n# A\n````", "~~~\n# A\n```\n~~~", "- ```md\n  # A\n  ```"],
+    [
+        "````\n```\n# A\n````",
+        "~~~\n# A\n```\n~~~",
+        "- ```md\n  # A\n  ```",
+        "1) ```md\n   # A\n   ```",
+        "```\n# A\n`````",
+    ],
 )
 def test_heading_in_a_fence_does_not_count(
     docs: Path, capsys: pytest.CaptureFixture[str], fence: str
@@ -170,6 +178,30 @@ def test_heading_in_a_fence_does_not_count(
     (docs / "a.md").write_text(f"{fence}\n# A\nend", encoding="utf-8")
     first = fence.count("\n") + 2
     assert _lines(capsys, "a.md#a") == [first, first + 1]
+
+
+@pytest.mark.parametrize(
+    "line", ["#tag", "    # a comment in code", "```sh``` is a shell"]
+)
+def test_line_that_is_no_heading_and_no_fence(
+    docs: Path, capsys: pytest.CaptureFixture[str], line: str
+):
+    (docs / "a.md").write_text(f"# A\n{line}\nend\n# B\n", encoding="utf-8")
+    assert _lines(capsys, "a.md#a") == [1, 3]
+
+
+def test_indented_heading_ends_a_section(
+    docs: Path, capsys: pytest.CaptureFixture[str]
+):
+    (docs / "a.md").write_text("# A\n   # B\nend\n", encoding="utf-8")
+    assert _lines(capsys, "a.md#a") == [1, 1]
+
+
+def test_rule_on_the_first_line_is_no_frontmatter(
+    docs: Path, capsys: pytest.CaptureFixture[str]
+):
+    (docs / "a.md").write_text("---\n\n# A\nend\n", encoding="utf-8")
+    assert _lines(capsys, "a.md#a") == [3, 4]
 
 
 def test_only_a_newline_ends_a_line(docs: Path, capsys: pytest.CaptureFixture[str]):
@@ -241,13 +273,14 @@ def test_same_lines_of_another_file_count_too(
 
 def test_every_item_that_fails_is_named(docs: Path, capsys: pytest.CaptureFixture[str]):
     (docs / "twice.md").write_text("# A\n# A\n# B 1\n# B 2\n", encoding="utf-8")
+    (docs / "rocket.md").write_text("# \U0001f680 Go\n", encoding="utf-8")
     (docs / "latin.md").write_bytes(b"\xe9")
     items = [
         "architecture.md",
         "gone.md",
         "gone.md#a",
         "architecture.md#adr-31",
-        "architecture.md#",
+        "rocket.md#",
         "twice.md#a",
         "twice.md#b",
         "latin.md",
@@ -257,11 +290,24 @@ def test_every_item_that_fails_is_named(docs: Path, capsys: pytest.CaptureFixtur
         "context_budget: gone.md: not a file",
         "context_budget: gone.md#a: not a file",
         "context_budget: architecture.md#adr-31: no such heading",
-        "context_budget: architecture.md#: no such heading",
+        "context_budget: rocket.md#: no such heading",
         "context_budget: twice.md#a: more than one heading fits, on lines 1, 2",
         "context_budget: twice.md#b: more than one heading fits, on lines 3, 4",
     ]
     assert lines[-1].startswith("context_budget: latin.md: cannot read: 'utf-8'")
+
+
+def test_item_without_read_permission_is_named(
+    docs: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    def fail(*_: Any, **__: Any) -> str:
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(Path, "read_text", fail)
+    assert _error(capsys, "--pack", "architecture.md", "gone.md").splitlines() == [
+        "context_budget: architecture.md: cannot read: denied",
+        "context_budget: gone.md: not a file",
+    ]
 
 
 @pytest.mark.parametrize("mode", ["--file", "--plan-dir", "--pack"])
@@ -272,6 +318,27 @@ def test_no_tokenizer_is_no_verdict(
     assert _error(capsys, mode, target) == (
         "context_budget: cannot load the tokenizer: no route to host\n"
     )
+
+
+def test_damaged_tokenizer_download_is_no_verdict(
+    docs: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    def fail(_: str) -> Any:
+        raise ValueError("hash mismatch")
+
+    tokenize._encoding.cache_clear()
+    monkeypatch.setattr(tiktoken, "get_encoding", fail)
+    message = _error(capsys, "--pack", "architecture.md")
+    assert message == "context_budget: cannot load the tokenizer: hash mismatch\n"
+
+
+def test_tokenizer_that_is_not_installed_is_no_verdict(
+    docs: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    tokenize._encoding.cache_clear()
+    monkeypatch.setitem(sys.modules, "tiktoken", None)
+    message = _error(capsys, "--pack", "architecture.md")
+    assert message.startswith("context_budget: cannot load the tokenizer: ")
 
 
 @pytest.mark.parametrize("mode", ["--file", "--plan-dir"])
