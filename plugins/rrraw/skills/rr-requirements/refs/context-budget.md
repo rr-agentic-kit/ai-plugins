@@ -1,6 +1,6 @@
 # context-budget
 
-**Owner:** Token budget for Plan standing/PRD/delta docs — detect (script + dual-runtime hooks + skill gate) and optimize (`--optimize`). SoT for thresholds, inject contract, scoped load, and naming migrate hints.
+**Owner:** Token budget for Plan standing/PRD/delta docs — detect (script + plugin hooks + skill gate) and optimize (`--optimize`). SoT for thresholds, inject contract, scoped load, and naming migrate hints.
 
 **Load when:** End of `standing`; before research/challenge `Task`; resume when standing dirty; `--optimize`; ambient plugin hooks when installed.
 
@@ -20,32 +20,33 @@
 | Piece | Path |
 |-------|------|
 | CLI | `scripts/context_budget.sh` → `context_budget_script` |
-| Modes | `--file <path>` (single); `--plan-dir <dir>` (every `.md` in the track's `requirements/` and `solution/` + linked; `<dir>` may be either area or the track); `--pack <path[#anchor]> …` (files and sections as one total; used by **rr-builder**, `skills/rr-builder/refs/context-pack.md`); `--hook --runtime cursor\|claude` (adapter) |
+| Modes | `--file <path>` (single); `--plan-dir <dir>` (every `.md` in the track's `requirements/` and `solution/` + linked; `<dir>` may be either area or the track); `--pack <path[#anchor]> …` (files and sections as one total; used by **rr-builder**, `skills/rr-builder/refs/context-pack.md`); `--hook --runtime cursor\|claude\|antigravity` (adapter) |
 | Output | JSON `{files:[{path,tokens,tier: ok\|soft\|hard}]}` — **no bodies**. `--pack`: `{files:[{path,anchor,lines,tokens}],tokens,tier}`, the tier of the total |
 | Exit | `0` measured, nothing `hard`; `1` measured, `hard` (skill gating); `2` not measured: a message on stderr, no JSON, no verdict about the size. Hook adapter always fail-open on infra |
 
 Marketplace runners: monorepo `uv sync` installs `tiktoken`; plugin shell resolves CPython 3.14+ / `uv run --with tiktoken` when needed.
 
-## Dual-runtime plugin hooks
+## Plugin hooks
 
-Ambient detect when the **rrraw** plugin is installed (Cursor + Claude). Shared adapter + dual manifests — see monorepo `.agents/hooks.md`.
+Ambient detect when the **rrraw** plugin is installed in Cursor, Claude Code or Antigravity. Shared adapter, one manifest per runtime — see monorepo `.agents/hooks.md`. Codex has no hook: there only § Skill detect applies.
 
-| Intent | Cursor | Claude |
-|--------|--------|--------|
-| Grow-on-write | `afterFileEdit` → `--file` | `PostToolUse` `Edit\|Write` → `--file` |
-| Entry scan | `beforeSubmitPrompt` if prompt mentions `rr-requirements` or `rr-planner` → `--plan-dir` | `UserPromptSubmit` same gate |
-| Unused | `sessionStart` | `SessionStart` |
+| Intent | Cursor | Claude | Antigravity |
+|--------|--------|--------|-------------|
+| Grow-on-write | `afterFileEdit` → `--file` | `PostToolUse` `Edit\|Write` → `--file` | None: its `PostToolUse` cannot add text |
+| Entry scan | `beforeSubmitPrompt` if prompt mentions `rr-requirements` or `rr-planner` → `--plan-dir` | `UserPromptSubmit` same gate | `PreInvocation`, first model call of a turn only, same gate |
+| Unused | `sessionStart` | `SessionStart` | `SessionStart` |
 
 | Artifact | Role |
 |----------|------|
 | `hooks/hooks.json` | Claude discovery |
 | `hooks/cursor.json` | Cursor (`plugin.json` `"hooks"`) |
-| `hooks/context_budget_hook.sh --runtime cursor\|claude` | Thin launcher → `context_budget.sh --hook` |
+| `hooks.json` in the plugin root | Antigravity |
+| `hooks/context_budget_hook.sh --runtime cursor\|claude\|antigravity` | Thin launcher → `context_budget.sh --hook` |
 | `scripts/context_budget_script/hook.py` | Filter path/prompt + emit inject JSON |
 
-**Inject:** receipts only (path / tokens / tier / who can shorten it: `--optimize`, or the skill that owns the file). Cursor: `additional_context` / `agent_message`. Claude: `hookSpecificOutput.additionalContext`. Silent when under budget or filter miss. Fail-open if tiktoken/script missing.
+**Inject:** receipts only (path / tokens / tier / who can shorten it: `--optimize`, or the skill that owns the file). Cursor: `additional_context` / `agent_message`. Claude: `hookSpecificOutput.additionalContext`. Antigravity: `injectSteps` with a `systemMessage`. Silent when under budget or filter miss (Antigravity: `{}`). Fail-open if tiktoken/script missing.
 
-Editing a plan doc is the grow-on-write signal — no `rr-requirements` string required. Entry scan requires `rr-requirements` or `rr-planner` in the prompt (case-insensitive): both skills load these docs.
+Editing a plan doc is the grow-on-write signal (Cursor, Claude) — no `rr-requirements` string required. Entry scan requires `rr-requirements` or `rr-planner` in the prompt (case-insensitive): both skills load these docs.
 
 ## Skill detect (cascade)
 
