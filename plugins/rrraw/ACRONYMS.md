@@ -2,7 +2,7 @@
 
 | Acronym | Expansion | Notes |
 |---------|-----------|-------|
-| ES | Elevator Statement | Discover cascade stem |
+| ES | Executive Summary | Discover cascade stem |
 | MRD | Market Requirements Document | Discover cascade stem |
 | BRD | Business Requirements Document | Discover cascade stem; freeze → Plan handoff |
 | PRD | Product Requirements Document | Composed by `rr-requirements`; after Discover freeze |

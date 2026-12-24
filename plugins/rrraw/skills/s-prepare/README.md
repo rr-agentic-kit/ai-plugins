@@ -46,7 +46,7 @@ It writes the global task registry and one task folder per slice.
 
 ### Invoke
 
-**rr-planner** loads it in its prepare stage. You can also call `/s-prepare` yourself; the two briefs that the planner writes may then be missing. **rr-builder** does not load it. It stops when the tasks are not ready.
+**rr-planner** loads it in its prepare stage. You can also call `/s-prepare` yourself; the two briefs that the planner writes may then be missing. **rr-builder** does not load it; the builder stops when the tasks are not ready.
 
 ### Intake
 
@@ -69,7 +69,7 @@ Mark prepare complete; stop. Do not chain **s-coder**.
 ## Constraints
 
 - Never auto-invoked (`disable-model-invocation: true`): a parent reads it, or a person calls it
-- Missing freeze → stop / **rr-requirements**
+- The slice is not frozen → stop and go to **rr-requirements**
 - Code and docs contradict each other (posture `conflict`) → stop or ask; never settle on a middle way silently
 - The dependencies in L1 must not form a cycle
 - The cascade validator does not read its files; the delivery plan check of `rr-planner` does

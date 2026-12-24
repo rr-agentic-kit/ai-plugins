@@ -20,6 +20,7 @@ Owns the project posture, optional ideation, the cascade `executive-summary` →
 | `discover` | The cascade up to the BRD, frozen, with the handoff | You start or continue Discover as an interview |
 | `from-code` | ES→MRD→BRD written from the code, marked `code-extraction` | The product exists. It cannot be frozen until it is shaped into a `draft` |
 | `change` | A change in a frozen ES, MRD or BRD | `--change` + section + target |
+| `status` | A read-only report: what is frozen, what blocks the freeze, open questions | You ask where discovery stands, in plain words |
 | `challenge` | A pre-mortem and red-team report (**standard**; add `deep` for exhaustive) | Discover docs exist |
 
 `--resume` is a **selector**: it continues from the last checkpoint and is no action of its own ([input-resolution.md](refs/input-resolution.md)).

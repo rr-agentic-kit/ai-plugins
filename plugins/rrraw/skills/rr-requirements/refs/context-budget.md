@@ -28,7 +28,7 @@ Marketplace runners: monorepo `uv sync` installs `tiktoken`; plugin shell resolv
 
 ## Plugin hooks
 
-Ambient detect when the **rrraw** plugin is installed in Cursor, Claude Code or Antigravity. Shared adapter, one manifest per runtime — see monorepo `.agents/hooks.md`. Codex has no hook: there only § Skill detect applies.
+Ambient detect when the **rrraw** plugin is installed in Cursor, Claude Code or Antigravity. Shared adapter, one manifest per runtime — see monorepo `.agents/hooks.md`. None is declared for Codex, and whether Codex loads `hooks/hooks.json` by itself is not tested: rely on § Skill detect there.
 
 | Intent | Cursor | Claude | Antigravity |
 |--------|--------|--------|-------------|

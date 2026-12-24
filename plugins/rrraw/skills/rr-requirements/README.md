@@ -16,13 +16,13 @@ The skill refuses to start without a frozen BRD, to cut requirements from the ta
 
 Owns the PRD, the user journeys (`journeys.md`, written with `s-ux`), feature sizing, KPIs (PRD Measurement section and `metrics.yaml`), acceptance criteria (WWAS), selection, slice freeze (`docs/rr/slices/{slice_id}/slice.yaml`), and research and challenge on those documents. It also keeps the standing **constitution** (product non-negotiables and existing law) and writes a feature delta when a feature-level decision is already settled. Discover (ES→MRD→BRD + business-case) is `rr-discovery`. A cascade `.md` is saved only after `skills/rr-discovery/refs/compose-prose.md` has run it through `humanizer:humanizer`.
 
-**Context budget:** `scripts/context_budget.sh` counts the tokens of the planning docs with tiktoken: soft from 5k, hard from 8k. The skill checks after the `standing` phase and before research or challenge. On hard it reports `CONTEXT_BUDGET_EXCEEDED` and loads only the parts in scope. It never rewrites a document by itself. Plugin hooks give the same warning, by name and size only:
+**Context budget:** `scripts/context_budget.sh` counts the tokens of the docs in `requirements/` and `solution/` with tiktoken: soft from 5k, hard from 8k. The skill checks after the `standing` phase and before research or challenge. On hard it reports `CONTEXT_BUDGET_EXCEEDED` and loads only the parts in scope. It never rewrites a document by itself. Plugin hooks give the same warning, by name and size only:
 
 | Runtime | The hook checks |
 |---------|-----------------|
-| Claude Code (`hooks/hooks.json`), Cursor (`hooks/cursor.json`) | After an edit of a planning doc, and when a prompt mentions `rr-requirements` or `rr-planner` |
+| Claude Code (`hooks/hooks.json`), Cursor (`hooks/cursor.json`) | After an edit of one of these docs, and when a prompt mentions `rr-requirements` or `rr-planner`. Cursor may ignore the note after an edit |
 | Antigravity (`hooks.json`) | Only when a prompt mentions one of the two skills |
-| Codex | The plugin declares no hook there; the check inside the skill still runs |
+| Codex | The plugin declares no hook for Codex, and what Codex does with the one for Claude Code is not tested. The check inside the skill runs in any case |
 
 Thresholds and rules: [refs/context-budget.md](refs/context-budget.md).
 
@@ -114,7 +114,7 @@ Session state and status are saved. The skill then offers one **Next Up** per `r
 
 | After | Next Up |
 |-------|---------|
-| `--intake` | Nothing to build yet when the idea waits for the next slice or stays in the docs. **rr-planner** when the slice was frozen again. Otherwise **rr-builder** `--feature` or `--adhoc` |
+| `--intake` | It depends on where the idea went: nothing to build yet, a slice freeze, **rr-planner** when the slice has no tasks or they have to be compared again, or **rr-builder** `--feature` / `--adhoc` for one task ([intake-absorb.md](refs/intake-absorb.md) § Next Up) |
 | Writing the docs | Research, challenge, or whatever raises the odds most. Passing the smell checks alone never leads to a freeze offer |
 | Challenge clear or risk accepted, with auto-reflection, red flags and Discover reopen checked | Slice freeze ([cascade.md](refs/cascade.md), [execute-handoff.md](refs/execute-handoff.md)) |
 | A hard context budget | `--optimize` |

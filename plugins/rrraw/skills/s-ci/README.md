@@ -13,7 +13,7 @@ Shipping should work the same way on GitHub and GitLab. This skill detects the f
 - Has CLI helpers for pipelines and reviews
 - **`--merge` / `--smerge` / `--pull` / `--merge-pull` / `--smerge-pull`**: merge a PR/MR and pull the target. The forge skills own the details. This is not **`--pull-dependabot`**
 - **`--fix --sonar`**: lists Sonar issues with a script and fixes them. For a PR it also commits, pushes and waits until CI is clean
-- **`--pull-dependabot`**: merges `origin/dependabot/**` in one batch and verifies the result
+- **`--pull-dependabot`**: merges the `origin/dependabot/**` branches one by one, verifies after each and deletes the merged remote branch
 
 It may commit and push when it creates or updates a PR/MR, and for Sonar fixes on a PR. When you name an `owner/repo`, the forge **target** can differ from the origin of the current folder.
 
@@ -86,8 +86,7 @@ After an issue or a ship it reports the URL and invents no further forge command
 - **Invoke:** Manual or by path (`disable-model-invocation: true`), and so are the forge, publish and deploy skills
 - **CLI:** JSON output, see [scripts/README.md](scripts/README.md) and the fixed command list in [SCRIPTS-SPEC.md](SCRIPTS-SPEC.md). Issues are created with the `gh`/`glab` commands that the forge skills list. `sonar-list-issues` needs `sonarqube-cli` on PATH
 - **Disk:** Files it writes go under **`.ai/ci/`** only, for example `debug-pipeline --save-log` → `.ai/ci/job-<id>.log`, or `pr-mr-title.txt` / `pr-mr-body.md` from `--draft`
-- **Paths:** Relative to the plugin root, without `..`, in skill and ref markdown
-- **Maintenance:** Fix only audit ids that FAIL when polishing. A new kind of issue work is a redesign and needs a new audit
+- **Maintenance:** When polishing, change only what the audit marks FAIL. Extending what the skill does with forge issues is a redesign and needs a new audit
 
 ## Notes
 

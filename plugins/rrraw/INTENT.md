@@ -43,7 +43,7 @@ Refs call the What phase "Plan" and the Why phase "Discover". Side path: the `s-
 - **Goal over artifact ceremony** — docs/code serve revenue and cheap change; section coverage is not done
 - **Layered scrutiny** — auto-reflection → smells → `--challenge` (standard) → `--challenge deep`; smell-clean ≠ challenged
 - **Backward-chain** — when the current level cannot support the real goal given parents, challenge **upstream** (Discover: MRD↔ES, BRD↔MRD; Plan: Plan→Discover reopen) — do not bury as HOLD
-- **Decide late, on record** — ask a person only what is due at this horizon and expensive to reverse; everything else runs on a recorded default
+- **Decide late, on record** — ask a person only what is due at this horizon and expensive to reverse; every other decision runs on a recorded default
 - **Structure before look** — UI flows, screens and states are planned before they are built; token values wait for one task before go-live
 - **Not checked is not passed** — a check that could not run is reported as a gap that a person closes or accepts
 
@@ -61,7 +61,7 @@ Status-first (summary `docs/rr/status.yaml` → area `_state/status.yaml` + sess
 
 ### Clarify
 
-AskQuestion for product judgment, decisions due now, binding holds, entry-gate fail, and **risk acceptance** — not for “which ceremony step next.” Cap `questions_per_cycle`. Assumption auto-close: one plausible alternative → skill may close with recorded reasoning; two+ peers → AskQuestion required.
+AskQuestion for product judgment, decisions due now, binding holds, entry-gate fail, and **risk acceptance** — not for “which ceremony step next.” Cap `questions_per_cycle`. Assumption auto-close: one plausible alternative → skill may close with recorded reasoning; two+ peers → ask. That rule is for assumptions and challenge findings; design decisions follow the horizon rule.
 
 ### Output
 
@@ -82,7 +82,7 @@ Facts that regenerate shared law + skill Specs:
 - Process-ownership UX SoT = this file’s **UX**; do not restate essay in plugin README or skill READMEs
 - When to ask, and the decision backlog SoT: `refs/planning/decision-horizons.md`
 - File layout SoT: `refs/planning/output-formats.md`; directories are named by artifact, not by skill
-- Plan gate SoT: `skills/rr-builder/refs/slice-pipeline.md` — rr-builder plans nothing and builds only on tasks cut from the slice as it is now
+- Plan gate SoT: `skills/rr-builder/refs/slice-pipeline.md` — rr-builder cuts and details no tasks, and a slice run builds only on tasks cut from the slice as it is now
 - What a run may retry by itself SoT: `skills/rr-builder/refs/run-ledger.md`
 - `s-tester` and `s-test-endless` are side paths — out of challenge-layer scope unless later smell reuse
 - Runtime gaps are named in `README.md` § Runtime differences, never hidden

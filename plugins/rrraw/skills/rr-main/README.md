@@ -75,7 +75,7 @@ It stops after the answer and any suggestions. When you accept a handoff, the ot
 - **Invoke:** Manual `@rr-main` / slash (`disable-model-invocation: true`)
 - **Gates:** Confirm before any other skill starts, `rr-requirements`, `rr-planner`, `rr-builder` and `s-ci` included; situate never changes anything
 - **Paths:** Relative to the plugin root, without `..`, in skill and ref markdown
-- **Catalog:** Lists only skills from `skills[]` in `plugin.json`
+- **Catalog:** Lists only skills from `skills[]` in `plugin.json`, and `humanizer:humanizer` from the plugin it depends on
 - **Maintenance:** Fix only audit ids that FAIL, and keep the outcome of the skill as it is
 
 ## Notes

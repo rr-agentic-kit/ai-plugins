@@ -45,7 +45,7 @@ Flags become one payload per `refs/input-resolution.md`, which also has the tabl
 
 ### Clarify
 
-When the main action is unclear, it asks once. Conflicting flags stop the run with an error. It never picks a second action by itself.
+When the main action is unclear, it asks once, as text when there is no question tool. Conflicting flags stop the run with an error. It never picks a second action by itself.
 
 ### Output
 

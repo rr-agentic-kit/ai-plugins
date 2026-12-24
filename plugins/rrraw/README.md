@@ -33,7 +33,7 @@ flowchart LR
   B -.->|feedback, failed checks| H
 ```
 
-A question that comes up in the wrong phase waits in `docs/rr/decisions.yaml` with a proposed default, a due point and the person who decides.
+A question that comes up in the wrong phase waits in `docs/rr/decisions.yaml` with a proposed default, a due point, and who or what decides.
 
 ### Where files go
 
@@ -116,12 +116,13 @@ Change context (review scope and blast radius, refactor call sites and seeds, im
 
 ## Upgrading from 0.3
 
-Four things break. Update the plugin, migrate the layout, then go on with your slice.
+Five things break. Update the plugin, migrate the layout, then go on with your slice.
 
 1. **`rr-planner` is a different skill now.** The skill of that name became `rr-requirements`. Use `rr-requirements` for `--prd`, `--change`, `--freeze-slice`, `--research`, `--challenge`, `--optimize`, `--setup` and `--resume`; the new `rr-planner` does not know these flags. `--intake` exists in both: `rr-requirements --intake` updates the docs only, as before, and `rr-planner --intake` goes on to a planned task.
-2. **`docs/rr/` has a new layout.** `discovery/` became `business/`, `plan/` is split into `requirements/` and `solution/`, `execute-slice.yaml` is now `slices/{slice_id}/slice.yaml`, `rrr-status.yaml` is `status.yaml`, and parked ideas are in `inbox/`. See [Migrate `docs/rr/`](#migrate-docsrr).
-3. **Planning flags moved out of `rr-builder`.** `rr-builder --prepare` and `rr-builder --intake` print the new `rr-planner` command and stop.
-4. **Slices planned with 0.3 need `rr-planner --prepare` once.** `rr-builder` refuses a plan that does not record what it was cut from. The planner compares the tasks with the slice, keeps work that has started, and records it.
+2. **`docs/rr/` has a new layout.** `discovery/` became `business/`, `plan/` is split into `requirements/` and `solution/`, `execute-slice.yaml` is now `slices/{slice_id}/slice.yaml`, `rrr-status.yaml` is `status.yaml`, and parked ideas are in `inbox/`. Status, session, item and ledger files moved into the `_state/` folder of their directory. New slice reports are `slices/{slice_id}/validate.md`; an old `tasks/{slice_id}/slice-validate.md` stays and still counts. See [Migrate `docs/rr/`](#migrate-docsrr).
+3. **Planning flags moved out of `rr-builder`.** `rr-builder --prepare` and `rr-builder --intake` print the new `rr-planner` command and stop. `rr-planner --intake` ends with a planned task, where the old flag went on to code: run `rr-builder --feature --task <id>` after it.
+4. **`rr-builder` no longer cuts a slice into tasks.** For a frozen slice without tasks, run `rr-planner` first. Until then `rr-builder` stops and says so.
+5. **Slices planned with 0.3 need `rr-planner --prepare` once.** `rr-builder` refuses a plan that does not record what it was cut from. The planner compares the tasks with the slice, keeps work that has started, and records it.
 
 Task files, frozen slices and Effort points from 0.3 stay valid. A slice without the new fields, or a feature with points, gives a warning. The planner lists task files in the old format as not checked.
 
@@ -137,7 +138,7 @@ sh <plugin>/scripts/validate_planning.sh --migrate-layout --repo-root .
 - No file is overwritten or deleted. When two files want the same place, both stay where they are and the output names the reason. Settle it and run the command again.
 - `docs/rr/tasks/` is not touched.
 - Links in your own docs that point to the old folders are not rewritten. Fix them by hand.
-- `--migrate-layout` only moves files. `--setup` also refreshes `docs/rr/agent.plan.md`, which in a 0.3 project still sends agents to the old `rr-planner`.
+- `--migrate-layout` moves files and corrects the paths inside a moved `session-state.json`, nothing else. `--setup` also refreshes `docs/rr/agent.plan.md`, which in a 0.3 project still sends agents to the old `rr-planner`.
 
 [`refs/planning/setup.md`](refs/planning/setup.md) lists the older layouts it recognizes and every kind of conflict.
 
@@ -167,7 +168,7 @@ The skills are the same in every runtime. These parts are not:
 
 | Part | Claude Code | Cursor | Codex | Antigravity |
 |------|-------------|--------|-------|-------------|
-| Note when a planning doc gets too long | After an edit, and when the prompt names `rr-requirements` or `rr-planner` | The same | No hook; the skills still measure | Only when the prompt names one of the two skills |
+| Note when a doc in `requirements/` or `solution/` gets too long | After an edit, and when the prompt names `rr-requirements` or `rr-planner` | The same, but Cursor may ignore the note after an edit | None declared, not tested; the skills still measure | Only when the prompt names one of the two skills |
 | `humanizer` installed with the plugin | Yes | By hand | By hand | By hand |
 
 **Checking a UI in a browser.** `rr-builder`, `s-ux` and `s-review` check a UI by using it, which needs a browser tool in the session. As far as we know, Codex CLI, the Cursor CLI agent, Antigravity CLI and headless Claude Code (`claude -p`) have none of their own. A browser MCP server, a browser extension or the project's own Playwright closes the gap, and the skills look for these first. They never install a browser. Without one:
@@ -185,7 +186,8 @@ The skills are the same in every runtime. These parts are not:
 | The four-phase flow has not been run from end to end on a real product. The scripts are tested. Some skill flows were walked through on demo projects, others not at all | One slice went from `rr-discovery` to delivered in a real project, and what it showed is fixed |
 | No browser walkthrough in the four command-line runtimes above | Each has a documented browser setup with which a UI task passed, or a confirmed statement that it cannot have one |
 | Detection of the optional UI skills has not been tried in any runtime | `s-ux` found an installed one, and reported a missing one, in each runtime |
-| No note about long planning docs after an edit in Antigravity, and none at all in Codex | The runtime offers a hook that can add text after an edit, and the plugin uses it |
+| The note about long docs is missing after an edit in Antigravity, uncertain after an edit in Cursor, and not tested in Codex, which may load the hook file for Claude Code by itself | It was tried in each runtime, and the plugin declares a hook wherever the runtime can show the note |
+| No runtime runs the `git_branch_guard` script, which would refuse commits on `main` and `master`. The `s-git` docs say it is active; only the skill itself steers away from these branches | The hook manifests run it, or the docs stop promising it |
 
 ## Manifests
 

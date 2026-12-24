@@ -4,7 +4,7 @@ Reviews a change in up to four lanes for **rr-builder**: code, test, security an
 
 ## Why
 
-The code, test, security and UX lanes need one skill that writes the brief, splits large changes, challenges the findings and merges the results. It holds no scripts for posting to the forge. It is done when the report is written: in the task folder when the builder runs it for a task, otherwise as `report.md` in the scratch folder.
+The code, test, security and UX lanes need one skill that writes the brief, splits large changes, challenges the findings and merges the results. It holds no scripts for posting to the forge. It is done when the review, or its loop, has ended and the report is written: in the task folder when the builder runs it for a task, otherwise as `report.md` in the scratch folder.
 
 ## What
 
@@ -77,5 +77,5 @@ Files with fixed names in one flat scratch folder (`refs/artifacts.md`). In a lo
 - Scratch: `.ai/review/<runId>/` (`runId` = `yyyymmdd-NN` local)
 - Report of a builder run: `docs/rr/tasks/{slice_id}/{NNNN}-{step}.review.md`
 - Report otherwise: `.ai/review/<runId>/report.md`
-- Flag surface under **rr-builder** `--review`: `[--code] [--test] [--security] [--ux] [--all] [--fix | --ci] [--endless] [--max-epochs <n>] [--scope MR|PR|all|full] [--base <branch>] [paths…]`. For a report only: `--review` without `--fix`.
+- Flag surface under **rr-builder** `--review`: `[--code] [--test] [--security] [--ux] [--all] [--fix | --ci] [--endless] [--max-epochs <n>] [--commit] [--auto|--manual] [--scope MR|PR|all|full] [--base <branch>] [paths…]`. For a report only: `--review` without `--fix`. `--base` does not combine with `--ci` or `--scope all`.
 - Helpers: `scripts/chunk_scope.py`, `scripts/render_review_report.py` (see `scripts/README.md`); scope and blast radius come from **s-git** `scripts/change_context.py` (needs code-review-graph; installed only after the user confirms)

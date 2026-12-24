@@ -49,8 +49,8 @@ def _anchors(path: Path) -> frozenset[str]:
     return frozenset(anchors)
 
 
-def broken_links(source: Path) -> list[str]:
-    """Return ``line -> link`` for each link without a target."""
+def broken_links(source: Path, root: Path) -> list[str]:
+    """Return ``line -> link`` for each link without a target inside ``root``."""
     broken = []
     for number, line in _prose_lines(source.read_text(encoding="utf-8")):
         # A link text may hold code marks; a link inside code marks is an example.
@@ -63,7 +63,8 @@ def broken_links(source: Path) -> list[str]:
             missing_anchor = (
                 anchor and target.suffix == ".md" and target.is_file()
             ) and anchor not in _anchors(target)
-            if not target.exists() or missing_anchor:
+            outside = not target.is_relative_to(root)
+            if outside or not target.exists() or missing_anchor:
                 broken.append(f"{number} -> {link}")
     return broken
 
@@ -75,7 +76,7 @@ def test_links_in_plugin_markdown_resolve():
     assert [
         f"{source.relative_to(PLUGIN)}:{link}"
         for source in sources
-        for link in broken_links(source)
+        for link in broken_links(source, PLUGIN)
     ] == []
 
 
@@ -84,16 +85,21 @@ def test_links_in_plugin_markdown_resolve():
     [
         ("[a](other.md#second-part)", []),
         ("[a](#own-part)", []),
+        ("[a](#own-part-1)", []),
         ("[a](https://example.com/gone.md)", []),
         ("`[a](gone.md)`", []),
         ("[a](gone.md)", ["3 -> gone.md"]),
         ("[a](other.md#third)", ["3 -> other.md#third"]),
         ("[a](#gone)", ["3 -> #gone"]),
+        ("[a](../outside.md)", ["3 -> ../outside.md"]),
     ],
 )
 def test_broken_links_names_only_dead_targets(tmp_path, line, expected):
-    page = tmp_path / "page.md"
-    (tmp_path / "other.md").write_text("# Other\n\n## Second `part`\n")
-    page.write_text(f"# Own part\n\n{line}\n\n```\n[b](gone.md)\n```\n")
+    root = tmp_path.resolve() / "plugin"
+    root.mkdir()
+    (tmp_path / "outside.md").write_text("# Not in the install\n")
+    (root / "other.md").write_text("# Other\n\n## Second `part`\n")
+    page = root / "page.md"
+    page.write_text(f"# Own part\n\n{line}\n\n```\n[b](gone.md)\n```\n\n# Own part\n")
 
-    assert broken_links(page) == expected
+    assert broken_links(page, root) == expected
