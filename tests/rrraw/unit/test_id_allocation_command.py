@@ -64,13 +64,15 @@ def _ref(root: Path, name: str) -> None:
     _git(root, "update-ref", name, _git(root, "commit-tree", "-m", "x", tree))
 
 
-def _commit_elsewhere(root: Path, name: str) -> None:
+def _commit_elsewhere(
+    root: Path, name: str, ref: str = "refs/heads/plan-of-the-slice"
+) -> None:
     """Commit one file on a branch without a task id, and leave that branch."""
     _write(root, name)
     _git(root, "add", "--force", "--", _TASKS)
     tree = _git(root, "write-tree")
     commit = _git(root, "commit-tree", "-m", "x", tree)
-    _git(root, "update-ref", "refs/heads/plan-of-the-slice", commit)
+    _git(root, "update-ref", ref, commit)
     _git(root, "rm", "-r", "-q", "--force", "--", _TASKS)
 
 
@@ -110,10 +112,11 @@ def test_task_branches_that_are_not_merged(repo: Path, ref: str, expected: str):
     assert _next_id(repo) == expected
 
 
-def test_task_file_that_is_only_on_another_branch(repo: Path):
-    _commit_elsewhere(repo, "slice-001/0006.md")
+@pytest.mark.parametrize("ref", ["refs/heads/plan", "refs/remotes/origin/plan"])
+def test_task_file_that_is_only_on_another_branch(repo: Path, ref: str):
+    _commit_elsewhere(repo, "slice-001/0010.md", ref)
     assert not (repo / _TASKS).exists()
-    assert _next_id(repo) == "7\n"
+    assert _next_id(repo) == "11\n"
 
 
 def test_sidecar_that_is_only_on_another_branch(repo: Path):
@@ -123,6 +126,7 @@ def test_sidecar_that_is_only_on_another_branch(repo: Path):
 
 def test_folder_without_planning_files(repo: Path):
     tasks = ".ai/tasks"
+    _commit_elsewhere(repo, "slice-001/0020.md")
     _write(repo, "registry.yaml", "next_id: 9\n")
     _write(repo, "registry.yaml", "next_id: 3\n", tasks)
     assert _next_id(repo, tasks) == "3\n"
