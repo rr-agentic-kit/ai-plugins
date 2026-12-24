@@ -124,8 +124,20 @@ def _read_item(item: str) -> _Section:
     return _Section(path.resolve(), anchor, start.line, last, text)
 
 
+def _is_inside(inner: _Section, outer: _Section) -> bool:
+    return (
+        inner.path == outer.path
+        and outer.first <= inner.first
+        and inner.last <= outer.last
+    )
+
+
 def _read_items(items: Sequence[str]) -> list[_Section]:
-    """Resolve every item, each range of lines once. PackError names all that fail."""
+    """Resolve every item. PackError names all that fail.
+
+    An item that lies inside another one is left out. Sections nest, so two items
+    never overlap in part.
+    """
     sections: dict[tuple[Path, int, int], _Section] = {}
     problems: list[str] = []
     for item in items:
@@ -138,7 +150,12 @@ def _read_items(items: Sequence[str]) -> list[_Section]:
             sections.setdefault(key, section)
     if problems:
         raise PackError("\n".join(problems))
-    return list(sections.values())
+    found = list(sections.values())
+    return [
+        section
+        for section in found
+        if not any(o is not section and _is_inside(section, o) for o in found)
+    ]
 
 
 def measure_pack(items: Sequence[str]) -> dict[str, Any]:

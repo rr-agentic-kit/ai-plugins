@@ -11,6 +11,7 @@ from typing import Any
 
 from . import HARD_THRESHOLD, SOFT_THRESHOLD
 from .constants import AREA_NAMES, is_plan_markdown
+from .tokenize import TokenizerError
 
 MeasureFileFn = Callable[[Path], list[dict[str, Any]]]
 MeasurePlanDirFn = Callable[[Path], list[dict[str, Any]]]
@@ -280,7 +281,7 @@ def run_hook(
         else:
             files = plan_fn(action.path)
             hook_event = "UserPromptSubmit" if runtime == "claude" else None
-    except OSError:
+    except OSError, TokenizerError:
         return _silent(runtime)
 
     message = attention_message(files)

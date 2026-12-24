@@ -1,7 +1,8 @@
 """argparse CLI for context_budget --file / --plan-dir / --pack / --hook.
 
 Exit 1 says one thing: measured, and over the hard threshold. What could not be
-measured ends with exit 2, a message on stderr and nothing on stdout.
+measured ends with exit 2, a message on stderr and nothing on stdout. ``--file``
+with a file that is not markdown measures nothing and prints an empty list.
 """
 
 from __future__ import annotations
@@ -128,7 +129,7 @@ def run_hook_mode(runtime: str) -> int:
 
     try:
         stdin_text = sys.stdin.read()
-    except OSError:
+    except OSError, UnicodeDecodeError:
         return 0
     try:
         with contextlib.redirect_stderr(io.StringIO()):

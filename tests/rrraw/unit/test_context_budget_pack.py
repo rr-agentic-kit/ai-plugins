@@ -217,6 +217,25 @@ def test_same_item_counts_once(docs: Path, capsys: pytest.CaptureFixture[str]):
     assert _pack(capsys, *again) == once
 
 
+@pytest.mark.parametrize("order", [1, -1])
+def test_section_inside_another_item_counts_once(
+    docs: Path, capsys: pytest.CaptureFixture[str], order: int
+):
+    inside = ["architecture.md#rejections", "architecture.md#adr-3"][::order]
+    assert _pack(capsys, *inside) == _pack(capsys, "architecture.md#adr-3")
+    whole = _pack(capsys, "architecture.md")
+    assert _pack(capsys, *["architecture.md", *inside][::order]) == whole
+
+
+def test_same_lines_of_another_file_count_too(
+    docs: Path, capsys: pytest.CaptureFixture[str]
+):
+    (docs / "copy.md").write_text(ARCHITECTURE, encoding="utf-8")
+    one = _pack(capsys, "architecture.md#adr-3")["tokens"]
+    both = _pack(capsys, "architecture.md#adr-3", "copy.md#adr-3")
+    assert both["tokens"] == 2 * one
+
+
 # --- not measured
 
 
@@ -274,10 +293,10 @@ def test_working_directory_that_is_gone_is_no_verdict(
     assert _error(capsys, "--file", "a.md") == "context_budget: gone\n"
 
 
-def _hook(monkeypatch: pytest.MonkeyPatch, path: Path) -> int:
+def _hook(monkeypatch: pytest.MonkeyPatch, path: Path, runtime: str = "claude") -> int:
     stdin = io.StringIO(json.dumps({"file_path": str(path)}))
     monkeypatch.setattr(sys, "stdin", stdin)
-    return main(["--hook", "--runtime", "claude"])
+    return main(["--hook", "--runtime", runtime])
 
 
 def _plan_doc(docs: Path) -> Path:
@@ -286,15 +305,29 @@ def _plan_doc(docs: Path) -> Path:
     return path
 
 
+@pytest.mark.parametrize(
+    ("runtime", "silent"), [("claude", ""), ("cursor", ""), ("antigravity", "{}\n")]
+)
 def test_hook_is_silent_without_a_tokenizer(
     docs: Path,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
     offline: None,
+    runtime: str,
+    silent: str,
 ):
     path = _plan_doc(docs)
     path.write_text("text\n", encoding="utf-8")
-    assert _hook(monkeypatch, path) == 0
+    assert _hook(monkeypatch, path, runtime) == 0
+    assert capsys.readouterr() == (silent, "")
+
+
+def test_hook_is_silent_about_input_that_is_not_utf8(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    stdin = io.TextIOWrapper(io.BytesIO(b"\xe9"), encoding="utf-8")
+    monkeypatch.setattr(sys, "stdin", stdin)
+    assert main(["--hook", "--runtime", "claude"]) == 0
     assert capsys.readouterr() == ("", "")
 
 
@@ -327,7 +360,7 @@ def test_launcher_passes_items_and_exit_code(docs: Path):
             check=False,
         )
 
-    measured = run("architecture.md", "architecture.md#deferred")
+    measured = run("architecture.md#adr-3", "architecture.md#deferred")
     assert measured.returncode == 0
     assert len(json.loads(measured.stdout)["files"]) == 2
     missing = run("architecture.md#nowhere")
