@@ -28,7 +28,7 @@ Every phase gets the pack, except `pr_validate`.
    sh scripts/context_budget.sh --pack docs/rr/slices/{slice_id}/brief.md {artifact_root}/{NNNN}.md {path}#{anchor} …
    ```
 
-   It counts all items together: `tier` is `soft` from 5000 tokens, `hard` from 8000. Done: exit code and JSON read, and § Verdict applied.
+   It takes only files inside the folder it runs in, and counts all items together: `tier` is `soft` from 5000 tokens, `hard` from 8000. Done: exit code and JSON read, and § Verdict applied.
 3. **trim** — `soft` or `hard` → move sections to the on-demand list, in this order, until it is `ok`: ADR and delta sections, which the brief sums up; then sections of `ux-flow.md` other than the task's `eac-…`. Never the brief, the task or its `eac-…`. Measure again. Done: `ok`, or nothing left to trim.
 4. **hand over** — Pass each item with its `lines`, and the on-demand list, to every executor (`pack` and `on_demand` in the templates). It reads these ranges, not the files around them. An inline stage does the same. Done: both lists are in the prompt.
 

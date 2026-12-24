@@ -11,7 +11,7 @@ from typing import Any
 from .constants import tier_for
 from .tokenize import count_tokens
 
-_HEADING_RE = re.compile(r" {0,3}(?P<marks>#{1,6})(?:[ \t]+(?P<title>.*))?")
+_HEADING_RE = re.compile(r" {0,3}(?P<marks>#{1,6})(?:[ \t](?P<title>.*))?")
 _LIST_MARK = r"\s*(?:[-*+]|\d{1,9}[.)])\s+"
 _FENCE_RE = re.compile(r"(?:" + _LIST_MARK + r"|\s*)(?P<mark>`{3,}(?=[^`]*$)|~{3,}).*")
 # HTML in which markdown does not count, up to its end mark.
@@ -23,8 +23,8 @@ _RAW_TAG_RE = re.compile(
 _COMMENT_END_RE = re.compile(r"-->")
 _RAW_TAG_END_RE = re.compile(r"</(?:pre|script|style|textarea)>", re.IGNORECASE)
 _LINK_RE = re.compile(r"!?\[([^\[\]]*)\]\((?:[^()]++|\([^()]*\))*+\)")
-# "ADR-3 Hosted", "ADR-3: Hosted", "eac-pay: pays"; not "ADR-3.1", "Pre-launch list".
-_ID_RE = re.compile(r"\w+(?:-\w+)*-(?:\d+(?=:|\s|$)|\w+(?=:|\s+[-\u2013\u2014]\s))")
+_ID_RE = re.compile(r"\w+(?:-\w+)+")
+_AFTER_ID_RE = re.compile(r":|\s+[-\u2013\u2014]\s")
 _NOT_IN_SLUG_RE = re.compile(r"[^\w\- ]")
 _FRONTMATTER_MARK = "---"
 
@@ -64,9 +64,20 @@ def _slug(title: str) -> str:
 
 
 def _id(title: str) -> str:
-    """The id a heading starts with, "" without one."""
-    found = _ID_RE.match(re.sub("[`*]", "", _LINK_RE.sub(r"\1", title)))
-    return found[0].lower() if found else ""
+    """The id a heading starts with, "" without one.
+
+    "ADR-3 Hosted", "ADR-3: Hosted" and "eac-pay: pays" have one. "ADR-3.1" and
+    "Pre-launch list" have none.
+    """
+    title = re.sub("[`*]", "", _LINK_RE.sub(r"\1", title))
+    found = _ID_RE.match(title)
+    if not found:
+        return ""
+    rest = title[found.end() :]
+    numbered = found[0].rpartition("-")[2].isdecimal()
+    if _AFTER_ID_RE.match(rest) or (numbered and (not rest or rest[0].isspace())):
+        return found[0].lower()
+    return ""
 
 
 def _frontmatter_end(lines: Sequence[str]) -> int:
@@ -123,6 +134,14 @@ def _find(headings: Sequence[_Heading], anchor: str) -> _Heading:
     return found[0]
 
 
+def _inside(path: Path) -> Path:
+    """The real path. PackError: it leads out of the folder the pack is measured in."""
+    real = path.resolve()
+    if not real.is_relative_to(Path.cwd().resolve()):
+        raise PackError("outside the working folder")
+    return real
+
+
 def _read(path: Path) -> str:
     if not path.is_file():
         raise PackError("not a file")
@@ -135,13 +154,13 @@ def _read(path: Path) -> str:
 
 def _read_item(item: str) -> _Section:
     """Resolve ``path`` or ``path#anchor``. PackError: it cannot be measured."""
-    whole = Path(item)
+    whole = _inside(Path(item))
     if whole.is_file() or "#" not in item:
         text = _read(whole)
         last = len(text.split("\n")) - text.endswith("\n")
-        return _Section(whole.resolve(), None, 1, last, text)
+        return _Section(whole, None, 1, last, text)
     name, anchor = item.rsplit("#", 1)
-    path = Path(name)
+    path = _inside(Path(name))
     # Only "\n" ends a line here, as in the tools that read a range of lines.
     lines = _read(path).split("\n")
     headings = list(_headings(lines))
@@ -149,7 +168,7 @@ def _read_item(item: str) -> _Section:
     after = (h.line for h in headings if h.line > start.line and h.level <= start.level)
     last = next(after, len(lines) + (lines[-1] != "")) - 1
     text = "\n".join(lines[start.line - 1 : last])
-    return _Section(path.resolve(), anchor, start.line, last, text)
+    return _Section(path, anchor, start.line, last, text)
 
 
 def _is_inside(inner: _Section, outer: _Section) -> bool:

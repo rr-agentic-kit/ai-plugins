@@ -379,6 +379,19 @@ def test_every_item_that_fails_is_named(docs: Path, capsys: pytest.CaptureFixtur
     assert lines[-1].startswith("context_budget: latin.md: cannot read: 'utf-8'")
 
 
+def test_item_outside_the_working_folder_is_not_measured(
+    docs: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    project = docs / "project"
+    project.mkdir()
+    (project / "link.md").symlink_to(docs / "architecture.md")
+    monkeypatch.chdir(project)
+    items = ["../architecture.md", "../architecture.md#adrs", "link.md", "../gone.md"]
+    assert _error(capsys, "--pack", *items).splitlines() == [
+        f"context_budget: {item}: outside the working folder" for item in items
+    ]
+
+
 def test_item_without_read_permission_is_named(
     docs: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ):
