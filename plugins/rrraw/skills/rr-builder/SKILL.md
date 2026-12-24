@@ -86,11 +86,11 @@ TodoWrite `merge: false` with ids `resolve`, `mode`, `load`, `execute` when the 
 
 ## Specialist skills (manual @s-* or parent Read)
 
-Lane → path mapping SoT: [refs/routing.md](refs/routing.md) **Handoff load table** (carries each lane's stop notes). Seven specialist skills — s-coder, s-tester, s-security, s-review, s-refactor, s-ux, s-test-endless — are listed in `plugin.json` for user `@s-*` invoke. **rr-builder** path-loads them via explicit `Read` during orchestrate/handoff; agents must not auto-select.
+Lane → path mapping SoT: [refs/routing.md](refs/routing.md) **Handoff load table** (carries each lane's stop notes). Seven specialist skills — s-coder, s-tester, s-security, s-review, s-refactor, s-ux, s-test-endless — are listed in `plugin.json` for user `@s-*` invoke. **rr-builder** path-loads them via explicit `Read` during orchestrate/handoff; agents must not auto-select, except **s-coder** and **s-tester**.
 
 **Path pattern:** `skills/s-<lane>/SKILL.md` (e.g. `skills/s-coder/SKILL.md`).
 
-All `s-*` skills except **s-git** set `disable-model-invocation: true` (manual user invoke or explicit parent `Read` only). **s-git** is model-invocable for local merge/catch-up, conflict fix, and clean-merged-locals work.
+All `s-*` skills except **s-git**, **s-coder**, and **s-tester** set `disable-model-invocation: true` (manual user invoke or explicit parent `Read` only). **s-git** is model-invocable for local merge/catch-up, conflict fix, and clean-merged-locals work; **s-coder** and **s-tester** for production-code and test work.
 
 ## Shared refs
 
