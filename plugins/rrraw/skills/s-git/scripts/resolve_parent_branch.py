@@ -105,13 +105,6 @@ def _branch_upstream_short(repo: Path, branch_short: str) -> str | None:
     return short
 
 
-def _head_upstream_short(repo: Path) -> str | None:
-    current = _short_branch_name(repo)
-    if not current:
-        return None
-    return _branch_upstream_short(repo, current)
-
-
 def _default_base_short(repo: Path) -> str | None:
     for name in ("master", "main"):
         if _ref_exists(repo, f"refs/remotes/origin/{name}"):
@@ -273,7 +266,7 @@ def resolve_parent(
     return out, None, ""
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Resolve merge parent branch tip")
     parser.add_argument(
         "--repo",
@@ -293,12 +286,25 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Resolve parent as if this local branch were HEAD (default: current branch)",
     )
-    args = parser.parse_args(argv)
+    return parser
 
+
+def _remediation_for(err: str) -> str:
+    if err == "no_parent":
+        return "Set branch upstream or pass --target <ref>."
+    if err == "no_branch":
+        return "Pass an existing local branch name to --branch."
+    return (
+        "Pass --target <branch>, or set upstream on HEAD, "
+        "or ensure main/master exists."
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
     repo = (args.repo or Path.cwd()).resolve()
     if _run(repo, "rev-parse", "--show-toplevel").returncode != 0:
         return _fail("not_repo", f"not a git repository: {repo}")
-
     if args.target is not None and not str(args.target).strip():
         return _fail("bad_target", "empty --target")
     if args.branch is not None and not str(args.branch).strip():
@@ -308,16 +314,7 @@ def main(argv: list[str] | None = None) -> int:
         repo, args.target, args.branch.strip() if args.branch else None
     )
     if err:
-        remediation = (
-            "Pass --target <branch>, or set upstream on HEAD, "
-            "or ensure main/master exists."
-        )
-        if err == "no_parent":
-            remediation = "Set branch upstream or pass --target <ref>."
-        if err == "no_branch":
-            remediation = "Pass an existing local branch name to --branch."
-        return _fail(err, message, remediation)
-
+        return _fail(err, message, _remediation_for(err))
     assert payload is not None
     _emit(**payload)
     return 0

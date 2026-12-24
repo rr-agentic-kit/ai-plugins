@@ -225,6 +225,40 @@ def _parse_inline_body_block(
     return index
 
 
+def _parse_list_meta_entry(
+    lines: list[str],
+    index: int,
+    item_id: str,
+    issues: list[Issue],
+    *,
+    migrate: bool,
+) -> tuple[dict[str, str], int]:
+    if not migrate:
+        issues.append(
+            Issue.error(
+                "STALE_FORMAT",
+                "list-meta (- **Key:**) is stale; run validate_planning.sh --rewrite",
+                item_id,
+            )
+        )
+    return _parse_list_meta_block(lines, index, item_id, issues, migrate=migrate)
+
+
+def _parse_inline_meta_entry(
+    lines: list[str],
+    index: int,
+    item_id: str,
+    issues: list[Issue],
+    *,
+    migrate: bool,
+) -> tuple[dict[str, str], int]:
+    meta, meta_errors = parse_inline_meta_line(lines[index])
+    _record_meta_errors(meta_errors, item_id, issues)
+    index = _skip_blanks(lines, index + 1)
+    index = _parse_inline_body_block(lines, index, item_id, issues, migrate=migrate)
+    return meta, index
+
+
 def _parse_item_metadata(
     lines: list[str],
     index: int,
@@ -236,33 +270,14 @@ def _parse_item_metadata(
     if index >= len(lines):
         issues.append(
             Issue.error(
-                "MALFORMED_META",
-                f"missing metadata line under {item_id}",
-                item_id,
+                "MALFORMED_META", f"missing metadata line under {item_id}", item_id
             )
         )
         return {}, index
     if LIST_META_RE.match(lines[index]):
-        if not migrate:
-            issues.append(
-                Issue.error(
-                    "STALE_FORMAT",
-                    "list-meta (- **Key:**) is stale; "
-                    "run validate_planning.sh --rewrite",
-                    item_id,
-                )
-            )
-        meta, index = _parse_list_meta_block(
-            lines, index, item_id, issues, migrate=migrate
-        )
-        return meta, index
+        return _parse_list_meta_entry(lines, index, item_id, issues, migrate=migrate)
     if INLINE_KEY_RE.match(lines[index].strip()) or META_SPLIT_RE.search(lines[index]):
-        meta, meta_errors = parse_inline_meta_line(lines[index])
-        _record_meta_errors(meta_errors, item_id, issues)
-        index += 1
-        index = _skip_blanks(lines, index)
-        index = _parse_inline_body_block(lines, index, item_id, issues, migrate=migrate)
-        return meta, index
+        return _parse_inline_meta_entry(lines, index, item_id, issues, migrate=migrate)
     issues.append(
         Issue.error(
             "MALFORMED_META",
@@ -329,43 +344,48 @@ def _yaml_meta_from_raw(
     return meta
 
 
-def parse_yaml_doc(text: str, source_file: str) -> tuple[list[Item], list[Issue]]:
-    issues: list[Issue] = []
+def _load_yaml_items_map(
+    text: str, source_file: str
+) -> tuple[dict[Any, Any] | None, list[Issue]]:
     try:
         data = yaml.safe_load(text)
     except yaml.YAMLError as exc:
-        return [], [Issue.error("INVALID_YAML", f"{source_file}: {exc}")]
+        return None, [Issue.error("INVALID_YAML", f"{source_file}: {exc}")]
     if data is None:
-        return [], []
+        return {}, []
     if not isinstance(data, dict):
-        return [], [Issue.error("INVALID_YAML", f"{source_file} must be a mapping")]
+        return None, [Issue.error("INVALID_YAML", f"{source_file} must be a mapping")]
     items_map = data.get("items")
     if items_map is None:
         items_map = {key: value for key, value in data.items() if ID_RE.match(str(key))}
     if not isinstance(items_map, dict):
-        return [], [Issue.error("INVALID_YAML", "items must be a mapping")]
+        return None, [Issue.error("INVALID_YAML", "items must be a mapping")]
+    return items_map, []
+
+
+def parse_yaml_doc(text: str, source_file: str) -> tuple[list[Item], list[Issue]]:
+    items_map, issues = _load_yaml_items_map(text, source_file)
+    if items_map is None:
+        return [], issues
     items: list[Item] = []
     for raw_id, raw in items_map.items():
         item_id = str(raw_id)
         if not isinstance(raw, dict):
             issues.append(
-                Issue.error(
-                    "INVALID_YAML",
-                    f"{item_id} must be a mapping",
-                    item_id,
-                )
+                Issue.error("INVALID_YAML", f"{item_id} must be a mapping", item_id)
             )
             continue
-        title = _yaml_scalar(raw.get("title", ""))
-        meta = _yaml_meta_from_raw(raw, item_id, issues)
         match = ID_RE.match(item_id)
-        prefix = match.group(1) if match else ""
-        if not prefix:
+        if not match:
             issues.append(
                 Issue.error("INVALID_ID", f"malformed id {item_id!r}", item_id)
             )
             continue
-        items.append(_item_from_meta(item_id, title, prefix, meta, source_file, issues))
+        title = _yaml_scalar(raw.get("title", ""))
+        meta = _yaml_meta_from_raw(raw, item_id, issues)
+        items.append(
+            _item_from_meta(item_id, title, match.group(1), meta, source_file, issues)
+        )
     return items, issues
 
 
@@ -457,37 +477,31 @@ def _optional_meta_value(meta: dict[str, str], key: str) -> str | None:
     return _null_or_value(meta[key]) if key in meta else None
 
 
-def _item_from_meta(
-    item_id: str,
-    title: str,
-    prefix: str,
-    meta: dict[str, str],
-    source_file: str,
-    issues: list[Issue],
-) -> Item:
-    doc = PREFIX_TO_DOC[prefix]
-    for key in REQUIRED_KEYS:
-        if key not in meta:
-            issues.append(
-                Issue.error("MISSING_KEY", f"missing required key {key}", item_id)
-            )
-    _validate_item_enums(item_id, meta, issues)
-    kind = meta.get("kind", "")
-    spec = meta.get("spec", "")
-    parent = _optional_meta_value(meta, "parent")
-    status = _optional_meta_value(meta, "status")
-    priority = _optional_meta_value(meta, "priority")
-    tag = _optional_meta_value(meta, "tag")
-    moscow = _optional_meta_value(meta, "moscow")
-    kano = _optional_meta_value(meta, "kano")
-    goal_type = _optional_meta_value(meta, "goal-type")
-    reach = _optional_meta_value(meta, "reach")
-    impact = _optional_meta_value(meta, "impact")
-    confidence = _optional_meta_value(meta, "confidence")
-    effort = _optional_meta_value(meta, "effort")
-    supersedes = _optional_meta_value(meta, "supersedes")
-    superseded_by = _optional_meta_value(meta, "superseded-by")
-    rationale = _optional_meta_value(meta, "rationale")
+_OPTIONAL_ITEM_FIELDS: tuple[tuple[str, str], ...] = (
+    ("parent", "parent"),
+    ("status", "status"),
+    ("priority", "priority"),
+    ("tag", "tag"),
+    ("moscow", "moscow"),
+    ("kano", "kano"),
+    ("goal_type", "goal-type"),
+    ("reach", "reach"),
+    ("impact", "impact"),
+    ("confidence", "confidence"),
+    ("effort", "effort"),
+    ("supersedes", "supersedes"),
+    ("superseded_by", "superseded-by"),
+    ("rationale", "rationale"),
+)
+
+
+def _extract_optional_fields(
+    item_id: str, meta: dict[str, str], issues: list[Issue]
+) -> dict[str, str | None]:
+    fields = {
+        attr: _optional_meta_value(meta, key) for attr, key in _OPTIONAL_ITEM_FIELDS
+    }
+    rationale = fields["rationale"]
     if rationale is not None and not RATIONALE_RE.match(rationale):
         issues.append(
             Issue.error(
@@ -496,30 +510,35 @@ def _item_from_meta(
                 item_id,
             )
         )
+    return fields
+
+
+def _item_from_meta(
+    item_id: str,
+    title: str,
+    prefix: str,
+    meta: dict[str, str],
+    source_file: str,
+    issues: list[Issue],
+) -> Item:
+    for key in REQUIRED_KEYS:
+        if key not in meta:
+            issues.append(
+                Issue.error("MISSING_KEY", f"missing required key {key}", item_id)
+            )
+    _validate_item_enums(item_id, meta, issues)
+    fields = _extract_optional_fields(item_id, meta, issues)
     return Item(
         id=item_id,
         title=title,
         prefix=prefix,
-        doc=doc,
-        parent=parent,
-        kind=kind,
-        spec=spec,
-        status=status,
-        priority=priority,
-        tag=tag,
-        goal_type=goal_type,
-        reach=reach,
-        impact=impact,
-        confidence=confidence,
-        effort=effort,
-        moscow=moscow,
-        kano=kano,
-        supersedes=supersedes,
-        superseded_by=superseded_by,
-        rationale=rationale,
+        doc=PREFIX_TO_DOC[prefix],
+        kind=meta.get("kind", ""),
+        spec=meta.get("spec", ""),
         source_file=source_file,
         raw_keys=set(meta),
         raw_meta=dict(meta),
+        **fields,
     )
 
 

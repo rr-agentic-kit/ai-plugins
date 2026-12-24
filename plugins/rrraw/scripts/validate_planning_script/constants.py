@@ -339,6 +339,7 @@ def matches_created_ts(value: str) -> bool:
 
 
 CREATED_TS_RE = _CREATED_DATE_RE
+DEFAULT_TRACK = "0.1"
 STUB_FRONTMATTER_KEYS = frozenset({"version", "traces_from"})
 SUMMARY_SECTION = "summary status.yaml"
 SETUP_SECTIONS: tuple[str, ...] = (

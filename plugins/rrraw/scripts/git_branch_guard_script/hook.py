@@ -89,48 +89,52 @@ def _silent(runtime: str) -> str | None:
     return "{}" if runtime == "antigravity" else None
 
 
+def _is_shell_tool(runtime: str, data: dict[str, Any]) -> bool:
+    tool_name = _extract_tool_name(data)
+    if runtime == "claude":
+        return tool_name in (None, "Bash")
+    if runtime == "antigravity":
+        return tool_name in (None, "run_command")
+    return True
+
+
+def _blocked_branch_and_subcommand(
+    data: dict[str, Any],
+    resolve_branch_fn: ResolveBranchFn | None,
+) -> tuple[str, str] | None:
+    command = _extract_command(data)
+    if not command:
+        return None
+    subcommand = find_blocked_subcommand(command)
+    if subcommand is None:
+        return None
+    cwd = _extract_cwd(data)
+    if not cwd:
+        return None
+    branch_fn = resolve_branch_fn or resolve_branch
+    branch = branch_fn(Path(cwd))
+    if branch is None or not is_protected_branch(branch):
+        return None
+    return branch, subcommand
+
+
 def run_hook(
     *,
     runtime: str,
     stdin_text: str,
     resolve_branch_fn: ResolveBranchFn | None = None,
 ) -> str | None:
-    """Return deny JSON string, or None/`{}` to allow silently.
-
-    Fails open (allow) only on infra errors: bad JSON, non-shell tool, no
-    command, no cwd, or branch resolution failure. A detected blocked write
-    (commit/merge/rebase/cherry-pick/revert/reset/am/pull) on a protected
-    branch always returns a deny payload; `git tag` is never blocked.
-    """
+    """Return deny JSON string, or None/`{}` to allow silently."""
     if runtime not in ("cursor", "claude", "antigravity"):
         return None
     data = parse_hook_payload(stdin_text)
     if data is None:
         return _silent(runtime)
-
-    tool_name = _extract_tool_name(data)
-    if runtime == "claude" and tool_name not in (None, "Bash"):
-        return None
-    if runtime == "antigravity" and tool_name not in (None, "run_command"):
+    if not _is_shell_tool(runtime, data):
         return _silent(runtime)
-
-    command = _extract_command(data)
-    if not command:
+    blocked = _blocked_branch_and_subcommand(data, resolve_branch_fn)
+    if blocked is None:
         return _silent(runtime)
-    subcommand = find_blocked_subcommand(command)
-    if subcommand is None:
-        return _silent(runtime)
-
-    cwd = _extract_cwd(data)
-    if not cwd:
-        return _silent(runtime)
-
-    branch_fn = resolve_branch_fn or resolve_branch
-    branch = branch_fn(Path(cwd))
-    if branch is None:
-        return _silent(runtime)
-    if not is_protected_branch(branch):
-        return _silent(runtime)
-
-    message = build_block_message(branch, subcommand)
-    return json.dumps(emit_deny_payload(runtime, message))
+    branch, subcommand = blocked
+    msg = build_block_message(branch, subcommand)
+    return json.dumps(emit_deny_payload(runtime, msg))

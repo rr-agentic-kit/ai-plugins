@@ -232,8 +232,6 @@ def canonicalize_doc_stem(stem: str | None) -> str | None:
         return None
     if stem in LEGACY_DOC_STEMS:
         return LEGACY_DOC_STEMS[stem]
-    if stem in DOC_STEMS:
-        return stem
     return stem
 
 

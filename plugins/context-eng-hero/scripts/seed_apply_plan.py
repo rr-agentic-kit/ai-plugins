@@ -51,13 +51,10 @@ def _norm(value: Any) -> str:
     return str(value or "").strip().lower()
 
 
-def build_plan(
-    compliance: dict[str, Any], opportunity: dict[str, Any], scratch: Path
-) -> dict[str, Any]:
-    """Return a lean apply-plan payload with empty intents."""
+def _collect_compliance_fixes(
+    compliance: dict[str, Any], seen: set[str]
+) -> list[dict[str, str]]:
     fix: list[dict[str, str]] = []
-    redesign: list[dict[str, str]] = []
-    seen: set[str] = set()
     for row in compliance.get("checks", []):
         row_id = str(row.get("id", ""))
         if _norm(row.get("result")) == "fail" and row_id not in seen:
@@ -65,6 +62,15 @@ def build_plan(
             fix.append(
                 {"source": "compliance", "id": row_id, "absorb": "fix", "intent": ""}
             )
+    return fix
+
+
+def _partition_opportunities(
+    opportunity: dict[str, Any],
+    fix: list[dict[str, str]],
+    seen: set[str],
+) -> tuple[list[dict[str, str]], int]:
+    redesign: list[dict[str, str]] = []
     dropped = 0
     for row in opportunity.get("ranked", []):
         row_id = str(row.get("id", ""))
@@ -79,6 +85,16 @@ def build_plan(
         lane.append(
             {"source": "opportunity", "id": row_id, "absorb": absorb, "intent": ""}
         )
+    return redesign, dropped
+
+
+def build_plan(
+    compliance: dict[str, Any], opportunity: dict[str, Any], scratch: Path
+) -> dict[str, Any]:
+    """Return a lean apply-plan payload with empty intents."""
+    seen: set[str] = set()
+    fix = _collect_compliance_fixes(compliance, seen)
+    redesign, dropped = _partition_opportunities(opportunity, fix, seen)
     deferred = len(opportunity.get("deferred", []) or [])
     keep = len(opportunity.get("keep", []) or [])
     return {

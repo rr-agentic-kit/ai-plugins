@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -139,96 +140,12 @@ def _dispatch_for_branch_arg(
     )
 
 
-def cmd_open(
-    gh: GhRunner,
-    git: GitRunner,
-    *,
-    repo_root: Path,
-    branches: list[str],
-    branch_arg: str | None,
-    ref_override: str | None,
-    default_branch_name: str,
-) -> None:
-    _dispatch_for_branch_arg(
-        gh,
-        git,
-        action="open",
-        kind="release",
-        repo_root=repo_root,
-        branches=branches,
-        branch_arg=branch_arg,
-        ref_override=ref_override,
-        default_branch_name=default_branch_name,
-    )
-
-
-def cmd_rc(
-    gh: GhRunner,
-    git: GitRunner,
-    *,
-    repo_root: Path,
-    branches: list[str],
-    branch_arg: str | None,
-    ref_override: str | None,
-    default_branch_name: str,
-) -> None:
-    _dispatch_for_branch_arg(
-        gh,
-        git,
-        action="rc",
-        kind="release",
-        repo_root=repo_root,
-        branches=branches,
-        branch_arg=branch_arg,
-        ref_override=ref_override,
-        default_branch_name=default_branch_name,
-    )
-
-
-def cmd_promote(
-    gh: GhRunner,
-    git: GitRunner,
-    *,
-    repo_root: Path,
-    branches: list[str],
-    branch_arg: str | None,
-    ref_override: str | None,
-    default_branch_name: str,
-) -> None:
-    _dispatch_for_branch_arg(
-        gh,
-        git,
-        action="promote",
-        kind="release",
-        repo_root=repo_root,
-        branches=branches,
-        branch_arg=branch_arg,
-        ref_override=ref_override,
-        default_branch_name=default_branch_name,
-    )
-
-
-def cmd_hotfix(
-    gh: GhRunner,
-    git: GitRunner,
-    *,
-    repo_root: Path,
-    branches: list[str],
-    branch_arg: str | None,
-    ref_override: str | None,
-    default_branch_name: str,
-) -> None:
-    _dispatch_for_branch_arg(
-        gh,
-        git,
-        action="hotfix",
-        kind="hotfix",
-        repo_root=repo_root,
-        branches=branches,
-        branch_arg=branch_arg,
-        ref_override=ref_override,
-        default_branch_name=default_branch_name,
-    )
+cmd_open = functools.partial(_dispatch_for_branch_arg, action="open", kind="release")
+cmd_rc = functools.partial(_dispatch_for_branch_arg, action="rc", kind="release")
+cmd_promote = functools.partial(
+    _dispatch_for_branch_arg, action="promote", kind="release"
+)
+cmd_hotfix = functools.partial(_dispatch_for_branch_arg, action="hotfix", kind="hotfix")
 
 
 def cmd_next_minor(
@@ -371,31 +288,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: list[str] | None = None) -> int:
-    ns = parse_args(argv)
-    if ns.help or not ns.command:
-        print(usage())
-        return 0 if ns.help else 2
-
-    repo_root = REPO_ROOT
-    gh = GhRunner(ns.repo)
-    git = GitRunner()
-    require_gh(gh, prog=PROG)
-
-    branches = list_release_branches(gh, git, repo_root)
-    default_branch_name = default_branch(gh)
-    ref_override = ns.ref
-    cmd = ns.command
-    cmd_args = ns.args
-
-    arg0 = cmd_args[0] if cmd_args else None
+def _build_handlers(
+    ns: argparse.Namespace,
+    gh: GhRunner,
+    git: GitRunner,
+    branches: list[str],
+) -> dict[str, Callable[[], None]]:
+    arg0 = ns.args[0] if ns.args else None
     common: dict[str, Any] = {
-        "repo_root": repo_root,
+        "repo_root": REPO_ROOT,
         "branches": branches,
-        "ref_override": ref_override,
-        "default_branch_name": default_branch_name,
+        "ref_override": ns.ref,
+        "default_branch_name": default_branch(gh),
     }
-    handlers: dict[str, Callable[[], None]] = {
+    return {
         "open": lambda: cmd_open(gh, git, branch_arg=arg0, **common),
         "rc": lambda: cmd_rc(gh, git, branch_arg=arg0, **common),
         "promote": lambda: cmd_promote(gh, git, branch_arg=arg0, **common),
@@ -409,9 +315,20 @@ def main(argv: list[str] | None = None) -> int:
         "status": lambda: cmd_status(gh, branches),
     }
 
-    handler = handlers.get(cmd)
+
+def main(argv: list[str] | None = None) -> int:
+    ns = parse_args(argv)
+    if ns.help or not ns.command:
+        print(usage())
+        return 0 if ns.help else 2
+
+    gh = GhRunner(ns.repo)
+    git = GitRunner()
+    require_gh(gh, prog=PROG)
+    branches = list_release_branches(gh, git, REPO_ROOT)
+    handler = _build_handlers(ns, gh, git, branches).get(ns.command)
     if handler is None:
-        die(f"unknown command: {cmd} (see --help)", prog=PROG)
+        die(f"unknown command: {ns.command} (see --help)", prog=PROG)
     handler()
     return 0
 

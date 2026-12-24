@@ -75,6 +75,22 @@ def _reserved_ids(ledger: Any) -> dict[str, Any] | None:
     return reserved if isinstance(reserved, dict) else None
 
 
+def _run_item_checks(
+    plan_md_items: list[Item],
+    md_items: list[Item],
+    ledger: dict[str, Any] | None,
+) -> list[Issue]:
+    issues: list[Issue] = []
+    issues.extend(check_unique_and_ids(plan_md_items))
+    issues.extend(check_kind_and_children(plan_md_items))
+    issues.extend(check_parents(md_items))
+    issues.extend(check_numbering(plan_md_items, _reserved_ids(ledger)))
+    issues.extend(check_required_fields(plan_md_items))
+    issues.extend(check_status(plan_md_items))
+    issues.extend(check_rationale(plan_md_items, ledger))
+    return issues
+
+
 def validate_dir(
     planning_dir: Path,
     *,
@@ -86,25 +102,13 @@ def validate_dir(
     md_items, issues = parse_planning_dir(planning_dir, doc_format=doc_format)
     if any(issue.code in {"UNSUPPORTED_FORMAT", "STALE_FORMAT"} for issue in issues):
         return issues
-    # Plan-level cascade walks cross-doc parents into the sibling discovery
-    # dir (PRD → ES/BRD). Merge discovery items so parent resolution sees the
-    # frozen parents; discovery parse issues are Discover-owned (validated at
-    # Discover) and must not leak into plan validation. Rationale resolution
-    # stays scoped to items authored in this phase dir (each phase owns its
-    # ledger); merged discovery items resolve against the discovery ledger.
     plan_md_items = list(md_items)
     md_items.extend(_discovery_parent_items(planning_dir, doc_format))
     ledger, ledger_issues = load_ledger(planning_dir / LEDGER_NAME)
     issues.extend(ledger_issues)
     json_rows, json_issues = load_items_json(planning_dir / "items.json")
     issues.extend(json_issues)
-    issues.extend(check_unique_and_ids(plan_md_items))
-    issues.extend(check_kind_and_children(plan_md_items))
-    issues.extend(check_parents(md_items))
-    issues.extend(check_numbering(plan_md_items, _reserved_ids(ledger)))
-    issues.extend(check_required_fields(plan_md_items))
-    issues.extend(check_status(plan_md_items))
-    issues.extend(check_rationale(plan_md_items, ledger))
+    issues.extend(_run_item_checks(plan_md_items, md_items, ledger))
     registry = _load_registry(planning_dir / "session-state.json")
     issues.extend(check_revive(plan_md_items, registry))
     issues.extend(check_baselines(planning_dir, plan_md_items))

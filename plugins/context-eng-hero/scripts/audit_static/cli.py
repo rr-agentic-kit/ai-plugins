@@ -32,7 +32,7 @@ def _resolve_relative_path(plugin_root: Path, rel_path: str) -> str:
     )
 
 
-def main() -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Static audit for plugin artifacts",
         epilog=(
@@ -63,7 +63,11 @@ def main() -> int:
         default="markdown",
         help="Output format",
     )
-    args = parser.parse_args()
+    return parser
+
+
+def main() -> int:
+    args = _build_parser().parse_args()
     rel = _resolve_relative_path(args.plugin_root, args.relative_path)
     results = run_checks(args.plugin_root, rel)
     if args.format == "json":

@@ -32,6 +32,7 @@ _KINDS = ("compliance", "opportunity", "apply-plan", "reflection")
 
 # CLI kind → on-disk stem (same for schema + template today).
 _KIND_STEM: dict[str, str] = {k: k for k in _KINDS}
+_TABLE_SEP_PREFIX_LEN = 48
 
 
 def _plugin_root() -> Path:
@@ -99,7 +100,7 @@ def _assert_markdown_tables_ok(body: str) -> None:
         if "||" in line and (
             stripped.startswith("|--")
             or stripped.startswith("| ---")
-            or (stripped.startswith("|") and "---|" in stripped[:48])
+            or (stripped.startswith("|") and "---|" in stripped[:_TABLE_SEP_PREFIX_LEN])
         ):
             raise ValueError(
                 "smashed markdown table row (header/separator glued to data "
@@ -131,7 +132,7 @@ def _render(kind: str, data: dict[str, Any], reports_dir: Path) -> str:
     return body
 
 
-def main() -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "kind",
@@ -152,19 +153,28 @@ def main() -> int:
         required=True,
         help="Markdown output path",
     )
-    args = parser.parse_args()
+    return parser
+
+
+def _render_to_file(kind: str, infile: Path | None, outfile: Path) -> Path:
     reports_dir = _reports_dir(_plugin_root())
-    stem = _KIND_STEM[args.kind]
+    stem = _KIND_STEM[kind]
     schema_path = reports_dir / f"{stem}.schema.json"
+    if not schema_path.is_file():
+        raise FileNotFoundError(f"missing schema: {schema_path}")
+    data = _load(infile)
+    _validate(data, schema_path)
+    body = _render(kind, data, reports_dir)
+    safe_out = _safe_cli_path(outfile)
+    safe_out.parent.mkdir(parents=True, exist_ok=True)
+    safe_out.write_text(body.rstrip() + "\n", encoding="utf-8")
+    return safe_out
+
+
+def main() -> int:
+    args = _build_parser().parse_args()
     try:
-        if not schema_path.is_file():
-            raise FileNotFoundError(f"missing schema: {schema_path}")
-        data = _load(args.infile)
-        _validate(data, schema_path)
-        body = _render(args.kind, data, reports_dir)
-        outfile = _safe_cli_path(args.outfile)
-        outfile.parent.mkdir(parents=True, exist_ok=True)
-        outfile.write_text(body.rstrip() + "\n", encoding="utf-8")
+        outfile = _render_to_file(args.kind, args.infile, args.outfile)
     except (
         OSError,
         KeyError,

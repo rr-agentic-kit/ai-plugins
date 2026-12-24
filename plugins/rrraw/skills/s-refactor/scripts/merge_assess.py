@@ -14,9 +14,10 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 
-def _summary(findings: list[dict]) -> dict[str, int]:
+def _summary(findings: list[dict[str, Any]]) -> dict[str, int]:
     auto = sum(1 for f in findings if f.get("auto_fixable") is True)
     clarify = sum(1 for f in findings if f.get("disposition") == "clarify")
     escalated = sum(1 for f in findings if f.get("disposition") == "escalate_human")
@@ -29,7 +30,7 @@ def _summary(findings: list[dict]) -> dict[str, int]:
     }
 
 
-def _load_partial(path: Path) -> list[dict]:
+def _load_partial(path: Path) -> list[dict[str, Any]]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(raw, list):
         return [x for x in raw if isinstance(x, dict)]
@@ -48,7 +49,7 @@ def merge(refactor_dir: Path, epoch: int, scope_files: list[str]) -> Path:
     if not paths:
         raise FileNotFoundError(f"no partials matching {pattern}")
 
-    by_fp: dict[str, dict] = {}
+    by_fp: dict[str, dict[str, Any]] = {}
     for path in paths:
         for finding in _load_partial(path):
             fp = finding.get("fingerprint")

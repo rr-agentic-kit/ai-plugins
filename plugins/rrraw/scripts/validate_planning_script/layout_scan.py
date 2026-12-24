@@ -6,6 +6,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from .constants import (
+    DEFAULT_TRACK as DEFAULT_TRACK,
+)
+from .constants import (
     LEGACY_AREA_ALIASES,
     RR_DIR,
     RRR_STATUS_NAME,
@@ -27,8 +30,6 @@ from .workspace import (
     scalar_text,
     state_path,
 )
-
-DEFAULT_TRACK = "0.1"
 
 
 def track_from_status_file(path: Path) -> str | None:

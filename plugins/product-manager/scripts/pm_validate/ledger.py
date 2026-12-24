@@ -261,9 +261,7 @@ def _check_flip_entry(
     ]
 
 
-def _check_rationale_record(
-    rid: str, record: dict[str, Any], evidence_ids: set[str]
-) -> list[Issue]:
+def _check_rationale_scalars(rid: str, record: dict[str, Any]) -> list[Issue]:
     issues: list[Issue] = []
     decision = record.get("decision")
     if decision not in RATIONALE_DECISIONS:
@@ -293,6 +291,13 @@ def _check_rationale_record(
                 rid,
             )
         )
+    return issues
+
+
+def _check_rationale_record(
+    rid: str, record: dict[str, Any], evidence_ids: set[str]
+) -> list[Issue]:
+    issues = _check_rationale_scalars(rid, record)
     flips = record.get("flips_when")
     if not isinstance(flips, list) or not flips:
         issues.append(

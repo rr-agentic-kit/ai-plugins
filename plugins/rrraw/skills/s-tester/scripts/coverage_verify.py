@@ -105,19 +105,21 @@ def _load_report_files(lcov: Path | None, html_dir: Path | None) -> set[str]:
     return report_files
 
 
-def main() -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--excluded", default="", help="comma-separated paths")
     parser.add_argument("--excluded-file", type=Path, help="newline-separated paths")
     parser.add_argument("--lcov", type=Path, help="lcov.info path")
     parser.add_argument("--html-dir", type=Path, help="coverage HTML directory")
-    args = parser.parse_args()
+    return parser
 
+
+def main() -> int:
+    args = _build_parser().parse_args()
     try:
         excluded = _parse_excluded(args.excluded, args.excluded_file)
     except OSError as exc:
         return _fail(str(exc))
-
     if not excluded:
         return _fail("no excluded paths provided")
 
@@ -136,7 +138,6 @@ def main() -> int:
         if _path_present(path, report_files)
     ]
     confirmed = [path for path in excluded if not _path_present(path, report_files)]
-
     payload = {
         "passed": len(failures) == 0,
         "skipped": False,

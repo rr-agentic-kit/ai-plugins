@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a GitHub Release zip of the dual-runtime marketplace install tree."""
+"""Build a GitHub Release zip of the multi-runtime marketplace install tree."""
 
 from __future__ import annotations
 

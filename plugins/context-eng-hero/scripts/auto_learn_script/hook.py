@@ -226,6 +226,33 @@ def _handle_stop(
     return json.dumps(emit_stop_payload(runtime, message))
 
 
+def _dispatch_event(
+    *,
+    runtime: str,
+    workspace: Path,
+    session_id: str,
+    data: dict[str, Any],
+    roots: list[str],
+    event: str,
+) -> str | None:
+    if _is_session_end(event):
+        with contextlib.suppress(OSError):
+            delete_session(workspace, session_id)
+        return _silent(runtime)
+    if _is_stop_event(event):
+        return _handle_stop(runtime, workspace, session_id, data, roots)
+    if _is_tool_event(event, runtime) or _has_tool_fields(data):
+        with contextlib.suppress(OSError):
+            _accumulate_tool_event(
+                workspace=workspace,
+                session_id=session_id,
+                data=data,
+                roots=roots,
+                event=event,
+            )
+    return _silent(runtime)
+
+
 def run_hook(*, runtime: str, stdin_text: str) -> str | None:
     """Return inject JSON string, or None/`{}` for silent (fail-open)."""
     if runtime not in ("cursor", "claude", "antigravity"):
@@ -239,33 +266,13 @@ def run_hook(*, runtime: str, stdin_text: str) -> str | None:
         cwd=str(data["cwd"]) if data.get("cwd") else None,
     )
     workspace = _workspace(data, roots)
-    session_id = _session_id(data)
-    event = _event_name(data)
-
-    # Opportunistic orphan cleanup (fail-open).
     with contextlib.suppress(OSError):
         purge_orphans(workspace)
-
-    if _is_session_end(event):
-        with contextlib.suppress(OSError):
-            delete_session(workspace, session_id)
-        return _silent(runtime)
-
-    if _is_stop_event(event):
-        return _handle_stop(runtime, workspace, session_id, data, roots)
-
-    # Tool accumulate (PostToolUse / failure / default when tool fields present).
-    if _is_tool_event(event, runtime) or _has_tool_fields(data):
-        try:
-            _accumulate_tool_event(
-                workspace=workspace,
-                session_id=session_id,
-                data=data,
-                roots=roots,
-                event=event,
-            )
-        except OSError:
-            return _silent(runtime)
-        return _silent(runtime)
-
-    return _silent(runtime)
+    return _dispatch_event(
+        runtime=runtime,
+        workspace=workspace,
+        session_id=_session_id(data),
+        data=data,
+        roots=roots,
+        event=_event_name(data),
+    )

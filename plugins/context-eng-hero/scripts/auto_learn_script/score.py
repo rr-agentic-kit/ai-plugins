@@ -11,12 +11,14 @@ from .constants import (
     BASH_DISCOVERY_RE,
     BASH_INFO_MIN,
     BASH_SAMPLE_LEN,
+    CMD_FINGERPRINT_MAX_LEN,
     CORRECTION_RE,
     CORRECTION_SNIPPET_LEN,
     EXPLORE_TOOLS,
     EXPLORE_TOOLS_LOWER,
     EXTREME_REREAD,
     EXTREME_THRASH,
+    MIN_INJECT_SIGNAL_CLASSES,
     REREAD_MIN,
     SHELL_TOOLS,
     SOFT_THRASH_MIN_EXPLORE,
@@ -227,10 +229,10 @@ def meets_inject_bar(hits: list[SignalHit]) -> bool:
     """Require ≥2 distinct classes, or one class at extreme severity."""
     if any(h.extreme for h in hits):
         return True
-    return len({h.class_id for h in hits}) >= 2
+    return len({h.class_id for h in hits}) >= MIN_INJECT_SIGNAL_CLASSES
 
 
-def fingerprint_cmd(cmd: str, *, max_len: int = 120) -> str:
+def fingerprint_cmd(cmd: str, *, max_len: int = CMD_FINGERPRINT_MAX_LEN) -> str:
     """Lean command fingerprint (not full stdout); secrets scrubbed first."""
     compact = re.sub(r"\s+", " ", redact_secrets(cmd or "").strip())
     return compact[:max_len]

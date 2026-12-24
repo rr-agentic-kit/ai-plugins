@@ -8,7 +8,13 @@ from urllib.parse import quote
 import emit
 from errors import GlabError
 from gitutil import current_branch, require_worktree
-from glab import GLAB_LIST_PAGE_SIZE, GLAB_SINGLE_PAGE, GlabClient, default_glab
+from glab import (
+    GLAB_LIST_PAGE_SIZE,
+    GLAB_SINGLE_PAGE,
+    GlabClient,
+    default_glab,
+    graphql_paginate,
+)
 from mr_common import project_path as _project_path
 
 COMMAND = "code-quality-reports"
@@ -67,26 +73,15 @@ def _resolve_pipeline_iid(glab: GlabClient, ref: str, pipeline_iid: str | None) 
 def _fetch_reports(
     glab: GlabClient, project_path: str, pipeline_iid: str
 ) -> dict[str, Any]:
-    all_nodes: list[dict[str, Any]] = []
-    after: str | None = None
-    count = 0
-    while True:
-        data = glab.graphql(
-            _CODE_QUALITY_QUERY,
-            variables={"fullPath": project_path, "iid": pipeline_iid, "after": after},
-        )
-        reports = _reports_from_graphql(data)
-        if reports is None:
-            return {"count": 0, "nodes": []}
-        count = reports.get("count", 0)
-        all_nodes.extend(reports.get("nodes") or [])
-        page_info = reports.get("pageInfo") or {}
-        if not page_info.get("hasNextPage"):
-            break
-        after = page_info.get("endCursor")
-        if not after:
-            break
-    return {"count": count, "nodes": all_nodes}
+    all_nodes, last_page = graphql_paginate(
+        glab,
+        _CODE_QUALITY_QUERY,
+        extract=_reports_from_graphql,
+        variables={"fullPath": project_path, "iid": pipeline_iid},
+    )
+    if last_page is None:
+        return {"count": 0, "nodes": []}
+    return {"count": last_page.get("count", 0), "nodes": all_nodes}
 
 
 def _reports_from_graphql(data: Any) -> dict[str, Any] | None:

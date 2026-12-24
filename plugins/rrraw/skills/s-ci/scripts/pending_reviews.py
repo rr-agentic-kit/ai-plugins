@@ -5,7 +5,7 @@ import sys
 from typing import Any
 
 import emit
-from glab import GlabClient, default_glab
+from glab import GlabClient, default_glab, graphql_paginate
 from mr_common import auth_check as _auth_check
 from pending_reviews_graphql import REVIEW_QUEUE_QUERY
 
@@ -42,19 +42,9 @@ def _parse_review_queue(data: Any) -> dict[str, Any]:
 
 
 def _fetch_review_queue(glab: GlabClient) -> list[dict[str, Any]]:
-    all_nodes: list[dict[str, Any]] = []
-    after: str | None = None
-    while True:
-        data = glab.graphql(REVIEW_QUEUE_QUERY, variables={"after": after})
-        review_queue = _parse_review_queue(data)
-        nodes = review_queue.get("nodes") or []
-        all_nodes.extend(nodes)
-        page_info = review_queue.get("pageInfo") or {}
-        if not page_info.get("hasNextPage"):
-            break
-        after = page_info.get("endCursor")
-        if not after:
-            break
+    all_nodes, _ = graphql_paginate(
+        glab, REVIEW_QUEUE_QUERY, extract=_parse_review_queue
+    )
     return all_nodes
 
 

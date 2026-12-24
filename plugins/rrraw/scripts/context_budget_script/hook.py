@@ -132,10 +132,6 @@ def _workspace_roots(data: dict[str, Any]) -> list[str]:
     )
     if isinstance(roots, str):
         roots = [roots]
-    if not roots:
-        cwd = data.get("cwd")
-        if cwd:
-            roots = [cwd]
     return [str(r) for r in roots]
 
 
@@ -252,6 +248,20 @@ def _skip_antigravity_followup(runtime: str, data: dict[str, Any]) -> bool:
         return False
 
 
+def _measure_action(
+    action: FileAction | PlanDirAction,
+    *,
+    runtime: str,
+    measure_file_fn: MeasureFileFn | None,
+    measure_plan_dir_fn: MeasurePlanDirFn | None,
+) -> tuple[list[dict[str, Any]], str | None]:
+    file_fn = measure_file_fn or _default_measure_file
+    plan_fn = measure_plan_dir_fn or _default_measure_plan_dir
+    if isinstance(action, FileAction):
+        return file_fn(action.path), ("PostToolUse" if runtime == "claude" else None)
+    return plan_fn(action.path), ("UserPromptSubmit" if runtime == "claude" else None)
+
+
 def run_hook(
     *,
     runtime: str,
@@ -263,27 +273,20 @@ def run_hook(
     if runtime not in ("cursor", "claude", "antigravity"):
         return None
     data = parse_hook_payload(stdin_text)
-    if data is None:
-        return silent_output(runtime)
-    if _skip_antigravity_followup(runtime, data):
+    if data is None or _skip_antigravity_followup(runtime, data):
         return silent_output(runtime)
     action = resolve_action(data)
     if action is None:
         return silent_output(runtime)
-
-    file_fn = measure_file_fn or _default_measure_file
-    plan_fn = measure_plan_dir_fn or _default_measure_plan_dir
-
     try:
-        if isinstance(action, FileAction):
-            files = file_fn(action.path)
-            hook_event = "PostToolUse" if runtime == "claude" else None
-        else:
-            files = plan_fn(action.path)
-            hook_event = "UserPromptSubmit" if runtime == "claude" else None
+        files, hook_event = _measure_action(
+            action,
+            runtime=runtime,
+            measure_file_fn=measure_file_fn,
+            measure_plan_dir_fn=measure_plan_dir_fn,
+        )
     except OSError, TokenizerError:
         return silent_output(runtime)
-
     message = attention_message(files)
     if message is None:
         return silent_output(runtime)

@@ -304,6 +304,26 @@ def _assign_children(
         )
 
 
+def _assign_fresh_kids(
+    need_kids: list[dict[str, Any]],
+    *,
+    prefix: str,
+    major: int,
+    frozen: bool,
+    reserved_minors: set[int],
+    occupied_minors: set[int],
+    assignments: dict[str, str],
+) -> None:
+    minors = _alloc_ints(
+        len(need_kids),
+        reserved=reserved_minors,
+        occupied=occupied_minors,
+        frozen=frozen,
+    )
+    for slot, minor in zip(need_kids, minors, strict=True):
+        assignments[str(slot["slot_key"])] = f"{prefix}-{major}.{minor}"
+
+
 def _assign_parent_kids(
     kids: list[dict[str, Any]],
     *,
@@ -332,18 +352,15 @@ def _assign_parent_kids(
             )
         else:
             need_kids.append(slot)
-
-    for slot, minor in zip(
+    _assign_fresh_kids(
         need_kids,
-        _alloc_ints(
-            len(need_kids),
-            reserved=reserved_minors,
-            occupied=occupied_minors,
-            frozen=frozen,
-        ),
-        strict=True,
-    ):
-        assignments[str(slot["slot_key"])] = f"{prefix}-{major}.{minor}"
+        prefix=prefix,
+        major=major,
+        frozen=frozen,
+        reserved_minors=reserved_minors,
+        occupied_minors=occupied_minors,
+        assignments=assignments,
+    )
 
 
 def _validated_doc_type(payload: dict[str, Any]) -> str:
@@ -365,15 +382,14 @@ def _validated_existing_and_slots(
     return {str(x) for x in existing_ids}, slots
 
 
-def mint(payload: dict[str, Any]) -> dict[str, Any]:
-    doc_type = _validated_doc_type(payload)
-    prefix = DOC_TO_PREFIX[doc_type]
-    frozen = bool(payload.get("frozen", False))
-    reserved_top, reserved_nested = _parse_reserved(
-        payload.get("reserved_ids"), doc_type
-    )
-    existing_set, slots = _validated_existing_and_slots(payload)
-
+def _assign_all_slots(
+    slots: list[Any],
+    *,
+    prefix: str,
+    frozen: bool,
+    reserved_top: set[int],
+    reserved_nested: dict[int, set[int]],
+) -> tuple[dict[str, str], dict[str, str]]:
     _by_key, roots, children = _index_slots(slots)
     assignments: dict[str, str] = {}
     id_remap: dict[str, str] = {}
@@ -393,14 +409,30 @@ def mint(payload: dict[str, Any]) -> dict[str, Any]:
         assignments=assignments,
         id_remap=id_remap,
     )
+    return assignments, id_remap
 
+
+def mint(payload: dict[str, Any]) -> dict[str, Any]:
+    doc_type = _validated_doc_type(payload)
+    prefix = DOC_TO_PREFIX[doc_type]
+    frozen = bool(payload.get("frozen", False))
+    reserved_top, reserved_nested = _parse_reserved(
+        payload.get("reserved_ids"), doc_type
+    )
+    existing_set, slots = _validated_existing_and_slots(payload)
+    assignments, id_remap = _assign_all_slots(
+        slots,
+        prefix=prefix,
+        frozen=frozen,
+        reserved_top=reserved_top,
+        reserved_nested=reserved_nested,
+    )
     assigned_ids = set(assignments.values())
     items_removed = sorted(
         eid
         for eid in existing_set
         if eid.startswith(f"{prefix}-") and eid not in assigned_ids
     )
-
     return {
         "ok": True,
         "assignments": assignments,

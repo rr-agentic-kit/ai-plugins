@@ -40,22 +40,23 @@ def _extract_path(data: dict[str, Any]) -> str | None:
         if val:
             return str(val)
     tool_input = _tool_input(data)
-    if isinstance(tool_input, dict):
-        for key in (
-            "file_path",
-            "filePath",
-            "path",
-            "Path",
-            "target_file",
-            "TargetFile",
-            "AbsolutePath",
-            "DirectoryPath",
-            "SearchPath",
-            "notebook_path",
-        ):
-            nested = tool_input.get(key)
-            if nested:
-                return str(nested)
+    if not isinstance(tool_input, dict):
+        return None
+    for key in (
+        "file_path",
+        "filePath",
+        "path",
+        "Path",
+        "target_file",
+        "TargetFile",
+        "AbsolutePath",
+        "DirectoryPath",
+        "SearchPath",
+        "notebook_path",
+    ):
+        nested = tool_input.get(key)
+        if nested:
+            return str(nested)
     return None
 
 
@@ -65,11 +66,12 @@ def _extract_command(data: dict[str, Any]) -> str | None:
         if val:
             return str(val)
     tool_input = _tool_input(data)
-    if isinstance(tool_input, dict):
-        for key in ("command", "cmd", "CommandLine"):
-            nested = tool_input.get(key)
-            if nested:
-                return str(nested)
+    if not isinstance(tool_input, dict):
+        return None
+    for key in ("command", "cmd", "CommandLine"):
+        nested = tool_input.get(key)
+        if nested:
+            return str(nested)
     return None
 
 

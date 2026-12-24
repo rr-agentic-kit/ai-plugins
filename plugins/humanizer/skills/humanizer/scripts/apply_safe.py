@@ -57,6 +57,21 @@ def _drop_chatbot_sentences(text: str) -> tuple[str, list[dict[str, str]]]:
     return " ".join(kept), changes
 
 
+def _transform_text(
+    text: str, patterns: dict[str, list[dict[str, Any]]]
+) -> tuple[str, list[dict[str, str]]]:
+    updated = text
+    all_changes: list[dict[str, str]] = []
+    for category in ("filler", "copula_avoidance", "quote_normalization"):
+        updated, changes = _apply_replacements(updated, patterns.get(category, []))
+        all_changes.extend(changes)
+    updated, chat_changes = _drop_chatbot_sentences(updated)
+    all_changes.extend(chat_changes)
+    updated = re.sub(r"  +", " ", updated)
+    updated = re.sub(r"\n{3,}", "\n\n", updated).strip()
+    return updated, all_changes
+
+
 def apply_safe_text(text: str, *, dry_run: bool = False) -> dict[str, Any]:
     patterns = load_patterns()
     before_scan = scan_text(text)
@@ -69,29 +84,12 @@ def apply_safe_text(text: str, *, dry_run: bool = False) -> dict[str, Any]:
             "before_hits": before_scan["hits"],
         }
 
-    updated = text
-    all_changes: list[dict[str, str]] = []
-
-    for category in ("filler", "copula_avoidance", "quote_normalization"):
-        updated, changes = _apply_replacements(updated, patterns.get(category, []))
-        all_changes.extend(changes)
-
-    updated, chat_changes = _drop_chatbot_sentences(updated)
-    all_changes.extend(chat_changes)
-
-    # Normalize whitespace after drops
-    updated = re.sub(r"  +", " ", updated)
-    updated = re.sub(r"\n{3,}", "\n\n", updated).strip()
-
-    changed = updated != text
+    updated, all_changes = _transform_text(text, patterns)
     result: dict[str, Any] = {
         "dry_run": dry_run,
-        "changed": changed,
+        "changed": updated != text,
         "changes": all_changes,
         "before_hits": before_scan["hits"],
     }
-    if dry_run:
-        result["preview"] = updated
-    else:
-        result["text"] = updated
+    result["preview" if dry_run else "text"] = updated
     return result

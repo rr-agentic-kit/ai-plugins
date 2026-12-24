@@ -153,7 +153,7 @@ def _split(files: list[str]) -> tuple[list[str], list[str]]:
     return production, tests
 
 
-def main() -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=".", help="repo root")
     parser.add_argument(
@@ -166,30 +166,39 @@ def main() -> int:
         default="",
         help="comma-separated paths when --scope paths",
     )
-    args = parser.parse_args()
+    return parser
+
+
+def _resolve_scope_files(
+    root: Path, scope: str, raw_paths: str
+) -> tuple[list[str] | None, str | None]:
+    if scope == "diff":
+        return _expand_diff(root), None
+    if scope == "uncommitted":
+        return _expand_uncommitted(root), None
+    if scope == "repo":
+        return _expand_repo(root), None
+    raw = [p.strip() for p in raw_paths.split(",") if p.strip()]
+    if not raw:
+        return None, "empty --paths for scope paths"
+    files = _from_git_names(root, raw)
+    missing = [p for p in raw if not (root / p).exists()]
+    if missing:
+        return None, f"missing paths: {', '.join(missing)}"
+    return files, None
+
+
+def main() -> int:
+    args = _build_parser().parse_args()
     root = Path(args.root).resolve()
     if not root.is_dir():
         return _fail(f"root not a directory: {root}")
-
     try:
-        if args.scope == "diff":
-            files = _expand_diff(root)
-        elif args.scope == "uncommitted":
-            files = _expand_uncommitted(root)
-        elif args.scope == "repo":
-            files = _expand_repo(root)
-        else:
-            raw = [p.strip() for p in args.paths.split(",") if p.strip()]
-            if not raw:
-                return _fail("empty --paths for scope paths")
-            files = _from_git_names(root, raw)
-            # keep paths that exist even if not countable? prefer countable filter
-            missing = [p for p in raw if not (root / p).exists()]
-            if missing:
-                return _fail(f"missing paths: {', '.join(missing)}")
+        files, err = _resolve_scope_files(root, args.scope, args.paths)
     except RuntimeError as exc:
         return _fail(str(exc))
-
+    if err is not None or files is None:
+        return _fail(err or "failed to resolve scope")
     production, tests = _split(files)
     payload = {
         "scope": args.scope,

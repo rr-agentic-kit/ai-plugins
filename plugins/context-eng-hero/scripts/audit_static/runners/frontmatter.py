@@ -18,33 +18,22 @@ OPTIONAL_FM_TYPES = frozenset(
 )
 
 
+def _optional_frontmatter_results(label: str) -> list[CheckResult]:
+    return [
+        check(FM_DELIMITERS, "critical", True, f"{label}: frontmatter optional"),
+        check(FM_PARSEABLE, "critical", True, f"{label}: no frontmatter required"),
+    ]
+
+
 def run_frontmatter(ctx: AuditContext) -> list[CheckResult]:
-    results: list[CheckResult] = []
     if ctx.artifact_type in OPTIONAL_FM_TYPES and not ctx.has_fm:
-        label = ctx.artifact_type
-        results.append(
-            check(
-                FM_DELIMITERS,
-                "critical",
-                True,
-                f"{label}: frontmatter optional",
-            )
-        )
-        results.append(
-            check(
-                FM_PARSEABLE,
-                "critical",
-                True,
-                f"{label}: no frontmatter required",
-            )
-        )
-        return results
+        return _optional_frontmatter_results(ctx.artifact_type)
 
     delimiter_ok = ctx.has_fm and ctx.fm_err not in (
         "missing opening --- delimiter",
         "missing closing --- delimiter",
     )
-    results.append(
+    return [
         check(
             FM_DELIMITERS,
             "critical",
@@ -54,14 +43,11 @@ def run_frontmatter(ctx: AuditContext) -> list[CheckResult]:
                 if delimiter_ok
                 else (ctx.fm_err or "no frontmatter")
             ),
-        )
-    )
-    results.append(
+        ),
         check(
             FM_PARSEABLE,
             "critical",
             ctx.fm is not None,
             ("YAML parsed" if ctx.fm is not None else (ctx.fm_err or "unparseable")),
-        )
-    )
-    return results
+        ),
+    ]

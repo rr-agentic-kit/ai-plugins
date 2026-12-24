@@ -36,7 +36,6 @@ Runner = Callable[[list[str]], str]
 
 class AgyCommandError(Exception):
     def __init__(self, args: list[str], returncode: int, stderr: str) -> None:
-        self.args = args
         self.returncode = returncode
         self.stderr = stderr
         super().__init__(
@@ -73,6 +72,26 @@ def installed_plugin_names(run: Runner) -> set[str]:
     }
 
 
+def _upsert_inherits_entry(
+    data: dict[str, Any], target_str: str, selected: list[str] | None
+) -> list[dict[str, Any]]:
+    inherits_raw = data.get("inherits")
+    inherits: list[dict[str, Any]] = (
+        [e for e in inherits_raw if isinstance(e, dict)]
+        if isinstance(inherits_raw, list)
+        else []
+    )
+    entry: dict[str, Any] = {"path": target_str}
+    if selected is not None:
+        entry["include_only"] = list(selected)
+    for idx, existing in enumerate(inherits):
+        if existing.get("path") == target_str:
+            inherits[idx] = entry
+            return inherits
+    inherits.append(entry)
+    return inherits
+
+
 def ensure_plugins_json_inherits(
     *,
     repo_root: Path,
@@ -86,7 +105,6 @@ def ensure_plugins_json_inherits(
 
     config_path = gemini_config / "plugins.json"
     config_path.parent.mkdir(parents=True, exist_ok=True)
-
     data: dict[str, Any] = {}
     if config_path.is_file():
         loaded = json.loads(config_path.read_text(encoding="utf-8"))
@@ -94,32 +112,30 @@ def ensure_plugins_json_inherits(
             raise ValueError(f"not a JSON object: {config_path}")
         data = loaded
 
-    inherits_raw = data.get("inherits")
-    inherits: list[dict[str, Any]] = (
-        [e for e in inherits_raw if isinstance(e, dict)]
-        if isinstance(inherits_raw, list)
-        else []
-    )
-    target_str = str(manifest_path)
-    entry: dict[str, Any] = {"path": target_str}
-    if selected is not None:
-        entry["include_only"] = list(selected)
-
-    updated = False
-    for idx, existing in enumerate(inherits):
-        if existing.get("path") == target_str:
-            inherits[idx] = entry
-            updated = True
-            break
-    if not updated:
-        inherits.append(entry)
-
-    data["inherits"] = inherits
+    data["inherits"] = _upsert_inherits_entry(data, str(manifest_path), selected)
     config_path.write_text(
         json.dumps(data, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     return config_path
+
+
+def _link_single_plugin(repo_root: Path, plugins_root: Path, plugin_name: str) -> bool:
+    src = (repo_root / "plugins" / plugin_name).resolve()
+    if not src.is_dir():
+        print(f"plugin {plugin_name}: missing directory {src}", file=sys.stderr)
+        return False
+    dst = plugins_root / plugin_name
+    if dst.is_symlink():
+        if dst.resolve() == src:
+            print(f"plugin {plugin_name}: already linked -> {src}")
+            return True
+        dst.unlink()
+    elif dst.exists():
+        shutil.rmtree(dst) if dst.is_dir() else dst.unlink()
+    dst.symlink_to(src, target_is_directory=True)
+    print(f"plugin {plugin_name}: linked -> {src}")
+    return True
 
 
 def link_plugins(
@@ -137,24 +153,11 @@ def link_plugins(
     )
     plugins_root = gemini_config / "plugins"
     plugins_root.mkdir(parents=True, exist_ok=True)
-    failed: list[str] = []
-    for plugin_name in plugin_names:
-        src = (repo_root / "plugins" / plugin_name).resolve()
-        if not src.is_dir():
-            print(f"plugin {plugin_name}: missing directory {src}", file=sys.stderr)
-            failed.append(plugin_name)
-            continue
-        dst = plugins_root / plugin_name
-        if dst.is_symlink():
-            if dst.resolve() == src:
-                print(f"plugin {plugin_name}: already linked -> {src}")
-                continue
-            dst.unlink()
-        elif dst.exists():
-            shutil.rmtree(dst) if dst.is_dir() else dst.unlink()
-        dst.symlink_to(src, target_is_directory=True)
-        print(f"plugin {plugin_name}: linked -> {src}")
-    return failed
+    return [
+        name
+        for name in plugin_names
+        if not _link_single_plugin(repo_root, plugins_root, name)
+    ]
 
 
 def sync_plugins_copy(
@@ -212,6 +215,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _select_plugins(
+    requested: list[str] | None, catalog_plugins: list[str]
+) -> list[str] | None:
+    if not requested:
+        return catalog_plugins
+    unknown = [p for p in requested if p not in catalog_plugins]
+    if unknown:
+        print(
+            f"install_antigravity_local: unknown plugin(s): {', '.join(unknown)}",
+            file=sys.stderr,
+        )
+        return None
+    return requested
+
+
 def main(
     argv: list[str] | None = None,
     repo_root: Path | None = None,
@@ -225,28 +243,21 @@ def main(
         print(f"install_antigravity_local: {exc}", file=sys.stderr)
         return 1
 
-    if args.plugins:
-        unknown = [p for p in args.plugins if p not in catalog_plugins]
-        if unknown:
-            print(
-                f"install_antigravity_local: unknown plugin(s): {', '.join(unknown)}",
-                file=sys.stderr,
-            )
-            return 1
-        selected = args.plugins
-    else:
-        selected = catalog_plugins
+    selected = _select_plugins(args.plugins, catalog_plugins)
+    if selected is None:
+        return 1
 
     try:
-        if args.copy:
-            failed = sync_plugins_copy(repo_root=root, plugin_names=selected, run=run)
-        else:
-            failed = link_plugins(
+        failed = (
+            sync_plugins_copy(repo_root=root, plugin_names=selected, run=run)
+            if args.copy
+            else link_plugins(
                 repo_root=root,
                 plugin_names=selected,
                 gemini_config=args.gemini_config.expanduser().resolve(),
                 subset=bool(args.plugins),
             )
+        )
     except (AgyCommandError, OSError, ValueError) as exc:
         print(f"install_antigravity_local: {exc}", file=sys.stderr)
         return 1

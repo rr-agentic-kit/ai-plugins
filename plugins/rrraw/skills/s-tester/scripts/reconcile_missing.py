@@ -82,37 +82,21 @@ def _cross_check_missing(missing_data: dict[str, Any], errors: list[str]) -> boo
     return ok
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--assess", type=Path, required=True, help="assess PhaseOutput/data JSON"
-    )
-    parser.add_argument(
-        "--missing",
-        type=Path,
-        help="optional identify-missing PhaseOutput/data to cross-check",
-    )
-    args = parser.parse_args()
-
-    try:
-        assess = _load(args.assess)
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
-        return _fail(str(exc))
-
+def reconcile(
+    assess: dict[str, Any], missing_data: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Pure reconciliation of assess production files into missing/excluded/covered."""
     manifest = assess.get("scope_manifest") or {}
     production = list(manifest.get("production_files") or [])
     missing_paths, excluded_paths = _bucket_signals(assess)
-
     adequately = [
         p for p in production if p not in missing_paths and p not in excluded_paths
     ]
-    # adequately already = production - missing - excluded; uncovered should be empty
     uncovered = [
         p
         for p in production
         if sum([p in missing_paths, p in excluded_paths, p in adequately]) != 1
     ]
-
     left = len(missing_paths) + len(excluded_paths) + len(adequately)
     right = len(production)
     equation_ok = left == right and not uncovered
@@ -125,18 +109,12 @@ def main() -> int:
         )
     if uncovered:
         errors.append(f"uncovered_production_paths: {uncovered}")
-
-    if args.missing is not None:
-        try:
-            missing_data = _load(args.missing)
-        except (OSError, ValueError, json.JSONDecodeError) as exc:
-            return _fail(str(exc))
-        if not _cross_check_missing(missing_data, errors):
-            equation_ok = False
-
-    payload = {
-        "ok": equation_ok and not errors,
-        "enumeration_complete": equation_ok and not errors,
+    if missing_data is not None and not _cross_check_missing(missing_data, errors):
+        equation_ok = False
+    ok = equation_ok and not errors
+    return {
+        "ok": ok,
+        "enumeration_complete": ok,
         "equation": {
             "items": len(missing_paths),
             "excluded": len(excluded_paths),
@@ -146,7 +124,25 @@ def main() -> int:
         "uncovered_production_paths": uncovered,
         "errors": errors,
     }
-    print(json.dumps(payload, indent=2, sort_keys=True))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--assess", type=Path, required=True, help="assess PhaseOutput/data JSON"
+    )
+    parser.add_argument(
+        "--missing",
+        type=Path,
+        help="optional identify-missing PhaseOutput/data to cross-check",
+    )
+    args = parser.parse_args()
+    try:
+        assess = _load(args.assess)
+        missing_data = _load(args.missing) if args.missing is not None else None
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        return _fail(str(exc))
+    print(json.dumps(reconcile(assess, missing_data), indent=2, sort_keys=True))
     return 0
 
 

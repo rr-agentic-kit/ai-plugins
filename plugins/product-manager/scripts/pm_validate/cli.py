@@ -105,6 +105,55 @@ def _run_sync_rewrite(args: argparse.Namespace) -> int | None:
     return None
 
 
+def _add_mode_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--rewrite",
+        action="store_true",
+        help=(
+            "Migrate legacy shapes (ES/PRD, challenge-report, frd), "
+            "list-meta, and cascade yaml to canonical md."
+        ),
+    )
+    parser.add_argument(
+        "--sync-agent-config",
+        action="store_true",
+        help="Emit docs/pm/agent.plan.md and append the load line to existing "
+        "root agent SoT files.",
+    )
+    parser.add_argument(
+        "--sync-status",
+        action="store_true",
+        help="Refresh levels digests for open (rev ?) stems from the parsed "
+        "docs, dirty stale challenge rows, recompute mint_hash, then "
+        "validate. Frozen stems are reported, never changed.",
+    )
+    parser.add_argument(
+        "--setup",
+        action="store_true",
+        help="Bootstrap or repair docs/pm/, versioned phase dirs, "
+        "pm-status.yaml, phase status.yaml files, agent.plan.md, "
+        "and cascade frontmatter.",
+    )
+
+
+def _add_path_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--repo-root",
+        type=Path,
+        default=None,
+        help="Repo root for CLAUDE.md / AGENTS.md sync. Default: git "
+        "toplevel from planning_dir or cwd.",
+    )
+    parser.add_argument(
+        "--docs-root",
+        type=Path,
+        default=None,
+        help=f"Docs tree root for --setup / --sync-agent-config. "
+        f"Default: {{repo-root}}/{DOCS_ROOT_NAME}.",
+    )
+    parser.add_argument("--schema", type=Path, default=SCHEMA_PATH)
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
@@ -136,49 +185,8 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Human plan doc extension. yaml and json are rejected "
         "(UNSUPPORTED_FORMAT).",
     )
-    parser.add_argument(
-        "--rewrite",
-        action="store_true",
-        help=(
-            "Migrate legacy shapes (ES/PRD, challenge-report, frd), "
-            "list-meta, and cascade yaml to canonical md."
-        ),
-    )
-    parser.add_argument(
-        "--sync-agent-config",
-        action="store_true",
-        help="Emit docs/pm/agent.plan.md and append the load line to existing "
-        "root agent SoT files.",
-    )
-    parser.add_argument(
-        "--sync-status",
-        action="store_true",
-        help="Refresh levels digests for open (rev ?) stems from the parsed "
-        "docs, dirty stale challenge rows, recompute mint_hash, then "
-        "validate. Frozen stems are reported, never changed.",
-    )
-    parser.add_argument(
-        "--setup",
-        action="store_true",
-        help="Bootstrap or repair docs/pm/, versioned phase dirs, "
-        "pm-status.yaml, phase status.yaml files, agent.plan.md, "
-        "and cascade frontmatter.",
-    )
-    parser.add_argument(
-        "--repo-root",
-        type=Path,
-        default=None,
-        help="Repo root for CLAUDE.md / AGENTS.md sync. Default: git "
-        "toplevel from planning_dir or cwd.",
-    )
-    parser.add_argument(
-        "--docs-root",
-        type=Path,
-        default=None,
-        help=f"Docs tree root for --setup / --sync-agent-config. "
-        f"Default: {{repo-root}}/{DOCS_ROOT_NAME}.",
-    )
-    parser.add_argument("--schema", type=Path, default=SCHEMA_PATH)
+    _add_mode_arguments(parser)
+    _add_path_arguments(parser)
     return parser
 
 

@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from typing import Any
 
 PENDING_STATUSES = frozenset(
@@ -99,18 +100,13 @@ def wait_for_run(
     repo: str | None = None,
     interval: int = DEFAULT_INTERVAL,
     timeout: int = DEFAULT_TIMEOUT,
-    sleep: Any = time.sleep,
-    monotonic: Any = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+    monotonic: Callable[[], float] = time.monotonic,
 ) -> dict[str, Any]:
     deadline = monotonic() + timeout
     while True:
         payload = _fetch_run(run_id, repo)
         status = str(payload.get("status") or "")
-        if status == "completed":
-            return {
-                "status": status,
-                "conclusion": payload.get("conclusion"),
-            }
         if status not in PENDING_STATUSES:
             return {
                 "status": status,

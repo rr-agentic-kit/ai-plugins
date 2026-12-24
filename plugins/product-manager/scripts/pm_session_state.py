@@ -30,7 +30,7 @@ from typing import Any
 
 
 def _envelope(
-    command: str, *, ok: bool, result: Any = None, error: dict | None = None
+    command: str, *, ok: bool, result: Any = None, error: dict[str, Any] | None = None
 ) -> int:
     json.dump(
         {"command": command, "ok": ok, "result": result, "error": error}, sys.stdout
@@ -120,11 +120,19 @@ def _project_view(
     }
 
 
-def cmd_view(args: argparse.Namespace) -> int:
+def _load_checkpoint(
+    args: argparse.Namespace, command: str
+) -> tuple[Path, dict[str, Any] | None, int | None]:
     path = Path(args.path)
     if not path.is_file():
-        return _fail("view", "MISSING_CHECKPOINT", f"not found: {path}")
-    data = _load(path)
+        return path, None, _fail(command, "MISSING_CHECKPOINT", f"not found: {path}")
+    return path, _load(path), None
+
+
+def cmd_view(args: argparse.Namespace) -> int:
+    path, data, err = _load_checkpoint(args, "view")
+    if err is not None or data is None:
+        return err if err is not None else 1
     preset = args.preset
     result = _project_view(data, preset, args.decisions, args.assumptions)
     return _envelope(
@@ -135,10 +143,9 @@ def cmd_view(args: argparse.Namespace) -> int:
 
 
 def cmd_get(args: argparse.Namespace) -> int:
-    path = Path(args.path)
-    if not path.is_file():
-        return _fail("get", "MISSING_CHECKPOINT", f"not found: {path}")
-    data = _load(path)
+    path, data, err = _load_checkpoint(args, "get")
+    if err is not None or data is None:
+        return err if err is not None else 1
     keys = [k.strip() for k in args.keys.split(",") if k.strip()]
     if not keys:
         return _fail("get", "INVALID_ARGS", "provide --keys a,b,c")
@@ -168,10 +175,9 @@ def cmd_dump(args: argparse.Namespace) -> int:
             "full dump forbidden for agents; use view/get, "
             "or pass --i-know (anti-pattern)",
         )
-    path = Path(args.path)
-    if not path.is_file():
-        return _fail("dump", "MISSING_CHECKPOINT", f"not found: {path}")
-    data = _load(path)
+    path, data, err = _load_checkpoint(args, "dump")
+    if err is not None or data is None:
+        return err if err is not None else 1
     return _envelope(
         "dump",
         ok=True,
@@ -187,17 +193,16 @@ def _parse_json_arg(raw: str, command: str) -> tuple[Any | None, int | None]:
 
 
 def cmd_append_decision(args: argparse.Namespace) -> int:
-    path = Path(args.path)
-    if not path.is_file():
-        return _fail("append-decision", "MISSING_CHECKPOINT", f"not found: {path}")
-    obj, err = _parse_json_arg(args.json, "append-decision")
-    if err is not None:
-        return err
+    path, data, err = _load_checkpoint(args, "append-decision")
+    if err is not None or data is None:
+        return err if err is not None else 1
+    obj, j_err = _parse_json_arg(args.json, "append-decision")
+    if j_err is not None:
+        return j_err
     if not isinstance(obj, dict):
         return _fail(
             "append-decision", "INVALID_JSON", "decision must be a JSON object"
         )
-    data = _load(path)
     decisions = data.setdefault("decisions", [])
     if not isinstance(decisions, list):
         return _fail("append-decision", "SHAPE", "decisions is not a list")
@@ -226,17 +231,16 @@ def cmd_append_decision(args: argparse.Namespace) -> int:
 
 
 def cmd_append_assumption(args: argparse.Namespace) -> int:
-    path = Path(args.path)
-    if not path.is_file():
-        return _fail("append-assumption", "MISSING_CHECKPOINT", f"not found: {path}")
-    obj, err = _parse_json_arg(args.json, "append-assumption")
-    if err is not None:
-        return err
+    path, data, err = _load_checkpoint(args, "append-assumption")
+    if err is not None or data is None:
+        return err if err is not None else 1
+    obj, j_err = _parse_json_arg(args.json, "append-assumption")
+    if j_err is not None:
+        return j_err
     if not isinstance(obj, dict):
         return _fail(
             "append-assumption", "INVALID_JSON", "assumption must be a JSON object"
         )
-    data = _load(path)
     assumptions = data.setdefault("assumptions", [])
     if not isinstance(assumptions, list):
         return _fail("append-assumption", "SHAPE", "assumptions is not a list")
@@ -259,17 +263,16 @@ def cmd_append_assumption(args: argparse.Namespace) -> int:
 
 
 def cmd_set_checkpoint(args: argparse.Namespace) -> int:
-    path = Path(args.path)
-    if not path.is_file():
-        return _fail("set-checkpoint", "MISSING_CHECKPOINT", f"not found: {path}")
-    patch, err = _parse_json_arg(args.json, "set-checkpoint")
-    if err is not None:
-        return err
+    path, data, err = _load_checkpoint(args, "set-checkpoint")
+    if err is not None or data is None:
+        return err if err is not None else 1
+    patch, j_err = _parse_json_arg(args.json, "set-checkpoint")
+    if j_err is not None:
+        return j_err
     if not isinstance(patch, dict):
         return _fail(
             "set-checkpoint", "INVALID_JSON", "checkpoint patch must be an object"
         )
-    data = _load(path)
     cp = data.setdefault("checkpoint", {})
     if not isinstance(cp, dict):
         return _fail("set-checkpoint", "SHAPE", "checkpoint is not an object")
@@ -291,10 +294,9 @@ def cmd_set_checkpoint(args: argparse.Namespace) -> int:
 
 
 def cmd_append_level_fact(args: argparse.Namespace) -> int:
-    path = Path(args.path)
-    if not path.is_file():
-        return _fail("append-level-fact", "MISSING_CHECKPOINT", f"not found: {path}")
-    data = _load(path)
+    path, data, err = _load_checkpoint(args, "append-level-fact")
+    if err is not None or data is None:
+        return err if err is not None else 1
     facts = data.setdefault("level_facts", {})
     if not isinstance(facts, dict):
         return _fail("append-level-fact", "SHAPE", "level_facts is not an object")
@@ -313,10 +315,9 @@ def cmd_append_level_fact(args: argparse.Namespace) -> int:
 
 
 def cmd_append_completed(args: argparse.Namespace) -> int:
-    path = Path(args.path)
-    if not path.is_file():
-        return _fail("append-completed", "MISSING_CHECKPOINT", f"not found: {path}")
-    data = _load(path)
+    path, data, err = _load_checkpoint(args, "append-completed")
+    if err is not None or data is None:
+        return err if err is not None else 1
     cp = data.setdefault("checkpoint", {})
     if not isinstance(cp, dict):
         return _fail("append-completed", "SHAPE", "checkpoint is not an object")
@@ -338,15 +339,14 @@ def cmd_append_completed(args: argparse.Namespace) -> int:
 
 
 def cmd_set_resolution(args: argparse.Namespace) -> int:
-    path = Path(args.path)
-    if not path.is_file():
-        return _fail("set-resolution", "MISSING_CHECKPOINT", f"not found: {path}")
-    obj, err = _parse_json_arg(args.json, "set-resolution")
-    if err is not None:
-        return err
+    path, data, err = _load_checkpoint(args, "set-resolution")
+    if err is not None or data is None:
+        return err if err is not None else 1
+    obj, j_err = _parse_json_arg(args.json, "set-resolution")
+    if j_err is not None:
+        return j_err
     if not isinstance(obj, dict):
         return _fail("set-resolution", "INVALID_JSON", "resolution must be an object")
-    data = _load(path)
     data["resolution"] = obj
     _atomic_write(path, data)
     return _envelope(
@@ -355,10 +355,9 @@ def cmd_set_resolution(args: argparse.Namespace) -> int:
 
 
 def cmd_set_metadata(args: argparse.Namespace) -> int:
-    path = Path(args.path)
-    if not path.is_file():
-        return _fail("set-metadata", "MISSING_CHECKPOINT", f"not found: {path}")
-    data = _load(path)
+    path, data, err = _load_checkpoint(args, "set-metadata")
+    if err is not None or data is None:
+        return err if err is not None else 1
     meta = data.setdefault("metadata", {})
     if not isinstance(meta, dict):
         return _fail("set-metadata", "SHAPE", "metadata is not an object")
@@ -383,10 +382,9 @@ def cmd_set_metadata(args: argparse.Namespace) -> int:
 
 def cmd_rename_decision(args: argparse.Namespace) -> int:
     command = "rename-decision"
-    path = Path(args.path)
-    if not path.is_file():
-        return _fail(command, "MISSING_CHECKPOINT", f"not found: {path}")
-    data = _load(path)
+    path, data, err = _load_checkpoint(args, command)
+    if err is not None or data is None:
+        return err if err is not None else 1
     decisions = data.get("decisions")
     if not isinstance(decisions, list):
         return _fail(command, "SHAPE", "decisions is not a list")
@@ -411,30 +409,33 @@ def cmd_rename_decision(args: argparse.Namespace) -> int:
     )
 
 
+def _find_single_fact_index(
+    bucket: list[Any], level: str, match: str, command: str
+) -> tuple[int | None, int | None]:
+    hits = [i for i, row in enumerate(bucket) if isinstance(row, str) and match in row]
+    if not hits:
+        return None, _fail(command, "NO_MATCH", f"no level_facts.{level} entry matches")
+    if len(hits) > 1:
+        return None, _fail(
+            command, "AMBIGUOUS_MATCH", f"{len(hits)} entries match; narrow --match"
+        )
+    return hits[0], None
+
+
 def cmd_replace_level_fact(args: argparse.Namespace) -> int:
     command = "replace-level-fact"
-    path = Path(args.path)
-    if not path.is_file():
-        return _fail(command, "MISSING_CHECKPOINT", f"not found: {path}")
+    path, data, err = _load_checkpoint(args, command)
+    if err is not None or data is None:
+        return err if err is not None else 1
     if args.text is None and not args.remove:
         return _fail(command, "INVALID_ARGS", "provide --text or --remove")
-    data = _load(path)
     facts = data.get("level_facts")
     bucket = facts.get(args.level) if isinstance(facts, dict) else None
     if not isinstance(bucket, list):
         return _fail(command, "SHAPE", f"level_facts.{args.level} is not a list")
-    hits = [
-        i for i, row in enumerate(bucket) if isinstance(row, str) and args.match in row
-    ]
-    if not hits:
-        return _fail(command, "NO_MATCH", f"no level_facts.{args.level} entry matches")
-    if len(hits) > 1:
-        return _fail(
-            command,
-            "AMBIGUOUS_MATCH",
-            f"{len(hits)} entries match; narrow --match",
-        )
-    index = hits[0]
+    index, err = _find_single_fact_index(bucket, args.level, args.match, command)
+    if err is not None or index is None:
+        return err if err is not None else 1
     if args.remove:
         del bucket[index]
     else:
@@ -453,49 +454,42 @@ def cmd_replace_level_fact(args: argparse.Namespace) -> int:
     )
 
 
+def _note_sessions_bucket(
+    data: dict[str, Any], level: str, command: str
+) -> tuple[list[Any] | None, int | None]:
+    sessions = data.setdefault("note_sessions", {})
+    if not isinstance(sessions, dict):
+        return None, _fail(command, "SHAPE", "note_sessions is not an object")
+    bucket = sessions.setdefault(level, [])
+    if not isinstance(bucket, list):
+        return None, _fail(command, "SHAPE", f"note_sessions.{level} is not a list")
+    return bucket, None
+
+
 def cmd_append_note_index(args: argparse.Namespace) -> int:
     command = "append-note-index"
-    path = Path(args.path)
-    if not path.is_file():
-        return _fail(command, "MISSING_CHECKPOINT", f"not found: {path}")
-    obj, err = _parse_json_arg(args.json, command)
-    if err is not None:
-        return err
+    path, data, err = _load_checkpoint(args, command)
+    if err is not None or data is None:
+        return err if err is not None else 1
+    obj, j_err = _parse_json_arg(args.json, command)
+    if j_err is not None:
+        return j_err
     if not isinstance(obj, dict) or not obj.get("id"):
         return _fail(
             command, "INVALID_JSON", "note index entry must be an object with id"
         )
-    data = _load(path)
-    sessions = data.setdefault("note_sessions", {})
-    if not isinstance(sessions, dict):
-        return _fail(command, "SHAPE", "note_sessions is not an object")
-    bucket = sessions.setdefault(args.level, [])
-    if not isinstance(bucket, list):
-        return _fail(command, "SHAPE", f"note_sessions.{args.level} is not a list")
-    # upsert by id (same contract as append-assumption)
-    if _upsert_by_id(bucket, obj):
-        _atomic_write(path, data)
-        return _envelope(
-            command,
-            ok=True,
-            result={
-                "path": str(path),
-                "level": args.level,
-                "id": obj["id"],
-                "upserted": True,
-            },
-        )
-    bucket.append(obj)
+    bucket, b_err = _note_sessions_bucket(data, args.level, command)
+    if b_err is not None or bucket is None:
+        return b_err if b_err is not None else 1
+    upserted = _upsert_by_id(bucket, obj)
+    if not upserted:
+        bucket.append(obj)
     _atomic_write(path, data)
+    extra = {"upserted": True} if upserted else {"len": len(bucket)}
     return _envelope(
         command,
         ok=True,
-        result={
-            "path": str(path),
-            "level": args.level,
-            "id": obj["id"],
-            "len": len(bucket),
-        },
+        result={"path": str(path), "level": args.level, "id": obj["id"], **extra},
     )
 
 
@@ -559,7 +553,7 @@ def _register_append_commands(sub: Any) -> None:
     alf.set_defaults(func=cmd_append_level_fact)
 
 
-def _register_update_commands(sub: Any) -> None:
+def _register_decision_fact_updates(sub: Any) -> None:
     rd = sub.add_parser(
         "rename-decision", help="Rename a decision id (latest occurrence)"
     )
@@ -580,6 +574,8 @@ def _register_update_commands(sub: Any) -> None:
     rlf_mode.add_argument("--remove", action="store_true")
     rlf.set_defaults(func=cmd_replace_level_fact)
 
+
+def _register_metadata_updates(sub: Any) -> None:
     ani = sub.add_parser(
         "append-note-index", help="Append or upsert note_sessions[level] entry by id"
     )
@@ -606,6 +602,11 @@ def _register_update_commands(sub: Any) -> None:
     sm.add_argument("--raw-history-path", default=None)
     sm.add_argument("--json", default=None)
     sm.set_defaults(func=cmd_set_metadata)
+
+
+def _register_update_commands(sub: Any) -> None:
+    _register_decision_fact_updates(sub)
+    _register_metadata_updates(sub)
 
 
 def build_parser() -> argparse.ArgumentParser:

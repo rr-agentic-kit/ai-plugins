@@ -44,6 +44,7 @@ _ACTION_TABLE_DATA_ROW_RE = re.compile(
     r"^\| ([^|]+) \|",
     re.MULTILINE,
 )
+_ORCHESTRATOR_MIN_ACTIONS = 3
 
 
 def _sibling_skill_text(ctx: AuditContext) -> str | None:
@@ -67,7 +68,28 @@ def _is_orchestrator_skill(skill_text: str) -> bool:
         if first_cell.startswith("-") or first_cell.lower() in {"action", "action id"}:
             continue
         data_rows += 1
-    return data_rows >= 3
+    return data_rows >= _ORCHESTRATOR_MIN_ACTIONS
+
+
+def _check_orchestrator_actions(
+    ctx: AuditContext, present: set[str]
+) -> CheckResult | None:
+    if ctx.artifact_type != "skill-readme":
+        return None
+    skill_text = _sibling_skill_text(ctx)
+    if skill_text is None or not _is_orchestrator_skill(skill_text):
+        return None
+    has_actions = "Actions" in present
+    return check(
+        "static.sections.orchestrator-actions",
+        "critical",
+        has_actions,
+        (
+            "Actions section present for orchestrator skill"
+            if has_actions
+            else "missing: Actions (orchestrator skill)"
+        ),
+    )
 
 
 def run_sections(ctx: AuditContext) -> list[CheckResult]:
@@ -91,25 +113,7 @@ def run_sections(ctx: AuditContext) -> list[CheckResult]:
             ),
         )
     ]
-
-    if ctx.artifact_type != "skill-readme":
-        return results
-
-    skill_text = _sibling_skill_text(ctx)
-    if skill_text is None or not _is_orchestrator_skill(skill_text):
-        return results
-
-    has_actions = "Actions" in present
-    results.append(
-        check(
-            "static.sections.orchestrator-actions",
-            "critical",
-            has_actions,
-            (
-                "Actions section present for orchestrator skill"
-                if has_actions
-                else "missing: Actions (orchestrator skill)"
-            ),
-        )
-    )
+    orch_check = _check_orchestrator_actions(ctx, present)
+    if orch_check is not None:
+        results.append(orch_check)
     return results

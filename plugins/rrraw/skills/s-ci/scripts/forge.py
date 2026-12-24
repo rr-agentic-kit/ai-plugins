@@ -17,10 +17,6 @@ _GITLAB = re.compile(
 )
 
 
-def _host_is(host: str, domain: str) -> bool:
-    return host == domain or host.endswith(f".{domain}")
-
-
 @dataclass(frozen=True)
 class Remote:
     forge: str
@@ -49,7 +45,7 @@ def parse_remote_url(url: str) -> Remote:
     host = (parsed.hostname or "").lower()
     path = (parsed.path or "").lstrip("/")
     gh = _GITHUB.search(normalized) or _GITHUB.search(https_like)
-    if (_host_is(host, "github.com") or gh) and gh:
+    if gh:
         return Remote(
             "github", host or "github.com", gh.group("owner"), gh.group("repo")
         )
