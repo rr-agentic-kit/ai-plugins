@@ -71,7 +71,8 @@ TodoWrite `merge: false` with `resolve`, the stages of the action, and `close`.
    | No frozen slice | `rr-requirements --freeze-slice` |
    | The slice has no tasks | `rr-planner` |
    | A row is `outlined`, `prepare_status` is not `complete`, or `inputs_sum` no longer matches (`skills/s-prepare/refs/phase-l1.md` § Inputs sum) | `rr-planner --prepare` |
-   | None of the above | `rr-builder`. Name the started tasks that rest on something this run changed |
+   | The slice has tasks and **check** did not run in this run | `rr-planner --prepare`. It also reaches **check** when nothing is left to prepare |
+   | **Check** passed in this run | `rr-builder`. Name the started tasks that rest on something this run changed |
 
    The first row that fits wins. Done: exactly one Next Up offered.
 
@@ -83,7 +84,7 @@ The gate before Next Up. [check.md](refs/check.md) holds the codes with their fi
 sh scripts/validate_planning.sh --delivery-plan {slice_id}
 ```
 
-It prints one JSON object: `ok`, `issues` (broken rules, by code), `errors` (what could not be checked) and `unchecked` (tasks in an older format). An issue, an error and a manual row that fails are misses; `unchecked` is not.
+It prints one JSON object: `ok`, `issues` (broken rules, by code), `errors` (what could not be checked) and `unchecked` (tasks in an older format). An issue, an error, a manual row that fails and a script that did not run are misses; `unchecked` is not.
 
 ## Shared refs (load on demand)
 
