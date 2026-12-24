@@ -48,7 +48,7 @@ Apply edits so the artifact matches **existing** intent **and** leaves no ranked
 ### Step 3: `fix-3-apply`
 
 - **Outcome:** Edits written to the target paths leave **0** ranked-eligible opportunities in the touched sections.
-- **Done when:** Every line deleted as waste has a proof and a surviving-copy check per `improvement-patterns.md` **Token waste**; every **own** choice of a reduced code example is in the target as a rule line or kept code line; all planned fixes written to the target paths—including lexicon companion creates/updates when those ids failed. When absorbing **SCRIPTABLE** fetch/filter/id-keyed or report/scaffold waste, apply `helper-cli.md` (add or extend a thin script with filtered stdout, or **Lean emit + schema + render** for reports) rather than expanding prose scaffolding.
+- **Done when:** Every line deleted as waste has a proof and a surviving-copy check per `improvement-patterns.md` **Token waste**; every **own** choice of a reduced code example is in the target file as a rule line or kept code line; all planned fixes written to the target paths—including lexicon companion creates/updates when those ids failed. When absorbing **SCRIPTABLE** fetch/filter/id-keyed or report/scaffold waste, apply `helper-cli.md` (add or extend a thin script with filtered stdout, or **Lean emit + schema + render** for reports) rather than expanding prose scaffolding.
 
 ### Step 4: `fix-4-gates`
 

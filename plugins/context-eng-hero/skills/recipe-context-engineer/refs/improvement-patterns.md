@@ -62,7 +62,7 @@ Delete text as waste only with one of these proofs. No proof → keep it. The un
    - **filler**: everything else. This covers names, wiring, sample values the file does not present as a default or limit, and exact spelling (method, overload, argument form) where a wrong guess fails to compile. A retired API that still compiles is not filler.
 3. Write **every** **own** choice as a rule line next to the related rules: the behavior wanted and when it applies. Add what goes wrong without it when the file (comments in the example count) or a run shows that. When nothing shows it, write the line without a reason; a missing reason never drops the choice.
 4. Delete the block, then fix every line that pointed at it or described it ("as above", "see the example", "snippets compiled").
-5. Check: each **own** choice in the marked list has a line in the draft. Any without one → restore it before reporting the cut.
+5. Check: each **own** choice in the marked list has a line in the edited file. Any without one → restore it before reporting the cut.
 
 An **own** choice the model would probably make anyway still gets its line; dropping it needs a proof from the table. If several parts only work in one arrangement and one line cannot say it, keep only the code lines that show the arrangement. Keep a block whole when it is copied as is (output template, config file, command) or is a directory tree or diagram. When a rule and an example say the same thing, the rule is the surviving copy.
 
@@ -70,7 +70,7 @@ Reducing needs no trial, because every **own** choice stays in the file: evidenc
 
 **Trial (only when the user asks for one; it costs far more tokens than one trim saves):** give separate agents the same build task with three versions of the file: full, examples removed, examples reduced. The task must not hint at the choices. Score each **own** choice by what the code does, not by whether it compiles. Removed matches full → the model makes that choice unprompted on that task: list its line under Deferred. Reduced is worse than full → reword the line or keep its code lines.
 
-**Surviving copies:** Before deleting, list each **Duplicate** deletion with its surviving copy. A surviving copy must not appear as a deletion or in Deferred. After editing, find every surviving copy in the draft; restore the deleted line if its copy is gone.
+**Surviving copies:** Before deleting, list each **Duplicate** deletion with its surviving copy. A surviving copy must not appear as a deletion or in Deferred. After editing, find every surviving copy in the edited files; restore the deleted line if its copy is gone.
 
 **Ranking:** Put all proven deletions and reduced examples for one artifact in one row, `confidence: observed`, `absorb: fix`. Set `impact: medium` when the net cut (bytes deleted minus rule lines added) is 5% or more of the file's bytes (count emptied headings and blank lines; do not round up); otherwise list them under Deferred with the reason `proven, under 5%`, so they are not mistaken for unproven lines.
 
