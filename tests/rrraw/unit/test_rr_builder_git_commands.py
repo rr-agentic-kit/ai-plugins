@@ -136,13 +136,13 @@ def _counts(root: Path, head: str, base: str) -> bool:
     command = _command(
         "ship.md",
         "**Resolve base**",
-        r"`(git merge-base --is-ancestor [^`]*)`",
+        r"`(test [^`]*)`",
         ("{head}", head),
         ("{its base}", base),
     )
     result = subprocess.run(["sh", "-c", command], cwd=root, check=False)
     assert result.returncode in (0, 1)
-    return result.returncode == 1
+    return result.returncode == 0
 
 
 def test_pr_below_counts_also_when_somebody_pushed_to_it(repo: Path):
@@ -162,6 +162,17 @@ def test_pr_below_counts_also_when_somebody_pushed_to_it(repo: Path):
     push("sibling")
     _git(repo, "switch", "-q", "-c", "ship", "no-pr")
     _commit(repo, "src/ship.py")
+    assert _counts(repo, "below", "main")
+    assert not _counts(repo, "sibling", "main")
+
+    # The base goes on, and both branches merge it.
+    _git(repo, "switch", "-q", "main")
+    _commit(repo, "src/other.py")
+    push("main")
+    for branch in ("below", "ship"):
+        _git(repo, "switch", "-q", branch)
+        _git(repo, "merge", "-q", "--no-edit", "main")
+    push("below")
     assert _counts(repo, "below", "main")
     assert not _counts(repo, "sibling", "main")
 
