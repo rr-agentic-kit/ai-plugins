@@ -1,6 +1,6 @@
 {
   "name": "rrraw",
-  "version": "1.0.0-rc-16",
+  "version": "1.0.0-rc-18",
   "description": "From idea to delivered code: discovery (ES→BRD + business-case), requirements (PRD+), build planning, build/test/review with UX checks, local git, forge-agnostic CI",
   "license": "Unlicense",
   "author": {

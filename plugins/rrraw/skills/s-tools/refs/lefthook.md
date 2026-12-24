@@ -98,13 +98,13 @@ Mise tasks (or `just` recipes in `just` mode) should accept path args when non-e
 ## Invariants / best practices
 
 1. **Per-job `timeout`** — every job under `pre-commit` / `pre-push`.
-2. **`output:`** — default quiet: `meta`, `summary`, `failure`, `execution_info`, `skips`. Add **`success`** + **`execution_out`** when pre-commit jobs **fix** files (`stage_fixed`) so developers see what was reformatted. Keep verify-only / CI-heavy streams off unless debugging.
+2. **`output:`** — default quiet: `meta`, `summary`, `failure`. A failing job still prints its full output, and `summary` lists every job that ran. Add `execution_out`, `execution_info`, `success` or `skips` only while debugging, including for jobs that **fix** files (`stage_fixed`): review those with `git show` after the commit.
 3. **`parallel: true`** for independent jobs; `piped` / `group` only when ordering is required.
 4. **Do not combine `follow` + `parallel`** — hang-prone per lefthook docs.
 5. **`glob` + file templates** — `{staged_files}` on pre-commit, `{push_files}` on pre-push for path-scoped tools; skip when filter is empty; `glob_matcher: doublestar` when `**` must match zero depth.
 6. **Prefer `jobs:`** (modern) over legacy top-level `commands:`.
 7. **Execution ladder** — see above; `lh-mise-sot`, `lh-just-delegates`, `lh-no-direct-pm`.
-8. **Formatters** — pre-commit: **write/fix** on `{staged_files}` + **`stage_fixed: true`** (lefthook re-`git add`s touched paths). Pre-push / CI: `--check` only (`just black --check`, `just ruff` without `--fix`). Pair `stage_fixed` with `execution_out` in top-level `output` so fix jobs are not silent. Config triggers in the same glob (`pyproject.toml`) are fine — the Black task must drop non-`.py` paths (see [mise.md](mise.md) path-arg filters).
+8. **Formatters** — pre-commit: **write/fix** on `{staged_files}` + **`stage_fixed: true`** (lefthook re-`git add`s touched paths). Pre-push / CI: `--check` only (`just black --check`, `just ruff` without `--fix`). Fix jobs do not need `execution_out`. Config triggers in the same glob (`pyproject.toml`) are fine — the Black task must drop non-`.py` paths (see [mise.md](mise.md) path-arg filters).
 9. **Py-only gating** — globs so doc-only edits do not run the Python suite.
 10. **Version bumps** — not a pre-commit concern.
 
@@ -120,11 +120,7 @@ glob_matcher: doublestar
 output:
   - meta
   - summary
-  - success
   - failure
-  - execution_out
-  - execution_info
-  - skips
 
 pre-commit:
   parallel: true
@@ -236,7 +232,8 @@ pre-push:
 | lh-no-cov-artifact-on-hook | Hooks use `test` / `test:unit`, not `test:coverage`, unless documented exception |
 | lh-sot | Each `run` traces to committed `just` / `mise run` / `scripts/*` same as CI |
 | lh-format | pre-commit write/fix + `stage_fixed`; pre-push/CI `--check` |
-| lh-stage-fixed | Fix jobs use `stage_fixed: true`; `output` includes `execution_out` |
+| lh-stage-fixed | Fix jobs use `stage_fixed: true` |
+| lh-output-quiet | `output` is `meta`, `summary`, `failure`; other streams only while debugging |
 | lh-ci-parity | Hook/just commands match CI where feasible |
 | lh-ci-only-documented | Skipped local checks named in CONTRIBUTING or hook header (`ci-only: …`) |
 | lh-commit-budget | pre-commit parallel wall clock ≤ **30s** on typical change (or exception documented) |

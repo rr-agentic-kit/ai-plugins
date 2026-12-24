@@ -1,6 +1,6 @@
 [project]
 name = "ai-plugins-dev"
-version = "1.0.0-rc-16"
+version = "1.0.0-rc-18"
 description = "Development and test tooling for the ai-plugins marketplace repository"
 requires-python = ">=3.14"
 dependencies = [

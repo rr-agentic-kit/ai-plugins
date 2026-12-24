@@ -1,7 +1,6 @@
 ---
 name: s-tester
 description: s-tester — flag-driven test excellence via refs/executors/*; also via rr-builder --tester or review test lane.
-disable-model-invocation: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash(python3 skills/s-tester/scripts/*), Task, AskUserQuestion, AskQuestion, TodoWrite
 ---
 
@@ -77,6 +76,7 @@ Multi-phase chain exit rules and orchestration gates: [refs/determinism.md](refs
 | [test-types.md](refs/test-types.md) | Pyramid and test-type evaluation |
 | [java-test.md](refs/java-test.md) | Java/JUnit patterns |
 | [python-test.md](refs/python-test.md) | pytest patterns |
+| [rust-test.md](refs/rust-test.md) | cargo test patterns |
 | [react-test.md](refs/react-test.md) | React Testing Library |
 | [vue-test.md](refs/vue-test.md) | Vue Test Utils |
 | [playwright.md](refs/playwright.md) | E2E Playwright |
