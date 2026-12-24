@@ -6,7 +6,7 @@ Owned by skill rr-builder; loaded only via Isolated step run Task Caller Load �
 
 Function-style Task executor for **one task-step** under `drive: auto` ∧ `scope: task|slice`. Runs that step’s inner pipeline `plan → build → refactor → review → step-validate`, resuming from cursor `builder_stage` / `step_*_done`. Same working tree as parent — context isolation only.
 
-Does **not** own prepare, ship/s-ci, pr-validate, task-validate, slice-validate, or delivered. Does **not** re-invoke **rr-builder**. Executor `ok` does **not** imply CI green — parent runs pr-validate when an open tip was landed.
+Does **not** own the plan gate, ship/s-ci, pr-validate, task-validate, slice-validate, or delivered. Does **not** re-invoke **rr-builder**. Executor `ok` does **not** imply CI green — parent runs pr-validate when an open tip was landed.
 
 ## Tools and boundaries
 

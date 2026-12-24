@@ -6,7 +6,7 @@ Owned by skill rr-builder; loaded only via task-run phase Task Caller Load — n
 
 Function-style Task executor for one **phase** under task-run (`drive: auto` ∧ `scope: task|slice`, `pipeline_granularity: task`). Phases: `plan` \| `build` \| `refactor` \| `review` \| `validate` \| `pr_validate`. Same working tree as parent — context isolation only.
 
-Does **not** own prepare, sibling phases, or re-invoke **rr-builder**. `pr_validate` and `review` run here; parent owns **ship** on `needs_ship` from validate. Executor `ok` does **not** imply CI green when phase is `validate` (parent may still need pr-validate Task).
+Does **not** own the plan gate, sibling phases, or re-invoke **rr-builder**. `pr_validate` and `review` run here; parent owns **ship** on `needs_ship` from validate. Executor `ok` does **not** imply CI green when phase is `validate` (parent may still need pr-validate Task).
 
 ## Tools and boundaries
 

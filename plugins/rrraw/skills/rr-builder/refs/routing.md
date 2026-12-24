@@ -2,32 +2,16 @@
 
 **Audience:** `rr-builder` after [input-resolution.md](input-resolution.md).
 
-## Intake mode
+A removed flag never gets here: [input-resolution.md](input-resolution.md) § Removed flags stops the run first.
 
-When `payload.mode: intake`:
+## Feature and adhoc mode
 
-1. **Read** `skills/rr-planner/refs/intake-absorb.md` (shared `refs/planning/intake.md` via wrapper).
-2. Walk pipeline per wrapper; stages 2–4 via peer `skills/rr-requirements/SKILL.md` (Task or Read SKILL + purpose) — never rr-requirements refs.
-3. On stage-3 block → stop + peer rr-requirements/rr-discovery.
-4. When stages 1–6 PASS, continue into [feature.md](feature.md) (default) or [adhoc.md](adhoc.md) (urgent) or AskQuestion offer.
+When `payload.mode: feature` or `adhoc`:
 
-## Feature mode
-
-When `payload.mode: feature`:
-
-1. **Read** [feature.md](feature.md) (pipeline preflight → detect → branch ensure → mint/detail → cursor).
-2. Enter the task run-loop from [slice-pipeline.md](slice-pipeline.md) with forced `scope=task` and durable paths under `payload.feature.artifact_root`.
-3. **Hard stop** at task-validate done-when — do **not** treat as a nested-skill handoff; do **not** advance to slice-validate / delivered.
-4. If preflight stages 2–4 FAIL → stop; peer-invoke rr-requirements `--intake` if needed; do **not** enter the run loop.
-
-## Adhoc mode
-
-When `payload.mode: adhoc`:
-
-1. **Read** [adhoc.md](adhoc.md) (urgency preflight → delegates to [feature.md](feature.md)).
-2. Enter the task run-loop from [slice-pipeline.md](slice-pipeline.md) with forced `scope=task` and durable paths under `payload.adhoc.artifact_root`.
-3. **Hard stop** at task-validate done-when — do **not** treat as a nested-skill handoff; do **not** advance to slice-validate / delivered.
-4. If preflight stages 2–4 FAIL → stop; do **not** enter the run loop.
+1. **Read** [feature.md](feature.md); for `adhoc` first [adhoc.md](adhoc.md), which has what differs.
+2. **rr-planner** plans the task: a `Task` that Reads `skills/rr-planner/SKILL.md`, or that SKILL.md in this session. It comes back `blocked` → ask or stop; do **not** enter the run loop.
+3. Settle the branch, then enter the task run loop from [slice-pipeline.md](slice-pipeline.md) with forced `scope=task` and durable paths under the returned `artifact_root`.
+4. **Hard stop** at task-validate done-when — do **not** treat as a nested-skill handoff; do **not** advance to slice-validate / delivered.
 
 ## Handoff load table
 
@@ -37,7 +21,6 @@ When `payload.mode: adhoc`:
 
 | `payload.lane` | Load | Notes |
 |----------------|------|-------|
-| `prepare` | `skills/s-prepare/SKILL.md` | Stop after L3; no auto-chain to coder |
 | `coder` | `skills/s-coder/SKILL.md` | Implement/refactor only for scoped request |
 | `tester` | `skills/s-tester/SKILL.md` | Forward test payload; parent does not re-parse conflicts |
 | `security` | `skills/s-security/SKILL.md` | Report-only |
@@ -55,7 +38,7 @@ Local worktree / destructive git during review `--fix`: **Read** `skills/s-git/r
 
 | Stage | Pointer |
 |-------|---------|
-| **prepare** | Full `skills/s-prepare/SKILL.md` |
+| **plan gate** | No load: [slice-pipeline.md](slice-pipeline.md) § Plan gate. Not ready → stop, **rr-planner** |
 | **plan** | [plan-knowledge.md](plan-knowledge.md) + [plan-schema.md](plan-schema.md) |
 | **build** | Full `skills/s-coder/SKILL.md` **and** `skills/s-tester/SKILL.md` |
 | **refactor** | Full `skills/s-refactor/SKILL.md` — scope = MR ∩ **build-touched** paths; see [slice-pipeline.md](slice-pipeline.md) |
@@ -87,7 +70,8 @@ Review orchestration (brief, chunk, Challenge, merge report) stays in **s-review
 - Writing application source during **plan** stage.
 - Dumping s-coder Required Knowledge / language matrices on **plan** (use [plan-knowledge.md](plan-knowledge.md) only).
 - Inventing plan/build/refactor/review/ship/pr-validate completion from prose — use `step_*_done` fields ([slice-pipeline.md](slice-pipeline.md)).
-- Auto-chaining prepare → build without cursor/done-when.
+- Loading `skills/s-prepare/SKILL.md`, or writing a task or a summary row, because a plan is missing — stop at the plan gate instead.
+- Building past the plan gate because the change “looks unrelated”.
 - Opening PR/MR inside builder without **s-ci** — boundary SoT: [anti-overlap.md](anti-overlap.md) s-ci section.
 - Emitting shippable **step-validate** / **task-validate** PASS without an open PR for `Ship.branch`.
 - Advancing past shippable validate with sidecars absent from tip and no carry-to-next — rules SoT: [task-validate.md](task-validate.md) Forge landing (isolation cell: dirty porcelain is always a hard-stop).
