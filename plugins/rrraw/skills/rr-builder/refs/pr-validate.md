@@ -57,7 +57,7 @@ The **closing commit** is the one that persists this stage's report + cursor and
 
 ### After a fix in a UI task
 
-The task is `kind: ui`, its `{NNNN}.task-validate.md` exists (before that, the walk at task level still comes), and a fix of this stage changed application source ([ux-validate.md](ux-validate.md) § Scope, Same source prints something) → when the checks are green, and before the closing commit and any merge, run ux-validate again, then the rows of [task-validate.md](task-validate.md) that the fix touches. Update both reports. `FAIL` → this stage fails too, `builder_stage` goes back to `task_validate`, and the last line of the task report says so.
+The task is `kind: ui`, its `{NNNN}.task-validate.md` exists (before that, the walk at task level still comes), and a fix of this stage changed application source ([ux-validate.md](ux-validate.md) § Scope, Same source prints a file that counts) → when the checks are green, and before the closing commit and any merge, run ux-validate again, then the rows of [task-validate.md](task-validate.md) that the fix touches. Update both reports. Then, also on `FAIL`, have **s-ci** write the description of the PR/MR again from them (`refs/ci/pr-mr-templates.md` § UX and Metrics), the description only, without a commit or a push: until then it shows the old verdict. `FAIL` → this stage fails too, `builder_stage` goes back to `task_validate`, and the last line of the task report says so.
 
 ### Recoverable stop
 

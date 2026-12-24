@@ -17,7 +17,7 @@ Owns detect-remote, PR/MR templates, issue draft→approve→create routing, pip
 ### Use when
 
 - Opening or updating a PR/MR (including commit/push for that flow)
-- Named routes: `--create-pr` / `--create-mr` / `--update-pr` / `--update-mr` / `--add-pr` / `--add-mr` (or `-pr-mr` aliases) — all mean upsert; combine with skill `--draft` to gate title/body on disk. Every ship invoke regenerates title/body from `base...HEAD` per `refs/ci/pr-mr-templates.md` (never reuse stale `.ai/ci/pr-mr-*`). Ship opens **forge draft** PRs/MRs into the resolved origin/base (not always trunk).
+- Named routes: `--create-pr` / `--create-mr` / `--update-pr` / `--update-mr` / `--add-pr` / `--add-mr` (or `-pr-mr` aliases) — all mean upsert; combine with skill `--draft` to gate title/body on disk. Every ship invoke regenerates title/body from `base...HEAD` per `refs/ci/pr-mr-templates.md` (never reuse stale `.ai/ci/pr-mr-*`). A PR/MR of a planned task can also have a UX and a Metrics section, and says what was not checked. Ship opens **forge draft** PRs/MRs into the resolved origin/base (not always trunk).
 - Drafting or creating a GitHub/GitLab issue (same or other `owner/repo`)
 - Pipeline / Actions failure, CI reports, review submit, pending reviews
 - `--fix --sonar` to remediate open SonarQube issues on a PR/branch or the whole project (`--sonar overall|new-code`, or a pasted Sonar issues URL); `CODE_SMELL` edits are handed to **s-refactor** automatically (no human issue dump; PR-scoped closes only on clean CI)

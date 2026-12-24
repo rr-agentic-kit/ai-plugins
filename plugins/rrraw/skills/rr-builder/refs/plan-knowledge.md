@@ -17,7 +17,7 @@
 | When | Read |
 |------|------|
 | Task cites architecture / ADR / layered seams (AR-relevant) | [../../s-coder/refs/architecture.md](../../s-coder/refs/architecture.md) |
-| Task sends events | `refs/planning/measurement.md` § Names and the chain |
+| Task sends events | `refs/planning/measurement.md` § Names and the chain; `skills/s-coder/refs/instrumentation.md` |
 | Step verify needs deterministic fixtures / seed rules | [../../s-tester/refs/determinism.md](../../s-tester/refs/determinism.md) |
 
 ## Do not load on plan

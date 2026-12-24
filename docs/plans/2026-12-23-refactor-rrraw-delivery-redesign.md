@@ -503,6 +503,7 @@ rr-builder executes a checked delivery plan, the omniva "implement" analog:
 - Specialist lane content (S11).
 
 ### S11: Specialist updates for UX, workbench and instrumentation
+status: done
 
 depends: S6, S10
 

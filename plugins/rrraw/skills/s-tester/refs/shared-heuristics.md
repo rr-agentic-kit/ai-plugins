@@ -138,7 +138,7 @@ Severity: `medium` default; `high` on payment/auth/data mutation paths.
 
 Do not require bundled PIT/Stryker — heuristic only unless project already runs mutation tooling.
 
-## On-demand fidelity / guard probes
+## On-demand fidelity / guard / event / story probes
 
 Do **not** always-load these with base heuristics:
 
@@ -146,6 +146,8 @@ Do **not** always-load these with base heuristics:
 |------|------|
 | Brief / acceptance / production surface includes extract, install, package, refuse, replace, or env-detection gates | [production-fidelity.md](production-fidelity.md) |
 | Diff adds/changes a guard predicate (`disabled` / early-return / status gate) or brief names one | [guard-predicates.md](guard-predicates.md) |
+| Diff adds/changes a product event, or the task has **Emits** that are not `n/a` | [emit-tests.md](emit-tests.md) |
+| Diff adds/changes a component or a story in a repo with a workbench, or the task has **Stories** that are not `n/a` | [story-tests.md](story-tests.md) |
 
 ## Flakiness severity categories
 

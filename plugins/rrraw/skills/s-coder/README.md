@@ -8,7 +8,7 @@ Implementation and code-lane review need one place for production principles so 
 
 ## What
 
-Applies principles to **application source** only (implement, refactor, or code-lane assess). Language tutorial refs load on demand from extensions and build files.
+Applies principles to **application source** only (implement, refactor, or code-lane assess). Language tutorial refs load on demand from extensions and build files. Three more load by what the change does: component stories (`refs/workbench.md`), product events (`refs/instrumentation.md`), and flags, kill switches and changes in steps (`refs/feature-flags.md`).
 
 **Out of scope:** test strategy/gaps (**s-tester**); OWASP depth (**s-security**); MR inline POST (**s-ci**).
 

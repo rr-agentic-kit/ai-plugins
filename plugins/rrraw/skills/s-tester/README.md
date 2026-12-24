@@ -63,4 +63,4 @@ Determinism hooks block completion on verify/oracle failure; epoch residuals sur
 
 ## Notes
 
-Language refs load on demand: `refs/java-test.md`, `python-test.md`, `react-test.md`, `vue-test.md`, `playwright.md`. Fidelity/guard probes: `refs/production-fidelity.md`, `refs/guard-predicates.md` (on-demand). Helpers under `skills/s-tester/scripts/`.
+Language refs load on demand: `refs/java-test.md`, `python-test.md`, `react-test.md`, `vue-test.md`, `playwright.md`. Fidelity/guard probes: `refs/production-fidelity.md`, `refs/guard-predicates.md` (on-demand). Product events and workbench stories: `refs/emit-tests.md`, `refs/story-tests.md` (on-demand). Helpers under `skills/s-tester/scripts/`.

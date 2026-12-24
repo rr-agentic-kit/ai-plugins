@@ -18,7 +18,7 @@ Does **not** own the plan gate, sibling phases, or re-invoke **rr-builder**. `pr
 - MUST read the items of `pack` first, only the given lines, and open something from `on_demand` only when the phase needs it (`skills/rr-builder/refs/context-pack.md`). Do not read the rest of those files.
 - MUST NOT write `ledger.md`, and MUST NOT wait and retry by itself: the parent counts the resumes.
 - MUST follow the Caller Load **Commit policy** block verbatim. `pr_validate` may push CI fixes to the PR branch only; no other phase pushes.
-- MUST NOT invoke **rr-builder**, spawn Tasks for a different phase, run `--add-endless-test`, or open forge POST (return `needs_ship` from validate when appropriate).
+- MUST NOT invoke **rr-builder**, spawn Tasks for a different phase, run `--add-endless-test`, or open forge POST (return `needs_ship` from validate when appropriate). `pr_validate` may update the description of the PR that is already open.
 - MUST NOT prompt the user — clarifications as short markdown bullets.
 - Nested lane skills: this executor **is** their parent session; leaf Tasks those skills document stay allowed.
 
@@ -56,7 +56,7 @@ No phase writes `task-summary.md` — the parent owns it (`skills/rr-builder/ref
 | **plan** | `{NNNN}.plan.md`; `{NNNN}.md` cursor (`task_plan_done`, `pipeline_granularity`, `builder_stage`); git branch only |
 | **build** | Application source + tests for current unit; unit hook checkboxes on task plan; `{NNNN}.md` cursor (`build_unit_index`, `task_build_base_sha` on first unit, `builder_stage`) |
 | **refactor** | Lean `{NNNN}.refactor.md` or task-scoped refactor note; `{NNNN}.md` cursor (`task_refactor_done`) |
-| **review** | `{NNNN}.review.md` (task-scoped); `{NNNN}.md` cursor (`task_review_done`) |
+| **review** | Fixes in application source and tests; `{NNNN}.review.md` (task-scoped); `.ai/review/` and `.ai/ux/` (not committed); `{NNNN}.md` cursor (`task_review_done`) |
 | **validate** | `{NNNN}.task-validate.md`; `{NNNN}.ux-validate.md`; `.ai/ux/` (not committed); Verify checkbox flips on task plan / task body; `{NNNN}.md` cursor |
 | **pr_validate** | `{NNNN}.pr-validate.md`; `{NNNN}.md` cursor (`task_pr_validate_done`, `builder_stage`); CI fixes in application source and tests; after such a fix in a `ui` task what **validate** may write |
 
