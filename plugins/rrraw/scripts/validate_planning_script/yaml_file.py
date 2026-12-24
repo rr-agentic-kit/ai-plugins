@@ -18,7 +18,7 @@ from .schema_check import Violation, check_against_schema
 def read_text(path: Path) -> tuple[str, str | None]:
     """The file as text, or no text and the reason it cannot be read."""
     try:
-        return path.read_text(encoding="utf-8"), None
+        return path.read_text(encoding="utf-8-sig"), None
     except (OSError, UnicodeDecodeError) as exc:
         return "", str(exc)
 
@@ -30,6 +30,9 @@ def parse_yaml(text: str) -> tuple[object, str | None]:
     # ValueError: bad date. RecursionError: absurd nesting.
     except (yaml.YAMLError, ValueError, RecursionError) as exc:
         return None, str(exc)
+    # What the constructors of PyYAML let through for a tag like ``!!bool x``.
+    except (LookupError, AttributeError, TypeError, ArithmeticError) as exc:
+        return None, f"a value does not fit its tag ({type(exc).__name__}: {exc})"
 
 
 def read_yaml(path: Path) -> tuple[object, str | None]:

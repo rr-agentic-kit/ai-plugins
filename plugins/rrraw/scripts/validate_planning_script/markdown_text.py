@@ -10,19 +10,31 @@ import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 
-_FENCE_RE = re.compile(r" {0,3}(?P<mark>`{3,}|~{3,})(?P<rest>.*)")
-_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
-_HEADING_RE = re.compile(r" {0,3}(?P<level>#{1,2})\s+(?P<title>.*?)\s*#*\s*")
-_BULLET_RE = re.compile(r"\s*[-*+]\s+(?P<text>.*)")
+# A backtick fence has no backtick after its mark: ```code``` is inline code.
+_FENCE_RE = re.compile(
+    r"\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)?(?P<mark>`{3,}(?=[^`]*$)|~{3,}).*"
+)
+_COMMENT_START, _COMMENT_END = "<!--", "-->"
+_COMMENT_OR_CODE_RE = re.compile(rf"{_COMMENT_START}|`+")
+_HEADING_RE = re.compile(r" {0,3}(?P<level>#{1,2})\s(?P<title>.*)")
+_BULLET_RE = re.compile(r"(?P<indent>\s*)[-*+]\s+(?P<text>.*)")
+_NESTED_INDENT = 2  # less is a sloppy bullet of the same level
 _LABEL_RE = re.compile(
-    r"\*\*(?P<label>[^*:]+?)\s*(?::\s*\*\*|\*\*\s*:)\s*(?P<value>.*)", re.DOTALL
+    r"\*\*(?P<label>[^*:]+)(?::\s*\*\*|\*\*\s*:)(?P<value>.*)", re.DOTALL
 )
 _CELL_BORDER_RE = re.compile(r"(?<!\\)\|")
 _SEPARATOR_CELL_RE = re.compile(r":?-+:?")
 _NOT_APPLICABLE_RE = re.compile(
     r"n/a(?:\s*:\s*(?P<reason>.*)|\b.*)", re.IGNORECASE | re.DOTALL
 )
-_PLACEHOLDER_RE = re.compile(r"(?:<[^>]*>|…|\.{3}|[-—\u2013]|tbd|todo)?", re.IGNORECASE)
+_ANGLE_PLACEHOLDER_RE = re.compile(r"<[^>]*>")
+# "Todo list" and `todo.tsx` are content; "TODO later" and "todo: later" are not.
+_PLACEHOLDER_RE = re.compile(
+    r"(?:…|\.{3}|[-—\u2013]"
+    r"|(?-i:TBD|TODO)(?:\s.*)?"
+    r"|(?:tbd|todo)(?:[.,:;!?]+(?:\s.*)?|\s*[(—\u2013].*|\s+-\s.*)?)?",
+    re.IGNORECASE | re.DOTALL,
+)
 
 type Cells = tuple[str, ...]
 
@@ -33,30 +45,83 @@ class Table:
     rows: tuple[Cells, ...]
 
 
+@dataclass(frozen=True)
+class _Bullet:
+    indent: int
+    text: str
+
+
+def _comment_start(line: str, position: int) -> int:
+    """Where the next comment starts, or -1. In inline code it is no comment."""
+    while match := _COMMENT_OR_CODE_RE.search(line, position):
+        mark = match[0]
+        if mark == _COMMENT_START:
+            return match.start()
+        code_end = re.compile(rf"(?<!`){mark}(?!`)").search(line, match.end())
+        position = code_end.end() if code_end else match.end()
+    return -1
+
+
+def _strip_comments(
+    line: str, *, in_comment: bool, ends_later: bool
+) -> tuple[str, bool]:
+    """The line without comments, and whether one goes on after it.
+
+    A comment that never ends is text; ``ends_later``: an end mark is still to come.
+    """
+    kept: list[str] = []
+    position = 0
+    while True:
+        if in_comment:
+            end = line.find(_COMMENT_END, position)
+            if end < 0:
+                return "".join(kept), True
+            position = end + len(_COMMENT_END)
+        start = _comment_start(line, position)
+        body = start + len(_COMMENT_START)
+        if start < 0 or not (ends_later or _COMMENT_END in line[body:]):
+            kept.append(line[position:])
+            return "".join(kept), False
+        kept.append(line[position:start])
+        position, in_comment = body, True
+
+
+def _closes(line: str, fence: str) -> bool:
+    mark = line.strip()
+    return len(mark) >= len(fence) and mark == fence[0] * len(mark)
+
+
 def _lines(text: str) -> Iterator[tuple[str, bool]]:
-    """Each line, and whether it belongs to a fenced code block."""
+    """Each line without comments, and whether it belongs to a fenced code block."""
+    lines = text.splitlines()
+    ends = [number for number, line in enumerate(lines) if _COMMENT_END in line]
+    last_end = ends[-1] if ends else -1
     fence = ""
-    for line in text.splitlines():
-        match = _FENCE_RE.fullmatch(line)
-        mark = match["mark"] if match else ""
+    in_comment = False
+    for number, line in enumerate(lines):
+        opening = None if fence or in_comment else _FENCE_RE.fullmatch(line)
         if fence:
             yield line, True
-            if match and mark.startswith(fence) and not match["rest"].strip():
+            if _closes(line, fence):
                 fence = ""
-        elif match:
-            fence = mark
+        elif opening:
+            fence = opening["mark"]
             yield line, True
         else:
-            yield line, False
+            visible, in_comment = _strip_comments(
+                line, in_comment=in_comment, ends_later=number < last_end
+            )
+            yield visible, False
 
 
 def without_comments(text: str) -> str:
-    return _COMMENT_RE.sub("", text)
+    """The text without comments. In code, a comment is code and stays."""
+    return "\n".join(line for line, _ in _lines(text))
 
 
 def plain_text(text: str) -> str:
-    """The text without comments, outer whitespace and outer code marks."""
-    return without_comments(text).strip().strip("`").strip()
+    """The text without outer whitespace and outer code marks."""
+    return text.strip().strip("`").strip()
 
 
 def not_applicable_reason(text: str) -> str | None:
@@ -70,18 +135,18 @@ def not_applicable_reason(text: str) -> str | None:
 
 def is_filled(text: str) -> bool:
     """False for an empty text, a template placeholder and ``n/a``."""
+    if _ANGLE_PLACEHOLDER_RE.fullmatch(text.strip()):  # in code marks it is a name
+        return False
     plain = plain_text(text)
     return not (_PLACEHOLDER_RE.fullmatch(plain) or _NOT_APPLICABLE_RE.fullmatch(plain))
 
 
 def _content(text: str) -> str:
-    return without_comments(
-        "\n".join(line for line, is_code in _lines(text) if not is_code)
-    )
+    return "\n".join(line for line, is_code in _lines(text) if not is_code)
 
 
 def sections(body: str) -> dict[str, str]:
-    """Title -> text of every ``##`` section, code included."""
+    """Title -> text of every ``##`` section, with its code but without comments."""
     found: dict[str, list[str]] = {}
     current: list[str] | None = None
     for line, is_code in _lines(body):
@@ -90,41 +155,60 @@ def sections(body: str) -> dict[str, str]:
             if current is not None:
                 current.append(line)
         elif heading["level"] == "##":
-            current = found.setdefault(heading["title"], [])
+            title = heading["title"].strip().rstrip("#").strip()
+            current = found.setdefault(title, [])
         else:
             current = None
     return {title: "\n".join(lines) for title, lines in found.items()}
 
 
-def bullets(text: str) -> list[str]:
+def _bullets(text: str) -> list[_Bullet]:
     """Every bullet of any depth, with the lines that continue it."""
-    found: list[str] = []
+    found: list[tuple[int, list[str]]] = []
     for line in _content(text).splitlines():
         match = _BULLET_RE.fullmatch(line)
         if match:
-            found.append(match["text"])
+            indent = len(match["indent"].expandtabs(4))
+            found.append((indent, [match["text"]]))
         elif found and line.strip():
-            found[-1] += f"\n{line.strip()}"
-    return found
+            found[-1][1].append(line.strip())
+    return [_Bullet(indent, "\n".join(lines)) for indent, lines in found]
+
+
+def _is_nested(bullet: _Bullet, indent: int) -> bool:
+    return bullet.indent >= indent + _NESTED_INDENT
+
+
+def top_bullets(text: str) -> list[str]:
+    """The bullets of the first level, each with the bullets nested in it."""
+    found: list[tuple[int, list[str]]] = []
+    for bullet in _bullets(text):
+        if found and _is_nested(bullet, found[-1][0]):
+            found[-1][1].append(bullet.text)
+        else:
+            found.append((bullet.indent, [bullet.text]))
+    return ["\n".join(texts) for _, texts in found]
 
 
 def labelled_bullets(text: str, labels: tuple[str, ...]) -> dict[str, str]:
-    """Label -> text of the ``- **Label:** text`` bullets.
+    """Label -> text of the ``- **Label:** text`` bullets, nested bullets included.
 
-    A bullet without one of ``labels`` is a detail of the bullet above it.
+    Another bullet of the same level belongs to none of ``labels``.
     """
     known = {label.casefold(): label for label in labels}
-    found: dict[str, str] = {}
-    current: str | None = None
-    for bullet in bullets(text):
-        match = _LABEL_RE.fullmatch(bullet)
-        label = known.get(match["label"].casefold()) if match else None
+    found: dict[str, list[str]] = {}
+    current: tuple[int, list[str]] | None = None
+    for bullet in _bullets(text):
+        match = _LABEL_RE.fullmatch(bullet.text)
+        label = known.get(match["label"].strip().casefold()) if match else None
         if match and label:
-            current = label
-            found[label] = match["value"].strip()
-        elif current:
-            found[current] = f"{found[current]}\n{bullet}".strip()
-    return found
+            found[label] = [match["value"]]
+            current = (bullet.indent, found[label])
+        elif current and _is_nested(bullet, current[0]):
+            current[1].append(bullet.text)
+        else:
+            current = None
+    return {label: "\n".join(texts).strip() for label, texts in found.items()}
 
 
 def _cells(line: str) -> Cells:

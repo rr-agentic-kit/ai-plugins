@@ -9,15 +9,30 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from .constants import ALL_HORIZONS, FRONTMATTER_RE, TASK_KINDS, TASK_RISKS
-from .delivery_summary import Ids, Names
+from .constants import (
+    ALL_HORIZONS,
+    BUILDER_STAGES,
+    FRONTMATTER_RE,
+    TASK_KINDS,
+    TASK_RISKS,
+)
+from .delivery_summary import MAX_TASK_ID, Ids, Names
 from .markdown_text import is_filled, sections
 from .schema_check import show_value
 from .workspace import is_name_list, scalar_text
 from .yaml_file import parse_yaml, read_text
 
 _NEW_KEYS = ("kind", "horizon", "risk", "kpi_ids", "decision_ids", "unlocks")
-_REQUIRED_KEYS = ("kind", "risk", "depends_on", "requirement_ids")
+# `unlocks` may be left out: it changes no rule.
+_REQUIRED_KEYS = (
+    "kind",
+    "horizon",
+    "risk",
+    "kpi_ids",
+    "decision_ids",
+    "depends_on",
+    "requirement_ids",
+)
 _NEW_SECTIONS = ("Experience", "Emits", "Stories", "Guardrails")
 _WRITTEN_SECTIONS = ("Steps", "Verify / done")
 
@@ -29,6 +44,7 @@ class TaskFile:
     kind: str | None
     risk: str | None
     horizon: str | None
+    pr_group: str  # "" for none
     depends_on: Ids | None
     requirement_ids: Names | None
     kpi_ids: Names
@@ -75,7 +91,9 @@ class _Fields:
             return None
         if isinstance(value, str) and value in allowed:
             return value
-        self.fail(name, f"must be {'|'.join(allowed)}, got {show_value(value)}")
+        self.fail(
+            name, f"must be {'|'.join(filter(None, allowed))}, got {show_value(value)}"
+        )
         return None
 
     def names(self, name: str) -> Names | None:
@@ -111,7 +129,9 @@ class _Fields:
 
 
 def _is_task_id(value: object) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+    if not isinstance(value, int) or isinstance(value, bool):
+        return False
+    return 0 < value <= MAX_TASK_ID
 
 
 def _split(text: str) -> tuple[dict[object, object], dict[str, str]] | str:
@@ -133,6 +153,15 @@ def _is_old_format(fields: _Fields, body: Mapping[str, str]) -> bool:
     )
 
 
+def _is_started(fields: _Fields) -> bool:
+    """Whether the builder has planned a step or done more than that."""
+    # Read all three, so that each one that is wrong is reported.
+    has_plan = fields.flag("step_plan_done")
+    stage = fields.choice("builder_stage", ("", *BUILDER_STAGES), nullable=True)
+    is_done = fields.text("status") == "done"
+    return has_plan or stage not in (None, "", "prepare") or is_done
+
+
 def _parse_task_file(text: str, task_id: int) -> TaskFile | str:
     """The task, or why its frontmatter cannot be read."""
     parts = _split(text)
@@ -145,19 +174,16 @@ def _parse_task_file(text: str, task_id: int) -> TaskFile | str:
         fields.require(_REQUIRED_KEYS)
     fields.expect_id(task_id)
     fields.names("unlocks")  # covers no requirement, so only its type matters
-    stage = fields.text("builder_stage")
-    is_done = fields.text("status") == "done"
     return TaskFile(
         kind=fields.choice("kind", TASK_KINDS),
         risk=fields.choice("risk", TASK_RISKS),
         horizon=fields.choice("horizon", ALL_HORIZONS, nullable=True),
+        pr_group=fields.text("pr_group"),
         depends_on=fields.task_ids("depends_on"),
         requirement_ids=fields.names("requirement_ids"),
         kpi_ids=fields.names("kpi_ids") or (),
         decision_ids=fields.names("decision_ids") or (),
-        is_started=fields.flag("step_plan_done")
-        or stage not in ("", "prepare")
-        or is_done,
+        is_started=_is_started(fields),
         is_old_format=is_old_format,
         sections=body,
         problems=fields.problems,

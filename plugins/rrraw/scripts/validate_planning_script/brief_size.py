@@ -41,5 +41,6 @@ def measure_brief(path: Path) -> BriefSize | str:
         report = json.loads(result.stdout)["files"][0]
         return BriefSize(int(report["tokens"]), str(report["tier"]))
     except ValueError, LookupError, TypeError:
-        reason = result.stderr.strip() or "no JSON output"
+        # The last line names the cause; a traceback goes before it.
+        reason = (result.stderr.strip().splitlines() or ["no JSON output"])[-1]
         return f"{_BUDGET_SCRIPT.name} exit {result.returncode}: {reason}"

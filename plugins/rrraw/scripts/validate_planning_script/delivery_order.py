@@ -94,17 +94,18 @@ def check_cycles(own_ids: Iterable[int], graph: TaskGraph) -> Iterator[Finding]:
 def check_foundation_order(
     tasks: Sequence[Task], graph: TaskGraph
 ) -> Iterator[BrokenRule]:
-    """A foundation task comes before the tasks that use it.
+    """A foundation task comes before the tasks of this slice that use it.
 
     A part that only later tasks use may come after the first UI task. When no
     later task uses it, it is late, or a dependency was not declared.
     """
+    own = {task.id for task in tasks}
     rows = [task for task in tasks if task.row]
     users_of = _reversed(graph.edges())
     for position, task in enumerate(rows):
         if task.kind != "foundation" or task.is_started:
             continue
-        users = _reachable(users_of, users_of[task.id])
+        users = _reachable(users_of, users_of[task.id]) & own
         earlier = [other for other in rows[:position] if not other.is_started]
         early_users = [other.id for other in earlier if other.id in users]
         early_ui = [other.id for other in earlier if other.kind == "ui"]

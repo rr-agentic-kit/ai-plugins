@@ -108,6 +108,20 @@ ALL_HORIZONS: tuple[str, ...] = tuple(
 # Frontmatter values of docs/rr/tasks/{slice_id}/{NNNN}.md.
 TASK_KINDS: tuple[str, ...] = ("foundation", "ui", "other")
 TASK_RISKS: tuple[str, ...] = ("low", "medium", "high")
+# In order. SoT: skills/rr-builder/refs/slice-pipeline.md § Cursor persistence.
+BUILDER_STAGES: tuple[str, ...] = (
+    "prepare",
+    "plan",
+    "build",
+    "refactor",
+    "review",
+    "step_validate",
+    "ship",
+    "pr_validate",
+    "task_validate",
+    "slice_validate",
+    "delivered",
+)
 FLIP_KINDS = frozenset({"metric", "fact", "event"})
 CONDITION_STRENGTHS = frozenset({"measurable", "observable", "vague"})
 RATIONALE_DECISIONS = frozenset({"accept", "reject", "postpone", "pivot"})

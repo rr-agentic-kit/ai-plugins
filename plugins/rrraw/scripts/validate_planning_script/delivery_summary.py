@@ -11,7 +11,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .constants import ALL_HORIZONS, TASK_KINDS
-from .delivery_findings import PREPARE_HINT, Stopped
+from .delivery_findings import (
+    PREPARE_HINT,
+    Stopped,
+    is_other_than_file,
+    no_file,
+)
 from .markdown_text import Cells, Table, row_cells, tables_with
 from .schema_check import show_value
 from .yaml_file import read_text
@@ -19,6 +24,7 @@ from .yaml_file import read_text
 _COLUMNS = ("id", "depends_on", "requirement_ids", "status")
 _STATUSES = ("outlined", "detailed", "done")
 _TASK_ID_RE = re.compile(r"0*[1-9][0-9]{0,8}")
+MAX_TASK_ID = 999_999_999
 _LIST_CELL_RE = re.compile(r"\[(?P<items>.*)\]")
 
 type Ids = tuple[int, ...]
@@ -33,6 +39,7 @@ class Row:
     requirement_ids: Names
     kind: str  # "" when the summary does not say
     horizon: str  # "" when the summary does not say
+    pr_group: str | None  # "" for no group, None when there is no such column
 
 
 @dataclass(frozen=True)
@@ -88,7 +95,11 @@ def _parse_row(cells: Mapping[str, str], task_id: int) -> Row | str:
         problems.append("requirement_ids must be a list like [PRD-3.1]")
     if problems or depends_on is None or requirement_ids is None:
         return "; ".join(problems)
-    return Row(task_id, status, depends_on, requirement_ids, kind, horizon)
+    pr_group = cells.get("pr_group")
+    if pr_group is not None:
+        pr_group = pr_group.strip("` ")
+        pr_group = "" if pr_group == "null" else pr_group
+    return Row(task_id, status, depends_on, requirement_ids, kind, horizon, pr_group)
 
 
 def _row_id(row: Cells, cells: Mapping[str, str] | None, table: Table) -> int | str:
@@ -129,8 +140,9 @@ def _read_rows(table: Table, file_name: str) -> Summary:
 def read_summary(path: Path) -> Summary:
     """The rows of the task table; no table, or no row in it, is a finding."""
     if not path.is_file():
-        missing = Stopped(None, f"{path.name} does not exist: {PREPARE_HINT}")
-        return Summary(findings=(missing,))
+        return Summary(
+            findings=(no_file(path, PREPARE_HINT),), lost_ids=is_other_than_file(path)
+        )
     text, problem = read_text(path)
     if problem is not None:
         unread = Stopped(None, f"{path.name} cannot be read: {problem}")

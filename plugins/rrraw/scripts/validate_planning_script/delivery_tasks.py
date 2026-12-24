@@ -11,7 +11,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .constants import TASK_SUMMARY_NAME
-from .delivery_findings import PREPARE_HINT, Finding, Stopped, Unchecked
+from .delivery_findings import (
+    PREPARE_HINT,
+    Finding,
+    Stopped,
+    Unchecked,
+    shown_path,
+)
 from .delivery_summary import Ids, Names, Row, read_summary
 from .delivery_task_file import TaskFile, read_task_file
 
@@ -96,9 +102,12 @@ def _differences(row: Row, file: TaskFile) -> Iterator[str]:
             f"requirement_ids is {_show_list(row.requirement_ids)} in the row and "
             f"{_show_list(file.requirement_ids)} in the file"
         )
+    # An empty kind or horizon says nothing; an empty pr_group says "none".
+    pr_group = None if row.pr_group is None else row.pr_group or "null"
     for name, in_row, in_file in (
         ("kind", row.kind, file.kind),
         ("horizon", row.horizon, file.horizon),
+        ("pr_group", pr_group, file.pr_group),
     ):
         if in_row and name not in file.problems and in_row != (in_file or "null"):
             yield f"{name} is {in_row} in the row and {in_file or 'null'} in the file"
@@ -118,12 +127,15 @@ def _file_findings(task_id: int, file: TaskFile, row: Row | None) -> Iterator[Fi
         )
 
 
-def _task_of_row(row: Row, path: Path | None) -> tuple[Task, list[Finding]]:
+def _task_of_row(
+    row: Row, path: Path | None, folder: Path
+) -> tuple[Task, list[Finding]]:
     if row.status == "outlined":
         message = f"is not written yet, its row is outlined: {PREPARE_HINT}"
         return Task(row.id, row, None), [Stopped(row.id, message)]
     if path is None:
-        message = f"its row is {row.status}, but {row.id:04d}.md does not exist"
+        missing = shown_path(folder / f"{row.id:04d}.md")
+        message = f"its row is {row.status}, but {missing} does not exist"
         return Task(row.id, row, None), [Stopped(row.id, message)]
     file = read_task_file(path, row.id)
     if isinstance(file, str):
@@ -150,7 +162,8 @@ def _read_files_without_row(
         depends_on[task_id] = (file.depends_on or ()) if is_known else None
         if task_id not in bad_ids and not (file.is_started or file.is_written):
             message = (
-                f"{path.name} is a stub without a row in the summary: {PREPARE_HINT}"
+                f"{path.name} is a stub without a row in {TASK_SUMMARY_NAME}: set "
+                f"prepare_status to l1 there, then {PREPARE_HINT}"
             )
             findings.append(Stopped(task_id, message))
             continue
@@ -182,7 +195,7 @@ def read_slice_tasks(folder: Path) -> SliceTasks:
     lost_ids = summary.lost_ids or bool(path_findings)
     if not summary.rows:
         return SliceTasks((), depends_on, summary.findings, lost_ids)
-    read = [_task_of_row(row, paths.get(row.id)) for row in summary.rows]
+    read = [_task_of_row(row, paths.get(row.id), folder) for row in summary.rows]
     row_findings = [finding for _, found in read for finding in found]
     return SliceTasks(
         tasks=(*(task for task, _ in read), *loose.tasks),

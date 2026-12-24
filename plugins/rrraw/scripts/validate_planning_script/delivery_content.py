@@ -10,30 +10,39 @@ from typing import Any
 
 from .constants import DECISIONS_NAME, HORIZONS_BY_POSTURE
 from .decisions import load_decisions
-from .delivery_findings import BrokenRule, DeliveryCode, Finding, Stopped
+from .delivery_findings import (
+    BrokenRule,
+    DeliveryCode,
+    Finding,
+    Stopped,
+    shown_path,
+)
 from .delivery_task_file import TaskFile
 from .delivery_tasks import Task
 from .markdown_text import (
-    bullets,
     is_filled,
     labelled_bullets,
     not_applicable_reason,
     plain_text,
     row_cells,
     tables_with,
+    top_bullets,
 )
 
 RISKY = ("medium", "high")
 
 _EXPERIENCE_LABELS = ("Flow", "Screens", "States", "Copy")
+_MAY_BE_NONE = "Copy"
 _FLAG_LABELS = ("Flag", "Kill switch")  # may be `none: <reason>`
 _GUARDRAIL_LABELS = (*_FLAG_LABELS, "Alert", "Rollback")
 _EMITS_COLUMNS = ("event", "where", "kpi")
 _FLOW_FILE = "ux-flow.md"
 _FLOW_AC_RE = re.compile(r"#eac-\w")
-_STORY_RE = re.compile(r"`[^`/]*[^`/\s][^`/]*(?:/[^`/]*[^`/\s][^`/]*){2}`")
+_CODE_RE = re.compile(r"`([^`]+)`")
+_STORY_PLACEHOLDER = ["Level", "Component", "State"]
+# "None of the orders change" and "none-blocking" say something else.
 _NONE_RE = re.compile(
-    r"none\s*(?::\s*(?P<reason>.*)|(?:[.,;(—\u2013-].*)?)", re.IGNORECASE | re.DOTALL
+    r"none`?(?![\w-])(?!\s+of\b)(?:\s*:(?P<reason>.*))?", re.IGNORECASE | re.DOTALL
 )
 
 
@@ -51,8 +60,17 @@ def read_backlog(rr: Path) -> Backlog:
     if issues:
         return Backlog(problem=issues[0].message)
     if data is None:
-        return Backlog(problem=f"{DECISIONS_NAME} does not exist")
+        return Backlog(problem=f"{shown_path(rr / DECISIONS_NAME)} does not exist")
     return Backlog(tuple(data["decisions"]), data["postures"])
+
+
+def _none_reason(value: str) -> str | None:
+    """The reason of a ``none: <reason>`` value, "" without one; None: not none."""
+    match = _NONE_RE.match(plain_text(value))
+    if match is None:
+        return None
+    reason = match["reason"] or ""
+    return reason if is_filled(reason) else ""
 
 
 def _section_gap(file: TaskFile, name: str) -> str | None:
@@ -75,7 +93,10 @@ def _experience_gap(file: TaskFile) -> str | None:
         return f"{gap}, and a ui task needs it"
     filled = labelled_bullets(file.sections["Experience"], _EXPERIENCE_LABELS)
     missing = [
-        label for label in _EXPERIENCE_LABELS if not is_filled(filled.get(label, ""))
+        label
+        for label in _EXPERIENCE_LABELS
+        if not is_filled(filled.get(label, ""))
+        or (label != _MAY_BE_NONE and _none_reason(filled[label]) is not None)
     ]
     gaps = [f"lacks {', '.join(missing)}"] if missing else []
     flow = filled.get("Flow", "")
@@ -91,6 +112,14 @@ def check_experience(tasks: Sequence[Task]) -> Iterator[BrokenRule]:
             yield BrokenRule(task_id, DeliveryCode.UI_TASK_MISSING_EXPERIENCE, gap)
 
 
+def _is_story_name(code: str) -> bool:
+    """``Level/Component/State``; a file path or the placeholder itself is none."""
+    parts = [part.strip() for part in code.split("/")]
+    if len(parts) != 3 or not all(parts) or "." in parts[-1]:
+        return False
+    return [part.strip("<>") for part in parts] != _STORY_PLACEHOLDER
+
+
 def _stories_gap(file: TaskFile) -> str | None:
     text = file.sections.get("Stories")
     if text is None:
@@ -98,10 +127,14 @@ def _stories_gap(file: TaskFile) -> str | None:
     reason = not_applicable_reason(text)
     if reason is not None:
         return None if reason else "section Stories is n/a without a reason"
-    stories = bullets(text)
+    stories = top_bullets(text)
     if not stories:
         return "section Stories lists no story"
-    unnamed = [story for story in stories if _STORY_RE.search(story) is None]
+    unnamed = [
+        story
+        for story in stories
+        if not any(_is_story_name(code) for code in _CODE_RE.findall(story))
+    ]
     if unnamed:
         return (
             f"section Stories has {len(unnamed)} bullet(s) without a "
@@ -125,7 +158,7 @@ def _emitted_kpis(section: str) -> set[str]:
             cells = row_cells(table, row)
             if cells is None or not is_filled(cells["event"]):
                 continue
-            if is_filled(cells["where"]) and not _NONE_RE.fullmatch(cells["where"]):
+            if is_filled(cells["where"]) and _none_reason(cells["where"]) is None:
                 found.update(kpi.strip(" `") for kpi in cells["kpi"].split(","))
     return found
 
@@ -147,14 +180,12 @@ def check_emits(tasks: Sequence[Task]) -> Iterator[BrokenRule]:
 def _guardrail_gap(label: str, value: str) -> str | None:
     if not is_filled(value):
         return label
-    is_none = _NONE_RE.fullmatch(plain_text(value))
-    if is_none is None:
+    reason = _none_reason(value)
+    if reason is None:
         return None
     if label not in _FLAG_LABELS:
         return f"{label} (it cannot be none)"
-    if is_filled(is_none["reason"] or ""):
-        return None
-    return f"{label} (none needs a reason)"
+    return None if reason else f"{label} (none needs a reason)"
 
 
 def check_guardrails(tasks: Sequence[Task]) -> Iterator[BrokenRule]:

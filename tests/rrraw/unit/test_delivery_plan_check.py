@@ -247,6 +247,7 @@ def _add_foundation(plan: Plan, depends_on: str = "[]") -> None:
     text = plan.task(1).read_text("utf-8")
     text = text.replace("id: 1\n", "id: 4\n", 1).replace("horizon: B1", "horizon: B2")
     text = text.replace("depends_on: []", f"depends_on: {depends_on}")
+    text = text.replace("pr_group: g1", "pr_group: g2")
     plan.task(4).write_text(text, "utf-8")
     plan.add_row(NEW_FOUNDATION_ROW.format(deps=depends_on))
 
@@ -787,7 +788,7 @@ def test_unreadable_task_file(plan: Plan, text: str, expected: str):
         ("kpi_ids", "kpi-x", "kpi_ids must be a list of ids"),
         ("decision_ids", "[1]", "decision_ids must be a list of ids"),
         ("unlocks", "PRD-3.2", "unlocks must be a list of ids"),
-        ("builder_stage", "[build]", "builder_stage must be text, got a list"),
+        ("builder_stage", "[build]", "builder_stage must be prepare|plan|"),
     ],
 )
 def test_bad_field(plan: Plan, field: str, value: str | None, expected: str):

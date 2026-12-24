@@ -36,6 +36,9 @@ from .delivery_findings import (
     DeliveryReport,
     Finding,
     Stopped,
+    is_other_than_file,
+    no_file,
+    shown_path,
 )
 from .delivery_order import (
     check_cycles,
@@ -78,8 +81,7 @@ class _Kernel:
 
 def _read_kernel(path: Path) -> _Kernel | Stopped:
     if not path.is_file():
-        message = f"{path.name} does not exist: run `rr-requirements --freeze-slice`"
-        return Stopped(None, message)
+        return no_file(path, "run `rr-requirements --freeze-slice`")
     payload, issues = load_slice(path, path.name)
     if payload is None:
         return Stopped(None, "; ".join(issue.message for issue in issues))
@@ -90,8 +92,12 @@ def _read_kernel(path: Path) -> _Kernel | Stopped:
 
 
 def _check_brief(path: Path, measure: MeasureBrief) -> Iterator[Finding]:
+    if is_other_than_file(path):
+        yield Stopped(None, f"{shown_path(path)} is not a file")
+        return
     if not path.is_file():
-        yield BrokenRule(None, DeliveryCode.BRIEF_MISSING, f"no {path.name}")
+        message = f"{shown_path(path)} does not exist"
+        yield BrokenRule(None, DeliveryCode.BRIEF_MISSING, message)
         return
     text, problem = read_text(path)
     if problem is not None:

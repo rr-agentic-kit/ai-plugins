@@ -6,6 +6,9 @@ import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
+
+from .constants import RR_DIR
 
 PREPARE_HINT = "run `rr-planner --prepare`"
 
@@ -52,6 +55,24 @@ class Unchecked:
 
 
 type Finding = BrokenRule | Stopped | Unchecked
+
+
+def shown_path(path: Path) -> str:
+    """A path under ``docs/rr/`` from the docs folder on, whatever that is called."""
+    rr = next(folder for folder in path.parents if folder.name == RR_DIR)
+    return str(path.relative_to(rr.parent.parent))
+
+
+def is_other_than_file(path: Path) -> bool:
+    """A folder or a broken link: it is there, and it is not a file to read."""
+    return not path.is_file() and (path.exists() or path.is_symlink())
+
+
+def no_file(path: Path, hint: str) -> Stopped:
+    """Why there is no file to read, with the hint when it was never written."""
+    if is_other_than_file(path):
+        return Stopped(None, f"{shown_path(path)} is not a file")
+    return Stopped(None, f"{shown_path(path)} does not exist: {hint}")
 
 
 @dataclass(frozen=True)
