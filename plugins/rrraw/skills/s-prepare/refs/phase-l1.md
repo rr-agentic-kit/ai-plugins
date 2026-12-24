@@ -45,7 +45,7 @@ The same number → the slice, its AC and its flow are as they were: skip the `i
 git grep -l '^inputs_sum: *"*[0-9]' $(git for-each-ref --sort=-committerdate --format='%(refname:short)' refs/heads refs/remotes) -- docs/rr/tasks/{slice_id}/task-summary.md
 ```
 
-Something is printed → name the first branch, without `origin/`, and do not cut the slice again here, unless the user says that the plan there is abandoned.
+The first one is `origin` or the remote copy of the branch you are on → that branch is behind: name `git pull`, and look again after it. Another one → name it, without `origin/`, and do not cut the slice again here, unless the user says that the plan there is abandoned.
 
 ## Files without a row
 
