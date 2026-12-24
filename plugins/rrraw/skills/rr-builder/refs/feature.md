@@ -28,16 +28,16 @@
    | `state: closed` | Its PR still waits ([slice-pipeline.md](slice-pipeline.md) § Cursor algorithm, first bullet) → steps 3 to 5, with only that left. Else say that it is built, and stop |
    | `waits_for` is not empty | Stop: these tasks have to be built first. Name them and `next_up` |
    | `state: started`, and the task file has `pipeline_granularity: task` | Stop: a Task run started it, and this mode does not read that cursor. Name `rr-builder --task {id}` |
-   | Anything else | Go on |
+   | Anything else | Not started → [slice-pipeline.md](slice-pipeline.md) § Decision gate. No stop there → go on |
 
    Done: the task can be built now, or the run stopped before any branch.
 3. **branch** — § Branch ensure. Done: HEAD is settled.
 4. **plan on this branch** — [slice-pipeline.md](slice-pipeline.md) § Branch and plan. Compare with the `inputs_sum` of the return block, not with the one in `task-summary.md`: that one speaks for the whole slice. Done: the task on this branch is the one that was planned, and its files are committed, unless git ignores them.
-5. **run loop** — § Run loop. Done: task-validate PASS or hard FAIL.
+5. **run loop** — The block in the ledger ([run-ledger.md](run-ledger.md)), the pack ([context-pack.md](context-pack.md)), then § Run loop. Done: task-validate PASS or hard FAIL.
 
 **Resume in another session:** the same call with `--task {id}`. Step 1 compares a started task and does not change it; the cursor continues where it stopped.
 
-Close with the result of the build, the planner's `assumed` defaults and `slice_findings`, and the command for each of `more_tasks`: they are planned, not built, and only on this branch until it is merged.
+Close with § Finish of [run-ledger.md](run-ledger.md): the result of the build, the planner's `assumed` defaults and `slice_findings`, and the command for each of `more_tasks`: they are planned, not built, and only on this branch until it is merged.
 
 ## Prompt
 
@@ -62,7 +62,7 @@ Runs after step 2, because the name needs the task id. Distinct from the per-ste
 | Predicate | Action |
 |-----------|--------|
 | HEAD already matches `feat/{NNNN}-*` of this task, or the engineer confirmed Stay | No-op |
-| A branch `feat/{NNNN}-*` of this task exists elsewhere | `git checkout` it. The state on this branch counts: step 4 reads it again |
+| A branch `feat/{NNNN}-*` of this task exists elsewhere | `git checkout` it, when its name passes [feature-branch.md](feature-branch.md) § Name. The state on this branch counts: step 4 reads it again |
 | else | AskQuestion **origin**: `origin/main` \| `origin/master` \| **current branch** → `git checkout --no-track -b feat/{NNNN}-{short-desc} {base}` |
 
 - **Recommend an origin and say why.** `git fetch`, then `git diff --name-only {origin} HEAD` lists what differs there. Recommend the **current branch** in two cases, and say that this PR then builds on the one of that branch, when it has one. Neither holds → the default branch.
@@ -77,7 +77,7 @@ Runs after step 2, because the name needs the task id. Distinct from the per-ste
 
 1. `payload.drive` defaults to `auto`; `--manual` is allowed. `payload.scope` is forced to `task`.
 2. Follow [slice-pipeline.md](slice-pipeline.md) with the cursor on the task and paths under `artifact_root`. Skip steps 1 and 2 of its cursor algorithm: step 1 above has done that for this task, and the rest of the slice does not matter here.
-3. **Hard stop** after task-validate, PASS or FAIL, and after its pr-validate when a tip was pushed. Never slice-validate or delivered.
+3. **Hard stop** after task-validate, PASS or FAIL, and after its pr-validate when a tip was pushed. Never slice-validate or delivered, and no preview checkpoints.
 
 ## Done-when
 

@@ -49,7 +49,7 @@ Effective value = declared default, flipped only by an explicit user flag (or do
 
 ## Not shared (skill-local)
 
-- Drive scope: `--next` \| `--step` \| `--task` \| `--slice` (**rr-builder** orchestrate; maps to `payload.drive` / `payload.scope` — not the same token as `--auto` autonomy)
+- Drive scope: `--next` \| `--step` \| `--task` \| `--slice`, and its limit `--to <horizon>` (**rr-builder** orchestrate; maps to `payload.drive` / `payload.scope` — not the same token as `--auto` autonomy)
 - Lanes: `--review --code` \| `--test` \| …
 - Forge shapes: `--fix --pr`, `--fix --sonar`, `--draft`, `--create-pr`, …
 - Tester action verbs: `--fix-broken-tests`, etc.

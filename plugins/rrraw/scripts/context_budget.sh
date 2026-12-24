@@ -1,7 +1,8 @@
 #!/bin/sh
 # POSIX launcher. Resolves CPython 3.14+ with tiktoken, then execs context_budget_script.
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+# Only this: an empty or "." entry would run modules of the folder we are started in.
+export PYTHONPATH="$HERE"
 PKG="$HERE/context_budget_script"
 
 _canon() {
@@ -64,12 +65,12 @@ _probe_ver() {
 
 _probe_tiktoken() {
   _py=$1
-  PYTHONPATH="$HERE" "$_py" -c "import tiktoken, context_budget_script" >/dev/null 2>&1
+  PYTHONPATH="$HERE" "$_py" -P -c "import tiktoken, context_budget_script" >/dev/null 2>&1
   return $?
 }
 
 _probe_ok() {
-  PYTHONPATH="$HERE" "$@" -c "import sys, tiktoken, context_budget_script; raise SystemExit(0 if sys.version_info >= (3, 14) else 1)" >/dev/null 2>&1
+  PYTHONPATH="$HERE" "$@" -P -c "import sys, tiktoken, context_budget_script; raise SystemExit(0 if sys.version_info >= (3, 14) else 1)" >/dev/null 2>&1
   return $?
 }
 
@@ -136,18 +137,18 @@ ${_list}
 EOF
 
 if [ -n "$_ready" ]; then
-  exec "$_ready" -m context_budget_script "$@"
+  exec "$_ready" -P -m context_budget_script "$@"
 fi
 
 if [ "$_have_uv" -eq 1 ]; then
   if [ -n "$_root" ] && _probe_ok uv run --project "$_root" python; then
-    exec uv run --project "$_root" python -m context_budget_script "$@"
+    exec uv run --project "$_root" python -P -m context_budget_script "$@"
   fi
   if [ -z "$_root" ] && [ -f "$PKG/pyproject.toml" ] && _probe_ok uv run --project "$PKG" python; then
-    exec uv run --project "$PKG" python -m context_budget_script "$@"
+    exec uv run --project "$PKG" python -P -m context_budget_script "$@"
   fi
   if _probe_ok uv run --no-project --python 3.14 --with 'tiktoken>=0.12' python; then
-    exec uv run --no-project --python 3.14 --with 'tiktoken>=0.12' python -m context_budget_script "$@"
+    exec uv run --no-project --python 3.14 --with 'tiktoken>=0.12' python -P -m context_budget_script "$@"
   fi
 fi
 
