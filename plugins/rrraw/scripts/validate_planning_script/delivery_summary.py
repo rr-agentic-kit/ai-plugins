@@ -39,7 +39,7 @@ class Row:
     requirement_ids: Names
     kind: str  # "" when the summary does not say
     horizon: str  # "" when the summary does not say
-    pr_group: str | None  # "" for no group, None when there is no such column
+    pr_group: str | None  # "" or "null" for no group, None when there is no such column
 
 
 @dataclass(frozen=True)
@@ -98,7 +98,6 @@ def _parse_row(cells: Mapping[str, str], task_id: int) -> Row | str:
     pr_group = cells.get("pr_group")
     if pr_group is not None:
         pr_group = pr_group.strip("` ")
-        pr_group = "" if pr_group == "null" else pr_group
     return Row(task_id, status, depends_on, requirement_ids, kind, horizon, pr_group)
 
 
