@@ -4,7 +4,7 @@
 
 ## PASS when all true
 
-1. **Requirements mapped** — `requirement_ids`, or `unlocks` of a task that only prepares, cite pinned kernel requirements.
+1. **Requirements mapped** — `requirement_ids`, or `unlocks` of a task that only prepares, cite pinned kernel requirements, or the summary lists the task under **Kept**.
 2. **Mechanism cited** — tech ADR, feature delta, `dec-NNN` entry and/or concrete paths/symbols so implementers do not invent stack/integration. A user-facing task also cites its UX-shape.
 3. **Constitution intact** — Obligations do not violate standing Bind/Prevent/Rule from constitution INDEX.
 4. **Non-hollow** — Steps are actionable; not a single “implement X” with no mechanism.
