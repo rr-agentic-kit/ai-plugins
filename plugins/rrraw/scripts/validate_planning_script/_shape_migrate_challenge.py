@@ -13,7 +13,7 @@ from .workspace import challenge_doc_stem, challenge_report_path
 
 CHALLENGE_REPORT_NAME = "challenge-report.md"
 FINDING_HEADING_BASE_RE = re.compile(
-    r"^##[ \t]+(bs-\d+)(?:[ \t]+(\S[^\r\n]*))?[ \t]*$", re.IGNORECASE
+    r"^##[ \t]+(bs-\d+)(?:[ \t]+(\S[^\r\n]*))?$", re.IGNORECASE
 )
 FINDING_HEADING_DOC_RE = re.compile(r"^[—-]\s*([^\s(]+)")
 FINDING_HEADING_SEVERITY_RE = re.compile(r"\(([^)]+)\)\s*$")
@@ -23,7 +23,7 @@ FINDING_FIELD_RE = re.compile(r"^-[ \t]+\*\*([^*]+):\*\*([^\n]*)$")
 def _parse_finding_heading(
     line: str,
 ) -> tuple[str, str | None, str | None] | None:
-    base = FINDING_HEADING_BASE_RE.match(line)
+    base = FINDING_HEADING_BASE_RE.match(line.rstrip())
     if not base:
         return None
     finding_id = base.group(1)
