@@ -16,10 +16,12 @@ from .delivery_findings import (
     Finding,
     Stopped,
     shown_path,
+    why_unreadable,
 )
 from .delivery_task_file import TaskFile
 from .delivery_tasks import Task
 from .markdown_text import (
+    has_names,
     is_filled,
     labelled_bullets,
     not_applicable_reason,
@@ -38,7 +40,12 @@ _GUARDRAIL_LABELS = (*_FLAG_LABELS, "Alert", "Rollback")
 _EMITS_COLUMNS = ("event", "where", "kpi")
 _FLOW_FILE = "ux-flow.md"
 _FLOW_AC_RE = re.compile(r"#eac-\w")
+# A state can be called "none selected", and `none` can be one of several.
+_NO_NAMES_RE = re.compile(
+    r"none(?:`?\s*:.*|\s+(?:yet|needed)\b.*|`?\.?)", re.IGNORECASE | re.DOTALL
+)
 _CODE_RE = re.compile(r"`([^`]+)`")
+_FILE_EXTENSION_RE = re.compile(r"\.[a-z]\w*$")
 _STORY_PLACEHOLDER = ["Level", "Component", "State"]
 # "None of the orders change" and "none-blocking" say something else.
 _NONE_RE = re.compile(
@@ -60,7 +67,9 @@ def read_backlog(rr: Path) -> Backlog:
     if issues:
         return Backlog(problem=issues[0].message)
     if data is None:
-        return Backlog(problem=f"{shown_path(rr / DECISIONS_NAME)} does not exist")
+        path = rr / DECISIONS_NAME
+        problem = why_unreadable(path) or f"{shown_path(path)} does not exist"
+        return Backlog(problem=problem)
     return Backlog(tuple(data["decisions"]), data["postures"])
 
 
@@ -95,8 +104,8 @@ def _experience_gap(file: TaskFile) -> str | None:
     missing = [
         label
         for label in _EXPERIENCE_LABELS
-        if not is_filled(filled.get(label, ""))
-        or (label != _MAY_BE_NONE and _none_reason(filled[label]) is not None)
+        if not has_names(filled.get(label, ""))
+        or (label != _MAY_BE_NONE and _NO_NAMES_RE.fullmatch(plain_text(filled[label])))
     ]
     gaps = [f"lacks {', '.join(missing)}"] if missing else []
     flow = filled.get("Flow", "")
@@ -115,7 +124,9 @@ def check_experience(tasks: Sequence[Task]) -> Iterator[BrokenRule]:
 def _is_story_name(code: str) -> bool:
     """``Level/Component/State``; a file path or the placeholder itself is none."""
     parts = [part.strip() for part in code.split("/")]
-    if len(parts) != 3 or not all(parts) or "." in parts[-1]:
+    if len(parts) != 3 or not all(parts):
+        return False
+    if _FILE_EXTENSION_RE.search(parts[-1]):
         return False
     return [part.strip("<>") for part in parts] != _STORY_PLACEHOLDER
 
@@ -156,7 +167,7 @@ def _emitted_kpis(section: str) -> set[str]:
     for table in tables_with(section, _EMITS_COLUMNS):
         for row in table.rows:
             cells = row_cells(table, row)
-            if cells is None or not is_filled(cells["event"]):
+            if cells is None or not has_names(cells["event"]):
                 continue
             if is_filled(cells["where"]) and _none_reason(cells["where"]) is None:
                 found.update(kpi.strip(" `") for kpi in cells["kpi"].split(","))

@@ -17,8 +17,11 @@ _FENCE_RE = re.compile(
 _COMMENT_START, _COMMENT_END = "<!--", "-->"
 _COMMENT_OR_CODE_RE = re.compile(rf"{_COMMENT_START}|`+")
 _HEADING_RE = re.compile(r" {0,3}(?P<level>#{1,2})\s(?P<title>.*)")
+_ANY_HEADING_RE = re.compile(r" {0,3}#{1,6}\s.*")
 _BULLET_RE = re.compile(r"(?P<indent>\s*)[-*+]\s+(?P<text>.*)")
 _NESTED_INDENT = 2  # less is a sloppy bullet of the same level
+_FENCE_SLACK = 3  # a fence that is indented more than this is code in the block
+_EMPHASIS_RE = re.compile(r"[*_]+")
 _LABEL_RE = re.compile(
     r"\*\*(?P<label>[^*:]+)(?::\s*\*\*|\*\*\s*:)(?P<value>.*)", re.DOTALL
 )
@@ -35,6 +38,8 @@ _PLACEHOLDER_RE = re.compile(
     r"|(?:tbd|todo)(?:[.,:;!?]+(?:\s.*)?|\s*[(—\u2013].*|\s+-\s.*)?)?",
     re.IGNORECASE | re.DOTALL,
 )
+# One name in code marks, or a list of names: `todo` can be one of them.
+_NAMES_RE = re.compile(r"`(?!(?i:n/a)\b)(?=[^`]*\w)[^`]+`|[a-z][\w-]*,\s.*", re.DOTALL)
 
 type Cells = tuple[str, ...]
 
@@ -86,9 +91,21 @@ def _strip_comments(
         position, in_comment = body, True
 
 
-def _closes(line: str, fence: str) -> bool:
+def _width(space: str) -> int:
+    return len(space.expandtabs(4))
+
+
+def _indent(line: str) -> int:
+    return _width(line[: len(line) - len(line.lstrip())])
+
+
+def _closes(line: str, fence: str, indent: int) -> bool:
     mark = line.strip()
-    return len(mark) >= len(fence) and mark == fence[0] * len(mark)
+    return (
+        len(mark) >= len(fence)
+        and mark == fence[0] * len(mark)
+        and _indent(line) <= indent + _FENCE_SLACK
+    )
 
 
 def _lines(text: str) -> Iterator[tuple[str, bool]]:
@@ -97,15 +114,17 @@ def _lines(text: str) -> Iterator[tuple[str, bool]]:
     ends = [number for number, line in enumerate(lines) if _COMMENT_END in line]
     last_end = ends[-1] if ends else -1
     fence = ""
+    fence_indent = 0
     in_comment = False
     for number, line in enumerate(lines):
         opening = None if fence or in_comment else _FENCE_RE.fullmatch(line)
         if fence:
             yield line, True
-            if _closes(line, fence):
+            if _closes(line, fence, fence_indent):
                 fence = ""
         elif opening:
             fence = opening["mark"]
+            fence_indent = _width(line[: opening.start("mark")])
             yield line, True
         else:
             visible, in_comment = _strip_comments(
@@ -119,9 +138,14 @@ def without_comments(text: str) -> str:
     return "\n".join(line for line, _ in _lines(text))
 
 
+def _without_emphasis(text: str) -> str:
+    text = text.strip()
+    return _EMPHASIS_RE.sub("", text).strip() or text  # `*` alone is content
+
+
 def plain_text(text: str) -> str:
-    """The text without outer whitespace and outer code marks."""
-    return text.strip().strip("`").strip()
+    """The text without emphasis, outer whitespace and outer code marks."""
+    return _without_emphasis(text).strip("`").strip()
 
 
 def not_applicable_reason(text: str) -> str | None:
@@ -135,10 +159,15 @@ def not_applicable_reason(text: str) -> str | None:
 
 def is_filled(text: str) -> bool:
     """False for an empty text, a template placeholder and ``n/a``."""
-    if _ANGLE_PLACEHOLDER_RE.fullmatch(text.strip()):  # in code marks it is a name
-        return False
+    if _ANGLE_PLACEHOLDER_RE.fullmatch(_without_emphasis(text)):
+        return False  # in code marks it is a name
     plain = plain_text(text)
     return not (_PLACEHOLDER_RE.fullmatch(plain) or _NOT_APPLICABLE_RE.fullmatch(plain))
+
+
+def has_names(text: str) -> bool:
+    """``is_filled`` for a value made of names, where `` `todo` `` is one."""
+    return bool(_NAMES_RE.fullmatch(_without_emphasis(text))) or is_filled(text)
 
 
 def _content(text: str) -> str:
@@ -163,15 +192,27 @@ def sections(body: str) -> dict[str, str]:
 
 
 def _bullets(text: str) -> list[_Bullet]:
-    """Every bullet of any depth, with the lines that continue it."""
+    """Every bullet of any depth, with the lines that continue it.
+
+    After a blank line, only a line indented deeper than a bullet continues it,
+    and it goes to the innermost such bullet.
+    """
     found: list[tuple[int, list[str]]] = []
+    open_bullets: list[tuple[int, list[str]]] = []  # each is nested in the one before
+    after_blank = False
     for line in _content(text).splitlines():
         match = _BULLET_RE.fullmatch(line)
+        if _ANY_HEADING_RE.fullmatch(line):
+            open_bullets.clear()
+        elif match or (after_blank and line.strip()):
+            while open_bullets and open_bullets[-1][0] >= _indent(line):
+                open_bullets.pop()
         if match:
-            indent = len(match["indent"].expandtabs(4))
-            found.append((indent, [match["text"]]))
-        elif found and line.strip():
-            found[-1][1].append(line.strip())
+            open_bullets.append((_width(match["indent"]), [match["text"]]))
+            found.append(open_bullets[-1])
+        elif open_bullets and line.strip():
+            open_bullets[-1][1].append(line.strip())
+        after_blank = not line.strip()
     return [_Bullet(indent, "\n".join(lines)) for indent, lines in found]
 
 

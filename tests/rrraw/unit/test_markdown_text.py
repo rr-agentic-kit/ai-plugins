@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from validate_planning_script.markdown_text import (
+    has_names,
     is_filled,
     labelled_bullets,
     not_applicable_reason,
@@ -64,6 +65,11 @@ def test_comments_are_removed_before_sections(
         "```\n``` js\n## X\n```",
         "- ```sh\n  ## X\n  ```",
         "1. ```\n   ## X\n   ```",
+        "```\n## X\n````",
+        "```\n## X\n   ```",
+        "```\n    ```sh\n    ```\n## X\n```",
+        "- ```\n      ```\n  ## X\n  ```",
+        "\t```\n## X\n\t   ```",
     ],
 )
 def test_heading_in_a_code_block_is_code(block: str):
@@ -92,6 +98,7 @@ def test_heading_with_many_spaces_is_read_in_linear_time():
     [
         *("", " ", "…", "...", "-", "\u2013", "<reason>", " <reason> ", "``"),
         *("TBD", "tbd", "TBD.", "TODO", "TODO: later", "todo: later", "TODO later"),
+        *("**TBD**", "_todo_: later", "**<reason>**", "*n/a*", "`todo`"),
         *("TBD (ask the team)", "tbd - later", "n/a", "N/A: x", "`n/a`"),
     ],
 )
@@ -101,7 +108,17 @@ def test_placeholder_is_not_filled(text: str):
 
 @pytest.mark.parametrize(
     "text",
-    ["x", "`<Checkout>`", "<a> and <b>", "Todo list", "`todo.tsx`", "n/abc", "0"],
+    [
+        "x",
+        "`<Checkout>`",
+        "<a> and <b>",
+        "Todo list",
+        "`todo.tsx`",
+        "n/abc",
+        "0",
+        "*",
+        "**x**",
+    ],
 )
 def test_content_is_filled(text: str):
     assert is_filled(text)
@@ -121,12 +138,45 @@ def test_not_applicable_reason(text: str, reason: str | None):
     assert not_applicable_reason(text) == reason
 
 
+@pytest.mark.parametrize(
+    "text", ["`todo`", "`TBD`", "**`todo`**", "todo, settings", "`<Checkout>`", "x"]
+)
+def test_name_that_looks_like_a_placeholder(text: str):
+    assert has_names(text)
+
+
+@pytest.mark.parametrize(
+    "text", ["", "``", "` `", "`…`", "`n/a`", "n/a, later", "todo", "TBD", "todo: x"]
+)
+def test_value_without_a_name(text: str):
+    assert not has_names(text)
+
+
 # --- bullets
 
 
 def test_nested_bullets_belong_to_the_bullet_above():
     text = "- a\n  goes on\n  - b\n    - c\n* d\n - e"
     assert top_bullets(text) == ["a\ngoes on\nb\nc", "d", "e"]
+
+
+@pytest.mark.parametrize(
+    ("rest", "expected"),
+    [
+        ("goes on", "goes on"),
+        ("  goes on\nand on", "goes on\nand on"),
+        ("\n  goes on\nand on", "goes on\nand on"),
+        ("\t- goes on", "goes on"),
+        ("  - a\n\n    b\n\n  c", "c\na\nb"),  # own text first
+        ("\nSee the runbook.", ""),
+        ("\nSee the runbook.\nIt is long.", ""),
+        ("\n### Notes\ntext", ""),
+        ("### Notes\n\n  text", ""),
+        ("  - a\n\nSee the runbook.", "a"),
+    ],
+)
+def test_lines_that_continue_a_bullet(rest: str, expected: str):
+    assert labelled_bullets(f"- **Flag:**\n{rest}", LABELS) == {"Flag": expected}
 
 
 @pytest.mark.parametrize(

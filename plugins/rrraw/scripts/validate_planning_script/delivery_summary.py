@@ -14,8 +14,8 @@ from .constants import ALL_HORIZONS, TASK_KINDS
 from .delivery_findings import (
     PREPARE_HINT,
     Stopped,
-    is_other_than_file,
     no_file,
+    why_unreadable,
 )
 from .markdown_text import Cells, Table, row_cells, tables_with
 from .schema_check import show_value
@@ -140,7 +140,8 @@ def read_summary(path: Path) -> Summary:
     """The rows of the task table; no table, or no row in it, is a finding."""
     if not path.is_file():
         return Summary(
-            findings=(no_file(path, PREPARE_HINT),), lost_ids=is_other_than_file(path)
+            findings=(no_file(path, PREPARE_HINT),),
+            lost_ids=why_unreadable(path) is not None,
         )
     text, problem = read_text(path)
     if problem is not None:

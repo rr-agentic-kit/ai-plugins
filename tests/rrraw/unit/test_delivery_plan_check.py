@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -352,12 +353,12 @@ def test_foundation_after_a_started_ui_task_is_fine(plan: Plan):
     assert plan.check() == CLEAN
 
 
-@pytest.mark.parametrize("extra", [[], [90]], ids=["not loaded", "loaded"])
-def test_foundation_used_only_by_another_slice(plan: Plan, extra: list[int]):
+@pytest.mark.parametrize("reads_other_slices", [False, True])
+def test_foundation_used_only_by_another_slice(plan: Plan, reads_other_slices: bool):
     plan.add_slice("slice-002", "| 90 | Old | [4] | [] | detailed |")
     plan.add_slice("slice-003", "| 91 | Old | [] | [] | done |")
     _add_foundation(plan)
-    if extra:
+    if reads_other_slices:  # they are read only for a dependency on one
         _depend(plan, 3, "[2]", "[2, 91]")
     assert _issues(plan.check()) == [(4, "foundation_after_ui")]
 
@@ -566,7 +567,9 @@ def test_experience_without_content(plan: Plan, body: str, expected: str):
 
 
 @pytest.mark.parametrize("label", ["Flow", "Screens", "States"])
-@pytest.mark.parametrize("value", ["none", "`none`: not needed", "None yet"])
+@pytest.mark.parametrize(
+    "value", ["none", "`none`", "**none**", "`none`: not needed", "None yet"]
+)
 def test_only_copy_may_be_none(plan: Plan, label: str, value: str):
     lines = {"Flow": "pays", "Screens": "`a`", "States": "`b`", "Copy": "none"}
     lines[label] = value
@@ -577,8 +580,26 @@ def test_only_copy_may_be_none(plan: Plan, label: str, value: str):
     assert report["issues"][0]["message"] == f"section Experience lacks {label}"
 
 
-def test_name_in_code_marks_is_content(plan: Plan):
-    plan.edit(plan.task(2), "**Screens:** `checkout`", "**Screens:** `<Checkout>`")
+@pytest.mark.parametrize(
+    "value",
+    ["`<Checkout>`", "`todo`", "todo, settings", "`none`, `filled`", "None selected"],
+)
+@pytest.mark.parametrize("label", ["Screens", "States"])
+def test_name_that_looks_like_nothing_is_content(plan: Plan, label: str, value: str):
+    text = plan.task(2).read_text("utf-8")
+    text = re.sub(rf"(\*\*{label}:\*\*) .*", rf"\1 {value}", text)
+    plan.task(2).write_text(text, "utf-8")
+    assert plan.check() == CLEAN
+
+
+def test_event_named_like_a_placeholder(plan: Plan):
+    plan.edit(plan.task(2), "| checkout_started |", "| `todo` |")
+    assert plan.check() == CLEAN
+
+
+def test_fence_shown_inside_a_code_block(plan: Plan):
+    block = "```markdown\n1. run\n\n    ```sh\n    npm test\n    ```\n```"
+    plan.set_section(2, "Goal", block)
     assert plan.check() == CLEAN
 
 
@@ -666,6 +687,8 @@ def test_stories_without_content(plan: Plan, body: str):
         pytest.param(f"`Filled`: {'a' * 180}/{'b' * 170}/{'c' * 300}`", id="long"),
         pytest.param("`" + "/".join(["w" * 5000] * 3), id="long, no end mark"),
         "a group\n  - without a name",
+        "`src/checkout/form.stories.ts`",
+        "`src/checkout/Form.svelte`",
     ],
 )
 def test_bullet_without_a_story_name(plan: Plan, bullet: str):
@@ -680,6 +703,7 @@ def test_bullet_without_a_story_name(plan: Plan, bullet: str):
     [
         "- `Pattern/PaymentForm/Filled`\n  - card and amount\n  - no `address`",
         "- PaymentForm\n  - `Pattern/PaymentForm/Filled`\n  - `error`",
+        "- `Pattern/Price/v2.0`",
         "- the `button` of `Pattern/PaymentForm/Filled`, in `form.tsx`",
     ],
 )
@@ -700,6 +724,9 @@ def test_stories_not_applicable_with_a_reason(plan: Plan):
         "| checkout_started | n/a | kpi-guest-completion |",
         "| none | none | kpi-guest-completion |",
         "| none | `none` | kpi-guest-completion |",
+        "| none | none: later | kpi-guest-completion |",
+        "| checkout_started | **none** | kpi-guest-completion |",
+        "| checkout_started | `tbd` | kpi-guest-completion |",
         "| checkout_started | None yet | kpi-guest-completion |",
         "| checkout_started | kpi-guest-completion |",
     ],
@@ -792,6 +819,34 @@ def test_alert_and_rollback_cannot_be_none(plan: Plan, label: str):
     report = plan.check()
     assert _issues(report) == [(3, "guardrails_missing")]
     assert f"{label} (it cannot be none)" in report["issues"][0]["message"]
+
+
+@pytest.mark.parametrize(
+    "value", ["**none**", "_none_: small", "**none:** small", "none selected", "`none`"]
+)
+def test_alert_that_is_none_in_other_words(plan: Plan, value: str):
+    text = plan.task(3).read_text("utf-8")
+    text = re.sub(r"(\*\*Alert:\*\*) .*", rf"\1 {value}", text)
+    plan.task(3).write_text(text, "utf-8")
+    report = plan.check()
+    assert _issues(report) == [(3, "guardrails_missing")]
+    assert "Alert (it cannot be none)" in report["issues"][0]["message"]
+
+
+@pytest.mark.parametrize(
+    ("rest", "code"),
+    [
+        ("\n  revert the release", None),
+        ("\t- revert the release", None),
+        ("\nSee the runbook.", "guardrails_missing"),
+        ("\n### Notes\n\nSee the runbook.", "guardrails_missing"),
+    ],
+)
+def test_text_after_an_empty_label(plan: Plan, rest: str, code: str | None):
+    text = plan.task(3).read_text("utf-8")
+    text = re.sub(r"(\*\*Rollback:\*\*) .*", lambda match: f"{match[1]}\n{rest}", text)
+    plan.task(3).write_text(text, "utf-8")
+    assert _issues(plan.check()) == ([(3, code)] if code else [])
 
 
 def test_low_risk_needs_no_guardrails(plan: Plan):
@@ -1192,6 +1247,11 @@ def test_empty_builder_stage_is_not_started(plan: Plan, value: str):
     assert _issues(plan.check()) == [(2, "decision_open_before_due")]
 
 
+def test_only_unlocks_may_be_left_out(plan: Plan):
+    plan.set_field(3, "unlocks", None)
+    assert plan.check() == CLEAN
+
+
 def test_unknown_builder_stage_is_not_started(plan: Plan):
     _open_decision(plan)
     plan.set_field(2, "builder_stage", "building")
@@ -1323,6 +1383,26 @@ def test_new_task_in_an_old_plan_is_checked(plan: Plan):
 def test_slice_that_does_not_exist(plan: Plan):
     expected = "docs/rr/slices/slice-404/slice.yaml does not exist"
     _assert_one_error(plan.check("slice-404"), None, expected)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root may read everything")
+@pytest.mark.parametrize("mode", [0o000, 0o444])
+@pytest.mark.parametrize("name", ["kernel", "summary"])
+def test_folder_without_permission(plan: Plan, name: str, mode: int):
+    path: Path = getattr(plan, name)
+    path.parent.chmod(mode)
+    try:
+        report = plan.check()
+    finally:
+        path.parent.chmod(0o755)
+    expected = f"{path.name} cannot be read: Permission denied"
+    _assert_one_error(report, None, expected)
+
+
+def test_brief_that_is_a_broken_link_is_an_error(plan: Plan):
+    plan.brief.unlink()
+    plan.brief.symlink_to("gone.md")
+    _assert_one_error(plan.check(), None, "brief.md is not a file")
 
 
 @pytest.mark.parametrize("name", ["kernel", "brief", "summary"])

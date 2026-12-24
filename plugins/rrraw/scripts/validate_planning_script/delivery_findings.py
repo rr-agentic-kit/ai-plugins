@@ -63,16 +63,21 @@ def shown_path(path: Path) -> str:
     return str(path.relative_to(rr.parent.parent))
 
 
-def is_other_than_file(path: Path) -> bool:
-    """A folder or a broken link: it is there, and it is not a file to read."""
-    return not path.is_file() and (path.exists() or path.is_symlink())
+def why_unreadable(path: Path) -> str | None:
+    """Why something that is no file cannot be read; None: there is nothing."""
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return None
+    except OSError as exc:  # no permission for its folder
+        return f"{shown_path(path)} cannot be read: {exc.strerror}"
+    return f"{shown_path(path)} is not a file"
 
 
 def no_file(path: Path, hint: str) -> Stopped:
     """Why there is no file to read, with the hint when it was never written."""
-    if is_other_than_file(path):
-        return Stopped(None, f"{shown_path(path)} is not a file")
-    return Stopped(None, f"{shown_path(path)} does not exist: {hint}")
+    problem = why_unreadable(path)
+    return Stopped(None, problem or f"{shown_path(path)} does not exist: {hint}")
 
 
 @dataclass(frozen=True)

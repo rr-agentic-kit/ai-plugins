@@ -36,9 +36,9 @@ from .delivery_findings import (
     DeliveryReport,
     Finding,
     Stopped,
-    is_other_than_file,
     no_file,
     shown_path,
+    why_unreadable,
 )
 from .delivery_order import (
     check_cycles,
@@ -92,10 +92,11 @@ def _read_kernel(path: Path) -> _Kernel | Stopped:
 
 
 def _check_brief(path: Path, measure: MeasureBrief) -> Iterator[Finding]:
-    if is_other_than_file(path):
-        yield Stopped(None, f"{shown_path(path)} is not a file")
-        return
     if not path.is_file():
+        reason = why_unreadable(path)
+        if reason is not None:
+            yield Stopped(None, reason)
+            return
         message = f"{shown_path(path)} does not exist"
         yield BrokenRule(None, DeliveryCode.BRIEF_MISSING, message)
         return
