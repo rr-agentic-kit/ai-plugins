@@ -22,7 +22,7 @@ kpi_ids: []             # KPIs this task makes measurable
 decision_ids: []        # dec-NNN entries the task rests on
 status: detailed
 builder_stage: prepare | plan | build | refactor | review | step_validate | ship | pr_validate | task_validate | slice_validate | delivered   # full enum (11 values)
-step_index: null | integer   # 0-based into Steps; omit when not in a task-step stage
+step_index: 0           # 0-based into Steps; 0 in a new task, omitted when not in a task-step stage
 step_plan_done: false | true   # current step_index only; reset on step advance
 step_build_done: false | true
 step_refactor_done: false | true
@@ -41,6 +41,8 @@ Cursor algorithm + `builder_stage` enum SoT: `skills/rr-builder/refs/slice-pipel
 | `kind` | `foundation`: builds a part of the foundation. `ui`: builds or changes a screen or component that a person uses in a journey. `other`: everything else |
 | `horizon` | The earliest horizon that cannot be reached without this task, at or before `pins.horizon`. A foundation task has the horizon of the first task that uses it |
 | `risk` | `low`: nobody's current use changes, and a revert undoes it. `medium`: changes something people or other code already use, and a flag or a revert undoes it. `high`: touches money, access, personal or stored data, or a revert does not undo it |
+
+**Without `docs/rr/`** (`skills/rr-planner/refs/mint.md`): `slice_id`, `track` and `pr_group` are `null`; the file is in `.ai/tasks/{feature_id}/`.
 
 Task files written before these keys and the sections Experience, Emits, Stories and Guardrails existed stay valid. Do not add them afterwards.
 
@@ -73,7 +75,7 @@ All four are in every new task. One that does not apply has exactly one line as 
 | **Experience** | `kind: ui` | Four bullets: `**Flow:**` paths with anchors into `ux-flow.md`, at least one of them an `eac-…`; `**Screens:**` names from `structure.md`; `**States:**` names from its state matrix, plus `filled`; `**Copy:**` copy slot keys, or `none` |
 | **Emits** | `kpi_ids` is not empty | Table `Event`, `Where`, `KPI`. One row per event, with its `name` from `metrics.yaml`; the KPI cell lists ids that are in its `feeds_kpi` and in `kpi_ids`. **Where** is the product fact and the place that sends it |
 | **Stories** | The task adds or changes a component; check this for every `ui` task | One bullet per story: `Level/Component/State` in backticks (`skills/s-ux/refs/workbench.md` § Stories) |
-| **Guardrails** | `pins.posture: brownfield` and `risk` is `medium` or `high` | Four bullets: `**Flag:**` its name and where it is asked; `**Kill switch:**` how to turn the change off without a deploy, and what happens to people in the middle of it; `**Alert:**` the signal, its threshold and who gets it, including the slice's guardrail KPIs; `**Rollback:**` the steps back, and what happens to data written meanwhile. **Flag** and **Kill switch** may be `none: <reason>`, for example for a migration; the other two always apply |
+| **Guardrails** | `pins.posture: brownfield` and `risk` is `medium` or `high` | Four bullets: `**Flag:**` its name and where it is asked; `**Kill switch:**` how to turn the change off without a deploy, and what happens to people in the middle of it; `**Alert:**` the signal, its threshold and who gets it, including the slice's guardrail KPIs; `**Rollback:**` the steps back, and what happens to data written meanwhile. **Flag** and **Kill switch** may be `none: <reason>`, for example for a migration; the other two always apply. What is enough: `skills/rr-planner/refs/guardrails.md` § The six guardrails |
 
 - **A KPI without an event:** it is computed from data the product already has. Its row has `none` as the event and the source under **Where**: `| none | orders table | kpi-repeat-guardrail |`. Every id in `kpi_ids` is in at least one row.
 - **No `ux-flow.md`, or one that does not cover the task** (minted alone: `skills/rr-planner/refs/mint.md`): **Flow** says in one to three lines what the person does and sees, and names the screen's path in the code. Screens and states come from the code.
@@ -134,6 +136,18 @@ Example, on a brownfield track, with `kind: ui`, `risk: high`, `kpi_ids: [kpi-gu
 | Empty | At least one checkbox required |
 | Sections above | One item per Experience AC, event, group of stories and flag that the task has |
 
+## State of a task
+
+Every skill that asks for the state of a task uses this table. First match wins.
+
+| State | When |
+|-------|------|
+| **closed** | Status `done`, or `{NNNN}.task-validate.md` beside the task file ends with `task-validate: PASS` |
+| **started** | `step_plan_done: true`, or `builder_stage` is something other than empty or `prepare` |
+| **not started** | Everything else |
+
+`builder_stage` alone does not show that a task is closed: it stays at `task_validate` or `pr_validate` after a PASS. The script behind `--delivery-plan` does not read the report and counts a closed task as started.
+
 ## Id allocation
 
 Mint via `docs/rr/tasks/registry.yaml` `next_id` (global monotonic). Ids start at **1** (never 0).
@@ -142,5 +156,7 @@ Mint via `docs/rr/tasks/registry.yaml` `next_id` (global monotonic). Ids start a
 
 1. If registry exists: read `next_id`; allocate consecutive integers for this L1 batch; write back updated `next_id`. Emit only the allocated id list — do not paste the registry file into chat.
 2. If registry missing: compute `max_id` as the maximum integer stem among existing `{NNNN}.md` under `docs/rr/tasks/` (shell/find that prints **one integer**, or `0` if none). Continue from `max_id+1`. Create registry with `next_id` set after allocation. **Do not** dump path listings into context for the LLM to filter.
+
+Without `docs/rr/`: the same with `.ai/tasks/registry.yaml` and the files under `.ai/tasks/`, one count for all folders.
 
 Do not invent a second mint algorithm in phase contracts — this section is SoT.

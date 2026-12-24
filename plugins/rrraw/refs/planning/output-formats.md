@@ -33,6 +33,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
         slice.yaml                  # slice kernel, written on slice freeze
         ux-flow.md                  # flow, states and Experience AC of the slice (s-ux --plan)
         brief.md                    # overview every task of the slice reads first (rr-planner)
+        show-{n}.md                 # feedback on a version that was shown (conditional; read by rr-planner --replan)
     tasks/                          # global task tree — registry.yaml + {slice_id}/ (not CoW on open-next)
     0.1/                            # current track (every track is version-first)
       business/                     # Discover output
@@ -95,6 +96,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
 | slice UX flow | `rr/slices/{slice_id}/ux-flow.md` (`owner: s-ux`; **not** validator input) |
 | solution brief | `{track}/solution/solution-brief.md` (`owner: rr-planner`; **not** validator input — § Delivery plan files) |
 | slice brief | `rr/slices/{slice_id}/brief.md` (`owner: rr-planner`; **not** cascade validator input — § Delivery plan files) |
+| show feedback | `rr/slices/{slice_id}/show-{n}.md` (conditional; **not** validator input). What it has to contain, whoever writes it: `skills/rr-planner/refs/replan.md` § Input |
 | execute slice kernel | `rr/slices/{slice_id}/slice.yaml` (machine; skill-owned on slice freeze; **skip humanize**) |
 | business-case handoff | `{track}/business/business-case.yaml` (machine; Discover freeze; Plan entry gate; **skip humanize**) |
 | KPIs and events | `{track}/requirements/metrics.yaml` (always YAML; skill-owned; validator input; **skip humanize**; one per track — [measurement.md](measurement.md)) |

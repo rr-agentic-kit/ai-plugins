@@ -18,22 +18,28 @@ Same procedure, same gates.
 
 ## Procedure
 
-1. **preflight** — Situate per `refs/planning/intake.md` § Situate. On `rr`, stages 2–4 have to pass. One does not → mint nothing, name the stage, and stop with the **rr-requirements** flag from § Absorb / Next Up of that file. A requirement that the frozen slice does not pin has not passed stage 4: `rr-requirements --intake` asks whether it goes into this slice, into the next one, or stays in the docs. A fix that restores what an AC already describes changes no document, so it passes. Done: passed, or stopped.
+1. **preflight** — Situate per `refs/planning/intake.md` § Situate. On `rr`, stages 2–4 have to pass. One does not → mint nothing and stop with the route of § Return. `--feature` and `--adhoc` do not invoke **rr-requirements**. A requirement that the frozen slice does not pin has not passed stage 4: `rr-requirements --intake` asks whether it goes into this slice, into the next one, or stays in the docs. A fix that restores what an AC already describes changes no document, so it passes; so do guardrails and feedback on something built. Done: passed, or stopped.
 2. **root** — On `rr`, `docs/rr/tasks/{slice_id}/` of the slice in the payload. No open slice → ask which existing one to use; none is picked → stop, `rr-requirements --freeze-slice`. Without `docs/rr/`, the folder in the table above: a kebab-case name from the title, unique under `.ai/tasks/`; with `--task`, the folder that has the task. Never create `docs/rr/`. Done: `artifact_root` is known.
-3. **find** — Look for a task that already covers the request: the id after `--task`, else a row, a file without a row, or a stub. An id that is nowhere → stop; name the branch `feat/{NNNN}-*` when there is one, the task may be on it.
+3. **find** — Look for the task: the id after `--task`, else a row, a file without a row, or a stub that covers the request. An id that is nowhere → stop; name the branch `feat/{NNNN}-*` when there is one, the task may be on it. Its state: `skills/s-prepare/refs/task-template.md` § State of a task. The first row that fits wins:
 
    | Found | Do |
    |-------|----|
-   | Started (`skills/s-prepare/refs/tech-decisions.md` § Settle a topic, step 5) | Do not change the file. Add its row when it has none, then step 8 |
-   | `done`, and the request wants more than it did | A new task |
-   | `detailed`, not started | Compare it with the slice, its AC and `ux-flow.md` as they are now. It still matches → as for a started one. It does not → write it again under the same id |
+   | Closed | The request wants more than it did, or reports a defect in it → a new task. Nothing more → leave it, step 8 |
+   | The request repairs code that runs today, and no open fix task is about it | A new task, also when a planned or started one has the same AC: that one can be weeks away |
+   | Started | Never change the file; add its row when it has none. The request wants something it does not have → a new task that depends on it. Else compare it with the slice, its AC and `ux-flow.md` as they are now. It fits → step 8. It does not → question `fit`: go on as planned, or stop. Go on → step 8 |
+   | Not started, `detailed` | Compare it the same way. It fits → step 8. It does not → write it again under the same id |
    | An `outlined` row, a stub, or a file without **Steps** or **Verify / done** | Write it under its id |
-   | Nothing | Allocate an id: `skills/s-prepare/refs/task-template.md` § Id allocation. Without `docs/rr/`, the same rule inside `.ai/tasks/` |
+   | Nothing | A new task |
 
-   Done: one task id, new or existing.
-4. **size** — `skills/s-prepare/refs/task-grain.md` makes more than one task of it, or it needs a foundation part ([foundation.md](foundation.md) § Parts) that neither the code nor a task has. On `rr` → mint nothing and stop: `rr-planner --prepare` cuts it. Without `docs/rr/` → propose the split and write the task the user picks; list the others. Done: one task, or stopped.
-5. **settle** — A mechanism, stack or UX-shape that nothing settles yet → [decisions.md](decisions.md) from step 3. Still `open` and due → stop before the file is written; name the `dec-NNN` and its decider. Without `docs/rr/` there is no backlog: the same ask rule, and the answer goes into **Obligations** of the task. Done: nothing is left to invent.
-6. **write** — The file per `skills/s-prepare/refs/task-template.md`, with all its sections, and on `rr` its row in the same edit (§ Row). Leave `builder_stage: prepare`, `step_index: 0` and every step flag `false`. Any other stage says that the builder has started: the task then escapes the check, and `--prepare` no longer corrects it. Then run `skills/s-prepare/refs/compatibility-gate.md`; without `docs/rr/`, skip its rows about pins, the constitution and the summary. A FAIL that cannot be fixed here → set the row to `outlined` and stop. Done: the gate passes.
+   Done: one task, or it is known that it is new.
+4. **size** — Only for a task that is to be written. `skills/s-prepare/refs/task-grain.md` makes more than one of it, or it uses a foundation part ([foundation.md](foundation.md) § Parts) that neither the code nor a task has. A task that itself builds that part passes.
+
+   - It delivers a pinned requirement that has no `detailed` task → mint nothing and stop: `rr-planner --prepare` cuts it.
+   - Anything else (a fix, a guardrail, feedback, no `docs/rr/`): `--prepare` would not see it. Propose the split as question `split`, and write the tasks the user agrees to, in build order.
+
+   Done: one task, an agreed split, or stopped.
+5. **settle** — A mechanism, stack or UX-shape that nothing settles yet → [decisions.md](decisions.md) from step 3. Still `open` and due → stop before the file is written. Without `docs/rr/` there is no backlog: the same ask rule, and the answer goes into **Obligations** of the task. Done: nothing is left to invent.
+6. **write** — Allocate the id now (`skills/s-prepare/refs/task-template.md` § Id allocation), so that a stopped run uses none up. Write the file per that template, with all its sections, and on `rr` its row in the same edit (§ Row). What is enough under **Guardrails**: [guardrails.md](guardrails.md) § The six guardrails. Leave `builder_stage: prepare`, `step_index: 0` and every step flag `false`: anything else says that the builder has started, the task then escapes the check, and `--prepare` no longer corrects it. Then run `skills/s-prepare/refs/compatibility-gate.md`; without `docs/rr/`, skip its rows about pins, the constitution and the summary. A FAIL that cannot be fixed here → set the row to `outlined` and stop. Done: the gate passes for each task written.
 7. **brief** — `brief.md` of the slice exists → refresh its § Task map and § Decisions ([slice-brief.md](slice-brief.md)). Missing → leave that to `--prepare`. Done: it matches the summary, or there is none.
 8. **check** — On `rr`, § Gate for one task. The script reads only `docs/rr/`: elsewhere the compatibility gate is the last one. Say so. Done: passed, or the misses are listed.
 9. **return** — § Return. Done: handed over.
@@ -42,9 +48,11 @@ Same procedure, same gates.
 
 On `rr` every task has a row in `task-summary.md` (`skills/s-prepare/refs/summary-template.md`): status `detailed`, its `kind` and `horizon`, placed by the order rules of `skills/s-prepare/refs/sequencing.md`. It gets a `pr_group` of its own with a line in the PR map, because it is built on its own branch.
 
-- **No summary yet** → write one with this row, `prepare_status: l1` and no `inputs_sum`. `--prepare` resumes it and adds the rest of the slice.
+- **No summary yet** → write one with this row, `prepare_status: l1` and no `inputs_sum`. Its `posture` is judged by `skills/s-prepare/refs/sequencing.md` § Posture table; `pins.posture` has other values. `--prepare` resumes it and adds the rest of the slice.
 - **Do not write `inputs_sum`,** and leave `prepare_status` as it is. The sum vouches for all tasks of the slice; here only one was compared.
-- **The task delivers and unlocks nothing the slice pins** → `requirement_ids: []` and a line under **Kept**. Without that line it looks like a mistake, and the next `--prepare` cannot tell why it is there.
+- **A fix, a guardrail or feedback** → `requirement_ids: []` and a line under **Kept**, also when the slice pins the AC: with the id in the task, nobody would notice that the requirement itself has no task. Without the line, the next `--prepare` cannot tell why the task is there.
+- **`horizon`** of a fix or feedback is `pins.horizon`; of a guardrail, see [guardrails.md](guardrails.md) § Rollout. On brownfield a fix pins what the code does today in its own first step, not in a separate `B0` task.
+- **`depends_on`** has only tasks whose work this one needs. A fix of code that runs today rarely needs any.
 
 ```markdown
 | 12 | Receipt shows the total with tax | [3] | [] | detailed | g3 | the receipt matches its AC again | other | B2 |
@@ -58,9 +66,10 @@ On `rr` every task has a row in `task-summary.md` (`skills/s-prepare/refs/summar
 
 ## Gate for one task
 
-Run the command of SKILL.md § Check, and read the rows of [check.md](check.md) § Manual rows that look at a single task. The gate is passed when:
+Run the command of SKILL.md § Check, and read the rows that [check.md](check.md) § Manual rows lists for one task. The gate is passed when:
 
-- no finding has the id of this task in `task` or names it in its message, for example in a cycle;
+- no finding has the id of this task in `task` or names it in its message;
+- no `dag_cycle` goes through a task it depends on, directly or through others: the message shows only one path of a group;
 - no error with `task: null` kept its rules from being checked: `slice.yaml`, `decisions.yaml` or the task table could not be read;
 - each of those manual rows holds for it.
 
@@ -70,10 +79,13 @@ Fix what fails by its code, at most 2 cycles. Everything else is about the rest 
 
 ```yaml
 status: ready | blocked
-blocked_by: null          # stage 2 | stage 3 | stage 4 | size | dec-NNN | question | check
-questions: []             # each with 2-3 options, what each one implies, the recommended one first
+blocked_by: []            # every cause, from the table below
+questions: []             # each: id, question, 2-3 options with what each implies, the recommended one first
 project_kind: rr | non_rr
-task_id: "0012"           # null when there is no task yet
+task_id: "0012"           # null when there is no task yet; the first one of a split
+more_tasks: []            # the others of a split, in build order
+state: not_started | started | closed
+waits_for: []             # tasks that have to be built first, in build order
 artifact_root: docs/rr/tasks/slice-001/
 slice_id: slice-001       # null without docs/rr/
 feature_id: null          # or adhoc_id; the folder name without docs/rr/
@@ -85,8 +97,24 @@ slice_findings: []        # about the rest of the slice
 next_up: "rr-builder --feature --task 12"
 ```
 
-`inputs_sum`: the command of `skills/s-prepare/refs/phase-l1.md` § Inputs sum, at the end of the run. It is reported here, not written to the summary.
+- `waits_for`: what `depends_on` names, directly or through others, and is not closed, unless its result is already in the code. The task is still `ready`: it is planned, but cannot be built yet.
+- `inputs_sum`: the command of `skills/s-prepare/refs/phase-l1.md` § Inputs sum, at the end of the run. It is reported here, not written to the summary.
+- `next_up` when `ready`: `rr-builder` with the flag of this run and `--task {id}`, also for a started task. `waits_for` is not empty → `rr-builder --task {first of them}`. Closed → nothing is left to build: say so.
 
-**In a `Task`** nobody can be asked. Collect the questions, return `blocked` with them, and write nothing that depends on the answers. The caller asks and calls again with the answers; continue from there. Do not pick for the user, except where the ask rule allows a default: that one goes under `assumed`.
+| `blocked_by` | `next_up` |
+|--------------|-----------|
+| `stage 2`, `stage 4` | `rr-requirements --intake` |
+| `stage 3` | `rr-requirements --challenge`; a Discover document has to change → `rr-discovery` |
+| `slice`: none is open | `rr-requirements --freeze-slice` |
+| `task`: the id is nowhere | The branch that may have it, or the call without `--task` |
+| `size` | `rr-planner --prepare` |
+| The id of a question: `fit`, `split`, `dec-NNN`, `q1` | The same call with the answers |
+| `fit`, answered with stop | `rr-planner --prepare`, or this flag with only the difference as the request |
+| `dec-NNN` that nobody here can answer | `rr-planner --decisions`; an entry of another skill → that skill |
+| `check` | No command: the miss, and who can resolve it |
 
-**In a direct run** ask, and close with the same facts in plain words. Next Up is `rr-builder` with the flag of this run and `--task {id}`, also for a started task. A `done` one has nothing left to build: say so.
+Several causes → the first row that fits.
+
+**In a `Task`** nobody can be asked. Collect the questions, return `blocked` with them, and write nothing that depends on the answers. The caller calls again with this block and an answer per id: walk the steps again, and do not ask those again. Do not pick for the user, except where the ask rule allows a default: that one goes under `assumed`.
+
+**In a direct run** ask, and close with the same facts in plain words, `waits_for` and `more_tasks` included.

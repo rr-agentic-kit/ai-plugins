@@ -80,9 +80,9 @@ TodoWrite `merge: false` with `resolve`, the stages of the action, and `close`.
 
    | State | Next Up |
    |-------|---------|
-   | `--intake`, `--feature` or `--adhoc` | `next_up` of [mint.md](refs/mint.md) § Return, or the offer of [intake-absorb.md](refs/intake-absorb.md) § Next Up when no task was written |
-   | `--protect` without a slice | `rr-builder --adhoc --task {id}` for the first guardrail task. Only a list → no Next Up but the list |
-   | `--replan` changed nothing in the plan | `rr-builder` |
+   | `--intake`, `--feature` or `--adhoc` | `next_up` of [mint.md](refs/mint.md) § Return, ready or blocked. An intake that stopped before a task: the offer of [intake-absorb.md](refs/intake-absorb.md) § Next Up |
+   | `--protect` wrote a task that waits for nothing | `rr-builder --adhoc --task {id}` for the first of them, also with a slice |
+   | `--protect` found only a list | The list. No command |
    | A product gap | Scope or AC: `rr-requirements --change`. KPI or event: `rr-requirements --measure` |
    | An `open` decision of **rr-requirements** or **rr-discovery** blocks the slice | That skill, with the `dec-NNN` |
    | An `open` decision was asked in this run and nobody could answer | The brief for its decider ([decisions.md](refs/decisions.md) § Nobody can answer); once there is an answer, `rr-planner --decisions` |
@@ -92,6 +92,7 @@ TodoWrite `merge: false` with `resolve`, the stages of the action, and `close`.
    | No frozen slice | `rr-requirements --freeze-slice` |
    | The slice has no tasks | `rr-planner` |
    | A row is `outlined`, `prepare_status` is not `complete`, or `inputs_sum` no longer matches (`skills/s-prepare/refs/phase-l1.md` § Inputs sum) | `rr-planner --prepare` |
+   | `--replan` changed nothing in the plan | `rr-builder` |
    | The slice has tasks and **check** did not run in this run | `rr-planner --prepare`. It also reaches **check** when nothing is left to prepare |
    | **Check** passed in this run | `rr-builder`. Name the started tasks that rest on something this run changed |
 
@@ -120,7 +121,7 @@ It prints one JSON object: `ok`, `issues` (broken rules, by code), `errors` (wha
 | [decisions.md](refs/decisions.md) | Before any question that settles a decision; `--decisions` |
 | [intake-absorb.md](refs/intake-absorb.md) | `--intake` |
 | [mint.md](refs/mint.md) | `--feature`, `--adhoc`; each single task of `--intake`, `--protect` and `--replan` |
-| [guardrails.md](refs/guardrails.md) | `--protect` |
+| [guardrails.md](refs/guardrails.md) | `--protect`; with mint.md, for the **Guardrails** of a task |
 | [replan.md](refs/replan.md) | `--replan` |
 | `refs/planning/intake.md` | `--intake`, `--feature`, `--adhoc`: situate and the stages before code |
 | `refs/planning/decision-horizons.md` | With decisions.md: classes, horizons, ask rule, file format |

@@ -23,7 +23,7 @@
 
 Two action flags → stop: `one action flag only`. Request fits two actions → ask once, both as options. It says to build it as well → **rr-builder** with `--feature` or `--adhoc`. It says to write it down and plan nothing → **rr-requirements** `--intake`.
 
-The rest of the text is the `request`: a title, a requirement id, a report. `--intake`, `--feature` and `--adhoc` without a request and without `--task` → ask for it once, else stop.
+The rest of the text is the `request`: a title, a requirement id, a report. `--intake` without a request, and `--feature` or `--adhoc` with neither a request nor `--task` → ask for it once, else stop.
 
 | Selector | Effect |
 |----------|--------|

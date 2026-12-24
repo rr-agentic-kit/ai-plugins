@@ -18,9 +18,9 @@ It does not change requirements, choose colors or fonts, or write application co
 
 Not everything starts with a whole slice. A planned change or an urgent fix becomes one task, planned to the same standard and added to the open slice. When the requirement behind it is not in the docs yet, `--intake` has `rr-requirements` add it first. If the frozen slice does not cover the requirement, you are asked whether it goes into this slice or a later one.
 
-After an incident, `--protect` looks for what would have limited the damage: a flag, a kill switch, an alert, a rollback plan, and handling of repeated requests and of old data. It shows what exists and what is missing, and asks before it adds tasks to a slice that is already running.
+After an incident, `--protect` looks for what would have limited the damage: a flag, a kill switch, an alert, a rollback plan, and handling of repeated requests and of old data. It shows what exists and what is missing, and asks before it adds tasks to a slice that is already running. A kill switch that is needed today does not have to wait for the rest of the slice.
 
-When people have seen a version and commented on it, `--replan` goes through the comments one by one. Tasks that nobody started yet can change. Finished work stays as it is, and more work on it becomes a new task.
+When people have seen a version and commented on it, `--replan` goes through the comments one by one. Tasks that nobody started yet can change. Finished work stays as it is. If a comment asks for something else there, that becomes a new task.
 
 ### Verification
 
@@ -78,7 +78,7 @@ It changes nothing. It prints JSON and exits with 0 only when everything was che
 
 ### Invoke
 
-`/rr-planner`, with at most one action flag, or a plain request. `--feature` and `--adhoc` also take `--task <id>` for a task that exists.
+`/rr-planner`, with at most one action flag, or a plain request. `--feature`, `--adhoc` and `--prepare` also take `--task <id>` for a task that exists.
 
 ### Clarify
 
@@ -90,7 +90,7 @@ Markdown files under `docs/rr/`: one solution brief per track, one brief per sli
 
 ### Close
 
-You get the files, the assumed defaults and one next step. That is `rr-builder` when the checks pass, or the open decisions with the tasks they block.
+You get the files, the assumed defaults and one next step. That is `rr-builder` when the checks pass, or the open decisions with the tasks they block. Nothing is committed: `rr-builder` commits the plan on the branch of the first task it builds.
 
 ## Constraints
 

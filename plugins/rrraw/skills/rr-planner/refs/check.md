@@ -68,10 +68,13 @@ The script does not see these. **New only:** skip the row for tasks in `unchecke
 | **Foundation parts** (new only) | Each part that this slice uses exists in the code, or a task builds it; each task that is not started and uses the part depends on that task, directly or through others | [foundation.md](foundation.md) |
 | **Horizons** (new only) | Each row comes after the rows it depends on, tasks are in order of `horizon`, none lies after `pins.horizon`, and a brownfield slice has the work that `B0` and `B2` ask for | `skills/s-prepare/refs/sequencing.md` § Order by horizon |
 | **Events** (new only) | Each event of the slice that is due by `pins.horizon` is in the **Emits** of a task, or `brief.md` § KPIs says where else it comes from: the code or an earlier task that already sends it, or a requirement outside this slice | `refs/planning/measurement.md` § Names and the chain |
+| **Experience AC** (new only) | Each `eac-…` of the slice's `ux-flow.md` is in the **Experience** of a task. One that a started or closed task meets without citing it is named, not a miss. No such file → passes | `skills/s-prepare/refs/task-template.md` § Experience, Emits, Stories, Guardrails |
 | **Superseded decisions** | No task that is not started lists a `superseded` entry in `decision_ids` | [decisions.md](decisions.md) |
 | **Brief content** | `brief.md` has all its sections, and its task map matches `task-summary.md` | [slice-brief.md](slice-brief.md) |
 | **Requirements files** | `sh scripts/validate_planning.sh docs/rr/{track}/requirements` reports no error | `refs/planning/decision-horizons.md` § Validator surface |
 | **Kept** | Each id in the `requirement_ids` of a task is pinned by the slice, or the summary lists the task under **Kept**. A task with neither `requirement_ids` nor `unlocks` is listed there too | `skills/s-prepare/refs/summary-template.md` |
+
+**For one task** only these rows count, each for that task alone: PR groups, Sections, Stories reason, Foundation parts, Horizons, Superseded decisions, Kept.
 
 ## Older plans
 

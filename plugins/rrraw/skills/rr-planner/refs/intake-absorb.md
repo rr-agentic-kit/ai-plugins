@@ -34,7 +34,7 @@ When Plan work is needed: **Task** `skills/rr-requirements/SKILL.md` **or** pare
 
 ## Entry bias
 
-Prefer one-session walk when additive and unblocked. On stage-3 judgment → peer rr-requirements/rr-discovery; resume intake / `--feature` / `--adhoc` only after return + stages complete.
+Prefer one-session walk when additive and unblocked. On stage-3 judgment → peer rr-requirements/rr-discovery; resume only after return + stages complete.
 
 **non_rr:** collapse to situate → mint → detail; never invent `docs/rr/`; no rr-requirements peer needed for Plan cascade.
 
