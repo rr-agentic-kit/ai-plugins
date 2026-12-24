@@ -11,7 +11,7 @@
 1. **Before s-prepare:** all sections, with § Task map as `n/a: not prepared yet`. Done: the budget holds.
 2. **After s-prepare returns,** also when it stopped on open decisions: § Task map from `task-summary.md`, § Decisions from the backlog. Done: both match their source.
 
-**Still fits** when `docs` and `requirement_ids` equal those of `slice.yaml`: then refresh only § Decisions, § KPIs and § Task map, plus § Flow when `ux-flow.md` changed since and § Architecture when the solution brief, a delta or an ADR did. Otherwise write it again.
+**Still fits** when `docs` and `requirement_ids` equal those of `slice.yaml`: then refresh only § Goal, § Scope, § Decisions, § KPIs and § Task map, plus § Flow when `ux-flow.md` changed since and § Architecture when the solution brief, a delta or an ADR did. Otherwise write it again.
 
 The builder can prepare a slice without this skill. Then there is no `brief.md`, or an older one: `task-summary.md` is the source for tasks.
 
