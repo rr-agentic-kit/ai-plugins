@@ -11,6 +11,7 @@ Required:
 - `prior_outputs.plan` when in chain, or direct scope/goal from payload
 - Optional `prior_outputs.assess` for calibration context (avoid repeating over-assertion patterns)
 - Load [coverage-exclusions.md](../coverage-exclusions.md) for exclude track execution
+- **On-demand only:** when a plan step or the goal covers a product event → Load [emit-tests.md](../emit-tests.md); one that covers a component in a repo with a workbench, or a story → Load [story-tests.md](../story-tests.md)
 
 ## Execution
 
