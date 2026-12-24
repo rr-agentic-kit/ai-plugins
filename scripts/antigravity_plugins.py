@@ -51,11 +51,6 @@ _SUGGESTED_PROMPTS: dict[str, list[str]] = {
         "Polish this README or announcement into direct human-read prose",
         "Audit this document for AI writing tells and tighten the phrasing",
     ],
-    "product-manager": [
-        "Run PM discovery to validate a product problem and draft the BRD",
-        "Create a PRD and product slice brief from our frozen business case",
-        "Challenge our current product spec for market and viability blind spots",
-    ],
 }
 
 

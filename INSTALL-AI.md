@@ -11,7 +11,7 @@ Install or update selected **ai-plugins** marketplace plugins into the user’s 
 | Marketplace name | `ai-plugins` |
 | Repo | `https://github.com/rr-agentic-kit/ai-plugins` |
 | GitHub shorthand | `rr-agentic-kit/ai-plugins` |
-| Catalog plugins | `context-eng-hero`, `rrraw`, `jobseeker`, `humanizer`, `product-manager` |
+| Catalog plugins | `context-eng-hero`, `rrraw`, `jobseeker`, `humanizer` |
 | Scope (Claude CLI) | `user` |
 
 Happy path needs no external doc lookups. If a command fails in a way not covered below, fetch the drift URLs in **Where to re-check for drift**.
@@ -41,13 +41,12 @@ Branch on the session:
    rrraw update
    jobseeker install
    humanizer install
-   product-manager install
    ```
 
    Rules:
    - `{plugin name} install` — not present yet.
    - `{plugin name} update` — already present.
-   `rrraw` and `product-manager` require `humanizer`: if the user selects either, apply `humanizer` too (Cursor and Antigravity do not resolve plugin dependencies automatically).
+   `rrraw` requires `humanizer`: if the user selects `rrraw`, apply `humanizer` too (Cursor and Antigravity do not resolve plugin dependencies automatically).
 3. Show that list to the user and ask which plugins to apply (any subset, or all). Wait for the answer.
 4. Operate **only** on the plugins the user selected. For each selected name, use `install` or `update` as labeled above (do not re-label after the user answers unless presence changed).
 
