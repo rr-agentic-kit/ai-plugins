@@ -150,7 +150,7 @@ def _pipe_blocks(text: str) -> Iterator[tuple[list[str], bool]]:
             follows = False
 
 
-def tables(text: str) -> list[Table]:
+def _tables(text: str) -> list[Table]:
     """Every table. Rows that a blank line cuts off still belong to their table."""
     found: list[tuple[Cells, list[Cells]]] = []
     for block, follows in _pipe_blocks(text):
@@ -167,7 +167,7 @@ def tables(text: str) -> list[Table]:
 
 def tables_with(text: str, columns: tuple[str, ...]) -> list[Table]:
     """The tables that have all of ``columns``."""
-    return [table for table in tables(text) if set(columns) <= set(table.header)]
+    return [table for table in _tables(text) if set(columns) <= set(table.header)]
 
 
 def row_cells(table: Table, row: Cells) -> Mapping[str, str] | None:

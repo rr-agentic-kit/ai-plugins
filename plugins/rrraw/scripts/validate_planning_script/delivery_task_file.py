@@ -17,6 +17,7 @@ from .workspace import is_name_list, scalar_text
 from .yaml_file import parse_yaml, read_text
 
 _NEW_KEYS = ("kind", "horizon", "risk", "kpi_ids", "decision_ids", "unlocks")
+_REQUIRED_KEYS = ("kind", "risk", "depends_on", "requirement_ids")
 _NEW_SECTIONS = ("Experience", "Emits", "Stories", "Guardrails")
 _WRITTEN_SECTIONS = ("Steps", "Verify / done")
 
@@ -54,6 +55,17 @@ class _Fields:
 
     def fail(self, name: str, problem: str) -> None:
         self.problems[name] = f"{name} {problem}"
+
+    def require(self, names: tuple[str, ...]) -> None:
+        for name in names:
+            if not self.has(name):
+                self.fail(name, "is missing")
+
+    def expect_id(self, task_id: int) -> None:
+        value = self._data.get("id")
+        if not _is_task_id(value) or value != task_id:
+            shown = show_value(value)
+            self.fail("id", f"must be {task_id} like the file name, got {shown}")
 
     def choice(
         self, name: str, allowed: tuple[str, ...], *, nullable: bool = False
@@ -102,8 +114,8 @@ def _is_task_id(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
-def _parse_task_file(text: str, task_id: int) -> TaskFile | str:
-    """The task, or why its frontmatter cannot be read."""
+def _split(text: str) -> tuple[dict[object, object], dict[str, str]] | str:
+    """Frontmatter and sections, or why the frontmatter cannot be read."""
     match = FRONTMATTER_RE.match(text)
     if match is None:
         return "has no frontmatter"
@@ -112,18 +124,26 @@ def _parse_task_file(text: str, task_id: int) -> TaskFile | str:
         return f"frontmatter is not valid YAML: {problem}"
     if not isinstance(data, dict):
         return "frontmatter must be a mapping"
-    fields = _Fields(data)
-    body = sections(text[match.end() :])
-    is_old_format = not any(fields.has(key) for key in _NEW_KEYS) and not any(
+    return data, sections(text[match.end() :])
+
+
+def _is_old_format(fields: _Fields, body: Mapping[str, str]) -> bool:
+    return not any(fields.has(key) for key in _NEW_KEYS) and not any(
         name in body for name in _NEW_SECTIONS
     )
+
+
+def _parse_task_file(text: str, task_id: int) -> TaskFile | str:
+    """The task, or why its frontmatter cannot be read."""
+    parts = _split(text)
+    if isinstance(parts, str):
+        return parts
+    data, body = parts
+    fields = _Fields(data)
+    is_old_format = _is_old_format(fields, body)
     if not is_old_format:
-        for name in ("kind", "risk", "depends_on", "requirement_ids"):
-            if not fields.has(name):
-                fields.fail(name, "is missing")
-    if not _is_task_id(data.get("id")) or data["id"] != task_id:
-        shown = show_value(data.get("id"))
-        fields.fail("id", f"must be {task_id} like the file name, got {shown}")
+        fields.require(_REQUIRED_KEYS)
+    fields.expect_id(task_id)
     fields.names("unlocks")  # covers no requirement, so only its type matters
     stage = fields.text("builder_stage")
     is_done = fields.text("status") == "done"

@@ -205,6 +205,20 @@ def _open_decision(
     )
 
 
+def _task_decisions(
+    task_id: int, file: TaskFile, backlog: Backlog
+) -> Iterator[Finding]:
+    known = {entry["id"] for entry in backlog.entries}
+    for decision in dict.fromkeys(file.decision_ids):
+        if decision not in known:
+            yield Stopped(task_id, f"{decision} is not in {DECISIONS_NAME}")
+    for entry in backlog.entries:
+        if entry["status"] == "open" and entry["id"] in file.decision_ids:
+            finding = _open_decision(task_id, file.horizon, entry)
+            if finding is not None:
+                yield finding
+
+
 def check_open_decisions(tasks: Sequence[Task], backlog: Backlog) -> Iterator[Finding]:
     """A started task has already made its choice, so only the others wait."""
     citing = [
@@ -218,12 +232,4 @@ def check_open_decisions(tasks: Sequence[Task], backlog: Backlog) -> Iterator[Fi
         yield Stopped(None, f"{message}: {backlog.problem}")
         return
     for task_id, file in citing:
-        for decision in dict.fromkeys(file.decision_ids):
-            entries = [e for e in backlog.entries if e["id"] == decision]
-            if not entries:
-                yield Stopped(task_id, f"{decision} is not in {DECISIONS_NAME}")
-            for entry in entries:
-                if entry["status"] == "open":
-                    finding = _open_decision(task_id, file.horizon, entry)
-                    if finding is not None:
-                        yield finding
+        yield from _task_decisions(task_id, file, backlog)

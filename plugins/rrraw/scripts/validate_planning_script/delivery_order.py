@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence, Set
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,7 +11,7 @@ from .delivery_findings import BrokenRule, DeliveryCode, Finding, Stopped
 from .delivery_summary import Ids
 from .delivery_tasks import SliceTasks, Task, read_slice_tasks
 
-type Graph = Mapping[int, Sequence[int]]
+type _Graph = Mapping[int, Sequence[int]]
 
 
 @dataclass(frozen=True)
@@ -126,19 +126,21 @@ def _joined(task_ids: Sequence[int]) -> str:
     return ", ".join(str(task_id) for task_id in task_ids)
 
 
-def _reachable(graph: Graph, starts: Iterable[int]) -> set[int]:
-    """The nodes that ``starts`` lead to, themselves included."""
+def _reachable(
+    graph: _Graph, starts: Iterable[int], skip: Set[int] = frozenset()
+) -> set[int]:
+    """The nodes that ``starts`` lead to without ``skip``, themselves included."""
     seen = set(starts)
     pending = list(seen)
     while pending:
         for node in graph[pending.pop()]:
-            if node not in seen:
+            if node not in seen and node not in skip:
                 seen.add(node)
                 pending.append(node)
     return seen
 
 
-def _reversed(graph: Graph) -> dict[int, list[int]]:
+def _reversed(graph: _Graph) -> dict[int, list[int]]:
     result: dict[int, list[int]] = {node: [] for node in graph}
     for node, targets in graph.items():
         for target in targets:
@@ -146,7 +148,7 @@ def _reversed(graph: Graph) -> dict[int, list[int]]:
     return result
 
 
-def _postorder(graph: Graph) -> list[int]:
+def _postorder(graph: _Graph) -> list[int]:
     """Depth-first, each node after everything it leads to first."""
     order: list[int] = []
     seen: set[int] = set()
@@ -167,7 +169,7 @@ def _postorder(graph: Graph) -> list[int]:
     return order
 
 
-def _cycle_groups(graph: Graph) -> list[set[int]]:
+def _cycle_groups(graph: _Graph) -> list[set[int]]:
     """Strongly connected groups with a cycle (Kosaraju, without recursion)."""
     sources = _reversed(graph)
     groups: list[set[int]] = []
@@ -175,20 +177,14 @@ def _cycle_groups(graph: Graph) -> list[set[int]]:
     for root in reversed(_postorder(graph)):
         if root in seen:
             continue
-        group = {root}
-        pending = [root]
-        while pending:
-            for source in sources[pending.pop()]:
-                if source not in seen and source not in group:
-                    group.add(source)
-                    pending.append(source)
+        group = _reachable(sources, [root], skip=seen)
         seen |= group
         if len(group) > 1 or root in graph[root]:
             groups.append(group)
     return groups
 
 
-def _way_back(graph: Graph, start: int) -> list[int]:
+def _way_back(graph: _Graph, start: int) -> list[int]:
     """The shortest path from ``start`` to itself; there must be one."""
     came_from: dict[int, int] = {}
     pending = deque([start])
