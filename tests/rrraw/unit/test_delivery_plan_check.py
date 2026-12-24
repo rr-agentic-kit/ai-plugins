@@ -285,6 +285,13 @@ def test_foundation_that_nobody_uses_after_a_ui_task(plan: Plan):
     assert _issues(plan.check()) == [(4, "foundation_after_ui")]
 
 
+def test_foundation_used_by_a_file_without_a_row_is_fine(plan: Plan):
+    _add_foundation(plan)
+    _add_other(plan, 5, "[4]")
+    plan.drop_row(5)
+    assert plan.check() == CLEAN
+
+
 def test_foundation_that_an_earlier_task_needs_through_another(plan: Plan):
     _add_foundation(plan)
     _add_other(plan, 5, "[4]")

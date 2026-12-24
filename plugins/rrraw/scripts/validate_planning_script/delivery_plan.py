@@ -122,37 +122,35 @@ def _check_coverage(pinned: Sequence[str], own: SliceTasks) -> Iterator[BrokenRu
             yield BrokenRule(None, DeliveryCode.REQUIREMENT_UNMAPPED, message)
 
 
-def _recorded_posture(kernel: _Kernel, backlog: Backlog) -> str | Stopped:
-    """The track's posture, for a kernel that was frozen before it was pinned."""
+def _posture(kernel: _Kernel, backlog: Backlog) -> str | Stopped:
+    """The pinned posture, or the track's one when the kernel is older than the pin."""
+    if "posture" in kernel.pins:
+        pinned = kernel.pins["posture"]
+        if isinstance(pinned, str) and pinned in HORIZONS_BY_POSTURE:
+            return pinned
+        expected = "|".join(HORIZONS_BY_POSTURE)
+        message = f"pins.posture must be {expected}, got {show_value(pinned)}"
+        return Stopped(None, f"{SLICE_NAME} {message}")
     unknown = f"{SLICE_NAME} has no pins.posture"
     if backlog.problem is not None:
         return Stopped(None, f"{unknown}, and {backlog.problem}")
-    posture = (backlog.postures or {}).get(kernel.track or "")
-    if posture is None:
+    recorded = (backlog.postures or {}).get(kernel.track or "")
+    if recorded is None:
         where = f"postures of {DECISIONS_NAME}"
         return Stopped(None, f"{unknown}, and track {kernel.track} is not in {where}")
-    return posture
+    return recorded
 
 
 def _check_risk(
     kernel: _Kernel, tasks: Sequence[Task], backlog: Backlog
 ) -> Iterator[Finding]:
-    posture: object
-    if "posture" in kernel.pins:
-        posture = kernel.pins["posture"]
-        if not isinstance(posture, str) or posture not in HORIZONS_BY_POSTURE:
-            expected = "|".join(HORIZONS_BY_POSTURE)
-            message = f"pins.posture must be {expected}, got {show_value(posture)}"
-            yield Stopped(None, f"{SLICE_NAME} {message}")
-            return
-    elif any(task.file and task.file.risk in RISKY for task in tasks):
-        posture = _recorded_posture(kernel, backlog)
-        if isinstance(posture, Stopped):
-            yield posture
-            return
-    else:
-        return
-    if posture == "brownfield":
+    is_risky = any(task.file and task.file.risk in RISKY for task in tasks)
+    if not is_risky and "posture" not in kernel.pins:
+        return  # nothing depends on the posture
+    posture = _posture(kernel, backlog)
+    if isinstance(posture, Stopped):
+        yield posture
+    elif posture == "brownfield":
         yield from check_guardrails(tasks)
 
 

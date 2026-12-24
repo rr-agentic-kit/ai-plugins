@@ -108,9 +108,11 @@ def check_foundation_order(
         earlier = [other for other in rows[:position] if not other.is_started]
         early_users = [other.id for other in earlier if other.id in users]
         early_ui = [other.id for other in earlier if other.kind == "ui"]
+        # Tasks without a row have no position: they count as later ones.
+        later_users = users - {other.id for other in rows[: position + 1]}
         if early_users:
             message = f"comes after tasks that need it: {_joined(early_users)}"
-        elif early_ui and not any(other.id in users for other in rows[position + 1 :]):
+        elif early_ui and not later_users:
             message = (
                 f"comes after ui tasks {_joined(early_ui)}, and no later task depends "
                 "on it: move it up, or declare which tasks use it"
