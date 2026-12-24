@@ -17,6 +17,7 @@ Default: `docs/rr/tasks/{slice_id}/ledger.md`. Only the parent writes it, never 
 
 - status: running
 - branch: feat/0002-guest-pays
+- from: feat/0001-cart
 - start: 3f2a9c1
 - stage: pr_validate
 - stop: recoverable: forge_down
@@ -31,6 +32,7 @@ Default: `docs/rr/tasks/{slice_id}/ledger.md`. Only the parent writes it, never 
 |------|-------|
 | `status` | `running` \| `done` \| `stopped` \| `skipped` \| `aborted` |
 | `branch` | The settled branch; `none` before there is one |
+| `from` | The branch that one was made from, or that § Branch and plan step 0 merged in last; a new step branch changes both. Made at the `start` of a skipped task → the `from` of that block. `none` when it is the base. [ship.md](ship.md) finds the PR below with it |
 | `start` | `git rev-parse HEAD` right after § Branch and plan, before any work on the task. Written once |
 | `stage` | The `builder_stage` it is in |
 | `stop` | `none`, `recoverable: <cause>` or `terminal: <reason>` |
