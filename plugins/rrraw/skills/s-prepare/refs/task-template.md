@@ -10,7 +10,8 @@ id: 1
 slice_id: slice-001
 track: "0.1"
 depends_on: []
-requirement_ids: [PRD-3.1]
+requirement_ids: [PRD-3.1]   # what the task delivers
+unlocks: []             # requirement ids it only prepares
 files_likely: []
 pr_group: null
 adr_refs: []
@@ -36,11 +37,12 @@ Cursor algorithm + `builder_stage` enum SoT: `skills/rr-builder/refs/slice-pipel
 
 | Key | Rule |
 |-----|------|
+| `unlocks` | Set for a foundation task, a migration or another task that delivers nothing by itself; its `requirement_ids` is then `[]`. A requirement counts as covered only through `requirement_ids` |
 | `kind` | `foundation`: builds a part of the foundation. `ui`: builds or changes a screen or component that a person uses in a journey. `other`: everything else |
-| `horizon` | The earliest horizon that cannot be reached without this task, at or before `pins.horizon` |
+| `horizon` | The earliest horizon that cannot be reached without this task, at or before `pins.horizon`. A foundation task has the horizon of the first task that uses it |
 | `risk` | `low`: nobody's current use changes, and a revert undoes it. `medium`: changes something people or other code already use, and a flag or a revert undoes it. `high`: touches money, access, personal or stored data, or a revert does not undo it |
 
-Task files written before these five keys and the sections Experience, Emits, Stories and Guardrails existed stay valid. Do not add them afterwards.
+Task files written before these keys and the sections Experience, Emits, Stories and Guardrails existed stay valid. Do not add them afterwards.
 
 ## Body sections (required)
 
@@ -71,10 +73,10 @@ All four are in every new task. One that does not apply has exactly one line as 
 | **Experience** | `kind: ui` | Four bullets: `**Flow:**` paths with anchors into `ux-flow.md`, at least one of them an `eac-…`; `**Screens:**` names from `structure.md`; `**States:**` names from its state matrix, plus `filled`; `**Copy:**` copy slot keys, or `none` |
 | **Emits** | `kpi_ids` is not empty | Table `Event`, `Where`, `KPI`. One row per event, with its `name` from `metrics.yaml`; the KPI cell lists ids that are in its `feeds_kpi` and in `kpi_ids`. **Where** is the product fact and the place that sends it |
 | **Stories** | The task adds or changes a component; check this for every `ui` task | One bullet per story: `Level/Component/State` in backticks (`skills/s-ux/refs/workbench.md` § Stories) |
-| **Guardrails** | `pins.posture: brownfield` and `risk` is `medium` or `high` | Four bullets: `**Flag:**` its name and where it is asked; `**Kill switch:**` how to turn the change off without a deploy, and what happens to people in the middle of it; `**Alert:**` the signal, its threshold and who gets it, including the slice's guardrail KPIs; `**Rollback:**` the steps back, and what happens to data written meanwhile |
+| **Guardrails** | `pins.posture: brownfield` and `risk` is `medium` or `high` | Four bullets: `**Flag:**` its name and where it is asked; `**Kill switch:**` how to turn the change off without a deploy, and what happens to people in the middle of it; `**Alert:**` the signal, its threshold and who gets it, including the slice's guardrail KPIs; `**Rollback:**` the steps back, and what happens to data written meanwhile. **Flag** and **Kill switch** may be `none: <reason>`, for example for a migration; the other two always apply |
 
 - **A KPI without an event:** it is computed from data the product already has. Its row has `none` as the event and the source under **Where**: `| none | orders table | kpi-repeat-guardrail |`. Every id in `kpi_ids` is in at least one row.
-- **No `ux-flow.md`** (a task minted by **rr-builder** outside the slice's flow): **Flow** says in one to three lines what the person does and sees, and names the screen's path in the code. Screens and states come from the code.
+- **No `ux-flow.md`, or one that does not cover the task** (minted by **rr-builder** outside the slice's flow): **Flow** says in one to three lines what the person does and sees, and names the screen's path in the code. Screens and states come from the code.
 - **No kernel:** the posture comes from `docs/rr/decisions.yaml`. Without that file, `brownfield` when people already use the product.
 - Event properties stay in `metrics.yaml`, wording and layout in the UX files. Cite, do not copy.
 

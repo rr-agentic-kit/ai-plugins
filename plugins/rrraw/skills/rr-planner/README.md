@@ -48,7 +48,7 @@ The last stage reads the finished plan and runs a fixed list of checks. Every re
 - **Something usable early.** UI work is cut by the steps a person takes, from screen to data. The first task after the foundation is a thin path through the whole system.
 - **What exists wins.** A live product keeps its component kit, tokens and tools.
 - **One place per fact.** The two briefs sum up and cite. When they differ from a decision or a requirement, the decision or requirement is right.
-- **A choice of yours stays yours.** If nobody can answer, the decision stays open and only the tasks that need it wait.
+- **A choice of yours stays yours.** If nobody can answer, the decision stays open. The tasks that do not need it are still written, but building starts only when it is settled.
 
 ## UX
 

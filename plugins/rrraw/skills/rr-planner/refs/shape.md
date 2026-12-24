@@ -26,7 +26,7 @@
 | File | It is out of date when |
 |------|------------------------|
 | `inventory.md` | `git log --oneline <commit>..HEAD -- <UI paths>` prints a line. `<commit>` is in its frontmatter, the UI paths are those it cites. Commit unknown to git → out of date |
-| `structure.md` | Its `prd_rev` differs from the PRD, or a feature in scope has no screen |
+| `structure.md` | Its `prd_rev` differs from the PRD, or a user-facing feature in scope has no screen |
 | `ux-flow.md` | Its `prd_rev` differs from the PRD, or a requirement of the slice that a person meets on a screen is in no **Checks** of its Experience AC, or a **Checks** cites one that the slice no longer has |
 
 A `prd_rev` of `"?"` proves nothing: compare the cited items. Both files fit → do not load s-ux for them.

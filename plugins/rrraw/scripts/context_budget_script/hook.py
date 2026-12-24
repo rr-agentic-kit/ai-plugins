@@ -47,7 +47,7 @@ def parse_hook_payload(raw: str) -> dict[str, Any] | None:
 
 
 def _prompt_mentions_plan_skill(prompt: str) -> bool:
-    return bool(_PLAN_SKILLS_RE.search(prompt or ""))
+    return bool(_PLAN_SKILLS_RE.search(prompt))
 
 
 def _enclosing_plan_dir(cur: Path) -> Path | None:
@@ -157,6 +157,15 @@ def resolve_action(data: dict[str, Any]) -> Action | None:
     return PlanDirAction(path=plan)
 
 
+def _size_hint(path: Path) -> str:
+    """Name who shortens the file: ``--optimize`` skips files of other skills."""
+    if path.name == "solution-brief.md":
+        return "ask rr-planner to shorten it"
+    if path.name == "journeys.md" or path.parent.name == "ux":
+        return "ask s-ux to shorten it"
+    return "consider rr-requirements --optimize"
+
+
 def attention_message(files: list[dict[str, Any]]) -> str | None:
     lines: list[str] = []
     for f in files:
@@ -167,7 +176,7 @@ def attention_message(files: list[dict[str, Any]]) -> str | None:
         tokens = f.get("tokens", "?")
         lines.append(
             f"- {path}: {tokens} tokens ({tier}) — needs attention; "
-            "consider rr-requirements --optimize"
+            f"{_size_hint(Path(path))}"
         )
     if not lines:
         return None

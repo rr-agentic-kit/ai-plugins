@@ -36,11 +36,11 @@ Exactly one per run. No flag → the default flow: **assess → shape → prepar
 
 | Action | Needs | Writes |
 |--------|-------|--------|
-| *(no flag)* | A frozen slice | Everything below except the triage of design notes |
-| `--assess` | A PRD | `docs/rr/{track}/solution/solution-brief.md` |
+| *(no flag)* | A frozen slice | What `--assess`, `--shape` and `--prepare` write |
+| `--assess` | A PRD | `docs/rr/{track}/solution/solution-brief.md`; marks in `docs/rr/inbox/tech.md` |
 | `--shape` | A PRD | § Foundation of the solution brief; the UX structure files, through **s-ux** |
 | `--prepare` | A frozen slice | `docs/rr/slices/{slice_id}/brief.md`; the tasks, through **s-prepare**. Ends with **check** |
-| `--decisions` | `docs/rr/decisions.yaml` or `docs/rr/inbox/tech.md` | Settled entries in `docs/rr/decisions.yaml` |
+| `--decisions` | `docs/rr/decisions.yaml` or `docs/rr/inbox/tech.md` | Settled entries in `docs/rr/decisions.yaml`; marks in `docs/rr/inbox/tech.md`; the settled design in an ADR or feature delta; what rests on it in both briefs and in `task-summary.md` |
 
 Every action may add or settle entries in `docs/rr/decisions.yaml`. None edits the PRD, `metrics.yaml`, `slice.yaml`, the constitution, a `status.yaml` or application source, and none mints a version. File contracts: `refs/planning/output-formats.md`.
 
@@ -48,28 +48,32 @@ Every action may add or settle entries in `docs/rr/decisions.yaml`. None edits t
 
 TodoWrite `merge: false` with `resolve`, the stages of the action, and `close`.
 
-**Delivery channels:** prefer AskQuestion. Without the tool, or with `--text-mode`, ask the same options as a numbered list in chat. When nobody can answer, do not stall: a decision stays `open` as [decisions.md](refs/decisions.md) says; for any other question take the recommended default and list it at close. Skills loaded from here ask inside the rounds of decisions.md, not in a second set.
+**Delivery channels:** prefer AskQuestion. Without the tool, or with `--text-mode`, ask the same options as a numbered list in chat. When nobody can answer, do not stall: a decision stays `open` as [decisions.md](refs/decisions.md) says; for any other question take the recommended default and list it at close. Skills loaded from here ask inside the rounds of decisions.md, not in a second set. Pass them the `dec-NNN` ids already asked in this run: nobody is asked twice.
 
 **Runs again cheaply:** a stage whose output still fits updates only what changed. Each ref says how to tell.
 
 1. **resolve** — Follow [input-resolution.md](refs/input-resolution.md). Done: payload emitted, or stopped with the route it names.
 2. **assess** — Follow [assess.md](refs/assess.md). Done: the solution brief covers every feature in scope.
 3. **shape** — Follow [shape.md](refs/shape.md) with [foundation.md](refs/foundation.md). Done: every foundation part has a status, and a scope with a UI has its structure file.
-4. **prepare** — With `--prepare`, first run **shape** when there is no solution brief or [shape.md](refs/shape.md) § Still fits finds a file of a UI slice out of date. Write `brief.md` per [slice-brief.md](refs/slice-brief.md). Load `skills/s-prepare/SKILL.md` with the kernel path; it stops after its own last step. Then fill § Task map and refresh § Decisions of `brief.md`. Done: `prepare_status: complete`, or s-prepare stopped on open decisions → skip **check** and go to **close**.
+4. **prepare** — With `--prepare`, first bring its inputs up to date: run **assess** when [assess.md](refs/assess.md) § Still fits fails; run **shape** when § Foundation is `n/a` or [shape.md](refs/shape.md) § Still fits finds a file of a UI slice out of date; otherwise only check the part statuses again ([foundation.md](refs/foundation.md) § Status). Write `brief.md` per [slice-brief.md](refs/slice-brief.md). Load `skills/s-prepare/SKILL.md` with the kernel path; it stops after its own last step. Then fill § Task map and refresh § Decisions of `brief.md`. Done: `prepare_status: complete`, or s-prepare stopped on open decisions → skip **check** and go to **close**.
 5. **check** — Run § Check. Fix a miss in the file that owns it, then run the whole list again: at most 2 rounds. Done: every row passes, or the misses that remain are listed.
 6. **decisions** — Only for `--decisions`: follow [decisions.md](refs/decisions.md) § Procedure instead of steps 2–5. Done: every due entry is settled, or listed with its decider.
 7. **close** — Name the files written, the `assumed` entries under "assumed defaults (change anytime)", what s-ux and s-prepare returned for the close, and one Next Up:
 
    | State | Next Up |
    |-------|---------|
-   | Check passed | `rr-builder` |
-   | An `open` decision blocks a task | `rr-planner --decisions`, then `rr-planner --prepare`. Name each `dec-NNN`, its decider and the blocked tasks |
+   | A product gap | Scope or AC: `rr-requirements --change`. KPI or event: `rr-requirements --measure` |
+   | An `open` decision of **rr-requirements** or **rr-discovery** blocks the slice | That skill, with the `dec-NNN` |
+   | An `open` decision was asked in this run and nobody could answer | The brief for its decider ([decisions.md](refs/decisions.md) § Nobody can answer); once there is an answer, `rr-planner --decisions` |
+   | Another `open` decision blocks a task | `rr-planner --decisions`. Name each `dec-NNN`, its decider and the blocked tasks |
    | Check still has misses | The misses, and who can resolve them. Not `rr-builder` |
-   | A product gap: scope, AC, KPI | `rr-requirements --change` |
-   | `--assess`, `--shape` or `--decisions`, and a frozen slice without tasks | `rr-planner` |
-   | The same, and no frozen slice | `rr-requirements --freeze-slice` |
+   | No PRD | `rr-requirements --prd` |
+   | No frozen slice | `rr-requirements --freeze-slice` |
+   | The slice has no tasks | `rr-planner` |
+   | A row is `outlined`, or `prepare_status` is not `complete` | `rr-planner --prepare` |
+   | Check passed, or the tasks are complete and this run changed nothing they rest on | `rr-builder` |
 
-   Done: exactly one Next Up offered.
+   The first row that fits wins. Done: exactly one Next Up offered.
 
 ### Check
 
@@ -78,15 +82,16 @@ Read the files; do not answer from memory. Tasks without a `kind` were written b
 | # | Passes when | Rule in |
 |---|-------------|---------|
 | 1 | The cycle probe says PASS | `skills/s-prepare/refs/sequencing.md` |
-| 2 | Each id in `pins.requirement_ids` is in the `requirement_ids` of at least one task that is not `kind: foundation` | `skills/s-prepare/refs/task-grain.md` |
+| 2 | Each id in `pins.requirement_ids` is in the `requirement_ids` of at least one task. `unlocks` does not count | `skills/s-prepare/refs/task-grain.md` |
 | 3 | Every row is `detailed` or `done` and has a `pr_group` | `skills/s-prepare/refs/summary-template.md` |
 | 4 | Each task has the body sections of the template in their order, filled or `n/a: <reason>` | `skills/s-prepare/refs/task-template.md` |
-| 5 | Each foundation part marked `build` that this slice needs has a task, no `ui` task comes before it, and each `ui` task that uses the part depends on it, directly or through others | [foundation.md](refs/foundation.md) |
-| 6 | Tasks are in order of `horizon`, and none lies after `pins.horizon` | `skills/s-prepare/refs/sequencing.md` |
-| 7 | Each event of the slice that is due by `pins.horizon` is in the **Emits** of a task | `refs/planning/measurement.md` § Names and the chain |
-| 8 | No task lists a `decision_ids` entry that is `open` and due at or before the task's `horizon` | [decisions.md](refs/decisions.md) |
+| 5 | Each foundation part that this slice uses exists in the code, or a task builds it. Each task that uses the part comes after that task and depends on it, directly or through others | [foundation.md](refs/foundation.md) |
+| 6 | Tasks are in order of `horizon`, none lies after `pins.horizon`, and a brownfield slice has the work that `B0` and `B2` ask for | `skills/s-prepare/refs/sequencing.md` |
+| 7 | Each event of the slice that is due by `pins.horizon` is in the **Emits** of a task, or `brief.md` § KPIs names the code or the earlier task that already sends it | `refs/planning/measurement.md` § Names and the chain |
+| 8 | No task that is not started lists a `decision_ids` entry that is `superseded`, or `open` and due at or before the task's `horizon` | [decisions.md](refs/decisions.md) |
 | 9 | `brief.md` has all its sections, its task map matches `task-summary.md`, and it is within budget | [slice-brief.md](refs/slice-brief.md) |
 | 10 | `sh scripts/validate_planning.sh docs/rr/{track}/requirements` reports no error | `refs/planning/decision-horizons.md` § Validator surface |
+| 11 | Each id in the `requirement_ids` of a task is pinned by the slice, or the summary lists the task under **Kept** | `skills/s-prepare/refs/phase-l1.md` § Slice frozen again |
 
 An error of row 10 in a file this skill may not edit goes to its owner, not into a fix.
 
@@ -95,8 +100,8 @@ An error of row 10 in a file this skill may not edit goes to its owner, not into
 | Ref | When |
 |-----|------|
 | [input-resolution.md](refs/input-resolution.md) | Every run |
-| [assess.md](refs/assess.md) | **assess** |
-| [shape.md](refs/shape.md) | **shape** |
+| [assess.md](refs/assess.md) | **assess**; `--prepare`, to see whether the solution brief still fits |
+| [shape.md](refs/shape.md) | **shape**; `--prepare`, to see whether the UI files still fit |
 | [foundation.md](refs/foundation.md) | **shape**; **assess** when the scope has a UI; **check** |
 | [slice-brief.md](refs/slice-brief.md) | **prepare**, **check** |
 | [decisions.md](refs/decisions.md) | Before any question that settles a decision; `--decisions` |
@@ -105,6 +110,7 @@ An error of row 10 in a file this skill may not edit goes to its owner, not into
 | `refs/planning/contracts.md` § research | Before the research `Task` |
 | `skills/s-ux/SKILL.md` | **shape**, when the scope has a UI |
 | `skills/s-prepare/SKILL.md` | **prepare** |
+| `skills/s-prepare/refs/tech-decisions.md` | After a decision is settled: § Settle a topic, steps 4 and 5 |
 
 Ref missing → stop with a one-line reason. Do not invent the procedure.
 

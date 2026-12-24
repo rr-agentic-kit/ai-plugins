@@ -9,6 +9,7 @@
 slice_id: slice-001
 track: "0.1"
 kernel_path: docs/rr/slices/slice-001/slice.yaml
+slice_docs: "0.1.7"   # `docs` of the slice.yaml these tasks were cut from
 posture: greenfield   # greenfield | brownfield | docs_ahead | conflict
 prepare_status: l1 | l2 | complete
 builder_stage: null | prepare | plan | build | refactor | review | step_validate | ship | task_validate | slice_validate | delivered
@@ -29,9 +30,11 @@ doc_drift: null
 |----|-------|------------|-----------------|--------|----------|---------|------|---------|
 | 1 | … | [] | […] | outlined \| detailed | null \| g1 | one-line | foundation \| ui \| other | H0 |
 
-Rows are in build order. `kind` and `horizon` as in [task-template.md](task-template.md). A summary written without these two columns stays valid; add them when you add rows, and leave the cells of old rows empty.
+Rows are in build order. A task that only prepares others has `[]` as `requirement_ids` and names the ids it unlocks in `outcome`. The row and the frontmatter of `{NNNN}.md` share `depends_on`, `requirement_ids`, `pr_group`, `kind` and `horizon`: change both in one edit. `status` counts in the row; a task sent back to `outlined` keeps its old file until it is written again. `kind` and `horizon` as in [task-template.md](task-template.md). A summary written without these two columns stays valid; add them when you add rows, and leave the cells of old rows empty.
 
-**Foundation:** one line under the table, only when there is no `solution-brief.md`: each part of `skills/rr-planner/refs/foundation.md` § Parts with its status.
+**Foundation:** one line under the table, only when the solution brief has no usable status ([sequencing.md](sequencing.md) § Foundation first): each part of `skills/rr-planner/refs/foundation.md` § Parts with its status.
+
+**Kept:** one line per task that keeps a requirement the slice no longer has: `7: PRD-1.2, started`. No such task → leave it out.
 
 Optional column / note: `doc_drift` when brownfield posture marked drift.
 

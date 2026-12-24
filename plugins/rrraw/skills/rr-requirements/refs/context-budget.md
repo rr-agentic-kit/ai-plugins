@@ -43,7 +43,7 @@ Ambient detect when the **rrraw** plugin is installed (Cursor + Claude). Shared 
 | `hooks/context_budget_hook.sh --runtime cursor\|claude` | Thin launcher → `context_budget.sh --hook` |
 | `scripts/context_budget_script/hook.py` | Filter path/prompt + emit inject JSON |
 
-**Inject:** receipts only (path / tokens / tier / `--optimize` hint). Cursor: `additional_context` / `agent_message`. Claude: `hookSpecificOutput.additionalContext`. Silent when under budget or filter miss. Fail-open if tiktoken/script missing.
+**Inject:** receipts only (path / tokens / tier / who can shorten it: `--optimize`, or the skill that owns the file). Cursor: `additional_context` / `agent_message`. Claude: `hookSpecificOutput.additionalContext`. Silent when under budget or filter miss. Fail-open if tiktoken/script missing.
 
 Editing a plan doc is the grow-on-write signal — no `rr-requirements` string required. Entry scan requires `rr-requirements` or `rr-planner` in the prompt (case-insensitive): both skills load these docs.
 

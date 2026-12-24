@@ -14,7 +14,7 @@
 
 ## Load (phase must Read)
 
-1. Summary + kernel pins for the active task’s `requirement_ids`
+1. Summary + kernel pins for the active task’s `requirement_ids` or `unlocks`
 2. Cited ADRs / feature deltas / `dec-NNN` entries / code paths for mechanism; for a `ui` task the parts of `ux-flow.md` it covers
 3. Injected refs
 

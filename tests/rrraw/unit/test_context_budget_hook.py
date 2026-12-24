@@ -191,6 +191,25 @@ def test_prompt_with_rr_requirements_resolves_plan_dir(tmp_path: Path) -> None:
     assert "soft" in json.loads(raw)["additional_context"]
 
 
+@pytest.mark.parametrize(
+    ("doc", "hint"),
+    [
+        ("requirements/prd.md", "consider rr-requirements --optimize"),
+        ("solution/architecture.md", "consider rr-requirements --optimize"),
+        ("solution/solution-brief.md", "ask rr-planner to shorten it"),
+        ("solution/ux/structure.md", "ask s-ux to shorten it"),
+        ("requirements/journeys.md", "ask s-ux to shorten it"),
+    ],
+)
+def test_attention_message_names_who_shortens_the_file(doc: str, hint: str) -> None:
+    path = f"/repo/docs/rr/0.1/{doc}"
+    message = attention_message([{"path": path, "tokens": 6000, "tier": "soft"}])
+    assert message is not None
+    assert message.splitlines()[1:] == [
+        f"- {path}: 6000 tokens (soft) — needs attention; {hint}"
+    ]
+
+
 def test_attention_message_skips_ok() -> None:
     assert attention_message([{"path": "a.md", "tokens": 1, "tier": "ok"}]) is None
     msg = attention_message(
