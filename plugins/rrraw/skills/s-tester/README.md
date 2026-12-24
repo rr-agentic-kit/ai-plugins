@@ -1,65 +1,66 @@
 # s-tester
 
-Flag-driven test excellence lane for **rr-builder**.
+The test lane of **rr-builder**: it assesses, writes, fixes and migrates tests, and finds out why some are flaky.
 
 ## Why
 
-Test assess/write/fix/migrate/flaky work needs deterministic routing to `refs/executors/*` with exhaustive per-epoch scope coverage. Done when status + findings match the action contract and verify/oracle gates pass.
+Each kind of test work needs the same route every time, through `refs/executors/*`, and a look at every file in scope in each epoch. It is done when status and findings match the contract of the action, and the checks that run the tests pass.
 
 ## What
 
-Normalizes test flags into a canonical payload (via `scripts/resolve_input.py`), delegates to one phase agent or chain, and formats output (`scripts/render_tester_report.py` for md). Skill owns routing and epoch loops; agents execute one phase each. Deterministic helpers: `scripts/README.md`.
+A script (`scripts/resolve_input.py`) turns the test flags into one payload. The skill then hands the work to one phase agent or a chain of them, and formats the result (`scripts/render_tester_report.py` for md). The skill owns the routing and the epoch loops; each agent does one phase. Helpers: `scripts/README.md`.
 
-**Out of scope:** production design (**s-coder**); OWASP (**s-security**); review orchestration (**s-review**).
+**Out of scope:** production design (**s-coder**); OWASP (**s-security**); running a whole review (**s-review**).
 
 ## When
 
 ### Use when
 
 - `--init`, `--assess`, `--complete-missing-tests`, `--fix-broken-tests`, `--migrate-tests`, `--diagnose-flaky`, or other primary test flags via **rr-builder** `--tester`
-- Test lane under **s-review**; builder orchestrate **plan** (knowledge) / **build** (full skill with s-coder; drive/scope per parent)
+- The test lane of **s-review**; the **plan** stage of the builder (knowledge only) and its **build** stage (full skill, with s-coder)
 
 ### Avoid when
 
-- Production code standards only → **s-coder**
+- You only want production code standards → **s-coder**
 - OWASP / secrets audit → **s-security**
-- MR inline POST alone → **s-ci** after **s-review** `--ci`
+- You want to raise coverage over many epochs → **s-test-endless**
+- You only want to post to an MR → **s-ci** after **s-review** `--ci`
 
 ## Philosophy
 
-- **High-signal tests** — fail when protected behavior breaks (oracle validation)
-- **Non-testable → exclude** — type-only, generated, barrel files get coverage exclusion
-- **Determinism** — same inputs → same scope, ordering, routing
-- **Exhaustive per-epoch** — every file in scope assessed; residuals at epoch cap → `partial`
+- **A test has to fail when the behavior it protects breaks.** That is checked (oracle validation).
+- **What cannot be tested is excluded.** Files with only types, generated files and barrel files get a coverage exclusion.
+- **Deterministic.** The same input gives the same scope, order and route.
+- **Every file, every epoch.** What is left when the epochs run out makes the result `partial`.
 
 ## UX
 
 ### Invoke
 
-Via **rr-builder** `--tester` (or nested test flags under that handoff), **s-review** test lane, or parent **Read** on orchestrate plan/build stages.
+Through **rr-builder** `--tester` with its test flags, through the test lane of **s-review**, or **read** by the builder in its plan and build stages.
 
 ### Intake
 
-Flag parse → canonical payload per `refs/input-resolution.md` (conflict matrix authoritative there).
+Flags become one payload per `refs/input-resolution.md`, which also has the table of conflicts.
 
 ### Clarify
 
-Ambiguous primary action or conflicting flags → stop or AskQuestion once (text-mode same options); do not invent a second primary.
+When the main action is unclear, it asks once. Conflicting flags stop the run with an error. It never picks a second action by itself.
 
 ### Output
 
-Structured assess/write/fix/migrate/flaky results via `refs/output-formats.md` (md = lean JSON → render script).
+Results in the format of `refs/output-formats.md`. For md, lean JSON goes through the render script.
 
 ### Close
 
-Determinism hooks block completion on verify/oracle failure; epoch residuals surface as `partial`.
+It does not report completion while the tests or the oracle check fail. What is left over after the last epoch is reported as `partial`.
 
 ## Constraints
 
-- Exactly one primary action (or `--init` exclusivity)
+- Exactly one main action; `--init` goes with no other
 - Defaults: `--scope diff`, `--target auto`, `--output md`, `--max-epochs 3`
 - Executor paths: `skills/s-tester/refs/executors/*`; spawn via `generalPurpose` + `refs/agent-index.md`
-- `disable-model-invocation: true`
+- `disable-model-invocation: true`: a parent reads it, or you call it
 
 ## Notes
 
