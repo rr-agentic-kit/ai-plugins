@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "product-manager",
   "displayName": "Product Manager",
-  "version": "1.0.0-rc-12",
+  "version": "1.0.0-rc-13",
   "description": "PM-only Discover (ES→MRD→BRD + business case) and Plan (PRD+, product constitution, product slice brief). No code, stack or architecture.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
