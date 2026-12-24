@@ -60,7 +60,7 @@ It does not report completion while the tests or the oracle check fail. What is 
 - Exactly one main action; `--init` goes with no other
 - Defaults: `--scope diff`, `--target auto`, `--output md`, `--max-epochs 3`
 - Executor paths: `skills/s-tester/refs/executors/*`; spawn via `generalPurpose` + `refs/agent-index.md`
-- `disable-model-invocation: true`: a parent reads it, or you call it
+- Model-invocable: the agent may load it itself, a parent reads it, or you call it
 
 ## Notes
 

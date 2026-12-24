@@ -1,7 +1,6 @@
 ---
 name: s-tester
 description: s-tester — flag-driven test excellence via refs/executors/*; also via rr-builder --tester or review test lane.
-disable-model-invocation: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash(python3 skills/s-tester/scripts/*), Task, AskUserQuestion, AskQuestion, TodoWrite
 ---
 

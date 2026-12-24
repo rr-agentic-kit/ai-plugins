@@ -1,7 +1,6 @@
 ---
 name: s-coder
 description: /s-coder — production code standards (SOLID, CPNNN, architecture) for scoped implement/refactor.
-disable-model-invocation: true
 ---
 
 # s-coder

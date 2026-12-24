@@ -37,7 +37,7 @@ Applies principles to **application source** only (implement, refactor, or code-
 ## Constraints
 
 - Dedicated test paths are left out of production findings
-- `disable-model-invocation: true`: a parent **reads** it, or you call it
+- Model-invocable: the agent may load it itself, a parent **reads** it, or you call it
 
 ## Notes
 
