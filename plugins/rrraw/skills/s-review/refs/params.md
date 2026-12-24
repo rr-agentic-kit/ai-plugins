@@ -23,16 +23,16 @@ When **effective `commit`**: **Read** `skills/s-git/refs/commit.md` before commi
 
 | Context | How flags arrive |
 |---------|------------------|
-| **Handoff** | Parent `--review` plus nested `--code|--test|--security|--all|--fix|--ci|--endless|--scope|paths` |
+| **Handoff** | Parent `--review` plus nested `--code|--test|--security|--ux|--all|--fix|--ci|--endless|--scope|paths` |
 | **Orchestrate (auto review stage)** | Builder **forces** `--fix --all --endless` (report-only is not available on auto; use explicit `--review` without `--fix`) |
 
-Top-level `--code` / `--test` / `--all` / `--fix` / `--ci` **without** `--review` are **not** valid builder routers (breaking — no compat aliases). Use `--review …` or orchestrate.
+Top-level `--code` / `--test` / `--all` / `--fix` / `--ci` **without** `--review` are **not** valid builder routers (breaking — no compat aliases). Top-level `--ux` without `--review` is another thing: the hand-off to **s-ux**. Use `--review …` or orchestrate.
 
 ## Grammar
 
 ```
 # Under rr-builder --review:
-[--code] [--test] [--security] [--all] [--fix | --ci] [--endless] [--max-epochs <n>]
+[--code] [--test] [--security] [--ux] [--all] [--fix | --ci] [--endless] [--max-epochs <n>]
 [--commit] [--auto|--manual] [--scope MR|PR|all|full] [paths…]
 ```
 
@@ -40,7 +40,7 @@ Top-level `--code` / `--test` / `--all` / `--fix` / `--ci` **without** `--review
 
 | Situation | Resolve to |
 |-----------|------------|
-| No lane flags | `lanes: [code, test, security]` |
+| No lane flags | `lanes: [code, test, security]`, plus `ux` for a UI diff (§ UI diff) |
 | `--fix` handoff | `outcome: fix`, `endless: true` |
 | Security lane + fix | Assess only (no security apply) |
 
@@ -57,9 +57,29 @@ Confirm before `--commit`; ambiguous scope paths; incompatible flag pairs (stop 
 | `--code` | `lanes: [code]` |
 | `--test` | `lanes: [test]` |
 | `--security` | `lanes: [security]` |
-| `--all` | `lanes: [code, test, security]` |
+| `--ux` | `lanes: [ux]`, whatever the diff is |
+| `--all` | `lanes: [code, test, security]`, plus `ux` for a UI diff |
 
-**Default (no lane flags):** `--all` — including when only `--fix` or report-only (no `--code`/`--test`/`--security`/`--all`) is set; lanes inherit `[code, test, security]`. **`--all` wins** over individual lane flags.
+**Default (no lane flags):** `--all` — including when only `--fix` or report-only is set. Lane flags add up: `--code --ux` runs both. **`--all` wins** over individual lane flags, except that `--all --ux` runs `ux` in any case. Lane flags without `--ux` never add `ux`.
+
+### UI diff
+
+Decided once, after **scope** (SKILL.md step 3), from the file names in `ALLOWLIST`. Open hunks only where the table says so.
+
+A diff is a **UI diff** when it changes at least one file that is no test, not generated, and renders what a person sees in the product:
+
+| Counts | Does not count |
+|--------|----------------|
+| Component, view, page or template: `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, server templates, native view files | HTML of docs or of test reports; mail templates |
+| Style and token files | A `.tsx` or `.jsx` whose hunks touch no markup, visible text or shown state |
+| Workbench stories | |
+| Copy and locale files whose text people read | |
+
+- Still unsure after reading the hunks → UI diff.
+- The task under review ([brief-sources.md](brief-sources.md) § Task) is `kind: ui`, and the diff has application source → UI diff.
+- `scope: all` has no diff → `ux` only with `--ux`.
+
+What the lane does: [ux-lane.md](ux-lane.md).
 
 ## Outcome
 
@@ -68,11 +88,11 @@ Confirm before `--commit`; ambiguous scope paths; incompatible flag pairs (stop 
 | (none) | `outcome: report` |
 | `--fix` | `outcome: fix` + `endless: true` (forced — loop until clear) |
 | `--ci` | `outcome: ci` |
-| Auto review stage | `outcome: fix` + `lanes: [code, test, security]` + `endless: true` (forced) |
+| Auto review stage | `outcome: fix` + lanes as with `--all` + `endless: true` (forced) |
 
 **`--fix` and `--ci` are incompatible** → stop: `incompatible flags: --fix and --ci`.
 
-Security + `--fix`: assess only (no security apply).
+Security + `--fix`: assess only (no security apply). UX + `--fix`: Critical findings only ([ux-lane.md](ux-lane.md) § Fix).
 
 ## Endless
 
@@ -118,7 +138,7 @@ python3 skills/s-git/scripts/change_context.py files --target mr [--base <branch
 ## Parsed block
 
 ```yaml
-lanes: [code, test, security]
+lanes: [code, test, security]   # any of code | test | security | ux
 outcome: report | fix | ci
 endless: false | true
 max_epochs: 5

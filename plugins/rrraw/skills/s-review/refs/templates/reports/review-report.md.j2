@@ -17,7 +17,10 @@
 
 ## Security
 {{ lanes.security }}
-{% if fix_plan %}
+{% if lanes.ux %}
+## UX
+{{ lanes.ux }}
+{% endif %}{% if fix_plan %}
 ## Fix plan
 {{ fix_plan }}
 {% endif %}

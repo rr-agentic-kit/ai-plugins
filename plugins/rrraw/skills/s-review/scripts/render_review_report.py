@@ -73,6 +73,8 @@ def _render(data: dict[str, Any]) -> str:
         fix = data.get("fix_plan")
         fix_block = f"\n## Fix plan\n{fix}\n" if fix else ""
         lanes = data["lanes"]
+        ux = lanes.get("ux")
+        ux_block = f"\n## UX\n{ux}\n" if ux else ""
         return (
             "# Review report\n\n"
             f"- **Scope:** {data['scope']}\n"
@@ -86,6 +88,7 @@ def _render(data: dict[str, Any]) -> str:
             f"## Code\n{lanes['code']}\n\n"
             f"## Test\n{lanes['test']}\n\n"
             f"## Security\n{lanes['security']}\n"
+            f"{ux_block}"
             f"{fix_block}"
         )
 

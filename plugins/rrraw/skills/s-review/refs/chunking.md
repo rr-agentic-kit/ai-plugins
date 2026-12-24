@@ -2,7 +2,7 @@
 
 **Purpose:** Deterministic **`chunk_id`** boundaries for large repos so assess scopes stay bounded.
 
-Used by **s-review** step 4. Same snapshot → same chunk list.
+Used by **s-review** step 4. Same snapshot → same chunk list. The `ux` lane is not chunked ([ux-lane.md](ux-lane.md)).
 
 ## Invoke (stdout→value)
 
