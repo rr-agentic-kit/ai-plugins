@@ -18,7 +18,7 @@ _COMMENT_START, _COMMENT_END = "<!--", "-->"
 _COMMENT_OR_CODE_RE = re.compile(rf"{_COMMENT_START}|`+")
 _HEADING_RE = re.compile(r" {0,3}(?P<level>#{1,2})\s(?P<title>.*)")
 _ANY_HEADING_RE = re.compile(r" {0,3}#{1,6}\s.*")
-_BULLET_RE = re.compile(r"(?P<indent>\s*)[-*+]\s+(?P<text>.*)")
+_BULLET_RE = re.compile(r"\s*[-*+]\s+(?P<text>.*)")
 _NESTED_INDENT = 2  # less is a sloppy bullet of the same level
 _FENCE_SLACK = 3  # a fence that is indented more than this is code in the block
 _EMPHASIS_RE = re.compile(r"[*_]+")
@@ -202,17 +202,18 @@ def _bullets(text: str) -> list[_Bullet]:
     after_blank = False
     for line in _content(text).splitlines():
         match = _BULLET_RE.fullmatch(line)
+        content, indent = line.strip(), _indent(line)
         if _ANY_HEADING_RE.fullmatch(line):
             open_bullets.clear()
-        elif match or (after_blank and line.strip()):
-            while open_bullets and open_bullets[-1][0] >= _indent(line):
+        elif match or (after_blank and content):
+            while open_bullets and open_bullets[-1][0] >= indent:
                 open_bullets.pop()
         if match:
-            open_bullets.append((_width(match["indent"]), [match["text"]]))
+            open_bullets.append((indent, [match["text"]]))
             found.append(open_bullets[-1])
-        elif open_bullets and line.strip():
-            open_bullets[-1][1].append(line.strip())
-        after_blank = not line.strip()
+        elif open_bullets and content:
+            open_bullets[-1][1].append(content)
+        after_blank = not content
     return [_Bullet(indent, "\n".join(lines)) for indent, lines in found]
 
 
