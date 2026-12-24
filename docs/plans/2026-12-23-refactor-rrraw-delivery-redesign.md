@@ -316,7 +316,7 @@ Wire `--journeys` into `rr-requirements` (`--prd` flow and `refs/doc-standards/p
 - The s-review ux lane (S11).
 
 ### S7: New rr-planner (How phase) and s-prepare changes
-status: validating
+status: done
 
 depends: S5, S6
 risk: high
