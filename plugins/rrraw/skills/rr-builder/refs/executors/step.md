@@ -27,7 +27,7 @@ Does **not** own the plan gate, ship/s-ci, pr-validate, task-validate, slice-val
 | `ok` | Step-validate done-when met for this step (PASS + forge landing satisfied when shippable, or `ship_after: never`); cursor flags persisted; work committed; porcelain clean. Does **not** imply PR/MR CI green — parent owns [pr-validate.md](../pr-validate.md) |
 | `needs_ship` | Step-validate Forge/PR FAIL with `ship_after: step_validate` and ship not done; forge-miss report (+ cursor) written and **committed**; parent must run `refs/ship.md` then re-validate (then pr-validate when tip pushed) |
 | `recoverable` | Work so far is committed, porcelain clean, and the stop is `forge_down` (step-validate cannot ask the forge) or `refactor_partial` (refactor), as in `refs/run-ledger.md` § Recoverable. Return it as `cause`. `pipeline_pending` cannot happen here: the parent owns pr-validate. Not sure → `failed`. The parent decides |
-| `failed` | Hard-stop inside the step (missing inputs, non-forge validate FAIL, review epoch cap, refactor unrecoverable, conflicting state); **no** commit; dirty tree expected |
+| `failed` | Hard-stop inside the step (missing inputs, non-forge validate FAIL, review epoch cap or `blocked`, refactor unrecoverable, conflicting state); **no** commit; dirty tree expected |
 
 Always state `status`, `step_index`, `builder_stage` as one-line bullets; list clarifications (or “none”).
 

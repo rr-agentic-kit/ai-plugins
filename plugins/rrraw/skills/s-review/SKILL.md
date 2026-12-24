@@ -112,7 +112,7 @@ When **`endless: true`** (always for `--fix`): follow [refs/endless.md](refs/end
 
 For each chunk × lane, **`Read`** nested skill and produce assess artifact under `REVIEW_DIR` (see [refs/artifacts.md](refs/artifacts.md)). Forward **`BRIEF_PATH`** and **`CHANGE_CONTEXT_PATH`** (when set); when `outcome: ci`, use **`READ_REF`** via `git show` for context reads. Impacted out-of-diff files are **read-only context**: a finding still anchors to a diff line (the change that breaks the caller), never to the untouched caller.
 
-When the brief has a **`TASK:`** line and `code` ∈ lanes: **Read** [refs/emits-check.md](refs/emits-check.md); its rows join the code assess.
+When the brief has a **`TASK:`** line and `code` ∈ lanes: **Read** [refs/emits-check.md](refs/emits-check.md) and run it once, not per chunk; its rows join the code assess.
 
 When **`ux` ∈ lanes:** **Read** [refs/ux-lane.md](refs/ux-lane.md) and run it once.
 
@@ -145,4 +145,4 @@ Parent session. **`Read`** [refs/severity-triage.md](refs/severity-triage.md) + 
 - Assess failed for lane needed by `--fix` → skip lane fix; note in report
 - `--ci` + unchallenged blocker-tier rows → refuse POST
 - Endless epoch cap without clear/`warnings-only` → stop per [refs/endless.md](refs/endless.md)
-- Kept Critical of the `ux` lane whose cause is in the flow, not the code → `blocked`, stop per [refs/ux-lane.md](refs/ux-lane.md) § Fix
+- `outcome: fix` + kept Critical of the `ux` lane whose cause is in the flow, not the code → skip step 8, write the report of step 9 with `blocked`, then stop per [refs/ux-lane.md](refs/ux-lane.md) § Fix. `report` and `ci` go on
