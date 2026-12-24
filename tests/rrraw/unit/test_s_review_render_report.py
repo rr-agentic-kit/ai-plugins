@@ -233,9 +233,20 @@ def test_input_that_is_no_json_object(
             "$.lanes: required property missing\n",
         ),
         (_without_security(), "$.lanes.security: required property missing\n"),
-        ({**_payload(), "lanes": "none"}, "$.lanes: must be an object\n"),
         (
-            {**_payload(), "lanes": {**_payload()["lanes"], "ux": None}},
+            {"scope": "MR", "mode": "report", "run_id": "1", "lanes": None},
+            "$.decision: required property missing\n$.lanes: must be an object\n",
+        ),
+        (
+            {
+                "scope": "MR",
+                "mode": "report",
+                "run_id": "1",
+                "lanes": {"code": ["x"], "test": "", "ux": None},
+            },
+            "$.decision: required property missing\n"
+            "$.lanes.security: required property missing\n"
+            "$.lanes.code: must be a string\n"
             "$.lanes.ux: must be a string\n",
         ),
     ],

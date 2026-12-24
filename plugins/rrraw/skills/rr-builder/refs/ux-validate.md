@@ -30,7 +30,7 @@ git diff --name-only {commit} -- docs/rr/slices/{slice_id}/ux-flow.md
 git ls-files --others --exclude-standard -- . ':(exclude)docs/rr' ':(exclude).ai'
 ```
 
-A test, a workflow file and a document do not count, except `ux-flow.md`; everything else does. A file that counts, or an unknown commit → run again. A `NOT CHECKED` or `FAIL` report holds only for the re-validate after **ship** in the same run: any other time look again, because what was missing may be there now.
+A test, a workflow file and a document do not count, except `ux-flow.md`; everything else does, also a story with assertions in it. A file that counts, or an unknown commit → run again. A `NOT CHECKED` or `FAIL` report holds only for the re-validate after **ship** in the same run: any other time look again, because what was missing may be there now.
 
 ## Who runs it
 
