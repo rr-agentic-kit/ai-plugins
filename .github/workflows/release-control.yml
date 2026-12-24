@@ -134,7 +134,7 @@ jobs:
       next_branch: ${{ steps.control.outputs.next_branch }}
       changed: ${{ steps.commit.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: >-
             ${{
@@ -213,7 +213,7 @@ jobs:
       contains(fromJSON('["rc", "promote", "hotfix"]'), needs.resolve.outputs.command)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: >-
             ${{
@@ -256,7 +256,7 @@ jobs:
       needs.resolve.outputs.command == 'promote'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: master
           token: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
@@ -287,7 +287,7 @@ jobs:
       next_branch: ${{ steps.control.outputs.next_branch }}
       changed: ${{ steps.commit.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.branch != '' && inputs.branch || github.ref_name }}
           token: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
