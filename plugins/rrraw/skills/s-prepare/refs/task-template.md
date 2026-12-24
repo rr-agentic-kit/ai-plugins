@@ -46,7 +46,7 @@ Task files written before these keys and the sections Experience, Emits, Stories
 
 ## Body sections (required)
 
-In this order. The headings are exact: scripts and later stages look for them.
+In this order. The headings and the labels in bold are exact: `validate_planning.sh --delivery-plan` and later stages look for them. Its codes: `skills/rr-planner/refs/check.md`.
 
 | Section | Content |
 |---------|---------|

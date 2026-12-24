@@ -56,9 +56,9 @@ TodoWrite `merge: false` with `resolve`, the stages of the action, and `close`.
 2. **assess** — Follow [assess.md](refs/assess.md). Done: the solution brief covers every feature in scope.
 3. **shape** — Follow [shape.md](refs/shape.md) with [foundation.md](refs/foundation.md). Done: every foundation part has a status, and a scope with a UI has its structure file.
 4. **prepare** — With `--prepare`, first bring its inputs up to date: run **assess** when [assess.md](refs/assess.md) § Still fits fails; run **shape** when § Foundation is `n/a` or [shape.md](refs/shape.md) § Still fits finds a file of a UI slice missing or out of date; otherwise only check the part statuses again ([foundation.md](refs/foundation.md) § Status). Write `brief.md` per [slice-brief.md](refs/slice-brief.md). Load `skills/s-prepare/SKILL.md` with the kernel path; it stops after its own last step. Then fill § Task map and refresh § Decisions of `brief.md`. Done: `prepare_status: complete`, or s-prepare stopped on open decisions → skip **check** and go to **close**.
-5. **check** — Run § Check. Fix a miss in the file that owns it, then run the whole list again: at most 2 rounds. Done: every row passes, or the misses that remain are listed.
+5. **check** — Run the command of § Check and the manual rows of [check.md](refs/check.md). Fix each issue by its code, in the file that owns it, and run all of it again: at most 2 cycles, then stop and list what remains. Done: no miss is left, or the misses that remain are listed.
 6. **decisions** — Only for `--decisions`: follow [decisions.md](refs/decisions.md) § Procedure instead of steps 2–5. Done: every due entry is settled, or listed with its decider.
-7. **close** — Name the files written, the `assumed` entries under "assumed defaults (change anytime)", what s-ux and s-prepare returned for the close, and one Next Up:
+7. **close** — Name the files written, the `assumed` entries under "assumed defaults (change anytime)", what s-ux and s-prepare returned for the close, the `unchecked` tasks as not checked, and one Next Up:
 
    | State | Next Up |
    |-------|---------|
@@ -66,34 +66,25 @@ TodoWrite `merge: false` with `resolve`, the stages of the action, and `close`.
    | An `open` decision of **rr-requirements** or **rr-discovery** blocks the slice | That skill, with the `dec-NNN` |
    | An `open` decision was asked in this run and nobody could answer | The brief for its decider ([decisions.md](refs/decisions.md) § Nobody can answer); once there is an answer, `rr-planner --decisions` |
    | Another `open` decision blocks a task | `rr-planner --decisions`. Name each `dec-NNN`, its decider and the blocked tasks |
-   | Check still has misses | The misses, and who can resolve them. Not `rr-builder` |
+   | Check still has misses, other than an `outlined` row | The misses, and who can resolve them. Not `rr-builder` |
    | No PRD | `rr-requirements --prd` |
    | No frozen slice | `rr-requirements --freeze-slice` |
    | The slice has no tasks | `rr-planner` |
    | A row is `outlined`, `prepare_status` is not `complete`, or `inputs_sum` no longer matches (`skills/s-prepare/refs/phase-l1.md` § Inputs sum) | `rr-planner --prepare` |
-   | None of the above | `rr-builder`. Name the started tasks that rest on something this run changed |
+   | The slice has tasks and **check** did not run in this run | `rr-planner --prepare`. It also reaches **check** when nothing is left to prepare |
+   | **Check** passed in this run | `rr-builder`. Name the started tasks that rest on something this run changed |
 
    The first row that fits wins. Done: exactly one Next Up offered.
 
 ### Check
 
-Read the files; do not answer from memory. Tasks without a `kind` were written before these rules: rows 4–7 skip them.
+The gate before Next Up. [check.md](refs/check.md) holds the codes with their fixes and the rows to read by hand.
 
-| # | Passes when | Rule in |
-|---|-------------|---------|
-| 1 | The cycle probe says PASS | `skills/s-prepare/refs/sequencing.md` |
-| 2 | Each id in `pins.requirement_ids` is in the `requirement_ids` of a row, or of a task file without a row that is not a stub (`skills/s-prepare/refs/phase-l1.md` § Files without a row). `unlocks` does not count | `skills/s-prepare/refs/task-grain.md` |
-| 3 | Every row is `detailed` or `done` and has a `pr_group` | `skills/s-prepare/refs/summary-template.md` |
-| 4 | Each task has the body sections of the template in their order, filled or `n/a: <reason>` | `skills/s-prepare/refs/task-template.md` |
-| 5 | Each foundation part that this slice uses exists in the code, or a task builds it. Each task that is not started and uses the part comes after that task and depends on it, directly or through others | [foundation.md](refs/foundation.md) |
-| 6 | Tasks are in order of `horizon`, none lies after `pins.horizon`, and a brownfield slice has the work that `B0` and `B2` ask for | `skills/s-prepare/refs/sequencing.md` |
-| 7 | Each event of the slice that is due by `pins.horizon` is in the **Emits** of a task, or `brief.md` § KPIs says where else it comes from: the code or an earlier task that already sends it, or a requirement outside this slice | `refs/planning/measurement.md` § Names and the chain |
-| 8 | No task that is not started lists a `decision_ids` entry that is `superseded`, or `open` and due at or before the task's `horizon` | [decisions.md](refs/decisions.md) |
-| 9 | `brief.md` has all its sections, its task map matches `task-summary.md`, and it is within budget | [slice-brief.md](refs/slice-brief.md) |
-| 10 | `sh scripts/validate_planning.sh docs/rr/{track}/requirements` reports no error | `refs/planning/decision-horizons.md` § Validator surface |
-| 11 | Each id in the `requirement_ids` of a task is pinned by the slice, or the summary lists the task under **Kept** | `skills/s-prepare/refs/phase-l1.md` § Slice frozen again |
+```bash
+sh scripts/validate_planning.sh --delivery-plan {slice_id}
+```
 
-An error of row 10 in a file this skill may not edit goes to its owner, not into a fix.
+It prints one JSON object: `ok`, `issues` (broken rules, by code), `errors` (what could not be checked) and `unchecked` (tasks in an older format). An issue, an error, a manual row that fails and a script that did not run are misses; `unchecked` is not.
 
 ## Shared refs (load on demand)
 
@@ -104,6 +95,7 @@ An error of row 10 in a file this skill may not edit goes to its owner, not into
 | [shape.md](refs/shape.md) | **shape**; `--prepare`, to see whether the UI files still fit |
 | [foundation.md](refs/foundation.md) | **shape**; **assess** when the scope has a UI; **check** |
 | [slice-brief.md](refs/slice-brief.md) | **prepare**, **check** |
+| [check.md](refs/check.md) | **check** |
 | [decisions.md](refs/decisions.md) | Before any question that settles a decision; `--decisions` |
 | `refs/planning/decision-horizons.md` | With decisions.md: classes, horizons, ask rule, file format |
 | `refs/planning/measurement.md` | **prepare**, **check**: KPIs and events of the slice |

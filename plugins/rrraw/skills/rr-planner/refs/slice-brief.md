@@ -82,7 +82,7 @@ web `CheckoutPage` → orders API → order service → payment adapter → prov
 
 ## Budget
 
-Every task pays for this file. Target: 4000 tokens or less. Measure with `sh scripts/context_budget.sh --file docs/rr/slices/{slice_id}/brief.md` and read `tokens` in its JSON; exit 0 does not mean that the target is met. Over it → replace text by a citation, longest section first. **Check** fails from 5000 (`tier` is not `ok`).
+Every task pays for this file. Target: 4000 tokens or less. Measure with `sh scripts/context_budget.sh --file docs/rr/slices/{slice_id}/brief.md` and read `tokens` in its JSON; exit 0 does not mean that the target is met. Over it → replace text by a citation, longest section first. From 5000 on (`tier` is not `ok`) the check reports `brief_over_budget` ([check.md](check.md)).
 
 ## Done when
 

@@ -373,6 +373,7 @@ Add rr-planner to both hand-authored manifests, regenerate the Codex and Antigra
 - Moving intake / feature / adhoc out of rr-builder (S9).
 
 ### S8: delivery_plan_check validator
+status: done
 
 depends: S7
 

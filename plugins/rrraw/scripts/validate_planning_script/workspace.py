@@ -7,11 +7,12 @@ import json
 import os
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 import yaml
 
 from .constants import (
+    ALL_HORIZONS,
     AREA_DIRS,
     AREA_OWNERS,
     AREA_STEMS,
@@ -1278,7 +1279,7 @@ def _scope_pin_problems(pins: dict[str, Any]) -> list[tuple[str, str]]:
         horizons = HORIZONS_BY_POSTURE[posture]
         expected = f"{'|'.join(horizons)} on {posture}"
     else:
-        horizons = tuple(h for group in HORIZONS_BY_POSTURE.values() for h in group)
+        horizons = ALL_HORIZONS
         expected = "|".join(horizons)
         if "posture" in pins:
             allowed = "|".join(HORIZONS_BY_POSTURE)
@@ -1288,18 +1289,19 @@ def _scope_pin_problems(pins: dict[str, Any]) -> list[tuple[str, str]]:
     if "horizon" in pins and pins["horizon"] not in horizons:
         shown = show_value(pins["horizon"])
         problems.append(("horizon", f"must be {expected}, got {shown}"))
-    if "metrics" in pins and not _is_name_list(pins["metrics"]):
+    if "metrics" in pins and not is_name_list(pins["metrics"]):
         problems.append(("metrics", "must be a list of metric names"))
     return problems
 
 
-def _is_name_list(value: object) -> bool:
+def is_name_list(value: object) -> TypeGuard[list[str]]:
     return isinstance(value, list) and all(
         isinstance(name, str) and name.strip() for name in value
     )
 
 
-def _load_slice(path: Path, label: str) -> tuple[dict[str, Any] | None, list[Issue]]:
+def load_slice(path: Path, label: str) -> tuple[dict[str, Any] | None, list[Issue]]:
+    """Parse one slice kernel; a non-empty issue list means load failed."""
     payload, problem = read_yaml(path)
     if problem is not None:
         message = f"{label} is not valid YAML: {problem}"
@@ -1343,7 +1345,7 @@ def _check_track_slices(area_root: Path, track: str) -> list[Issue]:
     track_dir = area_root.parent
     for path in sorted((track_dir.parent / SLICES_DIR).glob(f"*/{SLICE_NAME}")):
         label = f"{SLICES_DIR}/{path.parent.name}/{SLICE_NAME}"
-        payload, load_issues = _load_slice(path, label)
+        payload, load_issues = load_slice(path, label)
         issues.extend(load_issues)
         if payload is None:
             continue
@@ -1374,7 +1376,7 @@ def check_execute_slice(planning_dir: Path) -> list[Issue]:
     issues: list[Issue] = []
     legacy = planning_dir / EXECUTE_SLICE_NAME
     if legacy.is_file():
-        payload, load_issues = _load_slice(legacy, EXECUTE_SLICE_NAME)
+        payload, load_issues = load_slice(legacy, EXECUTE_SLICE_NAME)
         issues.extend(load_issues)
         if payload is not None:
             issues.extend(

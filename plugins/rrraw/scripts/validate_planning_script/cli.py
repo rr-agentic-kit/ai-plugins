@@ -13,6 +13,8 @@ from .constants import (
     SCHEMA_PATH,
     TRACK_DIR_RE,
 )
+from .delivery_findings import DeliveryReport, Stopped
+from .delivery_plan import check_delivery_plan
 from .models import Issue
 from .rewrite import rewrite_planning_dir
 from .setup import find_repo_root, run_migrate, run_setup, sync_agent_injection
@@ -93,6 +95,19 @@ def _run_docs_command(args: argparse.Namespace) -> int:
     return run_setup(docs, repo)
 
 
+def _run_delivery_plan(args: argparse.Namespace) -> int:
+    """``--delivery-plan``: print one JSON report, whatever happens."""
+    repo = args.repo_root or find_repo_root(args.docs_root or Path.cwd())
+    try:
+        docs = docs_root(repo, override=args.docs_root)
+    except ValueError as exc:
+        report = DeliveryReport.of([Stopped(None, str(exc))])
+    else:
+        report = check_delivery_plan(docs, args.delivery_plan)
+    print(report.to_json())
+    return 0 if report.ok else 1
+
+
 def _run_sync_rewrite(args: argparse.Namespace) -> int | None:
     """Optional sync/rewrite; return exit code on failure, else None."""
     if args.sync_agent_config:
@@ -118,7 +133,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Validate rr-requirements markdown item headers, graph, status, "
-            "and items.json drift. --setup bootstraps docs/rr/ framework layout."
+            "and items.json drift. --setup bootstraps docs/rr/ framework layout. "
+            "--delivery-plan checks the tasks of a slice."
         )
     )
     parser.add_argument(
@@ -129,7 +145,8 @@ def _build_parser() -> argparse.ArgumentParser:
         help=(
             "Area directory to validate/rewrite "
             "(docs/rr/{track}/business or .../requirements). "
-            "Optional with --setup and --migrate-layout (they use --docs-root)."
+            "Optional with --setup and --migrate-layout (they use --docs-root); "
+            "not allowed with --delivery-plan."
         ),
     )
     parser.add_argument(
@@ -186,6 +203,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "conflicts, write nothing, and stop.",
     )
     parser.add_argument(
+        "--delivery-plan",
+        metavar="SLICE_ID",
+        default=None,
+        help="Check the brief and the tasks of one slice and print one JSON "
+        "object: ok, issues, errors, unchecked. Exit 0 only when ok.",
+    )
+    parser.add_argument(
         "--repo-root",
         type=Path,
         default=None,
@@ -196,17 +220,35 @@ def _build_parser() -> argparse.ArgumentParser:
         "--docs-root",
         type=Path,
         default=None,
-        help=f"Docs tree root for --setup / --migrate-layout / --sync-agent-config. "
+        help="Docs tree root for --setup / --migrate-layout / --sync-agent-config "
+        "/ --delivery-plan. "
         f"Default: {{repo-root}}/{DOCS_ROOT_NAME}.",
     )
     parser.add_argument("--schema", type=Path, default=SCHEMA_PATH)
     return parser
 
 
+def _has_other_mode(args: argparse.Namespace) -> bool:
+    return args.planning_dir is not None or any(
+        (
+            args.setup,
+            args.migrate_layout,
+            args.dry_run,
+            args.rewrite,
+            args.sync_agent_config,
+            args.sync_status,
+        )
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     require_python()
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if args.delivery_plan is not None:
+        if _has_other_mode(args):
+            parser.error("--delivery-plan takes no planning_dir and no other mode")
+        return _run_delivery_plan(args)
     if args.setup and args.migrate_layout:
         parser.error("--setup already migrates the layout; pass only one of them")
     if args.dry_run and not (args.setup or args.migrate_layout):
@@ -214,7 +256,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.setup or args.migrate_layout:
         return _run_docs_command(args)
     if args.planning_dir is None:
-        parser.error("planning_dir is required unless --setup or --migrate-layout")
+        parser.error(
+            "planning_dir is required unless --setup, --migrate-layout "
+            "or --delivery-plan"
+        )
     if not args.planning_dir.is_dir():
         print(
             f"ERROR [NO_DIR]: {args.planning_dir} is not a directory", file=sys.stderr
