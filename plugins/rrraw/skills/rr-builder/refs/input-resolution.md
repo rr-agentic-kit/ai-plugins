@@ -51,10 +51,11 @@ AskQuestion before each stage when `drive: manual`; lane/mode ambiguity once; fe
 |------|---------|----------|
 | **Feature** | `--feature` (or NL planned implement) | **rr-planner** plans the task, then run `drive` × `scope=task` until task-validate ([feature.md](feature.md)); hard stop — no slice-validate/delivered. The planner refuses when rr stages 2–4 FAIL |
 | **Adhoc** | `--adhoc` (or NL urgent/unplanned implement) | The same via [adhoc.md](adhoc.md); same gates |
-| **Orchestrate** | `--auto` / `--manual` / `--next` / `--step` / `--task` / `--slice`, or **no** explicit lane/`--feature`/`--adhoc` flag | Resolve slice/task cursor → run drive×scope loop ([slice-pipeline.md](slice-pipeline.md)) |
-| **Handoff** | `--coder` \| `--tester` \| `--security` \| `--review` \| `--refactor` \| `--add-endless-test` | Classify → load **one** nested skill → stop at its done-when (no pipeline advance beyond that skill) |
+| **Orchestrate** | `--auto` / `--manual` / `--next` / `--step` / `--task` / `--slice` / `--to`, or **no** explicit lane/`--feature`/`--adhoc`/`--show` flag | Resolve slice/task cursor → run drive×scope loop ([slice-pipeline.md](slice-pipeline.md)) |
+| **Handoff** | `--coder` \| `--tester` \| `--security` \| `--review` \| `--refactor` \| `--ux` \| `--add-endless-test` | Classify → load **one** nested skill → stop at its done-when (no pipeline advance beyond that skill) |
+| **Show** | `--show` | Run what is built, write `show-{n}.md`, ask for feedback ([show.md](show.md)). Builds nothing |
 
-**Explicit lane flag wins** over drive/scope flags and over `builder_stage` / cursor. When handoff wins, ignore `drive` / `scope` (omit from payload or one-line note: drive/scope ignored for handoff). **`--feature` / `--adhoc` win** over bare orchestrate defaults; mutually exclusive with each other; incompatible with lane flags and with `--slice` / `--next` / `--step`. `--task <id>` is allowed with them and names an existing task. NL: planned feature/PRD id → `--feature`; urgent/unplanned/interrupt → `--adhoc`.
+**Explicit lane flag wins** over drive/scope flags and over `builder_stage` / cursor. When handoff wins, ignore `drive` / `scope` / `to` (omit from payload or one-line note: drive/scope ignored for handoff). **`--feature` / `--adhoc` win** over bare orchestrate defaults; mutually exclusive with each other; incompatible with lane flags, `--show` and with `--slice` / `--to` / `--next` / `--step`. `--task <id>` is allowed with them and names an existing task. NL: planned feature/PRD id → `--feature`; urgent/unplanned/interrupt → `--adhoc`.
 
 ## Top-level flags
 
@@ -62,12 +63,14 @@ AskQuestion before each stage when `drive: manual`; lane/mode ambiguity once; fe
 |--------|------|----------------|------------------------|
 | `--feature` | feature | `feature` | one planned task: plan through **rr-planner**, then run; see Feature mode below |
 | `--adhoc` | adhoc | `adhoc` | one urgent task, the same way; see Adhoc mode below |
-| Drive/scope flags and/or no lane/`--feature`/`--adhoc` flag | orchestrate | `orchestrate` | resolve `builder_stage` via cursor |
+| `--show` | show | `show` | none; the slice as in orchestrate |
+| Drive/scope flags and/or no lane/`--feature`/`--adhoc`/`--show` flag | orchestrate | `orchestrate` | resolve `builder_stage` via cursor |
 | `--coder` | handoff | `handoff` | `coder` |
 | `--tester` | handoff | `handoff` | `tester` |
 | `--security` (without `--review`) | handoff | `handoff` | `security` |
 | `--review` | handoff | `handoff` | `review` (+ nested review flags) |
 | `--refactor` | handoff | `handoff` | `refactor` |
+| `--ux` | handoff | `handoff` | `ux` (+ the flags of **s-ux**) |
 | `--add-endless-test` | handoff | `handoff` | `add_endless_test` |
 
 ### Process flags (orchestrate / feature / adhoc)
@@ -78,6 +81,7 @@ Builder-local — **not** in shared `refs/shared/params.md`.
 |------|-------|--------|
 | `--merge` | `payload.merge` | `{ method: default, pull: true, wait_base_ci: true }` — after **pr-validate** PASS, hand off **s-ci** with **`--merge-pull`** ([pr-validate.md](pr-validate.md) **Merge (opt-in)**). Default `null`. No `--no-merge` (opt-in only). |
 | `--smerge` | `payload.merge` | `{ method: squash, pull: true, wait_base_ci: true }` — hand off **`--smerge-pull`**. Mutually exclusive with `--merge`. |
+| `--no-ux-checkpoint` | `payload.ux_checkpoint` | `false`; default `true`. No preview checkpoints ([show.md](show.md) § Preview checkpoints). Checks nothing less: ux-validate still runs. Without effect where there are none |
 
 **Conversion (hard):** builder never passes bare `--merge` / `--smerge` to **s-ci** — always emit `--merge-pull` / `--smerge-pull`. Ignored when pr-validate is skipped (`ship_after: never`, carry-to-next, no open PR). Ignored on lane **handoff**.
 
@@ -88,7 +92,7 @@ Top-level path (not a lane handoff). Procedure SoT: [feature.md](feature.md).
 | Rule | Detail |
 |------|--------|
 | Drive | Default `auto`; allow `--manual` only among drive/scope flags |
-| Scope | Forced `task` — reject `--slice` / `--next` / `--step` with one-line stop |
+| Scope | Forced `task` — reject `--slice` / `--to` / `--next` / `--step` with one-line stop |
 | Lanes | Incompatible with any lane flag → stop: `feature incompatible with lane flags` |
 | Intent | Missing title/desc and no `--task <id>` → one AskQuestion or stop |
 | Planning | **rr-planner** checks stages 2–4, mints and details. It returns `blocked`, or a task that waits for others → ask or stop, build nothing |
@@ -135,6 +139,7 @@ Same runner as feature: [adhoc.md](adhoc.md) → [feature.md](feature.md).
 | Invocation | `drive` | `scope` |
 |------------|---------|---------|
 | Orchestrate with neither drive nor scope | `auto` | `step` |
+| `--to <horizon>` | `auto`, or `manual` with `--manual` | `slice` |
 | Lone `--manual` | `manual` | `step` |
 | Lone `--auto` | `auto` | `step` |
 | Lone `--next` | `manual` | `next` |
@@ -143,6 +148,10 @@ Same runner as feature: [adhoc.md](adhoc.md) → [feature.md](feature.md).
 | Both axes otherwise | as stated | as stated |
 
 Conflicting pairs (`--auto` + `--manual`, or any two of `--next` \| `--step` \| `--task` \| `--slice`) → stop: `one drive flag` / `one scope flag`.
+
+**Horizon (`--to <horizon>`):** a limit on `scope: slice`, `payload.to: H1`. Alone it means `--slice`; together with `--slice` it is fine. With `--next`, `--step` or `--task` → stop: `one scope flag`. Without a value, or with one that is not a horizon of the slice's posture → stop and list them. What it does: [slice-pipeline.md](slice-pipeline.md) § Horizon limit.
+
+**`--show`** runs alone: with a scope flag, `--to`, `--feature`, `--adhoc` or a lane flag → stop: `--show builds nothing; run it alone`. Drive flags have no effect on it.
 
 **Task target (`--task <id>`):** a number or zero-padded id right after `--task` (`--task 23`, `--task 0023`) is a **cursor target**, not a second scope flag: set `payload.task_id` (zero-padded, 4 digits) and resolve it to `{artifact_root}/{NNNN}.md`. Unknown id → one-line stop. `--task` with no id keeps the cursor's active task. With `--feature` / `--adhoc` it names the existing task that **rr-planner** checks or completes. Under a handoff lane the id is a **target selector** for that lane — pass it through; drive/scope are still ignored.
 
@@ -153,7 +162,7 @@ Conflicting pairs (`--auto` + `--manual`, or any two of `--next` \| `--step` \| 
 | **`--auto`** | Run cursor-next stage; stop when its done-when met | Chain until step boundary: non-final → step-validate PASS; **final** step (or cursor on `task_validate`) → task-validate PASS ≡ `--task` for that run | **Task run** ([task-run.md](task-run.md)), or **Isolated step run** for step-granularity tasks ([slice-pipeline.md](slice-pipeline.md)), until task-validate PASS | Same loop per task, then parent validate until **delivered** or hard stop |
 | **`--manual`** | Present next stage; wait for confirm/edit; execute that one | Same step boundary (incl. last-step ≡ task); AskQuestion before each stage | Same task boundary; AskQuestion before each stage | Ready vs **blocked**; mark cursor **`(next)`**; AskQuestion among ready; re-list until boundary / decline / hard stop |
 
-**Breaking:** no compat aliases for retired top-level review-only entry flags (`--code` / `--test` / `--all` / `--fix` / `--ci` as sole top-level router). Those nested flags apply **under `--review`** only (or via auto review stage). Multiple explicit lane flags → stop: `one lane flag only`.
+**Breaking:** no compat aliases for retired top-level review-only entry flags (`--code` / `--test` / `--all` / `--fix` / `--ci` as sole top-level router). Those nested flags apply **under `--review`** only (or via auto review stage). Multiple explicit lane flags → stop: `one lane flag only`. `--review --security` is one: a review flag.
 
 ## Review flags (under `--review` or auto review stage)
 
@@ -185,8 +194,15 @@ When `lane: add_endless_test`, normalize per `skills/s-test-endless/refs/input-r
 
 When `lane: refactor`, normalize per `skills/s-refactor/refs/input-resolution.md` into `payload.refactor`. Parent does not run the epoch loop — hand off to **s-refactor** only. Drive/scope ignored.
 
+## UX flags (under `--ux` handoff)
+
+When `lane: ux`, pass everything else through to `skills/s-ux/SKILL.md` § Modes: `--slice <slice_id>` and `--scope` are its flags there, not ours. What to do with its report: [routing.md](routing.md) § Handoff load table.
+
+### Lane from words
+
 | NL pattern | Lane |
 |------------|------|
+| "check the usability of this screen", "is this accessible" | `ux` handoff with `--evaluate` |
 | "refactor my MR", "behavior-invariant refactor", "clean up god methods on this branch" | `refactor` handoff when clearly refactor-only |
 
 ## Plan / slice path
@@ -208,6 +224,8 @@ Decide by the words alone. Read nothing for it.
 | "build X", "implement feature X", "implement planned feature", PRD/requirement id | `mode: feature`. Its planner refuses when the docs are missing |
 | "urgent", "unplanned", "interrupt", "ship this now", "implement this adhoc", "ad-hoc task" | `mode: adhoc`; the same gates |
 | "ad-hoc feature" (legacy phrasing) | Urgency words → `adhoc`, else `feature` |
+| "build up to H1", "only what the alpha needs" (names a horizon) | `mode: orchestrate`; `scope: slice`, `payload.to` |
+| "show me what we have", "demo the slice", "I want to give feedback on what is built" | `mode: show` |
 | "continue build", "build the slice", "pick a stage" | `mode: orchestrate`; default `drive: auto`, `scope: step` unless user says otherwise |
 | "next stage only", "just the next step" | `mode: orchestrate`, `drive: manual`, `scope: next` |
 | "auto next", "auto one stage" | `mode: orchestrate`, `drive: auto`, `scope: next` |
@@ -220,7 +238,7 @@ Decide by the words alone. Read nothing for it.
 | "prepare slice", "decompose execute-slice", "tech plan for slice" | § Removed flags, `--prepare` line |
 | "implement", "write tests only", "OWASP audit", "review my PR", "endless test", "perfect tests loop" **with** clear single-lane intent | AskQuestion once if ambiguous between handoff vs orchestrate vs feature/adhoc; else map to matching handoff lane |
 | "refactor my MR", "behavior-invariant refactor", "phased refactor on this branch" | handoff `refactor` when clearly refactor-only (not full-slice orchestrate) |
-| Ambiguous | AskQuestion once: feature \| adhoc \| orchestrate (auto/manual × next/step/task/slice) \| coder \| tester \| security \| review \| refactor |
+| Ambiguous | AskQuestion once: feature \| adhoc \| orchestrate (auto/manual × next/step/task/slice) \| coder \| tester \| security \| review \| refactor \| ux |
 
 ## Slice kernel
 
@@ -229,10 +247,12 @@ Orchestrate resolves `docs/rr/slices/{slice_id}/slice.yaml` into `payload.slice`
 ## Output payload (skill session)
 
 ```yaml
-mode: orchestrate | feature | adhoc | handoff
+mode: orchestrate | feature | adhoc | handoff | show
 drive: auto | manual          # orchestrate + feature + adhoc; default auto; omit or ignore on handoff
 scope: next | step | task | slice   # orchestrate: default step; feature/adhoc: forced task; omit or ignore on handoff
-lane: null | coder | tester | security | review | refactor | add_endless_test
+to: null | string            # --to <horizon>, only with scope: slice
+ux_checkpoint: true | false  # default true; --no-ux-checkpoint
+lane: null | coder | tester | security | review | refactor | ux | add_endless_test
 feature: null | { the fields of § Feature mode }
 adhoc: null | { the same, with adhoc_id instead of feature_id }
 builder_stage: null | prepare | plan | build | refactor | review | step_validate | task_validate | slice_validate | delivered   # prepare: the task is not started
@@ -244,6 +264,7 @@ review: null | { lanes, outcome, endless, max_epochs, scope, paths }
 test: null | object   # s-tester normalized payload
 endless_test: null | { max_epochs, max_parallel, start, scope }   # s-test-endless
 refactor: null | { scope, paths, max_epochs }   # s-refactor
+ux: null | { mode, slice_id, scope }   # s-ux
 security_scope: null | { scope, paths }
 code_scope: null | { scope, paths, plan_excerpt }
 merge: null | { method: default | squash, pull: true, wait_base_ci: true }
@@ -253,7 +274,9 @@ merge: null | { method: default | squash, pull: true, wait_base_ci: true }
 
 - Two+ explicit lane flags
 - `--feature` or `--adhoc` + any lane flag
-- `--feature` or `--adhoc` + `--slice` / `--next` / `--step`
+- `--feature` or `--adhoc` + `--slice` / `--to` / `--next` / `--step`
+- `--show` + a scope flag, `--to`, `--feature`, `--adhoc` or a lane flag
+- `--to` + `--next` / `--step` / `--task`, without a value, or with a horizon the posture does not have
 - `--feature` and `--adhoc` together
 - `--auto` and `--manual` together, or any two of `--next` / `--step` / `--task` / `--slice`
 - A removed flag (§ Removed flags)
@@ -267,5 +290,6 @@ merge: null | { method: default | squash, pull: true, wait_base_ci: true }
 - Request is clearly **rr-requirements** or **s-ci**-only → redirect per [anti-overlap.md](anti-overlap.md)
 - Orchestrate with no pin-complete kernel (`refs/planning/output-formats.md`) / no `slice_id` → stop or AskQuestion
 - Orchestrate when the plan is not ready or out of date ([slice-pipeline.md](slice-pipeline.md) § Plan gate)
+- Orchestrate, feature or adhoc when a task needs a decision that is still open ([slice-pipeline.md](slice-pipeline.md) § Decision gate)
 - Hard stop from stage failure / validate FAIL / endless review max-epochs without clear exit (do not chain further under `step` / `task` / `slice`)
 - Feature / adhoc mode after task-validate done-when — do not chain to slice-validate / delivered

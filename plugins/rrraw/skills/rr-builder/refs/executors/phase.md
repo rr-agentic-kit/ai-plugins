@@ -12,8 +12,10 @@ Does **not** own the plan gate, sibling phases, or re-invoke **rr-builder**. `pr
 
 - MUST Read Caller Load paths and stable hard-links listed in Inputs; execute contracts from `skills/rr-builder/refs/task-run.md` + `skills/rr-builder/refs/slice-pipeline.md` for the active phase.
 - MUST Write/Edit only per phase write-fence below.
-- MUST commit successful work **before** returning `ok` or `needs_ship`, so parent dirty-tree gate sees empty porcelain. Commit protocol: **Read** `skills/s-git/refs/commit.md` (hooks on; hook `--fix` default on).
-- MUST NOT commit on failure — return `failed`.
+- MUST commit successful work **before** returning `ok` or `needs_ship`, so parent dirty-tree gate sees empty porcelain. The same before `recoverable`. Commit protocol: **Read** `skills/s-git/refs/commit.md` (hooks on; hook `--fix` default on).
+- MUST NOT commit on failure — return `failed`. A tree that cannot be left clean is `failed`, never `recoverable`.
+- MUST read the items of `pack` first, only the given lines, and open something from `on_demand` only when the phase needs it (`skills/rr-builder/refs/context-pack.md`). Do not read the rest of those files.
+- MUST NOT write `ledger.md`, and MUST NOT wait and retry by itself: the parent counts the resumes.
 - MUST follow the Caller Load **Commit policy** block verbatim. `pr_validate` may push CI fixes to the PR branch only; no other phase pushes.
 - MUST NOT invoke **rr-builder**, spawn Tasks for a different phase, run `--add-endless-test`, or open forge POST (return `needs_ship` from validate when appropriate).
 - MUST NOT prompt the user — clarifications as short markdown bullets.
@@ -25,6 +27,7 @@ Does **not** own the plan gate, sibling phases, or re-invoke **rr-builder**. `pr
 |--------|------|
 | `ok` | Phase done-when met; cursor flags persisted; work committed; porcelain clean |
 | `needs_ship` | **validate** phase only: forge-miss with shippable `ship_after` and ship not done; report + cursor **committed**; parent runs `skills/rr-builder/refs/ship.md` |
+| `recoverable` | Work so far is committed, porcelain clean, and the stop is one of the three causes of `skills/rr-builder/refs/run-ledger.md` § Recoverable: `forge_down` (validate, pr_validate), `pipeline_pending` (pr_validate), `refactor_partial` (refactor). Return it as `cause`. Not sure → `failed`. The parent decides |
 | `failed` | Hard-stop inside phase; **no** commit; dirty tree expected |
 
 Always state `status`, `phase`, `builder_stage` as one-line bullets; list clarifications (or "none").
@@ -35,9 +38,9 @@ Caller Load (parent Task prompt / payload):
 
 | Kind | Fields / paths |
 |------|----------------|
-| **Required** | `PLUGIN_ROOT`, `REPO_ROOT`, `slice_id`, `artifact_root`, `{NNNN}`, `phase`, `branch` (settled by the parent), resume `builder_stage` + task-run cursor fields, `scope` (`task` \| `slice`), `COMMIT_POLICY`, `COMMIT_TRAILERS`, `build_unit_index` when `phase: build` |
-| **Stable hard-links** | `skills/rr-builder/refs/task-run.md`; `skills/rr-builder/refs/slice-pipeline.md` stage contracts; `skills/rr-builder/refs/plan-knowledge.md`; `skills/rr-builder/refs/plan-schema.md`; `skills/rr-builder/refs/feature-branch.md`; `skills/rr-builder/refs/task-validate.md`; `skills/rr-builder/refs/pr-validate.md` when `phase: pr_validate` |
-| **Lane hard-links (phase-conditional)** | `plan` → none (knowledge only); `build` → `skills/s-coder/SKILL.md` + `skills/s-tester/SKILL.md`; `refactor` → `skills/s-refactor/SKILL.md`; `review` → `skills/s-review/SKILL.md`; `validate` → none; `pr_validate` → `skills/s-ci/SKILL.md` via `skills/rr-builder/refs/pr-validate.md` |
+| **Required** | `PLUGIN_ROOT`, `REPO_ROOT`, `slice_id`, `artifact_root`, `{NNNN}`, `phase`, `branch` (settled by the parent), resume `builder_stage` + task-run cursor fields, `scope` (`task` \| `slice`), `COMMIT_POLICY`, `COMMIT_TRAILERS`, `build_unit_index` when `phase: build`, `pack` and `on_demand` for every phase but `pr_validate` |
+| **Stable hard-links** | `skills/rr-builder/refs/task-run.md`; `skills/rr-builder/refs/slice-pipeline.md` stage contracts; `skills/rr-builder/refs/plan-knowledge.md`; `skills/rr-builder/refs/plan-schema.md`; `skills/rr-builder/refs/feature-branch.md`; `skills/rr-builder/refs/task-validate.md`; `skills/rr-builder/refs/ux-validate.md` when `phase: validate` and `kind: ui`; `skills/rr-builder/refs/pr-validate.md` when `phase: pr_validate` |
+| **Lane hard-links (phase-conditional)** | `plan` → none (knowledge only); `build` → `skills/s-coder/SKILL.md` + `skills/s-tester/SKILL.md`; `refactor` → `skills/s-refactor/SKILL.md`; `review` → `skills/s-review/SKILL.md`; `validate` → none, for `kind: ui` `skills/s-ux/SKILL.md` via `skills/rr-builder/refs/ux-validate.md`; `pr_validate` → `skills/s-ci/SKILL.md` via `skills/rr-builder/refs/pr-validate.md` |
 | **Variant inject** | `{NNNN}.md`, `{NNNN}.plan.md`, current build unit excerpt from task plan when `phase: build` |
 | **Forbidden** | Re-invoke rr-builder; slice-validate; ship/s-ci (except pr_validate loads s-ci); sibling phase Tasks; `--add-endless-test` |
 
@@ -53,17 +56,19 @@ No phase writes `task-summary.md` — the parent owns it (`skills/rr-builder/ref
 | **build** | Application source + tests for current unit; unit hook checkboxes on task plan; `{NNNN}.md` cursor (`build_unit_index`, `task_build_base_sha` on first unit, `builder_stage`) |
 | **refactor** | Lean `{NNNN}.refactor.md` or task-scoped refactor note; `{NNNN}.md` cursor (`task_refactor_done`) |
 | **review** | `{NNNN}.review.md` (task-scoped); `{NNNN}.md` cursor (`task_review_done`) |
-| **validate** | `{NNNN}.task-validate.md`; Verify checkbox flips on task plan / task body; `{NNNN}.md` cursor |
+| **validate** | `{NNNN}.task-validate.md`; `{NNNN}.ux-validate.md`; `.ai/ux/` (not committed); Verify checkbox flips on task plan / task body; `{NNNN}.md` cursor |
 | **pr_validate** | `{NNNN}.pr-validate.md`; `{NNNN}.md` cursor (`task_pr_validate_done`) |
 
 ## Outputs
 
 Tiny chat return only:
 
-- `status`: `ok` \| `needs_ship` \| `failed`
+- `status`: `ok` \| `needs_ship` \| `recoverable` \| `failed`; with `recoverable` also `cause`
 - `phase`, `builder_stage`
 - commit SHA (success) or `dirty` (failure)
 - sidecar paths written this phase
+- `decisions`: defaults this phase took, with their `dec-NNN` when there is one, or `none`
+- `not checked`: the rows of the report with their reason, or `none`
 
 Parent does **not** need full review report pasted. Output shape SoT: `skills/rr-builder/refs/templates/phase-task.template.md`.
 

@@ -30,15 +30,15 @@ Do **not** invent `gh`/`glab` flags in builder. Follow `skills/s-ci/refs/pipelin
 0. **Host monitor first:** when the host exposes a PR/CI monitor (a bound-PR status tool or CI-monitor events), read check state from it instead of starting a poll or watch loop beside it. Checks pending → record `pending` and wait for the host event. A single blocking watch (item 1) is allowed only when this invoke must return the result in-session.
 1. Poll via s-ci `pre-merge-status <PR#>` (pass the PR number; the bare form can fail on some `gh` versions) until pipeline/checks leave the pending set. On GitHub, prefer the blocking `gh run watch <RUN_ID> --exit-status` ([s-gh/refs/cli.md](../../s-gh/refs/cli.md)) over a manual sleep/backoff loop — it is the allowlisted wait primitive precisely because ad hoc short-sleep polling is disallowed for agents.
 2. Backoff ~30–60s between polls when no blocking watch command exists for the forge.
-3. Wall timeout default ~30 min → hard-stop with one-line reason.
+3. Wall timeout default ~30 min, and checks still running → recoverable `pipeline_pending`. The forge cannot be reached, here or at a push → recoverable `forge_down`. What happens then: § Recoverable stop.
 4. Pending CI is **wait**, not FAIL.
 5. **Self-retrigger:** writing and pushing *this stage's own* `{NNNN}(-{step}).pr-validate.md` report (or any cursor-only commit) is itself a new commit. On repos whose CI listens to `synchronize`, that push starts a **new** run. Resolve it with the **closing commit** rule below instead of chasing every report push forever.
 
 ### Closing commit (report-only push)
 
-The **closing commit** is the one that persists this stage's report + cursor and touches **only** durable sidecars (`{artifact_root}/**`, `task-summary.md`) — no code, tests, config or workflow files.
+The **closing commit** is the one that persists this stage's report + cursor and touches **only** durable sidecars (`{artifact_root}/**` with `task-summary.md` and `ledger.md`, and the reports `validate.md`, `ux-validate.md`, `show-{n}.md` under `docs/rr/slices/{slice_id}/`) — no code, tests, config or workflow files.
 
-1. **Skip-safety probe** — the forge accepts a CI-skip token in the head commit message (GitHub `[skip ci]`; GitLab `[ci skip]`) **and** no required status checks are configured (protection/ruleset lookup returns none, or the forge reports the feature unavailable for this plan). Required checks that a skipped workflow cannot satisfy would block the merge, so a probe that is undecidable counts as **fail**.
+1. **Skip-safety probe** — the forge accepts a CI-skip token in the head commit message (GitHub `[skip ci]`; GitLab `[ci skip]`) **and** no required status checks are configured (protection/ruleset lookup returns none, or the forge reports the feature unavailable for this plan). No other commit that goes out with this push may hold anything else. Required checks that a skipped workflow cannot satisfy would block the merge, so a probe that is undecidable counts as **fail**.
 2. Probe passes → append the token to the closing commit message. It starts no run; the evidence is the last **code-bearing** tip, whose SHA the report names.
 3. Probe fails (or the commit includes any non-sidecar file, or a fix epoch is still open) → no token; watch the retrigger run to a terminal result before Done-when.
 
@@ -50,9 +50,17 @@ The **closing commit** is the one that persists this stage's report + cursor and
 | **FAIL → Sonar / quality** | Hand off **`/s-ci --fix --sonar`** (PR-scoped Sonar owns commit/push + wait + re-enter until tip clean); on return success → treat wait as satisfied for that epoch; on hard-stop → FAIL with that reason. Do **not** double-push or invent a second wait loop around Sonar |
 | **FAIL → other jobs** | `debug-pipeline` → ad-hoc code/test fix in working tree → s-ci update/push tip → re-enter wait |
 | **FAIL → stale base** | Failure text names a value that differs from the default branch (version, lockfile, workflow drift) and the default branch tip is ahead of the branch's merge base → merge the default branch into the branch (host sync tool, else `git merge`; never rebase or force-push), re-run the local checks for the files the merge touched, push, re-enter wait |
+| **Still pending**, or no answer from the forge | Not a verdict: § Recoverable stop |
 | **Unrecoverable** (non-Sonar) | Hard-stop with one-line reason |
 
 **Epoch cap:** `epoch_cap: 5` (same as review). Each push→re-poll cycle counts one epoch. Hitting the cap without PASS → hard-stop.
+
+### Recoverable stop
+
+1. Write the report as far as it is: outcome `pending` or `forge down`, the fix epochs used, last line `pr-validate: FAIL`. That line means *not passed yet* here.
+2. Commit it. Do not push it: under `pipeline_pending` that would start the pipeline again, under `forge_down` it cannot work. Fixes in the working tree are committed the same way, as their own commit.
+3. The parent takes over ([run-ledger.md](run-ledger.md) § Auto-resume); an executor returns `recoverable` with the cause.
+4. The stage runs again → read the epochs from the report and go on counting. Look at the checks of the SHA that the PR has as its head: local commits may be above it. A fix that was not pushed yet goes out first.
 
 Do **not** re-enter full **review** after a CI fix unless a later live miss demands it.
 
@@ -70,8 +78,9 @@ Short report only: wait outcome, fix epochs used, final PASS/FAIL. Resolve under
 # (or) # PR validate — {NNNN}
 
 ## Wait
-- outcome: ready | timeout | pending-exit-fail
+- outcome: ready | pending | forge down | pending-exit-fail
 - polls: <n>
+- resumed: <n> times
 - closing commit: skip-token (evidence SHA <sha>) | watched run <id>
 
 ## Fix epochs
@@ -133,7 +142,7 @@ Do **not** treat `gh pr view --json mergeable` (or any other cached merge-state 
 
 - Non-Sonar unrecoverable failure
 - Epoch cap (`5`) without PASS
-- Wait wall timeout (~30 min default)
+- A recoverable stop (§ Recoverable stop) after its last resume
 - Engineer decline (manual)
 - `payload.merge` set and s-ci merge/pull handoff fails after CI PASS
 - Attempting merge while CI wait/fix path is not **PASS**, or inventing `gh`/`glab` merge/ready flags in builder (forbidden — use s-ci handoff only)

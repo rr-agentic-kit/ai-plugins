@@ -16,11 +16,21 @@
 
 **Owns:** everything between a frozen slice and the first step plan: solution brief, foundation, `brief.md`, minting and detailing tasks, `task-summary.md` and its `inputs_sum`, open How decisions, guardrail tasks, re-planning after feedback.
 
-**rr-builder does not:** mint or detail a task, add or reorder rows, load **s-prepare**, settle a How decision, or build on a plan that is not ready ([slice-pipeline.md](slice-pipeline.md) § Plan gate). It writes only cursor fields, Verify checkboxes, step plans and their pointers into task files.
+**rr-builder does not:** mint or detail a task, add or reorder rows, load **s-prepare**, settle a How decision, or build on a plan that is not ready ([slice-pipeline.md](slice-pipeline.md) § Plan gate). It writes only cursor fields, Verify checkboxes, step plans and their pointers into task files; never a `status`, never `solution/`. An open decision that a task needs stops it ([slice-pipeline.md](slice-pipeline.md) § Decision gate). `show-{n}.md` is written here and turned into tasks there.
 
 **`--feature` / `--adhoc`:** one task. **rr-planner** plans it (invoked by its `SKILL.md`), the builder builds it and stops at task-validate; never slice-validate / delivered ([feature.md](feature.md)). For a plan without code, call **rr-planner** with the same flag.
 
 **Stop phrase:** "The plan is not ready — use **rr-planner**."
+
+## s-ux
+
+**Owns:** `journeys.md`, `structure.md`, `ux-flow.md` and `inventory.md`; the rules, severities and verdict of `--evaluate`.
+
+**When builder calls it:** `--evaluate` inside [ux-validate.md](ux-validate.md), on what a task or slice changed. **s-ux** returns the report and writes no file; the builder saves it. `--ux` hands off to one of its modes and stops.
+
+**rr-builder does not:** fix a finding in the UX files, soften a severity, or read `incomplete` as a pass. A Critical finding in the code is a validate FAIL: the run stops, and goes on when the code is fixed. One in the flow → `rr-planner --replan`.
+
+**Stop phrase:** "The flow itself is wrong — use **rr-planner --replan**."
 
 ## s-ci
 
@@ -28,7 +38,7 @@
 
 **When builder hands off:** (1) orchestrate **ship** after planned validate ([ship.md](ship.md) — mid-slice or task-scoped); (2) **pr-validate** wait/fix probes (`pre-merge-status`, `debug-pipeline`, `--fix --sonar`) after forge landing push ([pr-validate.md](pr-validate.md)); when `payload.merge`, post-PASS **`/s-ci --merge-pull` or `--smerge-pull`** (forge `refs/merge.md` — not builder CLI); (3) **slice delivered** residual; (4) **s-review** `--ci`.
 
-**rr-builder owns:** Slice build **orchestration** (drive×scope: `--auto`/`--manual` × `--next`/`--step`/`--task`/`--slice`), **`--feature`** / **`--adhoc`** (one task, planned by **rr-planner**, `scope=task`), and explicit lane **handoffs**. Resolves `Ship.branch` / stacked `base` then **Reads** **s-ci** — does **not** invent forge CLI. **pr-validate:** builder waits/orchestrates; s-ci owns wait probes + Sonar fix.
+**rr-builder owns:** Slice build **orchestration** (drive×scope: `--auto`/`--manual` × `--next`/`--step`/`--task`/`--slice`), **`--feature`** / **`--adhoc`** (one task, planned by **rr-planner**, `scope=task`), and **`--show`**, and explicit lane **handoffs**. Resolves `Ship.branch` / stacked `base` then **Reads** **s-ci** — does **not** invent forge CLI. **pr-validate:** builder waits/orchestrates; s-ci owns wait probes + Sonar fix.
 **rr-builder does not:** open MR/PR except by handing off to **s-ci** (ship stage, delivered residual, or review `--ci`); invent forge wait CLI or list Sonar issues itself.
 
 **Stop phrase:** "Ship/CI forge mechanics — use **s-ci**." Builder may **enter** ship and load s-ci when shippable validate hits the Forge/PR gate (or plan declares `ship_after`); it must not skip a planned ship, require PASS-before-ship for that gate, or open the PR itself. After tip push, builder enters **pr-validate** and load s-ci for status/fix — it must not invent wait flags or treat Sonar as ad-hoc outside `--fix --sonar`.
@@ -63,6 +73,7 @@
 | s-tester | s-coder (production design), s-review orchestration, s-test-endless (multi-epoch loop) |
 | s-test-endless | s-tester (one-off flags), s-review `--test --fix` (MR review) |
 | s-security | s-coder CPNNN, full test coverage |
+| s-ux | s-coder (UI code), s-tester (component and E2E tests), s-review; ux-validate decides whether a task passes |
 | s-review | s-ci POST mechanics, host-specific forge/MR scripts; orchestrate review forces `--fix --all --endless` |
 
 **s-test-endless stop phrase:** "Multi-epoch test perfection loop — use **`rr-builder --add-endless-test`**; one-off test work stays **s-tester**; MR test-review stays **s-review**."

@@ -10,6 +10,7 @@ Resolve under **`artifact_root`** when `payload.feature.artifact_root` or `paylo
 |-------|------|
 | **step-validate** | `{artifact_root}/{NNNN}-{step}.validate.md` (default root: `docs/rr/tasks/{slice_id}/`) |
 | **task-validate** | `{artifact_root}/{NNNN}.task-validate.md` |
+| UI walk of a `kind: ui` task | `{artifact_root}/{NNNN}.ux-validate.md`, written first ([ux-validate.md](ux-validate.md)) |
 
 `{step}` is **1-based** (same as plan sidecar). Write the report **before** advancing cursor on PASS.
 
@@ -18,9 +19,10 @@ Resolve under **`artifact_root`** when `payload.feature.artifact_root` or `paylo
 | Input | Source |
 |-------|--------|
 | Task artifact | `{artifact_root}/{NNNN}.md` |
-| Goal / Obligations / Verify | Task body (task-validate) or current step plan Goal / **Verify hooks** checkboxes (step-validate) |
+| Goal / Obligations / Verify / Experience / Emits / Stories | Task body (task-validate) or current step plan Goal / **Verify hooks** checkboxes / **Experience** / **Emits** (step-validate) |
 | Ship block | Current `{NNNN}-{step}.plan.md` **Ship** (step-validate); any step with pending `ship_after: task_validate` (task-validate) |
-| Evidence | Diffs, test results, step notes from build/refactor/review; forge probe when shippable |
+| Events | `docs/rr/{track}/requirements/metrics.yaml`: name and properties of each event the task sends |
+| Evidence | Diffs, test results, step notes from build/refactor/review; the ux-validate report; forge probe when shippable |
 
 ## Validation plan (derive checklist)
 
@@ -28,10 +30,10 @@ Build the report’s **Validation plan** from:
 
 | Scope | Source items |
 |-------|--------------|
-| **step-validate** | Plan **Verify hooks** (`- [ ]` items) + Goal of step + Obligations (if cited for the step) + **Forge / PR** when shippable + **Ship intent** when `never` |
-| **task-validate** | Task **Verify / done** checkboxes + Goal + Obligations + Open risks / Non-goals gates + **Forge / PR** for any pending `ship_after: task_validate` + **Ship intent** review when `never` |
+| **step-validate** | Plan **Verify hooks** (`- [ ]` items) + Goal of step + Obligations (if cited for the step) + **Emits** and **Stories**, only for what the step plan lists + **Forge / PR** when shippable + **Ship intent** when `never` |
+| **task-validate** | Task **Verify / done** checkboxes + Goal + Obligations + Open risks / Non-goals gates + **Experience** + **Emits** + **Stories** + **Forge / PR** for any pending `ship_after: task_validate` + **Ship intent** review when `never` |
 
-Do **not** invent criteria absent from plan/task. Each plan/task checkbox becomes one report row.
+Do **not** invent criteria absent from plan/task. Each plan/task checkbox becomes one report row. A checkbox that names an `eac-…`, an event or a story is judged in the row **Experience**, **Emits** or **Stories**, and does not count in the row Verify.
 
 ## Rubric
 
@@ -41,6 +43,9 @@ Do **not** invent criteria absent from plan/task. Each plan/task checkbox become
 | **Verify hooks / Verify / done** | Every checklist criterion is evidenced (command output, artifact, or cited proof) | Any Verify item missing, skipped, or contradicted |
 | **Obligations** | Cited constitution / tech ADR / delta obligations still hold for changed surfaces | Obligation violated or silently ignored |
 | **Non-goals** | Non-goals were not implemented as scope creep | Non-goal work shipped as if in-scope |
+| **Experience** (task-validate) | Last line of the [ux-validate.md](ux-validate.md) report is `ux-validate: PASS` | It is `ux-validate: FAIL` |
+| **Emits** | Each event is sent where the table says, and a test asserts its name and properties as in `metrics.yaml`. Event `none` → the data source under Where exists and holds what the formula needs | Not sent, sent elsewhere, no test, or other properties; the data source is missing |
+| **Stories** | Each listed story exists and renders, and its accessibility check is clean | The file is missing, it does not render, or the check reports a violation |
 | **Open risks** | Residual risks either closed or explicitly carried with owner | Blocking `pending_tech` / open risk ignored as if done |
 | **Forge / PR** (shippable only) | `ship_after` ≠ `never` **and** an open PR/MR exists whose head is `Ship.branch` (probe via **s-ci** preflight / forge CLI — do not invent flags in builder) | Shippable and no matching open PR/MR |
 | **Ship intent** (`never` review) | `ship_after: never` fits a non-shippable step (no forge open intended this step; no deferred-ship prose) | `never` contradicts shippable intent (forge this step, deferred “ship at task_validate”, or last-step tip with product work and no prior shippable Ship) — under `drive: auto`: set `ship_after: task_validate` (or `step_validate` when the contradicting intent was this-step forge) on the offending plan, persist, and continue (same authorization posture as [ship.md](ship.md) auto forge — **no** AskQuestion). Under `drive: manual`: AskQuestion once: keep `never` \| set `step_validate`/`task_validate` \| abort. Do **not** invent a PR requirement for a confirmed `never` with no contradicting intent |
@@ -48,6 +53,18 @@ Do **not** invent criteria absent from plan/task. Each plan/task checkbox become
 **Changed after the start:** the part of an AC that a task depending on this one delivers, or that `task-summary.md` lists under **Goes on as planned**, does not count in any row here.
 
 **Shippable** means plan `ship_after` is `step_validate` or `task_validate`. When `never`, skip the **Forge / PR** row entirely — Goal/Verify/Obligations/Non-goals/Open risks + **Ship intent** review only.
+
+## Verdicts
+
+| Verdict | When |
+|---------|------|
+| `PASS` \| `FAIL` | As in § Rubric |
+| `N/A` | Only a section whose body is `n/a: <reason>`. The reason is the evidence |
+| `NOT CHECKED` | Only **Experience**, **Emits** and **Stories**: ux-validate says `NOT CHECKED`, the means to check are missing, or the task was written before these sections existed. Say which, and what is needed. Never write it as `PASS` or `N/A` |
+
+**The diff contradicts `n/a`** → `FAIL`: a UI file changed, or the task is `kind: ui`, although Experience is `n/a`; a component was added although Stories is `n/a`; `kpi_ids` is filled although Emits is `n/a`.
+
+**Overall:** `PASS` when no row is `FAIL`. With a `NOT CHECKED` row, the line right above the final one is `not checked: <rows, each with its reason>`. Repeat it wherever the result is reported: the return, the ledger, Finish, the hand-off to **s-ci**, slice-validate. The task is closed and the run goes on; the slice is not delivered before slice-validate has settled the row.
 
 ## Report body
 
@@ -64,22 +81,23 @@ Do **not** invent criteria absent from plan/task. Each plan/task checkbox become
 
 | Item | Verdict | Evidence |
 |------|---------|----------|
-| <Verify hooks / done text or rubric row> | PASS \| FAIL | <cite proof> |
+| <Verify hooks / done text or rubric row> | PASS \| FAIL \| N/A \| NOT CHECKED | <cite proof> |
 …
+
+not checked: <rows, each with its reason>   # only with a NOT CHECKED row
 
 step-validate: PASS | FAIL
 # (or) task-validate: PASS | FAIL
 ```
 
-- Per-item column is **PASS** or **FAIL** only (no soft grades).
+- Per-item column has one of the four of § Verdicts (no soft grades).
 - Final line must be exactly `step-validate: PASS | FAIL` or `task-validate: PASS | FAIL`.
-- Overall **PASS** only when **all** required items PASS.
 
 ## Checkbox marking
 
 On each item **PASS** that maps to a plan **Verify hooks** or task **Verify / done** checkbox → flip that source item to `- [x]` in `{NNNN}-{step}.plan.md` or `{NNNN}.md`.
 
-On item **FAIL** → leave source `- [ ]`; FAIL evidence lives in this report (report is SoT for FAIL).
+On item **FAIL** or **NOT CHECKED** → leave source `- [ ]`; the evidence or the reason lives in this report (report is SoT for both).
 
 Do not mark Goal/Obligations/Non-goals prose as checkboxes unless those sections already use checklist items.
 
@@ -107,7 +125,7 @@ Validate writes the report **after** the forge-miss → **ship** → re-validate
 
 | Situation | Required action before advancing `step_index` / next task / declaring `scope: step\|task` complete |
 |-----------|-----------------------------------------------------------|
-| Open PR/MR whose head matches tip resolution above | Hand off **s-ci** update/push so the validate sidecar(s) written this stage, flipped Verify checkboxes, and cursor frontmatter are on that tip. **Final task-step / task-validate:** tip **must** receive **both** `{NNNN}-{step}.validate.md` (last step) **and** `{NNNN}.task-validate.md` (+ cursor) before scope stop — push in one s-ci handoff when both are dirty. **This push is itself a new commit** — on repos where CI listens to `synchronize`, it can start a new run. A sidecar-only landing push follows the **Closing commit** rule in [pr-validate.md](pr-validate.md) (skip token when its safety probe passes; otherwise the run it starts must reach PASS before the scope boundary is declared closed). |
+| Open PR/MR whose head matches tip resolution above | Hand off **s-ci** update/push so the validate sidecar(s) written this stage (with `{NNNN}.ux-validate.md`), flipped Verify checkboxes, and cursor frontmatter are on that tip. **Final task-step / task-validate:** tip **must** receive **both** `{NNNN}-{step}.validate.md` (last step) **and** `{NNNN}.task-validate.md` (+ cursor) before scope stop — push in one s-ci handoff when both are dirty. **This push is itself a new commit** — on repos where CI listens to `synchronize`, it can start a new run. A sidecar-only landing push follows the **Closing commit** rule in [pr-validate.md](pr-validate.md) (skip token when its safety probe passes; otherwise the run it starts must reach PASS before the scope boundary is declared closed). |
 | No open PR (e.g. already merged) and those paths are dirty/uncommitted | **Carry-to-next:** leave them dirty (or note them); next [feature-branch.md](feature-branch.md) ensure **must** carry them onto the new `feat/…` branch; next **ship** **must** include them in the s-ci commit set. Do **not** invent a dedicated PR solely for validate docs |
 
 **Probe (done-when):** tip contains the required sidecar(s) for this stage **or** carry-to-next was applied and announced, **and** the CI run triggered by that sidecar-landing push (if any) reached a terminal PASS. For last-step / task close under `scope: step` or `task`: tip (or carry set) includes `{NNNN}.task-validate.md` **and** the final `{NNNN}-{step}.validate.md`.

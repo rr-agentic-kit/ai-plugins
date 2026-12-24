@@ -21,7 +21,8 @@ One task plan → **build** per unit (light verify only inside build) → one **
 
 ```mermaid
 flowchart TD
-  gate0[Parent: plan gate] --> plan[Task plan: NNNN.plan.md]
+  gate0[Parent: plan gate, decision gate] --> start[Branch and plan, ledger block, context pack]
+  start --> plan[Task plan: NNNN.plan.md]
   plan --> units{More build units?}
   units -->|yes| build[Build Task per unit: code, tests, unit hooks, commit]
   build --> gate[Parent dirty-tree gate]
@@ -32,7 +33,7 @@ flowchart TD
   validate -->|forge miss| ship[Parent ship via s-ci]
   ship --> validate
   validate -->|PASS and tip pushed| prv[pr-validate Task]
-  prv --> stop[Stop at scope task, or next task under slice]
+  prv --> stop[Ledger: unit end. Stop at scope task, or next task under slice]
 ```
 
 Under this cell, plan `ship_after: step_validate` is treated as **`task_validate`** — one ship and one pr-validate at the end of the task.
@@ -41,14 +42,14 @@ Under this cell, plan `ship_after: step_validate` is treated as **`task_validate
 
 | Owner | Owns |
 |-------|------|
-| **Parent** | resolve / mode / load; **plan gate**; spawn phase Tasks per isolation table; **dirty-tree gate** after each return; **ship** / **s-ci** on `needs_ship`; **slice-validate** + delivered (`scope: slice` only) |
-| **Phase executor** | `plan` \| `build` \| `refactor` \| `review` \| `validate` \| `pr_validate` per [executors/phase.md](executors/phase.md). Spec: [templates/phase-task.template.md](templates/phase-task.template.md). Returns `ok` \| `needs_ship` \| `failed`. Executor `ok` does **not** imply CI green. |
+| **Parent** | resolve / mode / load; **plan gate**; **decision gate**; the **ledger** and what follows from a stop ([run-ledger.md](run-ledger.md)); the **context pack** ([context-pack.md](context-pack.md)); spawn phase Tasks per isolation table; **dirty-tree gate** after each return; **ship** / **s-ci** on `needs_ship`; **slice-validate** + delivered (`scope: slice` only) |
+| **Phase executor** | `plan` \| `build` \| `refactor` \| `review` \| `validate` \| `pr_validate` per [executors/phase.md](executors/phase.md). Spec: [templates/phase-task.template.md](templates/phase-task.template.md). Returns `ok` \| `needs_ship` \| `recoverable` \| `failed`. Executor `ok` does **not** imply CI green. |
 
 Parent does **not** implement build/refactor/review inline under this cell ([routing.md](routing.md) anti-pattern).
 
 ### Parent read-fence
 
-The parent **never** Reads application source, test output, review reports, or CI logs. It consumes only Task returns (at most ~15 lines each) and `{NNNN}.md` cursor frontmatter. Token budget is not measurable in-session — enforcement is via this read-fence plus isolation thresholds below.
+The parent **never** Reads application source, test output, review reports, or CI logs. It consumes only Task returns (at most ~15 lines each), the planning files it needs for the gates and the pack (`{NNNN}.md`, `task-summary.md`, `decisions.yaml`), `ledger.md`, and the JSON of a script. Of `brief.md` and the cited sections it reads the size, not the text. Token budget is not measurable in-session — enforcement is via this read-fence plus isolation thresholds below.
 
 ## Isolation policy (hybrid)
 
@@ -59,30 +60,36 @@ The parent **never** Reads application source, test output, review reports, or C
 | **pr-validate** | Yes | — |
 | **plan** | >2 remaining steps, or allowlist/code exploration expected >8 files | Otherwise parent-inline |
 | **refactor** | Build-touched files >10 or diff >400 LOC | Otherwise parent-inline; empty intersection → skip |
-| **task-validate** | >8 Verify items or diff files >10 | Otherwise parent-inline |
-
-**Override:** `payload.isolate: all` \| `auto` (default `auto`) — parsed in [input-resolution.md](input-resolution.md).
+| **task-validate** | `kind: ui` always (screenshots, [ux-validate.md](ux-validate.md)); else >8 Verify items or diff files >10 | Otherwise parent-inline |
+| **slice `ux-validate`**, **preview checkpoint** | Yes — [ux-validate.md](ux-validate.md) § Prompt | — |
 
 **Budget target:** Parent context ≤ ~200k tokens (proxy via thresholds + read-fence; not measured in-session).
 
 ## Loop
 
 ```
-parent: plan gate (stop when it fails)
+parent: plan gate, then slice-pipeline.md § Decision gate (stop when one fails)
   → settle the branch, then slice-pipeline.md § Branch and plan
+  → ledger block of the task (run-ledger.md), context pack (context-pack.md)
   → task plan ({NNNN}.plan.md) — Task or inline per threshold
   → while build_unit_index < unit count:
        spawn build Task for current unit
-       ← ok | needs_ship | failed
+       ← ok | failed
        dirty-tree gate
   → refactor (Task or inline) over task diff
+       ← ok | recoverable (refactor_partial) | failed
   → spawn review Task over task diff
   → task-validate (Task or inline)
-       ← ok | needs_ship | failed
+       ← ok | needs_ship | recoverable (forge_down) | failed
        needs_ship → parent ship → re-validate inline → dirty-tree gate
   → if open tip landed → spawn pr-validate Task
+       ← ok | recoverable (forge_down, pipeline_pending) | failed
+  → ledger: unit end; first preview checkpoint when due (show.md)
   → scope task → stop; scope slice → from the plan gate on for the next task; none left → slice-validate → delivered
+  → run-ledger.md § Finish
 ```
+
+`recoverable` at any point → [run-ledger.md](run-ledger.md) § Auto-resume, then the same phase again. `failed` → § Terminal there.
 
 ### Dirty-tree gate
 
@@ -95,7 +102,7 @@ After each Task return (and after parent post-ship commit), parent runs `git sta
 
 **Success path:** phase executor **commits** work (app source + durable sidecars + cursor flags) **before** returning `ok` or `needs_ship`.
 
-**Failure path:** executor must **not** commit; dirty tree expected; parent stops.
+**Failure path:** executor must **not** commit; dirty tree expected; parent stops. A dirty tree is never `recoverable`, whatever the return says.
 
 ### Parent-owned edits
 
@@ -103,11 +110,13 @@ Also valid for Isolated step run.
 
 **Planning files:** after the plan gate, and before the first phase or step Task of a task, the parent settles the task's branch itself ([feature-branch.md](feature-branch.md)) and follows [slice-pipeline.md](slice-pipeline.md) § Branch and plan. It passes the settled `branch` to the executor.
 
-**Own writes:** the parent's own writes (`task-summary.md` mirror fields, cursor fixes) also dirty the tree. Commit them yourself — stage only the paths the parent wrote, one docs-only commit with the same message policy and trailers handed to executors, no push — **before** the next dirty-tree gate or spawn. At the first plan handoff, overwrite stale summary values (`builder_stage`, `active_ship_branch`) left by a previous task with the active task's values; a stale mirror is not cursor evidence.
+**Own writes:** the parent's own writes (`task-summary.md` mirror fields, cursor fixes, `ledger.md`, and the report or show file that a Task of [ux-validate.md](ux-validate.md) § Prompt just returned) also dirty the tree. Commit them yourself — stage only the paths the parent wrote, one docs-only commit with the same message policy and trailers handed to executors, no push — **before** the next dirty-tree gate or spawn. At the first plan handoff, overwrite stale summary values (`builder_stage`, `active_ship_branch`) left by a previous task with the active task's values; a stale mirror is not cursor evidence.
+
+**On the base:** after a merge with pull ([pr-validate.md](pr-validate.md) § Merge) HEAD is the base branch. Do not commit there. Leave these files open: [slice-pipeline.md](slice-pipeline.md) § Branch and plan step 3 commits them on the next task's branch. Until then the dirty-tree gate does not count them, and Finish names them.
 
 ### `needs_ship`
 
-Executor may return `needs_ship` after writing/committing a forge-miss task-validate report. Parent runs [ship.md](ship.md) → **s-ci** (push + draft-PR upsert need no confirm under `drive: auto` — [ship.md](ship.md) **Stop / anti-trigger**), re-runs task-validate **inline** (assessment only), commits cursor/validate, dirty-gates, then spawns **pr-validate** Task when an open tip was landed.
+Executor may return `needs_ship` after writing/committing a forge-miss task-validate report. Parent runs [ship.md](ship.md) → **s-ci** (push + draft-PR upsert need no confirm under `drive: auto` — [ship.md](ship.md) **Stop / anti-trigger**), re-runs task-validate **inline** (assessment only; the report of ux-validate.md counts while its § Scope calls it the same source, else spawn the phase again), commits cursor/validate, dirty-gates, then spawns **pr-validate** Task when an open tip was landed.
 
 ### Nested-skill leaf Tasks
 
@@ -145,7 +154,7 @@ Update fields when a stage’s done-when passes — **before** looping or stoppi
 First match wins — **next** stage for `scope: next` equivalent within task-run; head of remaining path for `scope: task` / `slice`.
 
 1. **No pin-complete kernel / no `slice_id`** → stop or AskQuestion.
-2. **Plan not ready or out of date** → **hard stop** ([slice-pipeline.md](slice-pipeline.md) § Plan gate). Under `scope: slice`, again before each next task.
+2. **Plan not ready or out of date** → **hard stop** ([slice-pipeline.md](slice-pipeline.md) § Plan gate). Under `scope: slice`, again before each next task. Then what § Cursor algorithm there asks before the first stage of a task.
 3. **`task_plan_done` ≠ `true`** on the active task ([slice-pipeline.md](slice-pipeline.md) § Cursor algorithm) → **plan** (task plan `{NNNN}.plan.md`).
 4. **`build_unit_index` < unit count** → **build** for current unit.
 5. **All units built and `task_refactor_done` ≠ `true`** → **refactor** (task diff scope; see below).
@@ -160,7 +169,7 @@ First match wins — **next** stage for `scope: next` equivalent within task-run
 1. Resolve MR file list (s-review MR recipe).
 2. Narrow to files touched since `task_build_base_sha` across all build units.
 3. **Empty intersection** → skip with lean note; `task_refactor_done: true`.
-4. Pass scope to **s-refactor** with `epoch_cap: 5`.
+4. Pass scope to **s-refactor** with `epoch_cap: 5`. `partial` with `confirmation_pending` → `task_refactor_done` stays `false`; recoverable `refactor_partial` ([run-ledger.md](run-ledger.md) § Auto-resume, which gives the `epoch_cap` of the repeat).
 
 Missing `task_build_base_sha` when build ran → hard-stop cursor gap.
 
@@ -169,7 +178,7 @@ Missing `task_build_base_sha` when build ran → hard-stop cursor gap.
 | `scope` | Stop when |
 |---------|-----------|
 | `task` | Active task reaches task-validate PASS + forge landing (+ pr-validate PASS when tip pushed). **Feature mode** (tracked follow-up) uses same boundary — no slice-validate. |
-| `slice` | All remaining tasks complete task-run loop, then slice-validate PASS → delivered. |
+| `slice` | All remaining tasks complete task-run loop, then slice-validate PASS → delivered. With `payload.to`: [slice-pipeline.md](slice-pipeline.md) § Horizon limit. |
 
 Under task-run, final stop requires `{NNNN}.task-validate.md` on tip (or carry-to-next) — **not** the step-mode "both sidecars" rule ([task-validate.md](task-validate.md)).
 
