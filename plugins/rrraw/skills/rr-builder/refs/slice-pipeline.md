@@ -260,7 +260,7 @@ For every run that builds, `--feature` and `--adhoc` included. When: the branch 
 0. **bring in closed tasks** — Orchestrate only. A task of the slice is open here and closed on another branch (§ Cursor algorithm, second bullet) → commit the open planning files as in step 3, then `git merge --no-edit` the branch that has it: `origin/{base}` when it is merged, else the newest task branch, which becomes the base (`Ship.base: prior_open_pr`). Never rebase. Conflict → [run-ledger.md](run-ledger.md) § Two versions. Done: every task that is closed somewhere is closed here.
 1. **same plan here?** — Only when this run created or switched a branch: that branch may start from an older plan, or from none. Made from the HEAD on which the plan was read → it holds. Else all of this has to be true on the new HEAD:
    - § Inputs sum, computed again, gives the number that § Plan gate accepted, or in feature and adhoc mode the one of the return block. Not on `non_rr`.
-   - `{NNNN}.md` and its row are there, and are the ones the run has read. An open file came along unchanged; a committed one does not differ from `git show {branch before}:{path}`.
+   - `{NNNN}.md` and its row are there, and are the ones the run has read. An open file came along unchanged; a committed one does not differ from `git show {branch before}:{path}`; cursor fields and checkboxes do not count.
    - The tasks it depends on are closed here too. Otherwise their code is missing.
 
    The branch existed before this run → do not compare. Read this task and its dependencies again on it, once: with § Plan gate and § Cursor algorithm, or in feature and adhoc mode with steps 1 and 2 of [feature.md](feature.md) and `--task {id}`.

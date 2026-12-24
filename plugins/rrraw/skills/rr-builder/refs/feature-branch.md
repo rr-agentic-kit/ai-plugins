@@ -74,15 +74,15 @@ Name: `feat/{NNNN}-{short-desc}` — `{short-desc}` is kebab-case from the task 
 | `HEAD_BRANCH` matches `feat/{NNNN}-*` (same task), and it was not left out | **Stay**; record the branch in plan Risks; no AskQuestion |
 | Another branch `feat/{NNNN}-*` of this task exists, and it was not left out ([slice-pipeline.md](slice-pipeline.md) § Cursor algorithm) | `git checkout` it. |
 | `HEAD_BRANCH` is `main`/`master` or a harness scaffold branch (no commits beyond base) | `git checkout -b TARGET`; carry uncommitted `docs/rr/tasks/**` sidecars |
-| `HEAD_BRANCH` is the branch of a task that was skipped, in this run or by its ledger block | `git checkout --no-track -b TARGET {start}`, with `start` of its ledger block. `Ship.base: prior_open_pr` when that commit has the work of a task whose PR is still open, else `default` |
-| `HEAD_BRANCH` is the branch of another task of the same slice | No AskQuestion. Its PR is merged → `git fetch`, then `git checkout --no-track -b TARGET origin/{base}`, with the base it was merged into (gone, or merged itself → the default branch). Its PR was closed without a merge → ask as in [slice-pipeline.md](slice-pipeline.md) § Cursor algorithm; **leave it out** → its task is open again: find the active task anew, and `git checkout --no-track -b TARGET {start}` for that one, with `start` of the block of the left-out branch (none → the default branch). Otherwise → `git checkout -b TARGET`, `Ship.base: prior_open_pr` |
+| `HEAD_BRANCH` is the branch of a task that was skipped, in this run or by its ledger block | `git checkout --no-track -b TARGET {start}`, with `start` of its ledger block |
+| `HEAD_BRANCH` is the branch of another task of the same slice | No AskQuestion. Its PR is merged → `git fetch`, then `git checkout --no-track -b TARGET origin/{base}`, with the base it was merged into (gone, or merged itself → the default branch). Its PR was closed without a merge → ask as in [slice-pipeline.md](slice-pipeline.md) § Cursor algorithm; **leave it out** → its task is open again: find the active task anew, and `git checkout --no-track -b TARGET {start}` for that one, with `start` of the block of the left-out branch (none → the default branch). Otherwise → `git checkout -b TARGET` |
 | Any other branch | AskQuestion per **Probe** above |
 
 Whether a PR is merged: ask the forge through `skills/s-ci/SKILL.md`. After a squash merge git alone does not show it.
 
 Then [slice-pipeline.md](slice-pipeline.md) § Branch and plan. The new branch does not start at the old HEAD → [run-ledger.md](run-ledger.md) § Travelling.
 
-Ship block: `branch` = settled HEAD, `base` = `default` unless the table says otherwise.
+Ship block: `branch` = settled HEAD. `base` = `default` when `TARGET` was made from the default branch, else `prior_open_pr`: [ship.md](ship.md) looks for that PR, and takes the default branch when there is none.
 
 ## Non-goals
 
