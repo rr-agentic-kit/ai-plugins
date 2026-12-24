@@ -60,7 +60,7 @@ AskQuestion options (Delivery channels: text fallback OK) — **skip entirely** 
 ## Done-when
 
 - HEAD is settled per table/probe **and** either matches `TARGET` or engineer explicitly chose **Stay** (manual / non-chain only).
-- Then [slice-pipeline.md](slice-pipeline.md) § Branch and plan, and after it write the plan sidecar ([plan-schema.md](plan-schema.md)). After auto tip-chain, default `Ship.base` per [plan-schema.md](plan-schema.md).
+- Then [slice-pipeline.md](slice-pipeline.md) § Branch and plan, and after it write the plan sidecar ([plan-schema.md](plan-schema.md)). Default `Ship.base` per [plan-schema.md](plan-schema.md).
 
 ## Task-run branch
 
@@ -82,7 +82,7 @@ Whether a PR is merged: ask the forge through `skills/s-ci/SKILL.md`. After a sq
 
 Then [slice-pipeline.md](slice-pipeline.md) § Branch and plan. The new branch does not start at the old HEAD → [run-ledger.md](run-ledger.md) § Travelling.
 
-Ship block: `branch` = settled HEAD. `base` = `default` when `TARGET` was made from the default branch, else `prior_open_pr`: [ship.md](ship.md) looks for that PR, and takes the default branch when there is none.
+Ship block: `branch` = settled HEAD. `base` per [plan-schema.md](plan-schema.md).
 
 ## Non-goals
 
