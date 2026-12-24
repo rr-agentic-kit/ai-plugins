@@ -704,15 +704,25 @@ def test_minted_task_passes_before_the_slice_is_prepared(plan: Plan):
     assert {task for task, _ in issues} == {None}
 
 
+def _section(path: Path, heading: str) -> str:
+    """Text of a second-level section, up to the next one."""
+    text = path.read_text("utf-8")
+    return text.partition(f"\n## {heading}\n")[2].partition("\n## ")[0]
+
+
+def _first_cells(table: str) -> str:
+    return " ".join(re.findall(r"^\| ([^|]*) \|", table, re.M))
+
+
 def test_every_action_of_the_planner_is_resolved():
-    skill = PLANNER_SKILL.read_text("utf-8")
-    actions = skill.partition("\n## Actions\n")[2].partition("\n## ")[0]
-    cells = re.findall(r"^\| (`--.*?) \|", actions, re.M)
-    flags = set(re.findall(r"`(--[a-z]+)`", " ".join(cells)))
-    assert {"--intake", "--prepare", "--feature", "--adhoc"} <= flags
-    assert {"--protect", "--replan"} <= flags
-    resolution = PLANNER_INPUT.read_text("utf-8")
-    assert {flag for flag in flags if f"`{flag}`" not in resolution} == set()
+    """SKILL.md, the signals and the payload know the same actions."""
+    flag = re.compile(r"`--([a-z]+)`")
+    actions = set(flag.findall(_first_cells(_section(PLANNER_SKILL, "Actions"))))
+    signals = _section(PLANNER_INPUT, "Action").partition("\n| Selector |")[0]
+    [values] = re.findall(r"^action: (.*)", _section(PLANNER_INPUT, "Payload"), re.M)
+    assert set(flag.findall(_first_cells(signals))) == actions
+    assert set(values.split(" | ")) == {"default", *actions}
+    assert {"intake", "prepare", "feature", "adhoc", "protect", "replan"} <= actions
 
 
 def test_ui_task_without_the_new_sections(plan: Plan):
@@ -991,6 +1001,13 @@ def test_task_with_a_step_plan_is_started(plan: Plan):
     _open_decision(plan)
     plan.set_field(2, "status", "detailed\nstep_plan_done: true")
     assert plan.check() == CLEAN
+
+
+def test_task_whose_step_flags_are_false_is_not_started(plan: Plan):
+    """A task as the template and mint.md write it stays under the check."""
+    _open_decision(plan)
+    plan.set_field(2, "status", "detailed\nstep_index: 0\nstep_plan_done: false")
+    assert _issues(plan.check()) == [(2, "decision_open_before_due")]
 
 
 def test_row_that_is_done_is_started(plan: Plan):
