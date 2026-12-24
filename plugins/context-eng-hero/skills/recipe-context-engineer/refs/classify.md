@@ -1,21 +1,6 @@
 # Classify (artifact types)
 
-Pick the **narrowest** type. Load at orchestration step 2 and action classify steps.
-
-## Types
-
-| Type | When |
-|------|------|
-| **Skill** | Reusable procedure or policy; single SKILL.md, no sibling `refs/` pack |
-| **Skill+Ref** | Base SKILL.md + `refs/` (or `references/`) loaded per progressive disclosure—variant or deep-dive refs |
-| **Ref file** | Skill-private `refs/*.md` (or `references/*.md`) — not an entry point; loaded because parent SKILL / action Ref index names it |
-| **Command** | Named slash entry with fixed input/output contract |
-| **Agent** | Isolated-role Task executor with Role / Tools and boundaries / Stop / Inputs / Outputs (`agents/` or `agents/<group>/`) |
-| **Inline executor** | Parent-only Task executor under `refs/executors/<role>.md` — agent body shape, no discovery frontmatter; spawned via `generalPurpose` + Caller Load |
-| **Rule** | Always-on or glob-scoped constraint |
-| **Workflow** | Multi-step orchestration with delegation and per-step outputs |
-
-Do not merge types. A folder with SKILL.md + `refs/` is **Skill+Ref**, not plain **Skill**.
+Detection hints and routing for the types in SKILL **Artifact types**. Load at orchestration step 2 and action classify steps.
 
 ## Detection hints
 
@@ -30,6 +15,8 @@ Do not merge types. A folder with SKILL.md + `refs/` is **Skill+Ref**, not plain
 | `.cursor/rules/*.mdc` or `rules/` | Rule |
 | `*workflow*.md` with Steps + Delegation | Workflow |
 
+Never name a ref file `skill.md` (any casing): on case-insensitive filesystems Claude Code treats it as a nested skill entry point and install fails without YAML frontmatter.
+
 Templates: `templates/skill.template.md` (Skill or Skill+Ref), `templates/ref-file.template.md`, `templates/executor.template.md` (inline executor), `templates/task-prompt.template.md` (orchestrator parent spawning Tasks), plus other type-specific templates in `templates/`.
 
 ## Routing (fix vs redesign)
@@ -41,6 +28,7 @@ Templates: `templates/skill.template.md` (Skill or Skill+Ref), `templates/ref-fi
 | Audit verdict FAIL | **fix** + audit report |
 | Test probe FAIL, same contract | **fix** + test report |
 | User: `--improve` / `--optimize` / improve this `<path>` (`--optimize` ≡ `--improve`) | **improve** (declared path required) |
+| User: what can be removed / wastes tokens in `<path>` | **audit-redesign** (report only) or **improve** (remove); proofs in `improvement-patterns.md` **Token waste** |
 | Live run miss (patch or friction) on existing skill | **learn** → then **fix** or **redesign** from handover |
 | Learn handover (approved topics preserve outcome) | **fix** + user-project `LEARN-HANDOVER.*` → **plugin source** |
 | Learn handover (any topic changes outcome/audience/capabilities) | **redesign** + user-project `LEARN-HANDOVER.*` → **plugin source** |

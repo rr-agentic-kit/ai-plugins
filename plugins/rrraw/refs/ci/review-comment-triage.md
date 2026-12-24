@@ -26,7 +26,7 @@ Derive a one-line **task boundary** from PR/MR title, summary (above `---`), and
 | **1b Scope** (only if `REAL`) | Belongs in *this* PR/MR? | `IN_SCOPE` / `OUT_OF_SCOPE` / `FOLLOW_UP` |
 | **2 Solution** (only if `IN_SCOPE`) | Is the fix (or best fix) correct? | `APPLY_AS_PROPOSED` / `BETTER_ALTERNATIVE` / `DECLINE` / `ASK_USER` |
 
-Evidence: read anchored code + mitigations; check callers in **PR/MR-changed files**; treat proposed fixes as hypotheses.
+Evidence: read anchored code + mitigations; check callers with **s-git** `change_context.py callers --symbol <path::name>` (contract + install-confirm gate: `skills/s-git/refs/change-context.md`) — read each caller in the PR/MR-changed files, and treat `outside_files` callers as blast radius the comment may be pointing at; treat proposed fixes as hypotheses.
 
 | Confidence | Validity | Solution |
 |------------|----------|----------|

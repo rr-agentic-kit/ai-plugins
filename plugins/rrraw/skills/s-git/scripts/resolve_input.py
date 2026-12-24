@@ -77,9 +77,7 @@ _NL_PUSH = frozenset({"push", "pushes", "pushing"})
 _NL_GLUE = frozenset({"and", "then", "&", "+"})
 
 
-def _apply_nl_commit_push(
-    effective: dict[str, bool], unknown: list[str]
-) -> list[str]:
+def _apply_nl_commit_push(effective: dict[str, bool], unknown: list[str]) -> list[str]:
     """Map bare NL commit/push words into effective poles; return remaining unknown.
 
     Consumes glue words (`and` / `then` / `&` / `+`) only when they sit between
@@ -116,6 +114,58 @@ def _apply_nl_commit_push(
     return remaining
 
 
+# flag -> (task family, task); the family set drives CONFLICTING_FLAGS.
+_TASK_FLAGS: dict[str, tuple[str, str]] = {
+    "--auto-merge": ("merge", "merge"),
+    "--merge-auto": ("merge", "merge"),
+    "--merge": ("merge", "merge"),
+    "--fix-conflicts": ("conflict", "conflict"),
+    "--clean": ("clean-branches", "clean-branches"),
+    "--update": ("update-branches", "update-branches"),
+    "--bump": ("update-branches", "update-branches"),
+    "--update-branches": ("update-branches", "update-branches"),
+    "--bump-branches": ("update-branches", "update-branches"),
+}
+
+# flag -> effective poles it sets. --push implies commit (shared composition).
+_EFFECTIVE_FLAGS: dict[str, dict[str, bool]] = {
+    "--auto-merge": {"auto": True},
+    "--merge-auto": {"auto": True},
+    "--commit-new-branch": {"commit": True, "new_branch": True},
+    "--new-branch": {"new_branch": True},
+    "--auto": {"auto": True},
+    "--manual": {"auto": False},
+    "--commit": {"commit": True},
+    "--push": {"push": True, "commit": True},
+    "--fix": {"fix": True},
+    "--no-fix": {"fix": False},
+    "--skip-hooks": {"skip_hooks": True},
+    "--dry-run": {"dry_run": True},
+}
+
+
+def _collect_unknown_flag(flags: list[str], i: int, unknown: list[str]) -> int:
+    """Keep an unknown flag (and its bare value) for NL fallback; return new index."""
+    tok = flags[i]
+    unknown.append(tok)
+    # Bare value after flag (not --flag=value): consume as unknown too.
+    if "=" not in tok and i + 1 < len(flags) and not flags[i + 1].startswith("-"):
+        unknown.append(flags[i + 1])
+        i += 1
+    return i
+
+
+def _derive_stop(
+    hit_families: set[str], effective: dict[str, bool]
+) -> tuple[str | None, bool]:
+    """Return (stop, clear_task)."""
+    if len(hit_families) > 1:
+        return "CONFLICTING_FLAGS", True
+    if effective["new_branch"] and not effective["commit"]:
+        return "new_branch_requires_commit", False
+    return None, False
+
+
 def parse_tokens(flags: list[str]) -> dict[str, object]:
     """Parse skill argv into effective poles, task, target, and stop."""
     effective = dict(DEFAULTS)
@@ -127,83 +177,31 @@ def parse_tokens(flags: list[str]) -> dict[str, object]:
 
     while i < len(flags):
         tok = flags[i]
-        if tok in {"--auto-merge", "--merge-auto"}:
-            hit_families.add("merge")
-            task = "merge"
-            effective["auto"] = True
-        elif tok == "--merge":
-            hit_families.add("merge")
-            task = "merge"
-        elif tok == "--fix-conflicts":
-            hit_families.add("conflict")
-            task = "conflict"
-        elif tok == "--clean":
-            hit_families.add("clean-branches")
-            task = "clean-branches"
-        elif tok in {
-            "--update",
-            "--bump",
-            "--update-branches",
-            "--bump-branches",
-        }:
-            hit_families.add("update-branches")
-            task = "update-branches"
-        elif tok == "--commit-new-branch":
-            effective["commit"] = True
-            effective["new_branch"] = True
-        elif tok == "--new-branch":
-            effective["new_branch"] = True
-        elif tok == "--auto":
-            effective["auto"] = True
-        elif tok == "--manual":
-            effective["auto"] = False
-        elif tok == "--commit":
-            effective["commit"] = True
-        elif tok == "--push":
-            effective["push"] = True
-            # Shared composition: --push implies commit when work may remain.
-            effective["commit"] = True
-        elif tok == "--fix":
-            effective["fix"] = True
-        elif tok == "--no-fix":
-            effective["fix"] = False
-        elif tok == "--skip-hooks":
-            effective["skip_hooks"] = True
-        elif tok == "--dry-run":
-            effective["dry_run"] = True
+        if tok in _TASK_FLAGS:
+            family, task = _TASK_FLAGS[tok]
+            hit_families.add(family)
+        if tok in _EFFECTIVE_FLAGS:
+            effective.update(_EFFECTIVE_FLAGS[tok])
+        elif tok in _TASK_FLAGS:
+            pass
         elif tok == "--target":
-            value, i = _consume_value(flags, i, tok)
-            target = value
+            target, i = _consume_value(flags, i, tok)
         elif tok == "--max-epochs":
             _, i = _consume_value(flags, i, tok)
         elif tok.startswith("-"):
-            # Unknown flag — keep for NL fallback; do not invent task.
-            unknown.append(tok)
-            # Bare value after flag (not --flag=value): consume as unknown too.
-            if (
-                "=" not in tok
-                and i + 1 < len(flags)
-                and not flags[i + 1].startswith("-")
-            ):
-                unknown.append(flags[i + 1])
-                i += 1
+            i = _collect_unknown_flag(flags, i, unknown)
+        elif task == "merge" and target is None:
+            # Bare token: branch name when merge intent already set.
+            target = tok
         else:
-            # Bare token: NL / branch name when merge intent already set.
-            if task == "merge" and target is None:
-                target = tok
-            else:
-                unknown.append(tok)
+            unknown.append(tok)
         i += 1
 
     unknown = _apply_nl_commit_push(effective, unknown)
 
-    stop: str | None = None
-    if len(hit_families) > 1:
-        stop = "CONFLICTING_FLAGS"
+    stop, clear_task = _derive_stop(hit_families, effective)
+    if clear_task:
         task = None
-    elif effective["new_branch"] and not effective["commit"] and stop is None:
-        stop = "new_branch_requires_commit"
-
     if task is None and stop is None:
         task = "other"
 
@@ -224,6 +222,19 @@ def _conflict_paths(repo: Path) -> list[str]:
     return [line for line in result.stdout.splitlines() if line.strip()]
 
 
+def _resolve_repo_root(repo: Path | None) -> tuple[str | None, str | None]:
+    """Return (repo_root, error_message)."""
+    if repo is not None:
+        top = _run_git(repo, "rev-parse", "--show-toplevel")
+        if top.returncode != 0:
+            return None, f"not a git repository: {repo}"
+        return top.stdout.strip() or str(repo.resolve()), None
+    cwd_top = _run_git(Path.cwd(), "rev-parse", "--show-toplevel")
+    if cwd_top.returncode == 0 and cwd_top.stdout.strip():
+        return cwd_top.stdout.strip(), None
+    return None, None
+
+
 def resolve_envelope(
     flags: list[str],
     repo: Path | None,
@@ -236,16 +247,9 @@ def resolve_envelope(
     except ValueError as exc:
         return None, "bad_args", str(exc)
 
-    repo_root: str | None = None
-    if repo is not None:
-        top = _run_git(repo, "rev-parse", "--show-toplevel")
-        if top.returncode != 0:
-            return None, "not_repo", f"not a git repository: {repo}"
-        repo_root = top.stdout.strip() or str(repo.resolve())
-    else:
-        cwd_top = _run_git(Path.cwd(), "rev-parse", "--show-toplevel")
-        if cwd_top.returncode == 0 and cwd_top.stdout.strip():
-            repo_root = cwd_top.stdout.strip()
+    repo_root, repo_error = _resolve_repo_root(repo)
+    if repo_error is not None:
+        return None, "not_repo", repo_error
 
     stop = parsed["stop"]
     if (

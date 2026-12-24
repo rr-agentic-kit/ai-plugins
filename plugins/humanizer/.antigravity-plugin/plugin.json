@@ -1,0 +1,25 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "humanizer",
+  "displayName": "Humanizer",
+  "version": "0.3.0-rc-17",
+  "description": "Draft or rewrite human-read prose without AI tells.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Rewrite this draft so it reads naturally without AI clichés",
+    "Polish this README or announcement into direct human-read prose",
+    "Audit this document for AI writing tells and tighten the phrasing"
+  ],
+  "author": {
+    "name": "github.com/rubenlr"
+  },
+  "homepage": "https://github.com/rr-agentic-kit/ai-plugins",
+  "repository": "https://github.com/rr-agentic-kit/ai-plugins",
+  "license": "Unlicense",
+  "keywords": [
+    "writing",
+    "docs",
+    "prose",
+    "readability"
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "status": "ok",
+  "summary": "Architecture: 10 communities, 2 community pairs, 2 warning(s)",
+  "communities": [
+    {
+      "id": 40,
+      "name": "unit-missing",
+      "size": 3073,
+      "cohesion": 0.263,
+      "dominant_language": "python"
+    },
+    {
+      "id": 38,
+      "name": "scripts-check",
+      "size": 2270,
+      "cohesion": 0.2768,
+      "dominant_language": "python"
+    },
+    {
+      "id": 39,
+      "name": "cursor-parse",
+      "size": 395,
+      "cohesion": 0.4129,
+      "dominant_language": "json"
+    },
+    {
+      "id": 35,
+      "name": "workflows",
+      "size": 271,
+      "cohesion": 0.9705,
+      "dominant_language": "yaml"
+    },
+    {
+      "id": 36,
+      "name": "0-177-1",
+      "size": 104,
+      "cohesion": 0.9808,
+      "dominant_language": "yaml"
+    },
+    {
+      "id": 37,
+      "name": "repo",
+      "size": 29,
+      "cohesion": 0.9706,
+      "dominant_language": "yaml"
+    },
+    {
+      "id": 31,
+      "name": "plugins",
+      "size": 14,
+      "cohesion": 0.9286,
+      "dominant_language": "json"
+    },
+    {
+      "id": 32,
+      "name": "claude-plugin",
+      "size": 14,
+      "cohesion": 0.9286,
+      "dominant_language": "json"
+    },
+    {
+      "id": 33,
+      "name": "cursor-plugin",
+      "size": 14,
+      "cohesion": 0.9286,
+      "dominant_language": "json"
+    },
+    {
+      "id": 34,
+      "name": "cursor",
+      "size": 7,
+      "cohesion": 0.8571,
+      "dominant_language": "json"
+    }
+  ],
+  "cross_community_edges": [
+    {
+      "source_community": "scripts-check",
+      "target_community": "unit-missing",
+      "edge_count": 836,
+      "top_kinds": [
+        "CALLS"
+      ]
+    },
+    {
+      "source_community": "cursor-parse",
+      "target_community": "unit-missing",
+      "edge_count": 25,
+      "top_kinds": [
+        "CALLS"
+      ]
+    }
+  ],
+  "warnings": [
+    "High coupling (836 edges) between 'scripts-check' and 'unit-missing'",
+    "High coupling (25 edges) between 'cursor-parse' and 'unit-missing'"
+  ],
+  "cross_community_edges_total": 2,
+  "truncated": false,
+  "_hints": {
+    "next_steps": [
+      {
+        "tool": "list_communities_tool",
+        "suggestion": "Drill into individual communities"
+      },
+      {
+        "tool": "detect_changes_tool",
+        "suggestion": "See how recent changes affect the architecture"
+      },
+      {
+        "tool": "list_flows_tool",
+        "suggestion": "Explore execution flows"
+      }
+    ],
+    "related": [],
+    "warnings": [
+      "High coupling (836 edges) between 'scripts-check' and 'unit-missing'",
+      "High coupling (25 edges) between 'cursor-parse' and 'unit-missing'"
+    ]
+  },
+  "context_savings": {
+    "estimated": true,
+    "saved_tokens": 309411,
+    "saved_percent": 100
+  }
+}

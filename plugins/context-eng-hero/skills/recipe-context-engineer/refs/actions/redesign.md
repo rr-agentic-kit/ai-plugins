@@ -12,7 +12,7 @@ Change what the artifact **does**: outcome, audience, capabilities, or contracts
 | `redesign-intake.md` | `redesign-1-clarify` |
 | `design/design-core.md` | `redesign-2-plan` |
 | `frontmatter-schemas.md` | `redesign-2-plan`, `redesign-3-apply` |
-| `design/skill.md` | `redesign-3-apply` (skills) |
+| `design/skill-design.md` | `redesign-3-apply` (skills) |
 | `design/command.md` | `redesign-3-apply` (commands) |
 | `design/agent.md` | `redesign-3-apply` (agents) |
 | `design/inline-executor.md` | `redesign-2-plan`, `redesign-3-apply` (`refs/executors/*.md` or orchestrator gaining Task spawn) |
@@ -47,17 +47,17 @@ Change what the artifact **does**: outcome, audience, capabilities, or contracts
 ### Step 3: `redesign-3-apply`
 
 - **Outcome:** Redesigned draft applied; authored as if a competent opportunity assessor would rank **0** absorb rows.
-- **Done when:** All planned edits applied in memory or working copy; harvest new/changed jargon into `ACRONYMS.md` + `GLOSSARY.md` per `lexicon-spec.md` (ensure both exist at resolved path); draft leaves no ranked-eligible opportunity; if Procedure/Orchestration/close gains or keeps AskQuestion/enumerable gates, wire **Delivery channels** (or one-line N/A if Minimal clarify and no forks)—same contract as create draft. When absorbing **SCRIPTABLE** report/scaffold waste, apply `helper-cli.md` **Lean emit + schema + render**.
+- **Done when:** All planned edits written to the target paths; harvest new/changed jargon into `ACRONYMS.md` + `GLOSSARY.md` per `lexicon-spec.md` (ensure both exist at resolved path); draft leaves no ranked-eligible opportunity; if Procedure/Orchestration/close gains or keeps AskQuestion/enumerable gates, wire **Delivery channels** (or one-line N/A if Minimal clarify and no forks)—same contract as create draft. When absorbing **SCRIPTABLE** report/scaffold waste, apply `helper-cli.md` **Lean emit + schema + render**.
 
 ### Step 4: `redesign-4-gates`
 
-- **Outcome:** Shared write gates passed or write blocked.
-- **Done when:** All four gates in `refs/actions/shared-write-gates.md` completed in order (reflect → pre-ship → Write → post-write static).
+- **Outcome:** Shared write gates PASS on the written paths, or a named FAIL is reported.
+- **Done when:** All gates in `refs/actions/shared-write-gates.md` completed in order.
 
 ### Step 5: `redesign-5-close`
 
 - **Outcome:** User routed; re-audit recommended when write succeeded.
-- **Done when:** **post-redesign-routing** or **Next Up** per `close-contract.md`; if file written, note verb-only follow-up: re-audit same path. In **`auto` mode** (`--auto` or `--learn --auto` / `--auto-learn` chain): skip **post-redesign-routing** → **Next Up** only.
+- **Done when:** **post-redesign-routing** or **Next Up** per `close-contract.md`; if file written, note verb-only follow-up: re-audit same path. Under effective `auto`: skipped per `auto-policy.md` → **Next Up**.
 
 ## Nested under improve
 
@@ -66,10 +66,10 @@ When parent `improve` injects path + delta brief from Ranked Absorb `redesign` o
 1. Treat `redesign-1-clarify` / `redesign-intake.md` done-when as satisfied — skip **all** redesign-intake AskQuestions (not only Missing delta); record breaking-change assumption once from opportunity Impact/Summary (default: partial / document in plan). Skip redesign banner and `redesign-5-close`.
 2. **Load only:** this file’s Steps 2–3 (`redesign-2-plan`, `redesign-3-apply`); type design/frontmatter/readme/lexicon/chat-orchestration refs only if a planned edit touches that surface.
 3. **Do not** TodoWrite `redesign-*` step ids — parent owns `improve-1…6` only.
-4. **Gates:** Merge with any fix draft; parent runs `shared-write-gates.md` once on the combined set — do not run `redesign-4-gates` yourself.
+4. **Gates:** Edit the target paths directly; the parent runs `shared-write-gates.md` once on all written paths — do not run `redesign-4-gates` yourself.
 
 Standalone redesign uses the full Ref index and Steps 1–5 above.
 
 ## Stop
 
-Quality bar unchanged—reflection (incl. opportunity-clean) + pre-ship + Write + post-write static required. Do not claim parity with old audit PASS/FAIL lists. **Anti-cheat:** do not spawn `improve`, `audit-redesign`, or opportunity Tasks as a draft substitute.
+Quality bar unchanged—Write, then static + reflection (incl. opportunity-clean) + pre-ship required. Do not claim parity with old audit PASS/FAIL lists.

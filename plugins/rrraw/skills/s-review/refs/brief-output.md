@@ -13,11 +13,13 @@
 ```markdown
 # Review brief
 SOURCE STATUS: pr=<resolved|absent|unavailable> issue=<resolved|not linked|unavailable|not relevant> wiki=<resolved|not linked|unavailable|not relevant>
+BASE: <base_ref> source=<source>   # omit when no local base was resolved
 GOAL: <one bounded statement or "unresolved">
 
 ## Acceptance and regression signals
 ## Usage / activation / delivery contract
 ## Architecture and boundaries
+## Blast radius
 ## Related projects, PRs, and contracts
 ## Open questions
 ## Out of scope
@@ -31,5 +33,6 @@ GOAL: <one bounded statement or "unresolved">
 ## Rules
 
 - No CP/AR/test findings — context only.
+- **Blast radius** (from `CHANGE_CONTEXT_PATH`, `scope: MR` only): `RISK: <risk>`; top impacted out-of-diff files (≤ 15, production first); `removed_symbols`; `test_gaps` names; `truncated: yes` when the view was capped. Leads for lanes to verify, not findings. `scope: all` → `n/a (scope all)`.
 - Cite URLs or repo paths in **Sources**.
 - Conflicting PR vs issue acceptance → note both.

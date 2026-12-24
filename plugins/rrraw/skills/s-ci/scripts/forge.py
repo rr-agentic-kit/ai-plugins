@@ -50,11 +50,15 @@ def parse_remote_url(url: str) -> Remote:
     path = (parsed.path or "").lstrip("/")
     gh = _GITHUB.search(normalized) or _GITHUB.search(https_like)
     if (_host_is(host, "github.com") or gh) and gh:
-        return Remote("github", host or "github.com", gh.group("owner"), gh.group("repo"))
+        return Remote(
+            "github", host or "github.com", gh.group("owner"), gh.group("repo")
+        )
     gl = _GITLAB.search(normalized) or _GITLAB.search(https_like)
     if "gitlab" in host or gl:
         if gl:
-            return Remote("gitlab", host or "gitlab.com", gl.group("owner"), gl.group("repo"))
+            return Remote(
+                "gitlab", host or "gitlab.com", gl.group("owner"), gl.group("repo")
+            )
         parts = path.removesuffix(".git").split("/")
         if len(parts) >= 2:
             return Remote("gitlab", host, "/".join(parts[:-1]), parts[-1])

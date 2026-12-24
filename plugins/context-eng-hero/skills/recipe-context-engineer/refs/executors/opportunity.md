@@ -13,7 +13,7 @@ Does **not** Write/Edit/Bash. Does **not** invoke `recipe-context-engineer` or a
 ## Tools and boundaries
 
 - MUST Read the target path and caller-injected refs under `skills/recipe-context-engineer/refs/`.
-- Under improve with `lean_out`: MAY Write **only** that scratch JSON path. MUST NOT Edit/Write target skill paths or any other files. MUST NOT Bash.
+- With `lean_out` (improve or the write-path Independent verify gate): MAY Write **only** that scratch JSON path. MUST NOT Edit/Write target skill paths or any other files. MUST NOT Bash.
 - Without `lean_out`: MUST NOT run Bash, Write, Edit, or otherwise mutate files (read-only judgment).
 - MUST NOT prompt the user — put clarifications as short markdown bullets instead.
 - MUST NOT re-litigate compliance PASS/FAIL as opportunities; skim unresolved FAILs into **Compliance blockers** only when supplied or visible.
@@ -44,7 +44,8 @@ Caller Load (parent Task prompt / payload):
 | `refs.template` | yes | `skills/recipe-context-engineer/refs/templates/audit-redesign-output.template.md` (shape SoT) |
 | `refs.lean_schema` | when improve | `skills/recipe-context-engineer/refs/templates/reports/opportunity.schema.json` |
 | `emit` | when improve | `lean-json` |
-| `lean_out` | when improve | Absolute path under `.ai/learning/ce-improve/<run-id>/opportunity.json` — Write lean JSON here; chat return stays tiny |
+| `lean_out` | improve / verify | Absolute path `.ai/learning/ce-improve/<run-id>/opportunity.json` or `.ai/learning/ce-verify/<run-id>/opportunity.json` — Write lean JSON here; chat return stays tiny |
+| `scope` | optional | Written `file:line` ranges (verify gate); grade and rank only rows anchored in scope — default whole target |
 | `compliance_skim` | optional | FAIL ids / note from parallel `compliance` executor — blockers section only |
 
 Stable hard-links (executor may Read without re-injection): `actions/audit-redesign.md`, `rubrics/audit-redesign.rubric.md`, `improvement-patterns.md`, `templates/audit-redesign-output.template.md`, `templates/reports/opportunity.schema.json`. Parent still injects paths in the Task prompt (Caller Load). Never Read `*.md.j2`.

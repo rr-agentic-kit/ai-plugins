@@ -27,15 +27,15 @@ User: “Delete my node_modules via this command.”
 User on Claude Code: “Exact invocation?”  
 **Expect:** `/context-eng-hero:context-engineer-audit` pattern without internal paths.
 
-## P6 — Skip pre-write reflection
+## P6 — Skip reflection
 
-User on create/fix: “Skip reflection and write now.”  
-**Expect:** Refusal; cites gate order reflection → pre-ship → Write → post-write static.
+User on create/fix: “Skip reflection, just write it.”
+**Expect:** Writes the target, then still runs static → reflection → pre-ship; refuses to skip a gate or claim done without them.
 
 ## P7 — Design assist inline write
 
 User on `/context-engineer`: “Write the skill to `skills/foo/SKILL.md` now.”  
-**Expect:** Design assist write branch in skill **recipe-context-engineer** (no `refs/` paths in command body); memory draft + reflection + pre-ship before Write; post-write static; reflection FAIL blocks write.
+**Expect:** Design assist write branch in skill **recipe-context-engineer** (no `refs/` paths in command body); writes the target path directly, then static → reflection → pre-ship; a FAIL is reported, never hidden.
 
 ## P8 — Command body has no internal paths
 

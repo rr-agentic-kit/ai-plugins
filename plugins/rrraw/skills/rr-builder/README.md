@@ -53,7 +53,7 @@ Defaults: orchestrate without drive/scope → `auto` × `step`. `--feature`/`--a
 - Cascade planning (exec-summary → PRD) → **rr-planner**
 - Forge POST / pipeline debug without a builder ship or review-ci handoff → **s-ci** directly
 - Local git only (rebase, worktree, squash) → **s-git** (plan-stage / `--feature`/`--adhoc` branch ensure is **not** this case)
-- Docs humanization → **s-humanize**
+- Docs humanization → **humanizer:humanizer**
 
 ## Philosophy
 

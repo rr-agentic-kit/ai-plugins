@@ -9,14 +9,14 @@ Default create/design/extract/redesign path: **draft already meets the craft bar
 | Signal | Authoring default |
 |--------|-------------------|
 | Greenfield **create** / **design** / **extract** / **redesign** | Draft satisfies type rubric **and** leaves **0** ranked-eligible opportunities (`impact` high\|medium with improve’s confidence filter: `observed`, or `high`+`hypothesized`). Author against `improvement-patterns.md` during draft. |
-| **Fix** (same outcome) | Address FAIL list **and** clear remaining ranked-eligible opportunities on the **whole target**; if clearing requires outcome/audience/capability change → **fix-vs-redesign**. |
-| Failed **test** probe, audit FAIL, or user-reported miss | Scope the **change set** to what that FAIL requires—do not invent unrelated capabilities—but still leave the artifact opportunity-clean before Write to final paths. |
+| **Fix** (same outcome) | Address FAIL list **and** clear ranked-eligible opportunities in the touched sections; if clearing requires outcome/audience/capability change → **fix-vs-redesign**. |
+| Failed **test** probe, audit FAIL, or user-reported miss | Scope the **change set** to what that FAIL requires—do not invent unrelated capabilities—but still leave the artifact opportunity-clean before claiming done. |
 | **Extract** notes or chat transcript | Template-shaped draft + provenance; gaps = open questions—not invented policy; still author-to-bar on filled sections. |
 | “Research how others do it” / web browse | **Optional** local sibling pattern match only—not a mandatory phase before draft |
 
 **Success:** After a CE write/fix under author-to-bar, **on-disk files** should survive a subsequent `--improve` as diagnosis-only with **empty apply lists** (compliance FAILs ∪ Ranked Absorb `fix`/`redesign` at high\|medium). That improve-clean-on-disk result is the instruction-quality proof—not ceremony completion. Deferred / `impact: low` stay non-blocking. `--improve` still exists because judgment can miss, humans write outside CE, and later edits may land without this skill—not as the expected post-create thicken loop.
 
-**Anti-cheat:** Do **not** spawn `improve`, `audit-redesign`, or opportunity Tasks as part of create/design/fix/redesign/extract drafting. Primary mechanism = draft while loading design refs + `improvement-patterns.md`. Verification = **inline** opportunity-clean in pre-write reflection (same dimension ids + same ranked filter as improve apply policy)—judgment only, not a second improve pipeline.
+Draft while loading design refs + `improvement-patterns.md`; reflection checks opportunity-clean (anti-cheat: SKILL **Execution rules**).
 
 **FAIL-scoped ≠ thin draft:** FAIL lists bound what you add/change; they do **not** license leaving craft debt for `--improve`.
 
@@ -77,7 +77,7 @@ Check before authoring. Surface gaps the user did not mention; do not re-ask wha
 - **Stop points** — Each orchestration step has a done-when; no infinite loops
 - **Progressive disclosure** — Body ≤ ~200 lines or refs plan declared; heavy detail in `refs/`; **one hop** from SKILL (no ref→ref chains)
 - **Audience boundary** — Human vs agent vs both explicit; not "everyone"
-- **Invoke mode** — Auto / Slash-or-parent / Background chosen before drafting `description` and flags (`design/skill.md`)
+- **Invoke mode** — Auto / Slash-or-parent / Background chosen before drafting `description` and flags (`design/skill-design.md`)
 - **Scripts folder** — If `scripts/` exists: agent **runs** helpers via shell; do not paste script bodies into SKILL (`refs/helper-cli.md`). **Deterministic fetch/filter/id-keyed write** (agent reinvents the chain or dumps raw API output) → script before prose, even when `scripts/` is absent yet — token cost and stable exits beat another allowlisted one-liner.
 - **README** — Sibling spec with Why/What/When; does not restate Procedure (`refs/readme-spec.md`)
 - **ACRONYMS + GLOSSARY** — Both companions at resolved path; table shape; harvest overloaded plugin-wide senses, not flags/templates (`refs/lexicon-spec.md`)
@@ -159,7 +159,7 @@ Call out before writing (do not silently author past these):
 | Audience = "everyone" or unspecified | Require narrowing before proceeding |
 | No failure mode for agent/workflow | Flag as **critical** gap |
 | Body > 200 lines without refs plan | Flag as **NOISE** risk; propose ref extraction |
-| `user-invocable: false` as sole control on internal skill | Flag **wrong lever** — auto-trigger may still run; see `design/skill.md` |
+| `user-invocable: false` as sole control on internal skill | Flag **wrong lever** — auto-trigger may still run; see `design/skill-design.md` |
 | Skill `description` >160 chars without justification | Flag **discovery bloat** — rewrite to one sentence ≤160 before gates |
 | Self-invoke skill with audit/fix/redesign verbs in `description` | Flag **invoke-fit** — outcome-first; no ambient trigger stuffing |
 | Plugin agent sets `permissionMode` / `hooks` / `mcpServers` | Flag **false security** — ignored when loaded from plugin; remove |

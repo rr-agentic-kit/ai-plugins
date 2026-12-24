@@ -7,7 +7,7 @@ Judgment for **plugin agents** (`plugins/<plugin>/agents/**/*.md`). Shared princ
 | In scope | Out of scope (other owner) |
 |----------|----------------------------|
 | Plugin Task / subagent definitions under `agents/` | `AGENTS.md` / `.agents/{group}.md` → `recipe-static-memory` |
-| Nested `agents/<group>/<name>.md` (`name` = file stem) | Parent chat skill invoke → `design/skill.md` |
+| Nested `agents/<group>/<name>.md` (`name` = file stem) | Parent chat skill invoke → `design/skill-design.md` |
 | Function-style defaults; lighter conversational variant | Slash → skill Action → `design/command.md` |
 | | Cross-artifact multi-step → Workflow |
 | | `agents/<id>/refs/` — **forbidden** |

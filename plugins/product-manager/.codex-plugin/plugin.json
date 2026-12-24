@@ -1,0 +1,10 @@
+{
+  "name": "product-manager",
+  "version": "0.3.0-rc-17",
+  "description": "PM-only Discover (ES→MRD→BRD + business case) and Plan (PRD+, product constitution, product slice brief). No code, stack or architecture.",
+  "license": "Unlicense",
+  "author": {
+    "name": "github.com/rubenlr"
+  },
+  "skills": "./skills/"
+}

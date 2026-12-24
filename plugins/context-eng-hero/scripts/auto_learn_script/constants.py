@@ -20,6 +20,13 @@ BASH_INFO_MIN = 3
 ORPHAN_TTL_DAYS = 7
 
 MESSAGE_CAP = 2_000
+TRUNCATION_RESERVE = 20  # room for the truncation suffix
+MAX_INJECTED_SIGNALS = 5
+SECONDS_PER_DAY = 86_400
+MAX_SESSION_ID_LEN = 128
+BASH_SAMPLE_LEN = 80
+CORRECTION_SNIPPET_LEN = 40
+SOFT_THRASH_MIN_EXPLORE = 3
 
 # Active-session resource caps (CWE-770) — TTL alone does not bound growth.
 MAX_EVENTS = 500
@@ -28,12 +35,13 @@ MAX_USER_TEXT = 4_000
 
 # Protocol tool names (host hook payloads).
 TOOL_READ = "Read"
-SHELL_TOOLS = frozenset({"Bash", "Shell"})
+TOOL_READ_NAMES = frozenset({TOOL_READ, "read_file", "view_file"})
+SHELL_TOOLS = frozenset({"Bash", "Shell", "run_command"})
 
 # Tools treated as exploration (no write) for thrash.
 EXPLORE_TOOLS = frozenset(
     {
-        TOOL_READ,
+        *TOOL_READ_NAMES,
         "Grep",
         "Glob",
         *SHELL_TOOLS,
@@ -41,6 +49,9 @@ EXPLORE_TOOLS = frozenset(
         "find",
         "rg",
         "SemanticSearch",
+        "grep_search",
+        "find_by_name",
+        "list_dir",
     }
 )
 WRITE_TOOLS = frozenset(
@@ -51,6 +62,11 @@ WRITE_TOOLS = frozenset(
         "NotebookEdit",
         "Delete",
         "MultiEdit",
+        "edit_file",
+        "write_file",
+        "write_to_file",
+        "replace_file_content",
+        "multi_replace_file_content",
     }
 )
 # Case-insensitive explore membership (bound once; used in thrash loop).
@@ -81,4 +97,5 @@ SKILL_MD_RE = re.compile(
 CACHE_MARKERS = (
     "/.claude/plugins/cache/",
     "/.cursor/plugins/cache/",
+    "/.gemini/config/plugins/",
 )

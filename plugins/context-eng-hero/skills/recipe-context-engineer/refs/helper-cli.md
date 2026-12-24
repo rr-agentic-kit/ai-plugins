@@ -26,13 +26,9 @@ Anthropic agent-skills guidance: scripts are **executed**, not loaded as docs.
 
 **Not for:** general SDK layers; one-off prose-only guidance with no repeated invent/dump waste. A **single** documented `git`/`gh` one-liner is fine when it is not reinvented every run — when the miss is unfiltered payloads or missing id-keyed writes, add the script instead of more markdown.
 
-### Improve helpers (plugin root)
+### CE's own helpers
 
-| Invoke | Role |
-|--------|------|
-| `python3 scripts/audit_static.py . <rel>` | Static gate |
-| `python3 scripts/render_ce_report.py <kind> --in <json> --out <md>` | Validate lean JSON against `templates/reports/<kind>.schema.json`, Jinja-render markdown; agent must not Write full bodies. Exit **2** = schema/JSON error **or** smashed markdown tables (fix JSON/j2, re-run). |
-| `.ai/learning/ce-improve/<run-id>/touch-list.txt` | After Write-gate Approve — inventory of **written** paths for close narrative only; **never** `git add` |
+Run lines and cwd rules: SKILL **Scripts**. `.ai/learning/ce-improve/<run-id>/touch-list.txt` inventories **written** paths for the close narrative only; never staged.
 
 ## Lean emit + schema + render
 

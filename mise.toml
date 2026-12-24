@@ -1,0 +1,10 @@
+[tools]
+uv = "0.13"
+lefthook = "2.3.2"
+just = "1.59"
+actionlint = "1.7"
+claude-code = "latest"
+cursor-agent = "latest"
+node = "24"
+"npm:@openai/codex" = "latest"
+agy = "latest"

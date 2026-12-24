@@ -99,10 +99,19 @@ Report-only (`outcome: report`) stays single-shot. Fix mode always endless until
 |------|-------|
 | `--scope MR` / `--scope PR` | `scope: MR` |
 | `--scope all` / `--scope full` | `scope: all` |
+| `--base <branch>` | `base: <branch>` (overrides detection) |
+
+`--base` + `--ci` → stop: `incompatible flags: --base and --ci`. `--base` + `scope: all` → stop: `incompatible flags: --base and --scope all`.
 
 **Default:** `scope: MR`.
 
-**MR recipe (report/fix):** `git merge-base HEAD '@{upstream}'`; on failure `origin/main` or `origin/master`; `git diff --name-only "$MERGE_BASE"..HEAD`. Positional paths narrow further.
+**MR recipe (report/fix):** run from the target repo (script path is under the rrraw plugin root); contract: `skills/s-git/refs/change-context.md`:
+
+```bash
+python3 skills/s-git/scripts/change_context.py files --target mr [--base <branch>] [--paths <narrowers…>]
+```
+
+`ALLOWLIST` = `result.files`; `MERGE_BASE` = `result.target.merge_base`. Announce `result.target.base_ref` and `result.target.source`. `ok: false` → stop with `error.message`; do not pick a base by hand.
 
 **`--ci` scope:** Only `--scope MR` or `--scope PR`. Full-repo `--ci` → stop: `ci requires MR scope`. Use **s-ci** preflight for diff refs and `READ_REF`.
 
@@ -114,6 +123,7 @@ outcome: report | fix | ci
 endless: false | true
 max_epochs: 5
 scope: MR | all
+base: null
 paths: []
 ```
 

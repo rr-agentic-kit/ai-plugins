@@ -4,7 +4,7 @@
 
 **Load when:** Every resolve (status-first pick); freeze / `--change` / open-next; compose frontmatter (`track`, `doc_rev`, `pins`); product ship / unlock.
 
-**Package index:** [README.md](README.md) — versioning is Shared under `refs/planning/`; **flow skills only** (Discover, Plan, future Execute). Non-loaders: `s-humanize`, git helpers, `rr-test`. No skill-local `baselines.md` stubs.
+**Package index:** [README.md](README.md) — versioning is Shared under `refs/planning/`; **flow skills only** (Discover, Plan, future Execute). Non-loaders: `humanizer:humanizer`, git helpers, `rr-test`. No skill-local `baselines.md` stubs.
 
 Item identity, spec, PRD `status` / `priority`, and Effort provenance stay in [doc-standards/item-schema.md](doc-standards/item-schema.md). This ref does not change them. Tickets and technical docs stay out — they target `track` + item id.
 
@@ -440,4 +440,4 @@ Removed from validator (never emit): `NEXT_LOCKED`, `CURRENT_NOT_PATCH`. Indepen
 - Validator minting or failing major/minor policy.
 - Host-repo PR CI for planning validation (plugin-runtime only).
 - Auto-unfreeze; bump on compose; silent rediscover.
-- Version procedure in `s-humanize`, git helpers, or `rr-test`.
+- Version procedure in `humanizer:humanizer`, git helpers, or `rr-test`.

@@ -34,6 +34,7 @@ Existing **unresolved PR/MR review threads** on the current branch (triage, impl
 | [refs/artifacts.md](refs/artifacts.md) | Mint run id, paths, lean report emit |
 | [refs/brief-sources.md](refs/brief-sources.md) | Brief discovery |
 | [refs/brief-output.md](refs/brief-output.md) | Brief schema |
+| `skills/s-git/refs/change-context.md` | Steps 3–3b — scope files, blast radius, install-confirm gate |
 | [refs/chunking.md](refs/chunking.md) | Large scope — invoke `scripts/chunk_scope.py` |
 | [refs/severity-triage.md](refs/severity-triage.md) | Challenge step |
 | [refs/fix-routing.md](refs/fix-routing.md) | `--fix` |
@@ -62,7 +63,7 @@ Mint **`runId`** via the stdout→value helper in [refs/artifacts.md](refs/artif
 | `outcome` | Behavior |
 |-----------|----------|
 | `ci` | **Read** `skills/s-ci/SKILL.md` → nested forge skill → run MR/PR preflight; set **`MERGE_BASE`**, **`ALLOWLIST`**, **`READ_REF`**, diff refs; **Write** `REVIEW_DIR/scope-preflight.json` |
-| `report` / `fix` | Local branch: merge-base → `HEAD` file list; workspace **Read** on working tree |
+| `report` / `fix` | `scope: MR`: run the **MR recipe** in [refs/params.md](refs/params.md) (`change_context.py files`) → `ALLOWLIST` + `MERGE_BASE`; announce base and source. Workspace **Read** on working tree |
 
 Empty allowlist → AskQuestion once (path | stop) or stop. Honor Delivery channels above.
 
@@ -76,6 +77,8 @@ Empty allowlist → AskQuestion once (path | stop) or stop. Honor Delivery chann
 ### 3b. brief
 
 Build brief per [refs/brief-sources.md](refs/brief-sources.md) and [refs/brief-output.md](refs/brief-output.md). Optional linked Jira/Confluence misses **must not** block when PR/MR or local docs suffice. Retain **`BRIEF_PATH`** for assess passes.
+
+**Blast radius (required when `scope: MR`):** run `change_context.py review` per `skills/s-git/refs/change-context.md` with `--out REVIEW_DIR/change-context.json` — `--target mr` (report/fix, same `--base`/narrowers as step 3) or `--target range --range "$MERGE_BASE..$READ_REF"` (`ci`). Obey its **install-confirm gate**. Summarize into the brief's **Blast radius** section; retain **`CHANGE_CONTEXT_PATH`**. `scope: all` → skip (no diff).
 
 ### 4. chunk
 
@@ -99,7 +102,7 @@ When **`endless: true`** (always for `--fix`): follow [refs/endless.md](refs/end
 
 #### 6. assess
 
-For each chunk × lane, **`Read`** nested skill and produce assess artifact under `REVIEW_DIR` (see [refs/artifacts.md](refs/artifacts.md)). Forward **`BRIEF_PATH`**; when `outcome: ci`, use **`READ_REF`** via `git show` for context reads.
+For each chunk × lane, **`Read`** nested skill and produce assess artifact under `REVIEW_DIR` (see [refs/artifacts.md](refs/artifacts.md)). Forward **`BRIEF_PATH`** and **`CHANGE_CONTEXT_PATH`** (when set); when `outcome: ci`, use **`READ_REF`** via `git show` for context reads. Impacted out-of-diff files are **read-only context**: a finding still anchors to a diff line (the change that breaks the caller), never to the untouched caller.
 
 When **`test` ∈ lanes:** **Read** [refs/test-lane-assess.md](refs/test-lane-assess.md) and obey its Loads + Hard stop before writing `test-assess*.md`.
 

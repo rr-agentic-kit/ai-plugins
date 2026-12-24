@@ -3,7 +3,7 @@ from __future__ import annotations
 try:
     import yaml as _yaml_impl
 except ImportError:
-    _yaml_impl = None  # type: ignore
+    _yaml_impl = None  # type: ignore[assignment]
 
 yaml = _yaml_impl
 

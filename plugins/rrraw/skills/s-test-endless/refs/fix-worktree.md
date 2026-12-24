@@ -13,6 +13,8 @@
 
 Before merge-back: run **build**, **test** / **test:coverage**, and stack lint/checks via **Shell** with **`cwd`** = **`<worktree_path>`**. Resolve scripts from **`project-detection.md`**.
 
+**Impacted tests (worker DoD):** the in-worktree **test** step runs only tests the change reaches — `python3 <PLUGIN_ROOT>/skills/s-git/scripts/change_context.py tests --target mr --base <base> --repo <worktree_path>` → run `result.impacted_tests` with the stack's targeted form (**`project-detection.md`** § Targeted test run). Full suite instead when `selection_complete` is `false` or the pack touched build/config files. Install-confirm gate: `skills/s-git/refs/change-context.md`. The formal repo-root verify below always runs the **full** suite.
+
 Formal **`test-endless-toolchain`** verify from **repository root** runs **after** all worker **`Task`**s for the iteration — worker Bash is in-worktree DoD only.
 
 ## Parallelism

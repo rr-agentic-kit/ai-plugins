@@ -20,12 +20,6 @@ SCRIPT = REPO_ROOT / "scripts" / "ci_publish_github_release.sh"
 
 GIT_STUB = """#!/bin/sh
 echo "git $*" >> "$STUB_LOG"
-if [ "$1" = "rev-parse" ] && [ "${STUB_TAG_EXISTS:-0}" = "1" ]; then
-  exit 0
-fi
-if [ "$1" = "rev-parse" ]; then
-  exit 1
-fi
 exit 0
 """
 
@@ -164,17 +158,6 @@ def test_missing_release_target_fails(harness):
     assert _gh_release_create(harness.calls()) == []
 
 
-def test_existing_tag_aborts_before_release(harness):
-    result = harness.run(
-        "1.2.3", "release/1.2.0", "main", env_extra={"STUB_TAG_EXISTS": "1"}
-    )
-    assert result.returncode == 1
-    assert "tag already exists: v1.2.3" in result.stderr
-    calls = harness.calls()
-    assert _gh_release_create(calls) == []
-    assert not any(c.startswith("git tag") or c.startswith("git push") for c in calls)
-
-
 def test_existing_github_release_aborts(harness):
     result = harness.run(
         "1.2.3", "release/1.2.0", "main", env_extra={"STUB_GH_VIEW_RC": "0"}
@@ -240,22 +223,18 @@ def test_prerelease_version_passes_prerelease_flag(harness):
 
 
 @needs_modern_bash
-def test_happy_path_git_order(harness):
+def test_happy_path_order(harness):
     result = harness.run("1.2.3", "release/1.2.0", "main")
     assert result.returncode == 0, result.stderr
     calls = harness.calls()
-    expected = [
-        "git pull --ff-only origin release/1.2.0",
-        "git tag v1.2.3",
-        "git push origin v1.2.3",
-    ]
-    positions = [calls.index(c) for c in expected]
-    assert positions == sorted(positions)
+    assert "git pull --ff-only origin release/1.2.0" in calls
+    assert not any(c.startswith("git tag") or c.startswith("git push") for c in calls)
     create_idx = next(
         i for i, c in enumerate(calls) if c.startswith("gh release create")
     )
-    assert create_idx > positions[-1]
+    pull_idx = calls.index("git pull --ff-only origin release/1.2.0")
     build = "uv run python scripts/build_marketplace_zip.py --version 1.2.3"
     assert build in calls
-    assert calls.index(build) > positions[0]
+    assert calls.index(build) > pull_idx
     assert calls.index(build + " --print-prerelease") > calls.index(build)
+    assert create_idx > calls.index(build + " --print-prerelease")

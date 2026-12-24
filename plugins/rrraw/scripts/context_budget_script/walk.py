@@ -54,6 +54,16 @@ def extract_linked_paths(text: str, base: Path) -> list[Path]:
     return out
 
 
+def _include_linked(linked: Path, plan_dir: Path) -> bool:
+    """Keep linked docs under plan_dir, plan markdown, or .md under docs/rr."""
+    if linked.is_relative_to(plan_dir) or is_plan_markdown(linked):
+        return True
+    if linked.suffix.lower() != ".md":
+        return False
+    # Allow sibling constitution shards / explicit relative md under docs/rr
+    return "/docs/rr/" in linked.as_posix().lower()
+
+
 def collect_plan_and_linked(plan_dir: Path) -> list[Path]:
     """Plan markdown plus explicitly linked docs under/near the plan tree."""
     plan_dir = plan_dir.resolve()
@@ -68,19 +78,8 @@ def collect_plan_and_linked(plan_dir: Path) -> list[Path]:
         for linked in extract_linked_paths(text, current):
             if linked in seen:
                 continue
-            # Keep linked docs that live under plan_dir or are plan markdown.
-            try:
-                linked.relative_to(plan_dir)
-                in_tree = True
-            except ValueError:
-                in_tree = is_plan_markdown(linked)
-            if not in_tree and linked.suffix.lower() != ".md":
+            if not _include_linked(linked, plan_dir):
                 continue
-            if not in_tree and not is_plan_markdown(linked):
-                # Allow sibling constitution shards / explicit relative md under docs/rr
-                norm = linked.as_posix().lower()
-                if "/docs/rr/" not in norm:
-                    continue
             seen.add(linked)
             files.append(linked)
             if linked.suffix.lower() == ".md":

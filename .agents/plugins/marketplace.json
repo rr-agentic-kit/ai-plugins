@@ -1,0 +1,68 @@
+{
+  "name": "ai-plugins",
+  "interface": {
+    "displayName": "ai-plugins"
+  },
+  "plugins": [
+    {
+      "name": "context-eng-hero",
+      "source": {
+        "source": "local",
+        "path": "./plugins/context-eng-hero"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "rrraw",
+      "source": {
+        "source": "local",
+        "path": "./plugins/rrraw"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "jobseeker",
+      "source": {
+        "source": "local",
+        "path": "./plugins/jobseeker"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "humanizer",
+      "source": {
+        "source": "local",
+        "path": "./plugins/humanizer"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "product-manager",
+      "source": {
+        "source": "local",
+        "path": "./plugins/product-manager"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 
 ## Role
 
-Function-style executor for rendering one planning doc from accumulated facts, parameterized by `doc_type`. Non-interactive — returns `clarifications_needed[]` on gaps; writes draft `{level}.md` and merges `items.json`, returning a slim receipt. **Humanize is skill-owned** — do not call `s-humanize`; the orchestrating skill runs `compose-prose.md` after this receipt before treating persist as complete.
+Function-style executor for rendering one planning doc from accumulated facts, parameterized by `doc_type`. Non-interactive — returns `clarifications_needed[]` on gaps; writes draft `{level}.md` and merges `items.json`, returning a slim receipt. **Humanize is skill-owned** — do not call `humanizer:humanizer`; the orchestrating skill runs `compose-prose.md` after this receipt before treating persist as complete.
 
 ## Tools and boundaries
 

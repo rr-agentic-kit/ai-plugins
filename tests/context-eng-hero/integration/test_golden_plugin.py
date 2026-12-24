@@ -18,15 +18,14 @@ def test_recipe_static_memory_skill(plugin_root):
     assert all_pass(results), [r for r in results if r["result"] == "FAIL"]
 
 
-# jobseeker recipe-resume-coach: audit_static is run against a sibling plugin.
+# jobseeker resume-expert: audit_static is run against a sibling plugin.
 # Known genuine failures are strict-xfail (skill is out of scope for this pack);
 # remove the marker when the skill is fixed — strict mode then forces the cleanup.
-JOBSEEKER_SKILL = "skills/recipe-resume-coach/SKILL.md"
+JOBSEEKER_SKILL = "skills/resume-expert/SKILL.md"
 JOBSEEKER_KNOWN_FAILS = {
     "static.description.recommended-length": (
         "description length 237 exceeds recommended 160"
     ),
-    "static.paths.no-absolute": "absolute path pattern found in skill",
     "static.sections.required": "missing required section: Procedure",
 }
 

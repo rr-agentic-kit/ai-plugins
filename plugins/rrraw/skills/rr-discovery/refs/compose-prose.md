@@ -16,22 +16,23 @@ compose agent draft (meaning lock)
         ▼
 skill: compose-prose.md
         │
-        ├─ first write  → s-humanize generate
-        └─ re-compose   → s-humanize rewrite
+        ├─ first write  → humanizer:humanizer generate
+        └─ re-compose   → humanizer:humanizer rewrite
         │
         ▼
 claim check → persist .md
 ```
 
 1. **Compose agent emits draft** — facts locked to ledger / `items.json` / level notes. Agent returns slim receipt; it does **not** call humanize.
-2. **Skill loads** `skills/s-humanize/SKILL.md`:
-   - **generate** on first write of that stem/artifact — `skills/s-humanize/refs/generate.md`
-   - **rewrite** on re-compose / patch prose — `skills/s-humanize/refs/rewrite.md`
-   - Always apply `skills/s-humanize/refs/readability.md` during reshape.
+2. **Skill invokes** `humanizer:humanizer` (plugin `humanizer`):
+   - **generate** on first write of that stem/artifact
+   - **rewrite** on re-compose / patch prose
+   - Always apply its readability rules during reshape.
+   - If `humanizer:humanizer` is not available, stop and tell the user to install the `humanizer` plugin. Do not skip this gate.
 3. **CLI budget** (per persist):
    - generate ≤ **1** `scan`
    - rewrite ≤ **2** (`scan`, optional `apply-safe`)
-   - Paths relative to plugin root, e.g. `python3 skills/s-humanize/scripts/cli.py scan …` (follow humanize SKILL for exact invocation).
+   - Follow the humanizer skill for exact CLI invocation.
 4. **Claim check** — humanize must **not** invent TAM, metrics, Musts, stakeholders, or premises. Every sentence traces to draft/ledger/items — **including Human brief**. Structural IDs, YAML frontmatter, and `_key_:` lines are **out of scope** for lexicon wipe. Narrative prose **and** leaf bodies are in scope (readable shalls; do not wipe rank enums or rationale tokens).
 5. **Persist** only after claim check passes. On failure → fix prose or AskQuestion; do not write invented specificity.
 6. **Lexicon harvest** (silent) — After persist succeeds, Load `refs/planning/project-lexicon.md`. Scan humanized prose + co-persisted item labels for new host-domain acronyms / overloaded terms → additive merge into `{PROJECT_ROOT}/docs/GLOSSARY.md` and `docs/ACRONYMS.md`. Never AskQuestion; never overwrite/delete rows; never mint empty files. Create files only on first successful merge.
@@ -59,7 +60,7 @@ Do not run scan/reshape on these.
 | Challenge report prose body | Frontmatter keys (`doc_rev`, `depth`, …) |
 | Session artifacts listed above | Heading id prefixes on item lines |
 
-Preserve hedges that encode real uncertainty (`hold`, `vague`) — firm tone must not delete honest unknowns (`skills/s-humanize/refs/rewrite.md`).
+Preserve hedges that encode real uncertainty (`hold`, `vague`) — firm tone must not delete honest unknowns (`humanizer:humanizer` rewrite rules).
 
 ## Ownership split
 

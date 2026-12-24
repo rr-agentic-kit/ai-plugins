@@ -165,9 +165,7 @@ def _fetch_pipeline_security_reports(
     pipeline_iid: str | None,
 ) -> dict[str, Any]:
     resolved_mr_iid = _resolve_mr_iid(client, mr_iid)
-    resolved_pipeline_iid = _resolve_pipeline_iid(
-        client, resolved_mr_iid, pipeline_iid
-    )
+    resolved_pipeline_iid = _resolve_pipeline_iid(client, resolved_mr_iid, pipeline_iid)
     project = _project_path(client)
     findings = _fetch_findings(client, project, resolved_pipeline_iid)
     merge_blocked = findings.get("blocking_count", 0) > 0

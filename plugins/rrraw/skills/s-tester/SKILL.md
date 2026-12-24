@@ -70,6 +70,7 @@ Multi-phase chain exit rules and orchestration gates: [refs/determinism.md](refs
 | [claude-md-schema.md](refs/claude-md-schema.md) | `CLAUDE.md` section contract and idempotent patch rules |
 | [report-template.md](refs/report-template.md) | Human layout notes — scaffolding SoT is schema + render script |
 | [coverage-exclusions.md](refs/coverage-exclusions.md) | Non-testable taxonomy, stack exclusion patterns, verify helper |
+| `skills/s-git/refs/change-context.md` | Impacted-test selection for verify; untested changed symbols as identify-missing leads |
 | [agent-index.md](refs/agent-index.md) | Packaged agent path fallback for Task delegation |
 | [test-types.md](refs/test-types.md) | Pyramid and test-type evaluation |
 | [java-test.md](refs/java-test.md) | Java/JUnit patterns |

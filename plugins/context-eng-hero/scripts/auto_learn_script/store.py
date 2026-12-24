@@ -13,8 +13,10 @@ from .constants import (
     EVENTS_NAME,
     MAX_EVENTS,
     MAX_EVENTS_BYTES,
+    MAX_SESSION_ID_LEN,
     ORPHAN_TTL_DAYS,
     SCRATCH_REL,
+    SECONDS_PER_DAY,
     STATE_NAME,
 )
 
@@ -22,7 +24,9 @@ _ALLOWED_SESSION_FILES = frozenset({EVENTS_NAME, STATE_NAME})
 
 
 def session_dir(workspace: Path, session_id: str) -> Path:
-    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in session_id)[:128]
+    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in session_id)[
+        :MAX_SESSION_ID_LEN
+    ]
     if not safe:
         safe = "unknown"
     return workspace / SCRATCH_REL / safe
@@ -63,14 +67,25 @@ def ensure_session(workspace: Path, session_id: str) -> Path | None:
     return path
 
 
+def _read_text(path: Path) -> str | None:
+    """Read a session file; None on OSError."""
+    try:
+        with open(str(path), encoding="utf-8") as fh:
+            return fh.read()
+    except OSError:
+        return None
+
+
 def load_state(session: Path) -> dict[str, Any]:
     path = _session_file(session, STATE_NAME)
     if path is None or not path.is_file():
         return _empty_state()
+    text = _read_text(path)
+    if text is None:
+        return _empty_state()
     try:
-        with open(str(path), encoding="utf-8") as fh:
-            data = json.loads(fh.read())
-    except OSError, json.JSONDecodeError:
+        data = json.loads(text)
+    except json.JSONDecodeError:
         return _empty_state()
     if not isinstance(data, dict):
         return _empty_state()
@@ -110,10 +125,8 @@ def _trim_events(session: Path) -> bool:
     path = _session_file(session, EVENTS_NAME)
     if path is None:
         return False
-    try:
-        with open(str(path), encoding="utf-8") as fh:
-            raw = fh.read()
-    except OSError:
+    raw = _read_text(path)
+    if raw is None:
         return False
     lines = [ln for ln in raw.splitlines() if ln.strip()]
     if len(lines) <= MAX_EVENTS and len(raw.encode("utf-8")) <= MAX_EVENTS_BYTES:
@@ -135,10 +148,8 @@ def load_events(session: Path) -> list[dict[str, Any]]:
     if path is None or not path.is_file():
         return []
     rows: list[dict[str, Any]] = []
-    try:
-        with open(str(path), encoding="utf-8") as fh:
-            text = fh.read()
-    except OSError:
+    text = _read_text(path)
+    if text is None:
         return []
     for line in text.splitlines():
         line = line.strip()
@@ -171,7 +182,7 @@ def purge_orphans(workspace: Path, *, ttl_days: int = ORPHAN_TTL_DAYS) -> int:
     root = workspace / SCRATCH_REL
     if not root.is_dir():
         return 0
-    cutoff = time.time() - ttl_days * 86400
+    cutoff = time.time() - ttl_days * SECONDS_PER_DAY
     removed = 0
     try:
         children = list(root.iterdir())

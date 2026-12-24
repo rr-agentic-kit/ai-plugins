@@ -21,6 +21,7 @@ Refactoring and mechanical remediation only. Code changes **must not** alter obs
 3. **Snapshot** before edits: copy each pending `auto_fixable` path into **`REFACTOR_DIR/epochs/epoch-{NNN}-snap/`** (preserve relative paths). This snapshot is the only rollback source when `commit: false`.
 4. Group pending `auto_fixable: true` items by **`phase`** ascending (**1→8**). Within a phase, process high-priority structural types first (same order as collector).
 5. For each phase group:
+   - **Call sites first:** before a rename, run `change_context.py rename-preview --symbol <path::old> --new-name <new>` and apply **every** returned edit (definition, calls, imports, re-exports) with Edit. Before changing a signature, moving, or splitting a symbol, run `change_context.py callers --symbol <path::name>` and update each listed caller in the same step. `ambiguous` → pass `path::name`; `not_found` / dynamic dispatch → fall back to Grep and say so in the manifest `reason`.
    - Apply fixes per **`fix-disposition.md`** and fix worker scope rules.
    - Honor **`disposition`** on every item — never auto-apply `escalate_human`.
    - Update manifest item `status` → `executed` or `no_progress` / `clarified` / `escalated` with `reason`.
@@ -30,7 +31,7 @@ Refactoring and mechanical remediation only. Code changes **must not** alter obs
 
 ## Verify + rollback
 
-1. Run project test command (detect from manifests / prior build stage).
+1. **Impacted tests:** `change_context.py tests --target worktree` → run only `result.impacted_tests` with the project test command (detect from manifests / prior build stage). Run the **full** suite instead when `selection_complete` is `false`, `impacted_tests` is empty while production files changed, or the edit touched build/config files. The full suite also runs once at close (**`SKILL.md`** step 5).
 2. Run lint/static on **touched files** (Checkstyle/Biome/Spotless when configured; prefer **`scripts/tool_seed.py`** for re-seed).
 3. On failure: **rollback** by restoring touched paths from **`epochs/epoch-{NNN}-snap/`** only (copy back). **Forbidden:** bare `git checkout -- <paths>` / `git restore` of those paths when they may carry uncommitted build-stage edits (`commit: false` default). Mark affected manifest items `no_progress` with verify failure reason.
 4. On success: mark executed items `verified`; discard or keep the snap for debug.

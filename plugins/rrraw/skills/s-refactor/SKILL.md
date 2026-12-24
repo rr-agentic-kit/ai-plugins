@@ -48,7 +48,7 @@ Mint **`runId`** and create **`REFACTOR_DIR`** via **`refs/artifacts.md`** § Ru
 
 Resolve production-source candidates per **`refs/params.md`**. Empty MR diff → **AskQuestion** once (path or `all`). When scope exceeds 50 files, split by module per **`refs/artifacts.md`** § Module split. Write **`scope.json`** per **`refs/artifacts.md`**.
 
-Tool seed (once): Run configured Checkstyle/Biome/Spotless, then **`python3 skills/s-refactor/scripts/tool_seed.py …`** per **`scripts/README.md`** / **`refs/packs/tools.md`** → seed findings JSON (phase buckets). Re-run on **touched** files after structural edits within an epoch. Do **not** hand-parse raw XML/JSON into fingerprints.
+Tool seed (once): Run configured Checkstyle/Biome/Spotless **and** the code-graph views (`change_context.py` `hotspots` + `dead-code` on the same target; install-confirm gate per `skills/s-git/refs/change-context.md`), then **`python3 skills/s-refactor/scripts/tool_seed.py …`** per **`scripts/README.md`** / **`refs/packs/tools.md`** → seed findings JSON (phase buckets). Re-run on **touched** files after structural edits within an epoch. Do **not** hand-parse raw XML/JSON into fingerprints.
 
 ### 4. epoch-loop
 
@@ -59,7 +59,7 @@ For `epoch = 1..epoch_cap`, execute:
 | **assess** | inline-spec and/or **`Task`** `refactor-collector` per module | **`epochs/epoch-{NNN}-assess.json`** |
 | **triage** | orchestrator session | **`epochs/epoch-{NNN}-manifest.json`** |
 | **converge-or-execute** | orchestrator session | Skip execute when zero fix items; else **`refs/inline-fix.md`** |
-| **verify** | orchestrator session | Tests + lint/static on touched files; manifest `verified` or rollback |
+| **verify** | orchestrator session | Impacted tests (`change_context.py tests`) + lint/static on touched files; manifest `verified` or rollback — **`refs/inline-fix.md`** |
 | **expand-scope** | orchestrator session | Update **`scope.json`** **`expanded_files`** when execute ran |
 
 Substep contracts: **`refs/leaf-contract.md`**, **`refs/artifacts.md`**. **Collect default:** command session **`Read`**s collector spec (**inline-spec**). **`Task`** collector **only** when >50 files / multi-module — one Task per module (`ASSESS_MODE: full`, `BAND: all`). After module Tasks, merge with **`python3 skills/s-refactor/scripts/merge_assess.py --refactor-dir … --epoch N`** (epoch-scoped partials only).
@@ -71,6 +71,8 @@ Write **`state.json`** after every assess via **`python3 skills/s-refactor/scrip
 ### 5. close
 
 Terminal convergence from **`state.json`** (and optional scratch under **`REFACTOR_DIR`**) per **`refs/artifacts.md`** § Terminal convergence — **no** required `report.md`.
+
+**Full-suite gate:** when any epoch executed edits, run the **full** project test command once before declaring `complete` / `partial`. Failure → bisect by restoring the last epoch's snap (per **`refs/inline-fix.md`** rollback), mark its items `no_progress`, and close `partial`.
 
 | Mode | Durable output |
 |------|----------------|
@@ -112,6 +114,7 @@ Apply fixes in phase order **1→8** per **`refs/fix-disposition.md`**. Mandator
 | **`refs/input-resolution.md`** | Parent handoff normalization |
 | **`refs/artifacts.md`** | Id mint, disk layout, merge, module split, terminal semantics |
 | **`scripts/README.md`** | Tool seed / merge_assess / update_state invoke lines |
+| **`skills/s-git/refs/change-context.md`** | Scope files, graph seeds, call sites, impacted tests — install-confirm gate |
 
 **Assess bundle (epoch assess substep):** load before first collector inline-spec or **`Task`**.
 
