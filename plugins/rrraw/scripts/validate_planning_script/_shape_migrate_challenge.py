@@ -12,10 +12,12 @@ from .models import Issue
 from .workspace import challenge_doc_stem, challenge_report_path
 
 CHALLENGE_REPORT_NAME = "challenge-report.md"
-FINDING_HEADING_BASE_RE = re.compile(r"^##\s+(bs-\d+)(?:\s+(.*))?$", re.IGNORECASE)
+FINDING_HEADING_BASE_RE = re.compile(
+    r"^##[ \t]+(bs-\d+)(?:[ \t]+(\S[^\r\n]*))?[ \t]*$", re.IGNORECASE
+)
 FINDING_HEADING_DOC_RE = re.compile(r"^[—-]\s*([^\s(]+)")
 FINDING_HEADING_SEVERITY_RE = re.compile(r"\(([^)]+)\)\s*$")
-FINDING_FIELD_RE = re.compile(r"^-\s+\*\*([^*]+):\*\*\s*([^\n]*)$")
+FINDING_FIELD_RE = re.compile(r"^-[ \t]+\*\*([^*]+):\*\*([^\n]*)$")
 
 
 def _parse_finding_heading(
@@ -67,8 +69,7 @@ def _render_per_doc_challenge_report(
         if title and title != finding_id:
             out.append(title)
             out.append("")
-        for line in body_lines:
-            out.append(line)
+        out.extend(body_lines)
         out.append("")
     return "\n".join(out).rstrip() + "\n"
 

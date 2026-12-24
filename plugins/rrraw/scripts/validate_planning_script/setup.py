@@ -117,9 +117,7 @@ def sync_root_sot(repo_root: Path, load_line: str | None = None) -> list[Path]:
 
 def _bump_summary_config_version(status_path: Path, version: int) -> list[Issue]:
     data, load_issues = load_status(status_path)
-    if data is None:
-        return load_issues
-    if data.get("claude_config_version") != version:
+    if data is not None and data.get("claude_config_version") != version:
         data["claude_config_version"] = version
         write_status_yaml(status_path, data)
     return load_issues

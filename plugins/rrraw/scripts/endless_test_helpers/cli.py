@@ -142,6 +142,18 @@ def _load_dispatch_nodes(paths: list[Path]) -> list[dict[str, Any]]:
     return nodes
 
 
+def _select_layer_batch(ready: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    batch: list[dict[str, Any]] = []
+    used_files: set[str] = set()
+    for node in sorted(ready, key=lambda x: x["pack_sequence"]):
+        node_files = set(node["files"])
+        if node_files & used_files:
+            continue
+        batch.append(node)
+        used_files |= node_files
+    return batch
+
+
 def _schedule_dispatch_layers(
     nodes: list[dict[str, Any]], *, max_parallel: int | None
 ) -> tuple[list[list[dict[str, Any]]], str | None]:
@@ -156,13 +168,7 @@ def _schedule_dispatch_layers(
         ]
         if not ready:
             return [], "error: unknown sequential_after"
-        batch: list[dict[str, Any]] = []
-        used_files: set[str] = set()
-        for n in sorted(ready, key=lambda x: x["pack_sequence"]):
-            if set(n["files"]) & used_files:
-                continue
-            batch.append(n)
-            used_files |= set(n["files"])
+        batch = _select_layer_batch(ready)
         if not batch:
             return [], "packing_gate: intersecting file sets in ready layer"
         if max_parallel and max_parallel > 0:
