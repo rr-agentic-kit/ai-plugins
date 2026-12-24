@@ -37,7 +37,7 @@ For a slice without a validated summary. A resumed one runs only § Slice frozen
 cat docs/rr/slices/{slice_id}/slice.yaml docs/rr/{track}/requirements/prd.md docs/rr/slices/{slice_id}/ux-flow.md 2>/dev/null | cksum | cut -d' ' -f1
 ```
 
-The same number → nothing to compare. Another number says only that something changed, maybe elsewhere in the PRD: § Slice frozen again finds out what.
+The same number → the slice, its AC and its flow are as they were: skip the `inputs_sum` row of § Slice frozen again, not its other rows. Another number says only that something changed, maybe elsewhere in the PRD: § Slice frozen again finds out what.
 
 ## Files without a row
 
