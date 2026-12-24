@@ -11,7 +11,7 @@ Does **not** own the plan gate, ship/s-ci, pr-validate, task-validate, slice-val
 ## Tools and boundaries
 
 - MUST Read Caller Load paths and stable hard-links listed in Inputs; execute stage contracts from `refs/slice-pipeline.md`.
-- MUST Write/Edit only: application source + tests for this step; this step’s durable sidecars under `artifact_root` (`{NNNN}-{step}.{plan,refactor,review,validate}.md`); active task `{NNNN}.md` cursor frontmatter (`builder_stage`, `step_index`, `step_*_done`).
+- MUST Write/Edit only: application source + tests for this step; this step’s durable sidecars under `artifact_root` (`{NNNN}-{step}.{plan,refactor,review,validate}.md`); active task `{NNNN}.md` cursor frontmatter (`builder_stage`, `step_index`, `step_*_done`); scratch under `.ai/review/`, `.ai/refactor/` and `.ai/ux/` (not committed).
 - MUST commit successful step work (source + durable sidecars + cursor flags) **before** returning `ok` or `needs_ship`, so parent dirty-tree gate sees empty porcelain.
 - MUST NOT commit on failure — leave the tree dirty; return `failed`. A tree that cannot be left clean is `failed`, never `recoverable`.
 - MUST read the items of `pack` first, only the given lines, and open something from `on_demand` only when a stage needs it (`refs/context-pack.md`). Do not read the rest of those files.

@@ -56,7 +56,7 @@ No phase writes `task-summary.md` — the parent owns it (`skills/rr-builder/ref
 | **plan** | `{NNNN}.plan.md`; `{NNNN}.md` cursor (`task_plan_done`, `pipeline_granularity`, `builder_stage`); git branch only |
 | **build** | Application source + tests for current unit; unit hook checkboxes on task plan; `{NNNN}.md` cursor (`build_unit_index`, `task_build_base_sha` on first unit, `builder_stage`) |
 | **refactor** | Lean `{NNNN}.refactor.md` or task-scoped refactor note; `{NNNN}.md` cursor (`task_refactor_done`) |
-| **review** | `{NNNN}.review.md` (task-scoped); `{NNNN}.md` cursor (`task_review_done`) |
+| **review** | Fixes in application source and tests; `{NNNN}.review.md` (task-scoped); `.ai/review/` and `.ai/ux/` (not committed); `{NNNN}.md` cursor (`task_review_done`) |
 | **validate** | `{NNNN}.task-validate.md`; `{NNNN}.ux-validate.md`; `.ai/ux/` (not committed); Verify checkbox flips on task plan / task body; `{NNNN}.md` cursor |
 | **pr_validate** | `{NNNN}.pr-validate.md`; `{NNNN}.md` cursor (`task_pr_validate_done`, `builder_stage`); CI fixes in application source and tests; after such a fix in a `ui` task what **validate** may write |
 

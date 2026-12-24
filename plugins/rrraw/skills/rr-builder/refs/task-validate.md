@@ -22,7 +22,7 @@ Resolve under **`artifact_root`** when `payload.feature.artifact_root` or `paylo
 | Goal / Obligations / Verify / Experience / Emits / Stories | Task body (task-validate) or current step plan Goal / **Verify hooks** checkboxes / **Experience** / **Emits** (step-validate) |
 | Ship block | Current `{NNNN}-{step}.plan.md` **Ship** (step-validate); any step with pending `ship_after: task_validate` (task-validate) |
 | Events | `docs/rr/{track}/requirements/metrics.yaml`: name and properties of each event the task sends |
-| Evidence | Diffs, test results, step notes from build/refactor/review; the ux-validate report; forge probe when shippable |
+| Evidence | Diffs, test results (what counts for events and stories: `skills/s-tester/refs/emit-tests.md`, `skills/s-tester/refs/story-tests.md`), step notes from build/refactor/review; the ux-validate report; forge probe when shippable |
 
 ## Validation plan (derive checklist)
 

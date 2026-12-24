@@ -26,7 +26,7 @@
 
 **Owns:** `journeys.md`, `structure.md`, `ux-flow.md` and `inventory.md`; the rules, severities and verdict of `--evaluate`.
 
-**When builder calls it:** `--evaluate` inside [ux-validate.md](ux-validate.md), on what a task or slice changed. **s-ux** returns the report and writes no file; the builder saves it. `--ux` hands off to one of its modes and stops.
+**When builder calls it:** `--evaluate` inside [ux-validate.md](ux-validate.md), on what a task or slice changed. **s-ux** returns the report and writes no file; the builder saves it. `--ux` hands off to one of its modes and stops. The `ux` lane of **s-review** runs `--evaluate` too, on the diff and before validate; it does not replace ux-validate, which walks the `eac-…`.
 
 **rr-builder does not:** fix a finding in the UX files, soften a severity, or read `incomplete` as a pass. A Critical finding in the code is a validate FAIL: the run stops. In a task it goes on when the code is fixed; after slice-validate the fix is a new task, through `rr-planner --replan`. One in the flow → `rr-planner --replan`.
 

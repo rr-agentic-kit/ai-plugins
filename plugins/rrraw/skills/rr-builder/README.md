@@ -30,9 +30,9 @@ Owns flag/NL normalization, **orchestrate vs feature vs adhoc vs show vs handoff
 | `coder` | Production implement/refactor via s-coder | `--coder` / implement-only NL |
 | `tester` | Test excellence via s-tester | `--tester` / test-primary flags |
 | `security` | OWASP audit via s-security | `--security` without `--review` |
-| `review` | Multi-lane assess → report/fix/endless/ci via s-review | `--review` (+ nested review flags) |
+| `review` | Code, test and security assess, and UX when the diff changes the UI → report/fix/endless/ci via s-review | `--review` (+ nested review flags) |
 | `refactor` | Fixed-point behavior-invariant coder-rule refactor via s-refactor | `--refactor` (+ optional `--scope`, `--max-epochs`, paths; `--epoch-cap` aliases `--max-epochs`) |
-| `ux` | Journeys, UI structure, usability check or UI inventory via s-ux | `--ux` (+ one of its modes, e.g. `--evaluate`) |
+| `ux` | Journeys, UI structure, usability check or UI inventory via s-ux | `--ux` without `--review` (+ one of its modes, e.g. `--evaluate`) |
 | `add_endless_test` | Coverage-first multi-epoch test loop via s-test-endless | `--add-endless-test` |
 
 Defaults: orchestrate without drive/scope → `auto` × `step`. `--feature`/`--adhoc` → `auto` × forced `task` (allow `--manual`). Lone `--manual` → `scope=step`. Lone `--next` → `drive=manual`. Lone `--step`/`--task`/`--slice` → `drive=auto`. Explicit lane flags ignore drive/scope. `--feature` and `--adhoc` exclude each other, lane flags, `--show` and `--slice`/`--to`/`--next`/`--step`; `--task <id>` with them names a task that exists.
