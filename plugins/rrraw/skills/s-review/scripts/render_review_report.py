@@ -29,22 +29,39 @@ def _load_json(path: Path) -> dict[str, Any]:
     return data
 
 
+def _soft_problems(schema: dict[str, Any], data: dict[str, Any]) -> list[str]:
+    """Check keys and lanes only, for installs without jsonschema."""
+    problems = [
+        f"$.{key}: required property missing"
+        for key in schema["required"]
+        if key not in data
+    ]
+    lanes = data.get("lanes", {})
+    if not isinstance(lanes, dict):
+        return [*problems, "$.lanes: must be an object"]
+    if "lanes" in data:
+        problems += [
+            f"$.lanes.{key}: required property missing"
+            for key in schema["properties"]["lanes"]["required"]
+            if key not in lanes
+        ]
+    problems += [
+        f"$.lanes.{key}: must be a string"
+        for key, text in lanes.items()
+        if not isinstance(text, str)
+    ]
+    return problems
+
+
 def _validate(data: dict[str, Any]) -> None:
     schema = json.loads(_SCHEMA.read_text(encoding="utf-8"))
     try:
         from jsonschema import Draft202012Validator
     except ImportError:
-        # Soft validate required keys when jsonschema is unavailable in install
-        missing = [f"$.{k}" for k in schema["required"] if k not in data]
-        lanes = data.get("lanes")
-        if isinstance(lanes, dict):
-            required = schema["properties"]["lanes"]["required"]
-            missing += [f"$.lanes.{k}" for k in required if k not in lanes]
-        elif "lanes" in data:
-            missing.append("$.lanes")
-        if missing:
-            for path in missing:
-                print(f"{path}: required property missing", file=sys.stderr)
+        problems = _soft_problems(schema, data)
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        if problems:
             raise SystemExit(2) from None
         return
 
@@ -107,7 +124,7 @@ def _render(data: dict[str, Any]) -> str:
         keep_trailing_newline=True,
     )
     tmpl = env.from_string(_TEMPLATE.read_text(encoding="utf-8"))
-    return tmpl.render(**data)
+    return tmpl.render(data)
 
 
 def main(argv: list[str] | None = None) -> int:

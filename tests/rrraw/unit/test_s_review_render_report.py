@@ -141,6 +141,28 @@ def test_epoch_line(tmp_path: Path, last_line: str, epochs: dict, line: str) -> 
     assert line in _render(tmp_path, {**_payload(), **epochs})
 
 
+def test_null_epoch_and_empty_fix_plan_print_nothing(
+    tmp_path: Path, last_line: str
+) -> None:
+    plain = _render(tmp_path, _payload())
+    for extra in ({"epoch": None}, {"fix_plan": None}, {"fix_plan": ""}):
+        assert _render(tmp_path, {**_payload(), **extra}) == plain
+    assert "Epoch" not in plain
+    assert "Fix plan" not in plain
+
+
+def test_valid_report_renders_without_jsonschema(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, last_line: str
+) -> None:
+    monkeypatch.setitem(sys.modules, "jsonschema", None)
+    assert _render(tmp_path, _epoch_payload()) == _HEAD + last_line
+
+
+def test_key_named_self_is_no_traceback(tmp_path: Path, last_line: str) -> None:
+    payload = {**_epoch_payload(), "self": "x"}
+    assert _render(tmp_path, payload) == _HEAD + last_line
+
+
 def test_new_output_folder_is_created(tmp_path: Path) -> None:
     inp = tmp_path / "in.json"
     out = tmp_path / "a" / "b" / "out.md"
@@ -156,13 +178,16 @@ def test_new_output_folder_is_created(tmp_path: Path) -> None:
 
 def _assert_refused(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str, message: str
-) -> None:
+) -> str:
+    """Return what the script wrote to stderr."""
     inp = tmp_path / "bad.json"
     out = tmp_path / "out.md"
     inp.write_text(text, encoding="utf-8")
     assert render_review_report.main(["--in", str(inp), "--out", str(out)]) == 2
-    assert message in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert message in err
     assert not out.exists()
+    return err
 
 
 def _without_security() -> dict:
@@ -200,22 +225,28 @@ def test_input_that_is_no_json_object(
 
 
 @pytest.mark.parametrize(
-    ("payload", "path"),
+    ("payload", "problems"),
     [
-        ({k: v for k, v in _payload().items() if k != "decision"}, "$.decision"),
-        (_without_security(), "$.lanes.security"),
-        ({**_payload(), "lanes": "none"}, "$.lanes"),
+        (
+            {"scope": "MR", "mode": "report", "run_id": "1"},
+            "$.decision: required property missing\n"
+            "$.lanes: required property missing\n",
+        ),
+        (_without_security(), "$.lanes.security: required property missing\n"),
+        ({**_payload(), "lanes": "none"}, "$.lanes: must be an object\n"),
+        (
+            {**_payload(), "lanes": {**_payload()["lanes"], "ux": None}},
+            "$.lanes.ux: must be a string\n",
+        ),
     ],
 )
-def test_missing_key_without_jsonschema(
+def test_refused_without_jsonschema(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
     last_line: str,
     payload: dict,
-    path: str,
+    problems: str,
 ) -> None:
     monkeypatch.setitem(sys.modules, "jsonschema", None)
-    _assert_refused(
-        tmp_path, capsys, json.dumps(payload), f"{path}: required property missing\n"
-    )
+    assert _assert_refused(tmp_path, capsys, json.dumps(payload), "$.") == problems
