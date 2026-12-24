@@ -28,14 +28,14 @@ Per unit, in order:
 3. **Access class** (`refs/reference/job-boards.md`):
    - `open`, `ats-direct` → read normally.
    - `login-wall`, `fetch-blocked` → site in `search.sites.browser`: read through the browser; else record a manual-check link in the unit `note` and move on. When the site is enabled but not opted in, run the `browser-optin` gate once per run.
-4. **Locations.** Record every place the posting names (city, country, work mode, pay range, apply URL) exactly as stated. Pay is read per location; never copy one location's range to another or convert currencies.
+4. **Locations.** Record every place the posting names (city, country, work mode, pay range, apply URL) exactly as stated. Pay is read per location; never copy one location's range to another or convert currencies. Record `sponsorship` per location in the posting's own words: `yes` (it sponsors), `no` (it says it does not sponsor, or requires work rights the candidate already holds), `unknown` (silent). A statement scoped to other locations does not apply to this one.
 5. Respect robots and site terms. No automated form submission, no credentials, no bulk crawling past `max_results_per_run`.
 - **Done when:** each candidate has readable posting text or a recorded reason it has none.
 
 ### `js-s4` Match
 
 - **Group first.** One posting open in several places is one candidate with several locations. Same company, same role title, and the same posting (one page listing many locations, one ATS id, or identical description text) → group. Different description or level → separate candidates.
-- **Hard filters, per location** (a failing location is removed from `locations`, listed under "Not matching", and counted in `dropped`): country or work mode outside settings (a fully remote posting outside `search.countries` passes when `search.remote_anywhere.enabled` and its stated regions or time zones meet `condition`; eligibility not stated → `unknown`, kept); stated pay below `min_comp` in the same currency. **Hard filters, per posting** (drop the whole candidate): excluded company; excluded keyword in title or body; posting date older than `freshness_days` when shown; seniority outside the role's `seniority`. No location left → drop.
+- **Hard filters, per location** (a failing location is removed from `locations`, listed under "Not matching", and counted in `dropped`): country or work mode outside settings (a fully remote posting outside `search.countries` passes when `search.remote_anywhere.enabled` and its stated regions or time zones meet `condition`; eligibility not stated → `unknown`, kept); stated pay below `min_comp` in the same currency; **visa**: country has `visa_needed: true` and `sponsorship: no` → drop; `sponsorship: unknown` and `search.visa_unknown` is `exclude` → drop; `include` or unset → keep and list under "Unknowns to check"; `visa_needed: false` never drops. **Hard filters, per posting** (drop the whole candidate): excluded company; excluded keyword in title or body; posting date older than `freshness_days` when shown; seniority outside the role's `seniority`. No location left → drop.
 - **Soft score** → `fit` per location; the file `fit` is the best of its locations:
   - `strong`: title matches a role, seniority matches, and ≥ half of the role `keywords` appear.
   - `partial`: passes hard filters, below `strong`.
@@ -56,7 +56,7 @@ Per unit, in order:
 
 ### `js-s7` Present
 
-- Ranked table, one row per file: `strong` before `partial`, then newest `posted` first. Columns: fit, company, role, locations (`City, CC (mode) pay`, one per location), source, file. Group rows by country when the user searched several countries. Compare pay only within a currency; note "pay differs by location" when ranges differ.
+- Ranked table, one row per file: `strong` before `partial`, then newest `posted` first. Columns: fit, company, role, locations (`City, CC (mode) pay`, one per location; add `visa?` where `sponsorship` is `unknown` in a `visa_needed` country), source, file. Group rows by country when the user searched several countries. Compare pay only within a currency; note "pay differs by location" when ranges differ.
 - List manual-check links separately.
 - AskQuestion `shortlist` per result the user wants to triage (or one batch in text mode). Update `status` in `position-details.md`: `shortlisted` / `rejected`; leave others `new`. Later statuses belong to the lifecycle (`refs/shared/lifecycle.md`).
 - **Done when:** table shown; chosen statuses written.

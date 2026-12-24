@@ -20,6 +20,7 @@ SoT for the jobseeker settings file, shared by every skill in this plugin. Write
     "countries": [{ "code": "PT", "cities": [], "work_modes": ["remote", "hybrid"], "visa_needed": false }],
     "roles": [{ "title": "AI Engineer", "variant_slug": "ai-engineer", "seniority": ["senior", "staff"], "keywords": [], "exclude": [] }],
     "remote_anywhere": { "enabled": false, "condition": "" },
+    "visa_unknown": "include",
     "companies": {
       "include": [{ "name": "Stripe" }, { "criteria": { "stage": "series-b+", "industry": ["fintech"] } }],
       "exclude": []
@@ -50,6 +51,8 @@ SoT for the jobseeker settings file, shared by every skill in this plugin. Write
 | `global.languages` | string[] | ISO 639-1 codes; first = default output language |
 | `search.countries[].code` | string | ISO 3166-1 alpha-2 |
 | `search.countries[].work_modes` | enum[] | `remote` `hybrid` `onsite` |
+| `search.countries[].visa_needed` | bool | `true` = the user needs a visa or work permit there. Drives the visa filter in `job-search-expert` `js-s4`; `false` never drops a location |
+| `search.visa_unknown` | enum | `include` (default when absent) or `exclude`. Applies to a location in a `visa_needed` country whose posting is silent on sponsorship and work rights. A posting that says it does not sponsor is always dropped |
 | `search.remote_anywhere` | object | `enabled` bool; `condition` free text (for example "visa obtainable by me, or timezone allowed"). When enabled, fully remote postings outside `search.countries` are kept if the posting's allowed regions or time zones meet `condition`. Unknown eligibility stays `unknown`, never dropped |
 | `search.roles[].variant_slug` | slug | Links a role to `resume.variants[].slug` (kebab-case) |
 | `search.roles[].seniority` | enum[] | `mid` `senior` `staff` `principal` `lead` `manager` |

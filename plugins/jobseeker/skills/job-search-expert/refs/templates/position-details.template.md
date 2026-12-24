@@ -26,6 +26,7 @@ locations:
     city: Lisbon         # city, `remote`, or `unknown`
     work_mode: hybrid    # remote | hybrid | onsite | unknown
     url: {location-specific apply URL, or the posting URL}
+    sponsorship: unknown # yes | no | unknown, from the posting's words for this location
     fit: strong
     comp:                # this location's own range, or `unknown`
       min: 70000
@@ -41,9 +42,9 @@ locations:
 
 ## Locations
 
-| Country | City | Work mode | Pay | Fit |
-|---------|------|-----------|-----|-----|
-| {…} | {…} | {…} | {min–max currency/period, or unknown} | {…} |
+| Country | City | Work mode | Pay | Sponsorship | Fit |
+|---------|------|-----------|-----|-------------|-----|
+| {…} | {…} | {…} | {min–max currency/period, or unknown} | {yes / no / unknown} | {…} |
 
 Not matching your settings (omitted above): {other places the posting names, or none}
 
@@ -75,7 +76,7 @@ Numbered so resume-expert's requirement mapping can cite them.
 
 ## Unknowns to check
 
-- [ ] {Field left `unknown` that matters for the decision: pay for a location, visa support, language requirement, remote rules}
+- [ ] {Field left `unknown` that matters for the decision: pay for a location, visa support (`sponsorship: unknown` where `visa_needed`), language requirement, remote rules}
 
 ## Apply
 
