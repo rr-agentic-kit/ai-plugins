@@ -15,6 +15,7 @@ _HEADING_RE = re.compile(r" {0,3}(?P<marks>#{1,6})(?:[ \t]+(?P<title>.*))?")
 _FENCE_RE = re.compile(
     r"\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)?(?P<mark>`{3,}(?=[^`]*$)|~{3,}).*"
 )
+_COMMENT_RE = re.compile(r" {0,3}<!--")
 _LINK_RE = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
 _NOT_IN_SLUG_RE = re.compile(r"[^\w\- ]")
 _FRONTMATTER_MARK = "---"
@@ -64,14 +65,17 @@ def _frontmatter_end(lines: Sequence[str]) -> int:
 
 
 def _headings(lines: Sequence[str]) -> Iterator[_Heading]:
-    """Headings outside code fences and frontmatter."""
+    """Headings outside code fences, HTML comments and frontmatter."""
     start = _frontmatter_end(lines)
     fence = ""
+    in_comment = False
     for number, line in enumerate(lines[start:], start=start + 1):
         if fence:
             mark = line.strip()
             if len(mark) >= len(fence) and mark == fence[0] * len(mark):
                 fence = ""
+        elif in_comment or _COMMENT_RE.match(line):
+            in_comment = "-->" not in line
         elif opening := _FENCE_RE.fullmatch(line):
             fence = opening["mark"]
         elif heading := _HEADING_RE.fullmatch(line):
@@ -100,7 +104,8 @@ def _read(path: Path) -> str:
     if not path.is_file():
         raise PackError("not a file")
     try:
-        return path.read_text(encoding="utf-8")
+        # Not read_text: it makes a line end of a lone "\r".
+        return path.read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
     except (OSError, UnicodeDecodeError) as exc:
         raise PackError(f"cannot read: {exc}") from exc
 

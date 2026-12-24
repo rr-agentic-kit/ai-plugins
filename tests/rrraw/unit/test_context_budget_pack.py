@@ -204,9 +204,40 @@ def test_rule_on_the_first_line_is_no_frontmatter(
     assert _lines(capsys, "a.md#a") == [3, 4]
 
 
+@pytest.mark.parametrize(
+    ("comment", "last"),
+    [
+        ("<!--\n# B\n-->", 5),
+        ("  <!-- off\n```\n# B\n--> tail", 6),
+        ("<!-- one line -->", 3),
+        ("use `<!--` here", 3),
+        ("    <!-- code", 3),
+    ],
+)
+def test_html_comment_does_not_cut_a_section(
+    docs: Path, capsys: pytest.CaptureFixture[str], comment: str, last: int
+):
+    text = f"# A\n{comment}\nend\n# B\n"
+    (docs / "a.md").write_text(text, encoding="utf-8")
+    assert _lines(capsys, "a.md#a") == [1, last]
+    assert _lines(capsys, "a.md#b") == [last + 1, last + 1]
+
+
 def test_only_a_newline_ends_a_line(docs: Path, capsys: pytest.CaptureFixture[str]):
-    (docs / "a.md").write_text("a\u2028b\fc\n# A\nend\n", encoding="utf-8")
+    (docs / "a.md").write_bytes("a\u2028b\fc\rd\n# A\nend\n".encode())
     assert _lines(capsys, "a.md#a") == [2, 3]
+
+
+@pytest.mark.parametrize("start", ["", "---\n# note\n---\n"])
+def test_windows_file_with_a_byte_order_mark(
+    docs: Path, capsys: pytest.CaptureFixture[str], start: str
+):
+    text = f"{start}# A\n#\n# Note\nend\n"
+    data = b"\xef\xbb\xbf" + text.replace("\n", "\r\n").encode()
+    (docs / "a.md").write_bytes(data)
+    first = start.count("\n") + 1
+    assert _lines(capsys, "a.md#a") == [first, first]
+    assert _lines(capsys, "a.md#note") == [first + 2, first + 3]
 
 
 def test_empty_file(docs: Path, capsys: pytest.CaptureFixture[str]):
@@ -303,7 +334,7 @@ def test_item_without_read_permission_is_named(
     def fail(*_: Any, **__: Any) -> str:
         raise PermissionError("denied")
 
-    monkeypatch.setattr(Path, "read_text", fail)
+    monkeypatch.setattr(Path, "read_bytes", fail)
     assert _error(capsys, "--pack", "architecture.md", "gone.md").splitlines() == [
         "context_budget: architecture.md: cannot read: denied",
         "context_budget: gone.md: not a file",
