@@ -94,7 +94,7 @@ PRD with sized features, KPIs, WWAS AC and selection status; `metrics.yaml`; `jo
 
 ### Close
 
-Session-state + status stamps written. **Next Up** per `refs/planning/progress.md`: after `--intake` stages 1–4 PASS → **rr-builder** `--feature` (default) or `--adhoc` (urgent), which has **rr-planner** plan the task before it builds; offer slice freeze only after standard challenge clear (or risk-accept) + auto-reflection / red-flag / Discover-reopen check ([cascade.md](refs/cascade.md), [execute-handoff.md](refs/execute-handoff.md)); after hard budget → `--optimize`; after freeze → `rr-planner` (How); after compose → research/challenge or goal-likelihood gap work — **not** freeze-by-default after smell-clean. Do not incentivize skip.
+Session-state + status stamps written. **Next Up** per `refs/planning/progress.md`: after `--intake` it depends on where the idea went: nothing to build yet when it waits for the next slice or stays in the docs, **rr-planner** when the slice was frozen again, otherwise **rr-builder** `--feature` or `--adhoc`; offer slice freeze only after standard challenge clear (or risk-accept) + auto-reflection / red-flag / Discover-reopen check ([cascade.md](refs/cascade.md), [execute-handoff.md](refs/execute-handoff.md)); after hard budget → `--optimize`; after freeze → `rr-planner` (How); after compose → research/challenge or goal-likelihood gap work — **not** freeze-by-default after smell-clean. Do not incentivize skip.
 
 ## Technique index
 

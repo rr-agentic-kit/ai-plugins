@@ -27,9 +27,9 @@ flowchart TD
 | Stage | Must happen before code | Owns |
 |-------|-------------------------|------|
 | **1. Situate** | Match class + evidence | Whichever skill is entered, by this file |
-| **2. Docs absorb** | PRD (± WWAS), Effort size with assumptions on new features, Measurement rows or a reason ([measurement.md](measurement.md)) on new and changed ones, selection `_status_`; How questions recorded in `docs/rr/decisions.yaml`; feature-delta only for a decision already settled | **rr-requirements** via peer `skills/rr-requirements/SKILL.md` entry (`--intake` / `--change`) — planner and builder do **not** thin-patch Plan internals |
-| **3. Challenge / impact** | If PRD/delta change is **not cohesive** with frozen Discover (ES/MRD/BRD/business-case) or standing **constitution / tech ADRs / architecture** → Plan challenge (cheaper-first) and/or Discover reopen candidates; mark downstream impact per [baselines.md](baselines.md); **block advance** until resolved, risk-accepted, or correctly routed | rr-requirements challenge path via peer SKILL; planner **stops** and peer-invokes rr-requirements/rr-discovery — does not mint through it |
-| **4. Select / slice** | Requirement selected (or open-slice posture consistent); no shrink-table cheats. **When a frozen slice exists** and absorb would pin kernel / mint an open-slice task / extend the freeze set: **Ask** whether to include on the **current slice**, park for a **next cut**, or keep **docs-only** (no task/kernel pin) — do not silent-include. | rr-requirements via peer SKILL |
+| **2. Docs absorb** | PRD (± WWAS), Effort size with assumptions on new features, Measurement rows or a reason ([measurement.md](measurement.md)) on new and changed ones, selection `_status_`; How questions recorded in `docs/rr/decisions.yaml`; feature-delta only for a decision already settled | **rr-requirements**. `rr-planner --intake` invokes its `skills/rr-requirements/SKILL.md` (`--intake` / `--change`); planner and builder do **not** thin-patch Plan internals |
+| **3. Challenge / impact** | If PRD/delta change is **not cohesive** with frozen Discover (ES/MRD/BRD/business-case) or standing **constitution / tech ADRs / architecture** → Plan challenge (cheaper-first) and/or Discover reopen candidates; mark downstream impact per [baselines.md](baselines.md); **block advance** until resolved, risk-accepted, or correctly routed | rr-requirements challenge path. `rr-planner --intake` invokes it as a peer; `--feature` / `--adhoc` stop. Nobody mints through it |
+| **4. Select / slice** | Requirement selected (or open-slice posture consistent); no shrink-table cheats. **When a frozen slice exists** and absorb would pin kernel / mint an open-slice task / extend the freeze set: **Ask** whether to include on the **current slice**, park for a **next cut**, or keep **docs-only** (no task/kernel pin) — do not silent-include. | **rr-requirements**, the same way |
 | **5. Task create** | Task minted under open slice (rr), with a row in `task-summary.md` | **rr-planner** (rr-requirements only syncs stubs) |
 | **6. Task detail** | The task file has every body section of `skills/s-prepare/refs/task-template.md` and passes `skills/s-prepare/refs/compatibility-gate.md`. An open How decision that it needs is settled here | **rr-planner** |
 | **7. Code** | Only after 1–6 PASS. Starts with the step or task plan (`{NNNN}*.plan.md`) | **rr-builder**: `--feature` (default planned) / `--adhoc` (urgent) or orchestrate `--task`/`--step` |
@@ -59,7 +59,7 @@ Same pipeline; bias = default pace and who authors early stages.
 
 | Entry | Bias | Still required |
 |-------|------|----------------|
-| **rr-requirements `--intake`** | Docs only: stages **1–4** (docs + challenge/impact + select); sync open tasks | Stop before the task; Next Up `rr-builder --feature` (default) or `--adhoc` (urgent) for 5–7, or `rr-planner --feature` to plan without building |
+| **rr-requirements `--intake`** | Docs only: stages **1–4** (docs + challenge/impact + select); sync open tasks | Stop before the task; Next Up for 5–7 per its wrapper, § Next Up |
 | **rr-planner `--intake`** | From the idea to a planned task: stages **1–6**; peer-invoke rr-requirements SKILL for **2–4** when not PASS | On stage 3 judgment / unfreeze / Discover → peer rr-requirements/rr-discovery; **no task until return + stages 2–4 complete**. Stop before code |
 | **rr-planner `--feature` / `--adhoc`** | Stages **5–6** for one task | Stages 2–4 PASS, else stop. Stop before code |
 | **rr-builder `--feature` / `--adhoc`** | Stages **5–6** through **rr-planner**, then **7** | Stages 2–4 PASS, else stop |
@@ -99,7 +99,7 @@ AskQuestion options = **legal next pipeline moves only** (never “skip to code�
 
 | Block | Next Up |
 |-------|---------|
-| Docs gap | rr-requirements `--intake` / `--change` (peer SKILL) |
+| Docs gap | rr-requirements `--intake` / `--change` |
 | Discover/arch drift | rr-requirements challenge / discovery / baselines Ask |
 | No task, or a thin one | `rr-builder --feature` (default) or `--adhoc` (urgent): plans it through rr-planner, then builds. Only plan: `rr-planner` with the same flag. More than one task: `rr-planner --prepare` |
 | Ready (1–6 PASS) | **`rr-builder --feature`** (default) or **`--adhoc`** (urgent) or orchestrate `--task`/`--step` |
@@ -110,12 +110,13 @@ Verifying phrases + close habits: [progress.md](progress.md). Challenge tiers: [
 
 | Need | Do | Do not |
 |------|----|--------|
-| Planner or builder needs Plan docs/challenge/select | **Invoke** `skills/rr-requirements/SKILL.md` with purpose (`--intake` / `--change` / `--challenge`) via **Task** sub-agent **or** parent-inline `Read` of that **SKILL.md** + purpose payload | `Read skills/rr-requirements/refs/*` from planner or builder |
+| `rr-planner --intake` needs Plan docs/challenge/select | **Invoke** `skills/rr-requirements/SKILL.md` with purpose (`--intake` / `--change` / `--challenge`) via **Task** sub-agent **or** parent-inline `Read` of that **SKILL.md** + purpose payload | `Read skills/rr-requirements/refs/*` from planner or builder |
 | Builder or rr-requirements needs a task minted or detailed (5–6) | **Invoke** `skills/rr-planner/SKILL.md` with purpose (`--feature` / `--adhoc`) same Task-or-entry pattern | `Read skills/rr-planner/refs/*` from another skill |
 | rr-requirements needs code (7) | **Invoke** `skills/rr-builder/SKILL.md` with purpose (`--feature` / `--adhoc`) same Task-or-entry pattern | `Read skills/rr-builder/refs/*` from rr-requirements |
 | Shared situate/pipeline law | Both may `Read` this file | Duplicate pipeline law inside skill wrappers |
 
 - **A `Task` cannot ask the user.** **rr-planner** then returns its questions; the caller asks them and calls again with the answers. **rr-requirements** has no such return: Read it in this session when it may have to ask.
+- **Only `rr-planner --intake` invokes rr-requirements.** `--feature` and `--adhoc`, in planner and builder, stop and name the route.
 - **The caller goes on.** A Next Up of the peer does not end the run of the skill that invoked it.
 - `skills/s-prepare/` holds lane refs that **rr-planner** loads by path. It is not a peer.
 

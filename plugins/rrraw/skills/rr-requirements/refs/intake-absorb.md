@@ -46,9 +46,14 @@ Beyond stub sync, **Invoke** a peer `SKILL.md` + purpose via **Task** sub-agent 
 | Outcome | Offer |
 |---------|-------|
 | Docs/challenge/select still blocked | Legal pipeline moves only (`refs/planning/intake.md` Next Up table) |
-| Stages 1–4 PASS; task missing or thin | peer `rr-builder --feature` (default) or `--adhoc` (urgent): plans it through **rr-planner**, then builds. Only the plan: `rr-planner` with that flag |
-| Stages 1–4 PASS; the slice was frozen (again), or needs more than one task | `rr-planner` for a slice without tasks, else `rr-planner --prepare` |
-| Stages 1–4 PASS; task ready | peer `rr-builder --feature` (default) or `--adhoc` (urgent) with `--task {id}` |
+| Stage 4 answered **next cut** or **docs-only** | Nothing to build now, and no command. When a slice with it is frozen: `rr-planner` |
+| No slice is frozen | `rr-requirements --freeze-slice`, when the founder wants it built |
+| The slice has no tasks yet | `rr-planner` |
+| This intake froze the slice again, or more than one task is needed | `rr-planner --prepare`: it adds the task and compares the others |
+| The task is missing or thin | peer `rr-builder --feature` (default) or `--adhoc` (urgent): plans it through **rr-planner**, then builds. Only the plan: `rr-planner` with that flag |
+| The task is ready | The same, with `--task {id}` |
+
+The first row that fits wins; from the second row on, stages 1–4 have passed.
 
 **Anti-flip:** Never auto-code. Never AskQuestion “skip to implement.” Never `Read` planner or builder refs to do their work. Never silent-include on a frozen slice (task/kernel/freeze-set) without the stage-4 Ask.
 
