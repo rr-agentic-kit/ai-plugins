@@ -62,7 +62,7 @@ Record after feature-branch ensure. Do **not** invent a second branch naming sch
 |-------|--------|---------|
 | `branch` | Exact branch name string | Feature branch this step builds on (and ships on when shippable) |
 | `ship_after` | `step_validate` \| `task_validate` \| `never` | **Shippable** (`step_validate` / `task_validate`): forge open via **ship** before that validate can PASS. **`never`:** non-shippable — skip ship stage and Forge/PR gate; still run Goal/Verify |
-| `base` | `default` \| `prior_open_pr` | PR/MR base: default branch, or tip of latest **still-open** PR in the same `pr_group` ship chain or of the task branch this one was made from (ignored when `never`) |
+| `base` | `default` \| `prior_open_pr` | PR/MR base: default branch, or the **still-open** PR this branch is stacked on ([ship.md](ship.md) § Procedure step 2; ignored when `never`) |
 
 **Default:** `base: prior_open_pr`, also on a branch made from `main`/`master`, unless the engineer already recorded `default` or `ship_after: never`. [ship.md](ship.md) looks for an open PR whose work is on HEAD, and takes the default branch when there is none, so the plan does not have to know where the branch came from.
 

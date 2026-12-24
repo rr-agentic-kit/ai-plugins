@@ -136,9 +136,10 @@ def _counts(root: Path, head: str, base: str) -> bool:
     command = _command(
         "ship.md",
         "**Resolve base**",
-        r"`(test [^`]*)`",
+        _FENCED,
         ("{head}", head),
         ("{its base}", base),
+        ("{default}", "main"),
     )
     result = subprocess.run(["sh", "-c", command], cwd=root, check=False)
     assert result.returncode in (0, 1)
@@ -175,6 +176,13 @@ def test_pr_below_counts_also_when_somebody_pushed_to_it(repo: Path):
     push("below")
     assert _counts(repo, "below", "main")
     assert not _counts(repo, "sibling", "main")
+
+    # Another stack merged the base too; its commits are no work of that stack.
+    _git(repo, "switch", "-q", "-c", "on-sibling", "sibling")
+    _git(repo, "merge", "-q", "--no-edit", "main")
+    push("on-sibling")
+    _git(repo, "switch", "-q", "ship")
+    assert not _counts(repo, "on-sibling", "sibling")
 
 
 # --- run-ledger.md § Finish
