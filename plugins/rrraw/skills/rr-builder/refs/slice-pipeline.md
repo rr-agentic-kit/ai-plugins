@@ -216,7 +216,8 @@ Building starts only on a plan that is complete and was cut from the slice as it
 
 | Found | Stop and name |
 |-------|---------------|
-| No `task-summary.md`, or no row in it | `rr-planner`. First `git log --all --oneline -- docs/rr/tasks/{slice_id}/task-summary.md`: another branch has the plan → name that branch instead |
+| No `task-summary.md`, or none with `inputs_sum`, and another branch has the plan: the command of `skills/s-prepare/refs/phase-l1.md` § Inputs sum prints it | That branch: build the slice there. Not `rr-planner` |
+| No `task-summary.md`, or no row in it | `rr-planner` |
 | `pending_tech` has a `pending` topic | Its `dec-NNN`, decider and blocked tasks; `rr-planner --decisions`, then `rr-planner --prepare` |
 | A row is `outlined`, or `prepare_status` is not `complete` | `rr-planner --prepare` |
 | No `inputs_sum`, or an empty one: a plan from before it was recorded | `rr-planner --prepare`. The plan does not say what it was cut from; the planner compares the tasks once and writes the number. Do not take it for a match, and do not write it from here |
@@ -235,8 +236,8 @@ Building starts only on a plan that is complete and was cut from the slice as it
 For every run that builds, `--feature` and `--adhoc` included. When: the branch of the task is settled ([feature-branch.md](feature-branch.md), or [feature.md](feature.md) § Branch ensure), and nothing is committed or built yet. Under `scope: slice`, again for each task.
 
 1. **same plan here?** — Only when this run created or switched a branch: that branch may start from an older plan, or from none. Made from the HEAD on which the plan was read → it holds. Else all of this has to be true on the new HEAD:
-   - § Inputs sum, computed again, gives the number the run relies on: the `inputs_sum` of the summary, or in feature and adhoc mode the one of the return block. Not on `non_rr`.
-   - `{NNNN}.md` and its row are there, and are the ones that were read before the switch. Take the `cksum` of the file and the text of the row before it, and compare.
+   - § Inputs sum, computed again, gives the number that § Plan gate accepted, or in feature and adhoc mode the one of the return block. Not on `non_rr`.
+   - `{NNNN}.md` and its row are there, and are the ones the run has read. An open file came along unchanged; a committed one does not differ from `git show {branch before}:{path}`.
    - The tasks it depends on are closed here too. Otherwise their code is missing.
 
    The branch existed before this run → do not compare. Read this task and its dependencies again on it, once: with § Plan gate and § Cursor algorithm, or in feature and adhoc mode with steps 1 and 2 of [feature.md](feature.md) and `--task {id}`.
@@ -250,7 +251,9 @@ For every run that builds, `--feature` and `--adhoc` included. When: the branch 
 
    ```bash
    git add -- docs/rr
-   git commit -m "{why}" -- docs/rr   # hooks and message: skills/s-git/refs/commit.md
+   git commit -F - -- docs/rr <<'EOF'   # hooks and message: skills/s-git/refs/commit.md
+   {why}
+   EOF
    ```
 
    `git status --porcelain -- docs/rr` is empty → no commit. Any other open path is named and never part of this commit; Task run and Isolated step run stop there with the list, before the first spawn. Name the branch that has the plan now. The commit has files of other tasks → say that the plan of the slice goes along with this branch, and is on no other until it is merged. Done: no planning file is open.

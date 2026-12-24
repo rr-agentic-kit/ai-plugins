@@ -21,7 +21,7 @@
 
 ## Work
 
-For a slice without a validated summary. A resumed one runs only § Slice frozen again.
+For a slice without a validated summary, here or on another branch (§ Inputs sum). A resumed one runs only § Slice frozen again.
 
 1. Look for § Files without a row. Decompose Capabilities, without what those files cover, into ordered capability atoms (grain rubric), with each foundation task before the first one that uses it ([sequencing.md](sequencing.md) § Foundation first).
 2. Give each atom its `kind` and `horizon` ([task-template.md](task-template.md)).
@@ -38,6 +38,14 @@ cat docs/rr/slices/{slice_id}/slice.yaml docs/rr/{track}/requirements/prd.md doc
 ```
 
 The same number → the slice, its AC and its flow are as they were: skip the `inputs_sum` row of § Slice frozen again, not its other rows. Another number says only that something changed, maybe elsewhere in the PRD: § Slice frozen again finds out what.
+
+**No summary here, or one without `inputs_sum`** → the plan of the slice may be on another branch. This prints every branch that has it, as `branch:path`:
+
+```bash
+git grep -l '^inputs_sum: *"*[0-9]' $(git for-each-ref --format='%(refname:short)' refs/heads refs/remotes) -- docs/rr/tasks/{slice_id}/task-summary.md
+```
+
+One is printed → name it, and do not cut the slice again here.
 
 ## Files without a row
 

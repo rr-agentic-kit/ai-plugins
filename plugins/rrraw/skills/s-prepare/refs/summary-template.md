@@ -28,11 +28,13 @@ doc_drift: null
 
 | id | title | depends_on | requirement_ids | status | pr_group | outcome | kind | horizon |
 |----|-------|------------|-----------------|--------|----------|---------|------|---------|
-| 1 | … | [] | […] | outlined \| detailed | null \| g1 | one-line | foundation \| ui \| other | H0 |
+| 1 | … | [] | […] | outlined \| detailed \| done | null \| g1 | one-line | foundation \| ui \| other | H0 |
 
 Rows are in build order. A task that only prepares others has `[]` as `requirement_ids` and names the ids it unlocks in `outcome`. So has a task that is under **Kept** from the start; its `outcome` says what it is for. The row and the frontmatter of `{NNNN}.md` share `depends_on`, `requirement_ids`, `pr_group`, `kind` and `horizon`: change both in one edit. `status` counts in the row; a task sent back to `outlined` keeps its old file until it is written again. `kind` and `horizon` as in [task-template.md](task-template.md). A summary written without these two columns stays valid; add them when you add rows, and leave the cells of old rows empty.
 
 **Foundation:** one line under the table, only when the solution brief has no usable status ([sequencing.md](sequencing.md) § Foundation first): each part of `skills/rr-planner/refs/foundation.md` § Parts with its status.
+
+**Plan of the slice:** one line under the table, `on feat/0005-pin`, when the slice was planned on that branch and the tasks here have to land without it. When the branches meet, both tables are kept and this line goes.
 
 **Kept:** a list with one line per task that stays although the slice asks for nothing it delivers. No such task → leave it out.
 
