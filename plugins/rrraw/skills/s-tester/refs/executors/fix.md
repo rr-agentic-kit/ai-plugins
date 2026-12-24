@@ -28,5 +28,6 @@ Verify gate: [determinism.md](../determinism.md).
 
 ## Constraints
 
+- Never get to green by weakening a test: no removed or looser assertion, no skip or ignore, no longer timeout. Change an expected value only when the request or the spec changed it, and say so in `risk_notes`. When the production code is wrong, fix that, or report it when it is out of scope.
 - No assess verdict (optional follow-up assess is skill-owned).
 - No migration across frameworks (use migrate agent).

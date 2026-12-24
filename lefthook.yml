@@ -8,11 +8,7 @@ glob_matcher: doublestar
 output:
   - meta
   - summary
-  - success
   - failure
-  - execution_out
-  - execution_info
-  - skips
 
 pre-commit:
   parallel: true
