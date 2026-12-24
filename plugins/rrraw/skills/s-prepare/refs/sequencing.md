@@ -25,7 +25,7 @@ Take the parts and their status from § Foundation of `solution-brief.md`, and c
 
 - Rows are sorted by `horizon`, in the order of the posture's set (`refs/planning/decision-horizons.md` § Horizons). So a task never depends on one with a later horizon.
 - Inside one horizon: the foundation tasks that the walking skeleton uses, the walking skeleton, then the rest by dependency.
-- A task that is the first to emit an event has a `horizon` no later than the `due` of that event.
+- Each event of the slice that is due by `pins.horizon` has a task that emits it, unless the code already sends it or it belongs to a requirement outside this slice. The first task to emit an event has a `horizon` no later than the `due` of that event.
 - **Brownfield, `B0`:** before the first task that changes what people already use, a test or a metric pins what it does today. None does → a `kind: other` task at `B0` adds it, and each task that changes this behavior depends on it.
 - **Brownfield, `pins.horizon` at `B2` or later:** the change can be switched on for a share of users. It cannot → a task adds that, as part of the flag.
 - No task lies after `pins.horizon`. Work that only a later horizon needs belongs to a later slice.
