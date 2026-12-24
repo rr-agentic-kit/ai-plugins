@@ -159,11 +159,12 @@ tasks=docs/rr/tasks
 {
   sed -n 's/^next_id:[^0-9]*\([0-9][0-9]*\).*/\1/p' "$tasks/registry.yaml" 2>/dev/null | awk '{print $1 - 1}'
   find "$tasks" -name '[0-9]*.md' 2>/dev/null | sed -n 's|.*/\([0-9][0-9]*\)\.md$|\1|p'
+  git log --all --format= --name-only -- "$tasks" 2>/dev/null | sed -n 's|.*/\([0-9][0-9]*\)\.md$|\1|p'
   git for-each-ref --format='%(refname)' refs/heads refs/remotes 2>/dev/null | sed -n 's|.*/feat/\([0-9][0-9]*\)-.*|\1|p'
 } | awk '$1 + 0 > max { max = $1 + 0 } END { print max + 1 }'
 ```
 
-The highest number wins, whether it comes from `next_id`, a task file or a branch `feat/{NNNN}-*`: a task on a branch that is not merged is in no file here. Allocate consecutive ids from the printed one, then write `next_id`, the first unused id, to the registry; create the file when it is missing. Emit only the allocated ids. No path listings or registry contents in chat.
+The highest number wins, whether it comes from `next_id`, a task file here or on any other branch, or the name of a branch `feat/{NNNN}-*`. Allocate consecutive ids from the printed one, then write `next_id`, the first unused id, to the registry; create the file when it is missing. Emit only the allocated ids. No path listings or registry contents in chat.
 
 Without `docs/rr/`: the same with `tasks=.ai/tasks`, one count for all folders.
 

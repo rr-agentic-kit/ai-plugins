@@ -20,13 +20,28 @@ def _command() -> str:
     return block[1]
 
 
-def _git(root: Path, *args: str) -> None:
-    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
-
-
-def _next_id(root: Path) -> str:
+def _git(root: Path, *args: str) -> str:
+    who = ("-c", "user.name=t", "-c", "user.email=t@example.com")
     result = subprocess.run(
-        ["sh", "-c", _command()], cwd=root, check=True, capture_output=True, text=True
+        ["git", *who, *args],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+        input="",
+    )
+    return result.stdout.strip()
+
+
+def _next_id(root: Path, tasks: str = _TASKS) -> str:
+    first, rest = _command().split("\n", 1)
+    assert first == f"tasks={_TASKS}"
+    result = subprocess.run(
+        ["sh", "-c", f"tasks={tasks}\n{rest}"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
     )
     return result.stdout
 
@@ -37,25 +52,26 @@ def repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _write(root: Path, name: str, text: str = "x\n") -> None:
-    path = root / _TASKS / name
+def _write(root: Path, name: str, text: str = "x\n", tasks: str = _TASKS) -> None:
+    path = root / tasks / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
 
 
 def _ref(root: Path, name: str) -> None:
     """Point a ref at an empty commit."""
-    commit = subprocess.run(
-        [
-            *("git", "-c", "user.name=t", "-c", "user.email=t@example.com"),
-            *("commit-tree", "-m", "x", "4b825dc642cb6eb9a060e54bf8d69288fbee4904"),
-        ],
-        cwd=root,
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-    _git(root, "update-ref", name, commit)
+    tree = _git(root, "hash-object", "-t", "tree", "--stdin")
+    _git(root, "update-ref", name, _git(root, "commit-tree", "-m", "x", tree))
+
+
+def _commit_elsewhere(root: Path, name: str) -> None:
+    """Commit one file on a branch without a task id, and leave that branch."""
+    _write(root, name)
+    _git(root, "add", "--force", "--", _TASKS)
+    tree = _git(root, "write-tree")
+    commit = _git(root, "commit-tree", "-m", "x", tree)
+    _git(root, "update-ref", "refs/heads/plan-of-the-slice", commit)
+    _git(root, "rm", "-r", "-q", "--force", "--", _TASKS)
 
 
 def test_first_id_is_one(repo: Path):
@@ -92,3 +108,28 @@ def test_task_branches_that_are_not_merged(repo: Path, ref: str, expected: str):
     _write(repo, "registry.yaml", "next_id: 7\n")
     _ref(repo, ref)
     assert _next_id(repo) == expected
+
+
+def test_task_file_that_is_only_on_another_branch(repo: Path):
+    _commit_elsewhere(repo, "slice-001/0006.md")
+    assert not (repo / _TASKS).exists()
+    assert _next_id(repo) == "7\n"
+
+
+def test_sidecar_that_is_only_on_another_branch(repo: Path):
+    _commit_elsewhere(repo, "slice-001/0006-1.plan.md")
+    assert _next_id(repo) == "1\n"
+
+
+def test_folder_without_planning_files(repo: Path):
+    tasks = ".ai/tasks"
+    _write(repo, "registry.yaml", "next_id: 9\n")
+    _write(repo, "registry.yaml", "next_id: 3\n", tasks)
+    assert _next_id(repo, tasks) == "3\n"
+    _write(repo, "refund/0004.md", tasks=tasks)
+    assert _next_id(repo, tasks) == "5\n"
+
+
+def test_outside_a_git_repository(tmp_path: Path):
+    _write(tmp_path, "slice-001/0002.md")
+    assert _next_id(tmp_path) == "3\n"
