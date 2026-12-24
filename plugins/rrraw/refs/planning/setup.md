@@ -37,8 +37,8 @@ Script stdout: one machine line per section (`section\tcreated|fixed|ok|failed\t
 | `summary status.yaml` | mint `docs/rr/status.yaml` defaults | fill missing keys only | complete |
 | `business status.yaml` | mint `business/_state/status.yaml` (ES/MRD/BRD, unfrozen) | fill missing keys, including `owner`; never bump track | complete + `mint_hash` |
 | `requirements status.yaml` | mint `requirements/_state/status.yaml` (PRD only, unfrozen) | fill missing keys, including `owner`; never bump track | complete + `mint_hash` |
-| `cascade format` | — | `--rewrite` per area dir (list-meta, `{stem}.yaml`, **`>` → plain leaf body**); **fail** if `STALE_FORMAT` blockquote remains | already canonical **or no docs** |
-| `cascade versioning` | insert `track`/`doc_rev`/`pins`/`created` | drop `version`/`traces_from`; align with area status | already canonical **or no docs** |
+| `cascade format` | — | `--rewrite` per area dir (list-meta, `{stem}.yaml`, **`>` → plain leaf body**); **fail** if `STALE_FORMAT` blockquote remains, or if a doc has content the canonical form has no place for (`REWRITE_SKIPPED`: that file is left unchanged) | already canonical **or no docs** |
+| `cascade versioning` | insert `track`/`doc_rev`/`pins`/`created` | drop `version`/`traces_from`; align with area status; keep every other key | already canonical **or no docs** |
 
 Stub `version: 1` / `traces_from` is discarded, not treated as `doc_rev: 1`. Missing area status → mint `track: "0.1"`, `product`/`docs: "0.1.0?"`, area stems `rev: "?"`. Integer revs only if that area `status.yaml` already has them. Do not re-freeze.
 
