@@ -71,17 +71,20 @@ def repo(tmp_path: Path) -> Path:
 
 def test_travelling_lists_what_the_parent_wrote_on_the_old_branch(repo: Path):
     # show-1.md lies in the working tree: a glob that the shell expands finds only it.
+    # It is newer on the new branch, which has to be seen as well.
     parent_files = [
+        f"{_SLICE}/show-1.md",
         f"{_SLICE}/show-2.md",
         f"{_SLICE}/ux-validate.md",
         f"{_SLICE}/validate.md",
         _LEDGER,
     ]
     _git(repo, "switch", "-q", "-c", "old")
-    _commit(repo, *parent_files, text="old\n")
+    _commit(repo, *parent_files[1:], text="old\n")
     _commit(repo, "src/app.py", f"{_SLICE}/brief.md", text="old\n")
     _commit(repo, "docs/rr/slices/slice-002/show-1.md")
     _git(repo, "switch", "-q", "-c", "new", "main")
+    _commit(repo, f"{_SLICE}/show-1.md", text="new\n")
     command = _command(
         "run-ledger.md",
         "## Travelling",
@@ -90,6 +93,40 @@ def test_travelling_lists_what_the_parent_wrote_on_the_old_branch(repo: Path):
         ("{old branch}", "old"),
     )
     assert _run(repo, command) == parent_files
+
+
+# --- slice-pipeline.md § Cursor algorithm
+
+
+def _closed(root: Path) -> list[str]:
+    command = _command(
+        "slice-pipeline.md",
+        "**Closed on another branch**",
+        _FENCED,
+        ("{slice_id}", "slice-001"),
+    )
+    return _run(root, f"{command.rstrip()} || test $? = 1")  # 1: no hit
+
+
+def test_no_task_is_closed_elsewhere(repo: Path):
+    assert _closed(repo) == []
+
+
+def test_closed_tasks_are_listed_with_their_branch(repo: Path):
+    tasks = "docs/rr/tasks/slice-001"
+    passed = "not checked: Stories (no workbench)\ntask-validate: PASS\n"
+    _git(repo, "switch", "-q", "-c", "feat/0004-refund")
+    _commit(repo, f"{tasks}/0004.task-validate.md", text=passed)
+    _commit(repo, f"{tasks}/0005.task-validate.md", text="task-validate: FAIL\n")
+    _commit(repo, f"{tasks}/0006.task-validate.md", text="not task-validate: PASS\n")
+    _commit(repo, f"{tasks}/0006.md", text=passed)
+    _commit(repo, "docs/rr/tasks/slice-002/0009.task-validate.md", text=passed)
+    _git(repo, "update-ref", "refs/remotes/origin/feat/0004-refund", "HEAD")
+    _git(repo, "switch", "-q", "main")
+    assert _closed(repo) == [
+        f"refs/heads/feat/0004-refund:{tasks}/0004.task-validate.md",
+        f"refs/remotes/origin/feat/0004-refund:{tasks}/0004.task-validate.md",
+    ]
 
 
 # --- run-ledger.md § Finish
@@ -132,7 +169,9 @@ def _changed_since(root: Path, commit: str) -> list[str]:
 
 
 def test_report_holds_while_only_run_files_changed(repo: Path):
+    _commit(repo, ".gitignore", text="dist/\n")
     checked = _git(repo, "rev-parse", "HEAD")
+    _write(repo, "dist/app.js")
     _commit(repo, f"{_SLICE}/ux-validate.md", ".ai/tasks/ledger.md")
     _write(repo, _LEDGER, text="open\n")
     _write(repo, f"{_SLICE}/show-2.md", ".ai/ux/pay.png")

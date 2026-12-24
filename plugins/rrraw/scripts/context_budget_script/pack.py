@@ -15,8 +15,11 @@ _HEADING_RE = re.compile(r" {0,3}(?P<marks>#{1,6})(?:[ \t]+(?P<title>.*))?")
 _FENCE_RE = re.compile(
     r"\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)?(?P<mark>`{3,}(?=[^`]*$)|~{3,}).*"
 )
-_COMMENT_RE = re.compile(r" {0,3}<!--")
-_LINK_RE = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+# HTML in which markdown does not count, up to its own end mark.
+_RAW_HTML_RE = re.compile(
+    r" {0,3}<(?:!--|(?P<tag>pre|script|style|textarea)(?=[\s>]|$))", re.IGNORECASE
+)
+_LINK_RE = re.compile(r"!?\[([^\[\]]*)\]\([^()]*\)")
 _NOT_IN_SLUG_RE = re.compile(r"[^\w\- ]")
 _FRONTMATTER_MARK = "---"
 
@@ -39,6 +42,7 @@ class _Heading:
     line: int  # from 1
     level: int
     slug: str
+    id: str  # ``adr-3`` in "ADR-3: Hosted fields"; "" when it starts with a word
 
 
 def _without_closing_marks(title: str) -> str:
@@ -54,6 +58,12 @@ def _slug(title: str) -> str:
     return text.replace(" ", "-")
 
 
+def _id(title: str) -> str:
+    """The id a heading starts with. Without a hyphen it is only a word."""
+    first = _slug(_LINK_RE.sub(r"\1", title).strip().partition(" ")[0])
+    return first if "-" in first else ""
+
+
 def _frontmatter_end(lines: Sequence[str]) -> int:
     """Number of lines the frontmatter takes, 0 without one."""
     if not lines or lines[0].rstrip() != _FRONTMATTER_MARK:
@@ -65,33 +75,38 @@ def _frontmatter_end(lines: Sequence[str]) -> int:
 
 
 def _headings(lines: Sequence[str]) -> Iterator[_Heading]:
-    """Headings outside code fences, HTML comments and frontmatter."""
+    """Headings outside frontmatter, code fences, HTML comments and ``<pre>``."""
     start = _frontmatter_end(lines)
     fence = ""
-    in_comment = False
+    html_end = ""
     for number, line in enumerate(lines[start:], start=start + 1):
         if fence:
             mark = line.strip()
             if len(mark) >= len(fence) and mark == fence[0] * len(mark):
                 fence = ""
-        elif in_comment or _COMMENT_RE.match(line):
-            in_comment = "-->" not in line
+        elif html_end:
+            if html_end in line.lower():
+                html_end = ""
+        elif html := _RAW_HTML_RE.match(line):
+            end = f"</{html['tag'].lower()}>" if html["tag"] else "-->"
+            html_end = "" if end in line.lower() else end
         elif opening := _FENCE_RE.fullmatch(line):
             fence = opening["mark"]
         elif heading := _HEADING_RE.fullmatch(line):
             title = _without_closing_marks(heading["title"] or "")
-            yield _Heading(number, len(heading["marks"]), _slug(title))
+            yield _Heading(number, len(heading["marks"]), _slug(title), _id(title))
 
 
 def _find(headings: Sequence[_Heading], anchor: str) -> _Heading:
-    """The heading with this anchor, else the only one that goes on after it.
+    """The heading with this anchor, else the only one that starts with it as its id.
 
-    ``adr-3`` finds ``ADR-3: Hosted fields``, not ``ADR-30``.
+    ``adr-3`` finds ``ADR-3: Hosted fields``, not ``ADR-30``. ``eac-pay`` does not
+    find ``eac-pay-as-guest``, nor ``refund`` a ``Refund history``.
     """
     wanted = anchor.lower()
     found = [h for h in headings if h.slug == wanted]
     if not found:
-        found = [h for h in headings if wanted and h.slug.startswith(f"{wanted}-")]
+        found = [h for h in headings if wanted and h.id == wanted]
     if not found:
         raise PackError("no such heading")
     if len(found) > 1:

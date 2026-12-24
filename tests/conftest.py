@@ -29,3 +29,6 @@ _AMBIENT_GIT_ENV = (
 def _strip_ambient_git_env() -> None:
     for name in _AMBIENT_GIT_ENV:
         os.environ.pop(name, None)
+    # Nor may the machine's own git settings, such as an ignore file, take part.
+    os.environ["GIT_CONFIG_GLOBAL"] = os.devnull
+    os.environ["GIT_CONFIG_NOSYSTEM"] = "1"

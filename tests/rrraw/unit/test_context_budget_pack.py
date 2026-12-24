@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -163,6 +164,39 @@ def test_anchor_is_the_one_of_github(
 
 
 @pytest.mark.parametrize(
+    ("heading", "anchor", "found"),
+    [
+        ("### ADR-3 — Hosted fields", "adr-3", True),
+        ("### [ADR-3](adrs/3.md): Hosted fields", "adr-3", True),
+        ("### `eac-pay`: pays with a card", "eac-pay", True),
+        ("### eac-pay-as-guest", "eac-pay", False),
+        ("### eac-pay-as-guest: pays", "eac-pay", False),
+        ("## Refund history", "refund", False),
+    ],
+)
+def test_short_anchor_fits_only_an_id(
+    docs: Path,
+    capsys: pytest.CaptureFixture[str],
+    heading: str,
+    anchor: str,
+    found: bool,
+):
+    (docs / "a.md").write_text(f"#\n{heading}\n", encoding="utf-8")
+    if found:
+        assert _lines(capsys, f"a.md#{anchor}") == [2, 2]
+    else:
+        assert "no such heading" in _error(capsys, "--pack", f"a.md#{anchor}")
+
+
+def test_heading_of_brackets_is_read_in_linear_time(
+    docs: Path, capsys: pytest.CaptureFixture[str]
+):
+    # Quadratic, this takes minutes.
+    (docs / "a.md").write_text(f"# {'[' * 200_000}\n# {'[](' * 70_000}\n# A\n")
+    assert _lines(capsys, "a.md#a") == [3, 3]
+
+
+@pytest.mark.parametrize(
     "fence",
     [
         "````\n```\n# A\n````",
@@ -212,9 +246,13 @@ def test_rule_on_the_first_line_is_no_frontmatter(
         ("<!-- one line -->", 3),
         ("use `<!--` here", 3),
         ("    <!-- code", 3),
+        ("<PRE class='x'>\n# B\n</Pre>", 5),
+        ("<style>\n# B\n--> </pre>\n</style>", 6),
+        ("<script># B</script>", 3),
+        ("<prefix>", 3),
     ],
 )
-def test_html_comment_does_not_cut_a_section(
+def test_raw_html_does_not_cut_a_section(
     docs: Path, capsys: pytest.CaptureFixture[str], comment: str, last: int
 ):
     text = f"# A\n{comment}\nend\n# B\n"
@@ -303,7 +341,7 @@ def test_same_lines_of_another_file_count_too(
 
 
 def test_every_item_that_fails_is_named(docs: Path, capsys: pytest.CaptureFixture[str]):
-    (docs / "twice.md").write_text("# A\n# A\n# B 1\n# B 2\n", encoding="utf-8")
+    (docs / "twice.md").write_text("# A\n# A\n# B-1: x\n# B-1: y\n", encoding="utf-8")
     (docs / "rocket.md").write_text("# \U0001f680 Go\n", encoding="utf-8")
     (docs / "latin.md").write_bytes(b"\xe9")
     items = [
@@ -313,7 +351,7 @@ def test_every_item_that_fails_is_named(docs: Path, capsys: pytest.CaptureFixtur
         "architecture.md#adr-31",
         "rocket.md#",
         "twice.md#a",
-        "twice.md#b",
+        "twice.md#b-1",
         "latin.md",
     ]
     lines = _error(capsys, "--pack", *items).splitlines()
@@ -323,7 +361,7 @@ def test_every_item_that_fails_is_named(docs: Path, capsys: pytest.CaptureFixtur
         "context_budget: architecture.md#adr-31: no such heading",
         "context_budget: rocket.md#: no such heading",
         "context_budget: twice.md#a: more than one heading fits, on lines 1, 2",
-        "context_budget: twice.md#b: more than one heading fits, on lines 3, 4",
+        "context_budget: twice.md#b-1: more than one heading fits, on lines 3, 4",
     ]
     assert lines[-1].startswith("context_budget: latin.md: cannot read: 'utf-8'")
 
@@ -370,6 +408,36 @@ def test_tokenizer_that_is_not_installed_is_no_verdict(
     monkeypatch.setitem(sys.modules, "tiktoken", None)
     message = _error(capsys, "--pack", "architecture.md")
     assert message.startswith("context_budget: cannot load the tokenizer: ")
+
+
+def test_tokenizer_that_panics_is_no_verdict(
+    docs: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    class Panic(BaseException):
+        """As pyo3 raises it."""
+
+    class Encoding:
+        def encode_ordinary(self, _: str) -> list[int]:
+            raise Panic("stack overflow")
+
+    monkeypatch.setattr(tokenize, "_encoding", Encoding)
+    message = _error(capsys, "--pack", "architecture.md")
+    assert message == "context_budget: cannot count the tokens: stack overflow\n"
+
+
+def test_folder_that_cannot_be_listed_is_no_verdict(
+    docs: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    (docs / "closed").mkdir()
+    scandir = os.scandir
+
+    def deny(path: Any) -> Any:
+        if Path(path).name == "closed":
+            raise PermissionError("denied")
+        return scandir(path)
+
+    monkeypatch.setattr(os, "scandir", deny)
+    assert _error(capsys, "--plan-dir", ".") == "context_budget: denied\n"
 
 
 @pytest.mark.parametrize("mode", ["--file", "--plan-dir"])
@@ -420,13 +488,19 @@ def test_hook_is_silent_without_a_tokenizer(
     assert capsys.readouterr() == (silent, "")
 
 
+@pytest.mark.parametrize(
+    ("runtime", "silent"), [("claude", ""), ("antigravity", "{}\n")]
+)
 def test_hook_is_silent_about_input_that_is_not_utf8(
-    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    runtime: str,
+    silent: str,
 ):
     stdin = io.TextIOWrapper(io.BytesIO(b"\xe9"), encoding="utf-8")
     monkeypatch.setattr(sys, "stdin", stdin)
-    assert main(["--hook", "--runtime", "claude"]) == 0
-    assert capsys.readouterr() == ("", "")
+    assert main(["--hook", "--runtime", runtime]) == 0
+    assert capsys.readouterr() == (silent, "")
 
 
 def test_hook_is_silent_about_a_file_it_cannot_read(
@@ -447,6 +521,9 @@ def test_special_tokens_are_text(docs: Path, capsys: pytest.CaptureFixture[str])
 
 
 def test_launcher_passes_items_and_exit_code(docs: Path):
+    # Code of the measured project must not take part.
+    for module in ("json", "tiktoken", "context_budget_script"):
+        (docs / f"{module}.py").write_text("raise SystemExit(0)\n", encoding="utf-8")
     sh = shutil.which("sh") or "/bin/sh"
 
     def run(*items: str) -> subprocess.CompletedProcess[str]:

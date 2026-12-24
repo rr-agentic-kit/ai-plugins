@@ -9,7 +9,7 @@ from . import ENCODING_NAME
 
 
 class TokenizerError(Exception):
-    """The tokenizer cannot be loaded, for example offline before its first download."""
+    """No token count: the tokenizer cannot be loaded (offline, say) or gave up."""
 
 
 @lru_cache(maxsize=1)
@@ -25,4 +25,11 @@ def _encoding() -> Any:
 
 def count_tokens(text: str) -> int:
     """Tokens of ``text``. Special-token strings such as ``<|endoftext|>`` are text."""
-    return len(_encoding().encode_ordinary(text))
+    encoding = _encoding()
+    try:
+        return len(encoding.encode_ordinary(text))
+    except KeyboardInterrupt, SystemExit:
+        raise
+    except BaseException as exc:
+        # A panic of the tokenizer, on extreme text, is no Exception.
+        raise TokenizerError(f"cannot count the tokens: {exc}") from exc

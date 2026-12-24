@@ -125,17 +125,13 @@ def run_pack(items: Sequence[str]) -> int:
 
 def run_hook_mode(runtime: str) -> int:
     """Read host JSON from stdin; print inject JSON or stay silent. Always exit 0."""
-    from .hook import run_hook
+    from .hook import run_hook, silent_output
 
     try:
-        stdin_text = sys.stdin.read()
-    except OSError, UnicodeDecodeError:
-        return 0
-    try:
         with contextlib.redirect_stderr(io.StringIO()):
-            out = run_hook(runtime=runtime, stdin_text=stdin_text)
+            out = run_hook(runtime=runtime, stdin_text=sys.stdin.read())
     except Exception:
-        return 0
+        out = silent_output(runtime)
     if out:
         sys.stdout.write(out)
         if not out.endswith("\n"):

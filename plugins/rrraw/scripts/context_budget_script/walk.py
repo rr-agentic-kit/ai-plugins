@@ -22,11 +22,20 @@ def _read_text(path: Path) -> str | None:
         return None
 
 
+def _fail(error: OSError) -> None:
+    raise error
+
+
 def collect_plan_markdown(plan_dir: Path) -> list[Path]:
-    """All `.md` under plan_dir (recursive), sorted."""
+    """All `.md` under plan_dir (recursive), sorted. OSError: it cannot be listed."""
     if not plan_dir.is_dir():
         return []
-    return sorted(p for p in plan_dir.rglob("*.md") if p.is_file())
+    return sorted(
+        folder / name
+        for folder, _, names in plan_dir.walk(on_error=_fail)
+        for name in names
+        if name.endswith(".md") and (folder / name).is_file()
+    )
 
 
 def extract_linked_paths(text: str, base: Path) -> list[Path]:
