@@ -35,11 +35,16 @@ def _validate(data: dict[str, Any]) -> None:
         from jsonschema import Draft202012Validator
     except ImportError:
         # Soft validate required keys when jsonschema is unavailable in install
-        required = schema.get("required", [])
-        missing = [k for k in required if k not in data]
+        missing = [f"$.{k}" for k in schema["required"] if k not in data]
+        lanes = data.get("lanes")
+        if isinstance(lanes, dict):
+            required = schema["properties"]["lanes"]["required"]
+            missing += [f"$.lanes.{k}" for k in required if k not in lanes]
+        elif "lanes" in data:
+            missing.append("$.lanes")
         if missing:
-            for key in missing:
-                print(f"$.{key}: required property missing", file=sys.stderr)
+            for path in missing:
+                print(f"{path}: required property missing", file=sys.stderr)
             raise SystemExit(2) from None
         return
 

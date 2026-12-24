@@ -3,7 +3,7 @@
 - **Scope:** {{ scope }}
 - **Mode:** {{ mode }}
 - **Run id:** {{ run_id }}
-{% if epoch is not none %}- **Epoch:** {{ epoch }} of {{ max_epochs or "?" }}
+{% if epoch is defined and epoch is not none %}- **Epoch:** {{ epoch }} of {{ max_epochs or "?" }}
 {% endif %}- **Brief path:** {{ brief_path or "REVIEW_DIR/brief.md" }}
 - **Goal source:** {{ goal_source or "unresolved" }}
 - **Review decision:** {{ decision }}

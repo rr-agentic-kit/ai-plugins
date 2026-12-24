@@ -38,30 +38,7 @@ def _payload() -> dict:
     }
 
 
-def test_render_writes_sections(tmp_path: Path) -> None:
-    inp = tmp_path / "in.json"
-    out = tmp_path / "out.md"
-    inp.write_text(json.dumps(_payload()), encoding="utf-8")
-    rc = render_review_report.main(["--in", str(inp), "--out", str(out)])
-    assert rc == 0
-    body = out.read_text(encoding="utf-8")
-    assert "# Review report" in body
-    assert "## Code" in body
-    assert "## Test" in body
-    assert "## Security" in body
-    assert "20261206-01" in body
-
-
-def test_missing_required_exits_2(tmp_path: Path) -> None:
-    inp = tmp_path / "bad.json"
-    out = tmp_path / "out.md"
-    inp.write_text(json.dumps({"scope": "x"}), encoding="utf-8")
-    rc = render_review_report.main(["--in", str(inp), "--out", str(out)])
-    assert rc == 2
-    assert not out.exists()
-
-
-# --- optional UX lane, with jinja2 and with the stdlib fallback
+# Report tests run with jinja2 and with the stdlib fallback.
 
 _HEAD = """# Review report
 
@@ -137,11 +114,108 @@ def test_ux_lane_without_fix_plan(tmp_path: Path, last_line: str) -> None:
     assert _render(tmp_path, payload) == _HEAD + "\n## UX\npass\n" + last_line
 
 
-def test_unknown_lane_is_still_rejected(tmp_path: Path) -> None:
-    payload = _epoch_payload()
-    payload["lanes"]["design"] = "x"
+def test_optional_keys_may_be_missing(tmp_path: Path, last_line: str) -> None:
+    payload = _payload()
+    for key in ("scratch", "brief_path", "goal_source"):
+        del payload[key]
+    head = _render(tmp_path, payload).split("\n## Code\n")[0]
+    assert head == (
+        "# Review report\n\n"
+        "- **Scope:** MR\n"
+        "- **Mode:** report\n"
+        "- **Run id:** 20261206-01\n"
+        "- **Brief path:** REVIEW_DIR/brief.md\n"
+        "- **Goal source:** unresolved\n"
+        "- **Review decision:** pass\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("epochs", "line"),
+    [
+        ({"epoch": 0, "max_epochs": 5}, "- **Epoch:** 0 of 5\n"),
+        ({"epoch": 1}, "- **Epoch:** 1 of ?\n"),
+    ],
+)
+def test_epoch_line(tmp_path: Path, last_line: str, epochs: dict, line: str) -> None:
+    assert line in _render(tmp_path, {**_payload(), **epochs})
+
+
+def test_new_output_folder_is_created(tmp_path: Path) -> None:
     inp = tmp_path / "in.json"
+    out = tmp_path / "a" / "b" / "out.md"
+    inp.write_text(
+        json.dumps({**_epoch_payload(), "mode": "endless-fix"}), encoding="utf-8"
+    )
+    assert render_review_report.main(["--in", str(inp), "--out", str(out)]) == 0
+    assert "- **Mode:** endless-fix\n" in out.read_text(encoding="utf-8")
+
+
+# --- input that is refused
+
+
+def _assert_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str, message: str
+) -> None:
+    inp = tmp_path / "bad.json"
     out = tmp_path / "out.md"
-    inp.write_text(json.dumps(payload), encoding="utf-8")
+    inp.write_text(text, encoding="utf-8")
     assert render_review_report.main(["--in", str(inp), "--out", str(out)]) == 2
+    assert message in capsys.readouterr().err
     assert not out.exists()
+
+
+def _without_security() -> dict:
+    lanes = {k: v for k, v in _payload()["lanes"].items() if k != "security"}
+    return {**_payload(), "lanes": lanes}
+
+
+@pytest.mark.parametrize(
+    ("payload", "message"),
+    [
+        (_without_security(), "$.lanes: 'security' is a required property"),
+        ({**_payload(), "decision": "fine"}, "$.decision: 'fine' is not one of"),
+        ({**_payload(), "mode": "fine"}, "$.mode: 'fine' is not one of"),
+        (
+            {**_payload(), "lanes": {**_payload()["lanes"], "ux": None}},
+            "$.lanes.ux: None is not of type 'string'",
+        ),
+        (
+            {**_payload(), "lanes": {**_payload()["lanes"], "design": "x"}},
+            "$.lanes: Additional properties are not allowed ('design'",
+        ),
+    ],
+)
+def test_schema_error_names_the_path(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], payload: dict, message: str
+) -> None:
+    _assert_refused(tmp_path, capsys, json.dumps(payload), message)
+
+
+@pytest.mark.parametrize("text", ["{", "[]"])
+def test_input_that_is_no_json_object(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str
+) -> None:
+    _assert_refused(tmp_path, capsys, text, "error: ")
+
+
+@pytest.mark.parametrize(
+    ("payload", "path"),
+    [
+        ({k: v for k, v in _payload().items() if k != "decision"}, "$.decision"),
+        (_without_security(), "$.lanes.security"),
+        ({**_payload(), "lanes": "none"}, "$.lanes"),
+    ],
+)
+def test_missing_key_without_jsonschema(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    last_line: str,
+    payload: dict,
+    path: str,
+) -> None:
+    monkeypatch.setitem(sys.modules, "jsonschema", None)
+    _assert_refused(
+        tmp_path, capsys, json.dumps(payload), f"{path}: required property missing\n"
+    )
