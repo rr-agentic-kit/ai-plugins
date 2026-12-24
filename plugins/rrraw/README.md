@@ -146,7 +146,7 @@ sh <plugin>/scripts/validate_planning.sh --migrate-layout --repo-root .
 
 ## Install
 
-The planning scripts need Python 3.14 or newer with PyYAML, or [`uv`](https://docs.astral.sh/uv/), which can supply both.
+The planning scripts need Python 3.14 or newer with PyYAML and tiktoken, or [`uv`](https://docs.astral.sh/uv/), which can supply all of it.
 
 ### Cursor
 
@@ -169,7 +169,7 @@ claude --plugin-dir ./plugins/rrraw
 ### Codex and Antigravity
 
 - **Codex:** `codex plugin marketplace add <repo-root-path>`, then `codex plugin add rrraw@ai-plugins`
-- **Antigravity:** see [INSTALL.md](https://github.com/rr-agentic-kit/ai-plugins/blob/master/INSTALL.md) in the marketplace repository
+- **Antigravity:** `agy plugin install <repo-root-path>/plugins/rrraw`, and the same for `humanizer`. More ways are in [INSTALL.md](https://github.com/rr-agentic-kit/ai-plugins/blob/master/INSTALL.md) in the marketplace repository
 
 ## Runtime differences
 
