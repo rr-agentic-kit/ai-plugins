@@ -1,0 +1,334 @@
+"""context_budget --pack, and what every mode does when it cannot measure."""
+
+from __future__ import annotations
+
+import io
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+import tiktoken
+from context_budget_script import HARD_THRESHOLD, SOFT_THRESHOLD, tokenize
+from context_budget_script.cli import main
+from context_budget_script.tokenize import count_tokens
+from helpers import SCRIPTS_DIR
+
+LAUNCHER = SCRIPTS_DIR / "context_budget.sh"
+
+ARCHITECTURE = """\
+---
+# not a heading: a comment
+track: "0.1"
+---
+
+# Architecture
+
+## ADRs
+
+### ADR-3: Hosted `fields` of the provider
+
+Card data never reaches us.
+
+#### Rejections
+
+An own form.
+
+### ADR-30: One order service
+
+```sh
+# ADR-31: a comment in a script
+## Deferred
+```
+
+still ADR-30
+
+## Deferred
+
+Nothing.
+"""
+
+
+@pytest.fixture
+def docs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "architecture.md").write_text(ARCHITECTURE, encoding="utf-8")
+    return tmp_path
+
+
+@pytest.fixture
+def offline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The tokenizer is not cached and cannot be downloaded."""
+
+    def fail(_: str) -> Any:
+        raise ConnectionError("no route to host")
+
+    tokenize._encoding.cache_clear()
+    monkeypatch.setattr(tiktoken, "get_encoding", fail)
+
+
+def _words(tokens: int) -> str:
+    text = "word " * tokens
+    assert count_tokens(text) >= tokens
+    return text
+
+
+def _pack(capsys: pytest.CaptureFixture[str], *items: str) -> dict[str, Any]:
+    code = main(["--pack", *items])
+    pack: dict[str, Any] = json.loads(capsys.readouterr().out)
+    assert code == (1 if pack["tier"] == "hard" else 0)
+    return pack
+
+
+def _lines(capsys: pytest.CaptureFixture[str], item: str) -> list[int]:
+    (file,) = _pack(capsys, item)["files"]
+    lines: list[int] = file["lines"]
+    return lines
+
+
+def _error(capsys: pytest.CaptureFixture[str], *args: str) -> str:
+    """The message of a run that measured nothing."""
+    assert main([*args]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    return captured.err
+
+
+# --- sections
+
+
+def test_whole_file_and_section(docs: Path, capsys: pytest.CaptureFixture[str]):
+    (docs / "brief.md").write_text("one\ntwo\n", encoding="utf-8")
+    section = "## Deferred\n\nNothing."
+    assert _pack(capsys, "brief.md", "architecture.md#deferred") == {
+        "files": [
+            {
+                "path": str((docs / "brief.md").resolve()),
+                "anchor": None,
+                "lines": [1, 2],
+                "tokens": count_tokens("one\ntwo\n"),
+            },
+            {
+                "path": str((docs / "architecture.md").resolve()),
+                "anchor": "deferred",
+                "lines": [27, 29],
+                "tokens": count_tokens(section),
+            },
+        ],
+        "tokens": count_tokens("one\ntwo\n") + count_tokens(section),
+        "tier": "ok",
+    }
+
+
+@pytest.mark.parametrize(
+    ("anchor", "expected"),
+    [
+        ("architecture", [6, 29]),
+        ("adrs", [8, 26]),
+        ("adr-3-hosted-fields-of-the-provider", [10, 17]),
+        ("ADR-3", [10, 17]),
+        ("adr-30", [18, 26]),
+        ("rejections", [14, 17]),
+    ],
+)
+def test_section_ends_at_the_next_heading_of_its_level(
+    docs: Path,
+    capsys: pytest.CaptureFixture[str],
+    anchor: str,
+    expected: list[int],
+):
+    assert _lines(capsys, f"architecture.md#{anchor}") == expected
+
+
+@pytest.mark.parametrize(
+    ("heading", "anchor"),
+    [
+        ("## Flow ##", "flow"),
+        ("## Uses C#", "uses-c"),
+        ("## See [the *flow*](a.md#b)", "see-the-flow"),
+        ("## Ação: já", "ação-já"),
+        ("## snake_case & more", "snake_case--more"),
+    ],
+)
+def test_anchor_is_the_one_of_github(
+    docs: Path, capsys: pytest.CaptureFixture[str], heading: str, anchor: str
+):
+    (docs / "a.md").write_text(f"{heading}\ntext\n", encoding="utf-8")
+    assert _lines(capsys, f"a.md#{anchor}") == [1, 2]
+
+
+@pytest.mark.parametrize(
+    "fence",
+    ["````\n```\n# A\n````", "~~~\n# A\n```\n~~~", "- ```md\n  # A\n  ```"],
+)
+def test_heading_in_a_fence_does_not_count(
+    docs: Path, capsys: pytest.CaptureFixture[str], fence: str
+):
+    (docs / "a.md").write_text(f"{fence}\n# A\nend", encoding="utf-8")
+    first = fence.count("\n") + 2
+    assert _lines(capsys, "a.md#a") == [first, first + 1]
+
+
+def test_only_a_newline_ends_a_line(docs: Path, capsys: pytest.CaptureFixture[str]):
+    (docs / "a.md").write_text("a\u2028b\fc\n# A\nend\n", encoding="utf-8")
+    assert _lines(capsys, "a.md#a") == [2, 3]
+
+
+def test_empty_file(docs: Path, capsys: pytest.CaptureFixture[str]):
+    (docs / "a.md").write_text("", encoding="utf-8")
+    assert _pack(capsys, "a.md")["tokens"] == 0
+
+
+def test_file_with_a_hash_in_its_name(docs: Path, capsys: pytest.CaptureFixture[str]):
+    (docs / "a#1.md").write_text("# A\n\n# B\n", encoding="utf-8")
+    assert _lines(capsys, "a#1.md") == [1, 3]
+    assert _lines(capsys, "a#1.md#b") == [3, 3]
+
+
+# --- total
+
+
+def test_small_items_add_up_to_hard(docs: Path, capsys: pytest.CaptureFixture[str]):
+    names = [f"{number}.md" for number in range(4)]
+    for name in names:
+        (docs / name).write_text(_words(HARD_THRESHOLD // 4), encoding="utf-8")
+    assert _pack(capsys, names[0])["tier"] == "ok"
+    pack = _pack(capsys, *names)
+    assert pack["tier"] == "hard"
+    assert pack["tokens"] == sum(file["tokens"] for file in pack["files"])
+
+
+def test_soft_total(docs: Path, capsys: pytest.CaptureFixture[str]):
+    for name in ("a.md", "b.md"):
+        (docs / name).write_text(_words(SOFT_THRESHOLD // 2), encoding="utf-8")
+    assert _pack(capsys, "a.md", "b.md")["tier"] == "soft"
+
+
+def test_same_item_counts_once(docs: Path, capsys: pytest.CaptureFixture[str]):
+    once = _pack(capsys, "architecture.md#adr-3")
+    again = [
+        "architecture.md#adr-3",
+        "./architecture.md#ADR-3",
+        "architecture.md#adr-3-hosted-fields-of-the-provider",
+    ]
+    assert _pack(capsys, *again) == once
+
+
+# --- not measured
+
+
+def test_every_item_that_fails_is_named(docs: Path, capsys: pytest.CaptureFixture[str]):
+    (docs / "twice.md").write_text("# A\n# A\n# B 1\n# B 2\n", encoding="utf-8")
+    (docs / "latin.md").write_bytes(b"\xe9")
+    items = [
+        "architecture.md",
+        "gone.md",
+        "gone.md#a",
+        "architecture.md#adr-31",
+        "architecture.md#",
+        "twice.md#a",
+        "twice.md#b",
+        "latin.md",
+    ]
+    lines = _error(capsys, "--pack", *items).splitlines()
+    assert lines[:-1] == [
+        "context_budget: gone.md: not a file",
+        "context_budget: gone.md#a: not a file",
+        "context_budget: architecture.md#adr-31: no such heading",
+        "context_budget: architecture.md#: no such heading",
+        "context_budget: twice.md#a: more than one heading fits, on lines 1, 2",
+        "context_budget: twice.md#b: more than one heading fits, on lines 3, 4",
+    ]
+    assert lines[-1].startswith("context_budget: latin.md: cannot read: 'utf-8'")
+
+
+@pytest.mark.parametrize("mode", ["--file", "--plan-dir", "--pack"])
+def test_no_tokenizer_is_no_verdict(
+    docs: Path, capsys: pytest.CaptureFixture[str], offline: None, mode: str
+):
+    target = "." if mode == "--plan-dir" else "architecture.md"
+    assert _error(capsys, mode, target) == (
+        "context_budget: cannot load the tokenizer: no route to host\n"
+    )
+
+
+@pytest.mark.parametrize("mode", ["--file", "--plan-dir"])
+def test_file_that_is_not_utf8_is_no_verdict(
+    docs: Path, capsys: pytest.CaptureFixture[str], mode: str
+):
+    (docs / "latin.md").write_bytes(b"\xe9")
+    target = "." if mode == "--plan-dir" else "latin.md"
+    assert "latin.md: 'utf-8' codec can't decode" in _error(capsys, mode, target)
+
+
+def test_working_directory_that_is_gone_is_no_verdict(
+    docs: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    def fail(*_: Any, **__: Any) -> Path:
+        raise FileNotFoundError("gone")
+
+    monkeypatch.setattr(Path, "resolve", fail)
+    assert _error(capsys, "--file", "a.md") == "context_budget: gone\n"
+
+
+def _hook(monkeypatch: pytest.MonkeyPatch, path: Path) -> int:
+    stdin = io.StringIO(json.dumps({"file_path": str(path)}))
+    monkeypatch.setattr(sys, "stdin", stdin)
+    return main(["--hook", "--runtime", "claude"])
+
+
+def _plan_doc(docs: Path) -> Path:
+    path = docs / "docs/rr/0.1/requirements/prd.md"
+    path.parent.mkdir(parents=True)
+    return path
+
+
+def test_hook_is_silent_without_a_tokenizer(
+    docs: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    offline: None,
+):
+    path = _plan_doc(docs)
+    path.write_text("text\n", encoding="utf-8")
+    assert _hook(monkeypatch, path) == 0
+    assert capsys.readouterr() == ("", "")
+
+
+def test_hook_is_silent_about_a_file_it_cannot_read(
+    docs: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    path = _plan_doc(docs)
+    path.write_bytes(b"\xe9")
+    assert _hook(monkeypatch, path) == 0
+    assert capsys.readouterr() == ("", "")
+
+
+# --- text and launcher
+
+
+def test_special_tokens_are_text(docs: Path, capsys: pytest.CaptureFixture[str]):
+    (docs / "a.md").write_text("ends with <|endoftext|>\n", encoding="utf-8")
+    assert _pack(capsys, "a.md")["tokens"] > count_tokens("ends with \n")
+
+
+def test_launcher_passes_items_and_exit_code(docs: Path):
+    sh = shutil.which("sh") or "/bin/sh"
+
+    def run(*items: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sh, str(LAUNCHER), "--pack", *items],
+            cwd=docs,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    measured = run("architecture.md", "architecture.md#deferred")
+    assert measured.returncode == 0
+    assert len(json.loads(measured.stdout)["files"]) == 2
+    missing = run("architecture.md#nowhere")
+    assert (missing.returncode, missing.stdout) == (2, "")

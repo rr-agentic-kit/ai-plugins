@@ -20,9 +20,9 @@
 | Piece | Path |
 |-------|------|
 | CLI | `scripts/context_budget.sh` → `context_budget_script` |
-| Modes | `--file <path>` (single); `--plan-dir <dir>` (every `.md` in the track's `requirements/` and `solution/` + linked; `<dir>` may be either area or the track); `--hook --runtime cursor\|claude` (adapter) |
-| Output | JSON `{files:[{path,tokens,tier: ok\|soft\|hard}]}` — **no bodies** |
-| Exit | `0` if no `hard`; `1` if any `hard` (skill gating); hook adapter always fail-open on infra |
+| Modes | `--file <path>` (single); `--plan-dir <dir>` (every `.md` in the track's `requirements/` and `solution/` + linked; `<dir>` may be either area or the track); `--pack <path[#anchor]> …` (files and sections as one total; used by **rr-builder**, `skills/rr-builder/refs/context-pack.md`); `--hook --runtime cursor\|claude` (adapter) |
+| Output | JSON `{files:[{path,tokens,tier: ok\|soft\|hard}]}` — **no bodies**. `--pack`: `{files:[{path,anchor,lines,tokens}],tokens,tier}`, the tier of the total |
+| Exit | `0` measured, nothing `hard`; `1` measured, `hard` (skill gating); `2` not measured: a message on stderr, no JSON, no verdict about the size. Hook adapter always fail-open on infra |
 
 Marketplace runners: monorepo `uv sync` installs `tiktoken`; plugin shell resolves CPython 3.14+ / `uv run --with tiktoken` when needed.
 

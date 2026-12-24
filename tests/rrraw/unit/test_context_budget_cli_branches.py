@@ -351,7 +351,7 @@ def test_main_no_mode_is_parser_error_naming_required_group(
         main([])
     assert exc.value.code == 2
     assert (
-        "one of the arguments --file --plan-dir --hook is required"
+        "one of the arguments --file --plan-dir --hook --pack is required"
         in capsys.readouterr().err
     )
 
