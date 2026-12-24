@@ -411,6 +411,7 @@ A deterministic checker for the delivery plan, invoked as `sh plugins/rrraw/scri
 - Builder-side runtime checks (S10).
 
 ### S9: Move intake and minting from rr-builder to rr-planner
+status: done
 
 depends: S8
 

@@ -18,6 +18,7 @@ On success (ok|needs_ship): commit before return so porcelain is empty. On faile
 - artifact_root: {artifact_root}
 - NNNN: {NNNN}
 - step_index: {step_index}
+- branch: {branch}
 - builder_stage: {builder_stage}
 - step_plan_done: {step_plan_done}
 - step_build_done: {step_build_done}
@@ -71,6 +72,7 @@ On success (ok|needs_ship): commit before return so porcelain is empty. On faile
 | `{artifact_root}` | Durable task root |
 | `{NNNN}` | Task id stem |
 | `{step_index}` | 0-based step index |
+| `{branch}` | Branch the parent settled for this step; empty → the executor ensures it |
 | `{builder_stage}` / `{step_*_done}` | Resume cursor fields |
 | `{scope}` | `task` \| `slice` |
 | `{step}` | 1-based step number for sidecar names |

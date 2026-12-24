@@ -20,6 +20,9 @@ from validate_planning_script.constants import BUILDER_STAGES
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "delivery_plan"
 SKILLS = SCRIPTS_DIR.parent / "skills"
 CHECK_REF = SKILLS / "rr-planner" / "refs" / "check.md"
+MINT_REF = SKILLS / "rr-planner" / "refs" / "mint.md"
+PLANNER_SKILL = SKILLS / "rr-planner" / "SKILL.md"
+PLANNER_INPUT = SKILLS / "rr-planner" / "refs" / "input-resolution.md"
 TASK_TEMPLATE = SKILLS / "s-prepare" / "refs" / "task-template.md"
 BUILDER_PIPELINE = SKILLS / "rr-builder" / "refs" / "slice-pipeline.md"
 SLICE = "slice-001"
@@ -654,6 +657,74 @@ def test_example_of_the_task_template_passes(plan: Plan):
     assert plan.check() == CLEAN
 
 
+# --- one task minted on its own
+
+
+def _mint_example() -> tuple[str, str, str]:
+    """Task row, Kept list and PR map row of the example in mint.md."""
+    example = re.search(
+        r"^```markdown\n(\| 12 .*?)\n\n(\*\*Kept:\*\*\n.*?)\n\n(\| g3 .*?)\n```",
+        MINT_REF.read_text("utf-8"),
+        re.M | re.S,
+    )
+    assert example is not None
+    return example[1], example[2], example[3]
+
+
+def _write_minted_task(plan: Plan) -> None:
+    """Task 12 of the example, with the sections of task 3."""
+    shutil.copy(plan.task(3), plan.task(12))
+    plan.edit(plan.task(12), "id: 3\n", "id: 12\n")
+    plan.set_field(12, "requirement_ids", "[]")
+    plan.set_field(12, "depends_on", "[3]")
+    plan.set_field(12, "pr_group", "g3")
+
+
+def test_example_of_a_minted_task_passes(plan: Plan):
+    row, kept, group = _mint_example()
+    _write_minted_task(plan)
+    plan.edit(plan.summary, "\n\n## PR map", f"\n{row}\n\n{kept}\n\n## PR map")
+    plan.edit(plan.summary, "| g2 | [3] | |\n", f"| g2 | [3] | |\n{group}\n")
+    assert plan.check() == CLEAN
+
+
+def test_minted_task_passes_before_the_slice_is_prepared(plan: Plan):
+    """The findings are about the rest of the slice, none about the task."""
+    row, _, _ = _mint_example()
+    _write_minted_task(plan)
+    plan.set_field(12, "depends_on", "[]")
+    for task_id in (1, 2, 3):
+        plan.drop_row(task_id)
+        plan.task(task_id).unlink()
+    plan.add_row(row.replace("| [3] |", "| [] |"))
+    plan.edit(plan.summary, "prepare_status: complete", "prepare_status: l1")
+    plan.brief.unlink()
+    issues = _issues(plan.check())
+    assert {code for _, code in issues} == {"brief_missing", "requirement_unmapped"}
+    assert {task for task, _ in issues} == {None}
+
+
+def _section(path: Path, heading: str) -> str:
+    """Text of a second-level section, up to the next one."""
+    text = path.read_text("utf-8")
+    return text.partition(f"\n## {heading}\n")[2].partition("\n## ")[0]
+
+
+def _first_cells(table: str) -> str:
+    return " ".join(re.findall(r"^\| ([^|]*) \|", table, re.M))
+
+
+def test_every_action_of_the_planner_is_resolved():
+    """SKILL.md, the signals and the payload know the same actions."""
+    flag = re.compile(r"`--([a-z]+)`")
+    actions = set(flag.findall(_first_cells(_section(PLANNER_SKILL, "Actions"))))
+    signals = _section(PLANNER_INPUT, "Action").partition("\n| Selector |")[0]
+    [values] = re.findall(r"^action: (.*)", _section(PLANNER_INPUT, "Payload"), re.M)
+    assert set(flag.findall(_first_cells(signals))) == actions
+    assert set(values.split(" | ")) == {"default", *actions}
+    assert {"intake", "prepare", "feature", "adhoc", "protect", "replan"} <= actions
+
+
 def test_ui_task_without_the_new_sections(plan: Plan):
     text = plan.task(2).read_text("utf-8")
     text = re.sub(r"^## Experience\n.*?(?=^## Emits)", "", text, flags=re.M | re.S)
@@ -930,6 +1001,13 @@ def test_task_with_a_step_plan_is_started(plan: Plan):
     _open_decision(plan)
     plan.set_field(2, "status", "detailed\nstep_plan_done: true")
     assert plan.check() == CLEAN
+
+
+def test_task_whose_step_flags_are_false_is_not_started(plan: Plan):
+    """A task as the template and mint.md write it stays under the check."""
+    _open_decision(plan)
+    plan.set_field(2, "status", "detailed\nstep_index: 0\nstep_plan_done: false")
+    assert _issues(plan.check()) == [(2, "decision_open_before_due")]
 
 
 def test_row_that_is_done_is_started(plan: Plan):

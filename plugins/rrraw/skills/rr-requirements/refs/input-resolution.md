@@ -56,7 +56,7 @@ When no primary flag is present, run **NL intent fallback**, then **Out-of-scope
 | `--discover` / `--all` / Discover stems | `OUT_OF_SCOPE` — cite `rr-discovery` |
 | NL: problem, market, viability, ideation, GTM, freeze business-case | `OUT_OF_SCOPE` → `rr-discovery` unless a Plan primary is present |
 | NL: sprint planning, velocity, capacity, sprint retro-as-Plan | **Anti-trigger** — refuse; reframe as **slice selection** / phase ([execute-handoff.md](execute-handoff.md)) |
-| NL: implement / Execute / ship-check / tickets as Plan | Prefer `intake` when intent is “build X” / add requirement (docs+select before code); else `OUT_OF_SCOPE` → **rr-builder** `--feature` (planned) or `--adhoc` (urgent) for stages 5–7 only after intake |
+| NL: implement / Execute / ship-check / tickets as Plan | Prefer `intake` when intent is “build X” / add requirement (docs+select before code); else `OUT_OF_SCOPE` → **rr-builder** `--feature` (planned) or `--adhoc` (urgent) for stages 5–7 only after intake. “Plan the tasks”, “from idea to task” → **rr-planner** |
 | NL: release plan / version bundling of slices | `OUT_OF_SCOPE` this redesign — selection + slice freeze are the building blocks; do not invent release artifacts |
 
 ## Project root
@@ -173,7 +173,7 @@ If multiple intent signals match with equal confidence → `AMBIGUOUS_ACTION`.
 | Class | Match |
 |-------|--------|
 | Discover work | Problem/market/viability/ideation/GTM / freeze handoff → `rr-discovery` |
-| Execute / code after Plan ready | Implement / ship-check / tickets → peer **rr-builder** `--feature` (default) / `--adhoc` (urgent) or orchestrate — not Plan code; invoke `skills/rr-builder/SKILL.md` + purpose, do not Read builder refs |
+| Execute / code after Plan ready | Implement / ship-check / tickets → peer **rr-builder** `--feature` (default) / `--adhoc` (urgent) or orchestrate — not Plan code; invoke `skills/rr-builder/SKILL.md` + purpose, do not Read builder refs. A slice without tasks → **rr-planner** first |
 | Release/version plan | Grouping slices into a version — deferred; cite selection + slice freeze only |
 
 ## Conflict matrix
