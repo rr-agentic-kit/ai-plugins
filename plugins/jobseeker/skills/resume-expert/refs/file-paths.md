@@ -35,7 +35,7 @@ All artifacts live under `global.base_dir` from the shared settings file. Settin
 | Sent copies | `opportunities/{opp}/resume.sent-{date}.md` (+ `.pdf`), `…/cover-letter.sent-{date}.md` (+ `.pdf`) |
 | PDF | Same stem as the `.md`, `.pdf` extension. **The user exports it**; the skill never renders PDF |
 
-`{opp}` and its parts (`{posted}`, `{company}`, `{role}`, `{countries}`) follow `refs/shared/settings-schema.md` Opportunity folder name. `{date}` is `YYYY-MM-DD`: the send date the user confirms. The opportunity folder is created by `job-search-expert`; for a posting that was not searched, create it with `{posted}` = `undated` (or the posting date if the user gives it) and write `position-details.md` from the pasted JD.
+`{opp}` and its parts (`{posted}`, `{company}`, `{role}`, `{countries}`) follow `refs/shared/settings-schema.md` Opportunity folder name. `{date}` is `YYYY-MM-DD`: the send date the user confirms. The opportunity folder is created by `job-search-expert`; for a posting that was not searched, create it with `{posted}` = today's date (or the posting date if the user gives it; frontmatter `posted` stays `unknown` unless given) and write `position-details.md` from the pasted JD.
 
 `global.name` appears inside documents only, never in file names.
 
