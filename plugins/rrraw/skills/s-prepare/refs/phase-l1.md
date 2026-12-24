@@ -55,7 +55,8 @@ Compare the slice with all rows, after § Files without a row. *Started* and *cl
 | Found | Do |
 |-------|----|
 | A pinned id that is in no `requirement_ids` of a row or of a file that stays without one | Decompose it like above. Add `outlined` rows with new global ids, placed by the order rules. Set `prepare_status: l1` until they are validated |
-| `inputs_sum` does not match, or the summary has none | Compare every `detailed` task with `slice.yaml` (its capabilities, constraints and non-goals too), its AC and `ux-flow.md` as they are now. No longer matches and not started → back to `outlined`; so does a `ui` task that is not started and cites no `eac-…`, although `ux-flow.md` now has one for it. A removed id, or a non-goal that says the same, does not count here: the rows below decide about it, and a task under **Kept** is already decided. Started or closed → name it to the user. Then apply [sequencing.md](sequencing.md) § Order by horizon again: a later `pins.horizon` can ask for work that no row has. Add it as `outlined` rows and set `prepare_status: l1` |
+| `inputs_sum` does not match, or the summary has none | Compare every `detailed` task with `slice.yaml` (its capabilities, constraints and non-goals too), its AC and `ux-flow.md` as they are now. No longer matches and not started → back to `outlined`; so does a `ui` task that is not started and cites no `eac-…`, although `ux-flow.md` now has one for it. A removed id, or a non-goal that says the same, does not count here: the rows below decide about it, and a task under **Kept** is already decided. Started or closed → next row. Then apply [sequencing.md](sequencing.md) § Order by horizon again: a later `pins.horizon` can ask for work that no row has. Add it as `outlined` rows and set `prepare_status: l1` |
+| A started or closed task that no longer matches, and the difference has no task that depends on it and no line marked `declined` under **Goes on as planned** | It is not changed. Propose an `outlined` row for the difference: it depends on that task and has the pinned id that changed in its `requirement_ids`. The user confirms it with the L1 list. Yes → add it, set `prepare_status: l1`, and remove its line under **Goes on as planned**. No → that line, marked `declined`; `rr-requirements --change` corrects the AC. Nobody can answer → name task and difference |
 | An `outlined` row, not under **Kept**, with only removed ids | Drop the task |
 | An `outlined` row, not under **Kept**, with removed ids and pinned ones | Take the removed ids out of the row |
 | A `detailed` task that is not started, with a removed id | Ask once per task. **Drop** it; **trim** it (take the id out, back to `outlined`); or **keep** it, listed under **Kept** in the summary with the reason. Nobody can answer → change nothing and name it |
@@ -68,7 +69,7 @@ A `fix`, `guardrail` or `feedback` line under **Kept** names a task that never d
 
 **Drop a task:** remove its row, its file, and its id from every `depends_on`. The id is not used again.
 
-Nothing differs → change nothing. A new row never changes the `depends_on` of a started task: when built work would need it, report that instead. At the end write the new `inputs_sum`, but not while a question from this table is unanswered: then the next run asks again.
+Nothing differs → change nothing. A new row never changes the `depends_on` of a started task: when built work would need it, propose a task for that instead, as above. At the end write the new `inputs_sum`, but not while a question from this table is unanswered: then the next run asks again.
 
 ## Output
 

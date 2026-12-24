@@ -46,7 +46,7 @@ Beyond stub sync, **Invoke** a peer `SKILL.md` + purpose via **Task** sub-agent 
 | Outcome | Offer |
 |---------|-------|
 | Docs/challenge/select still blocked | Legal pipeline moves only (`refs/planning/intake.md` Next Up table) |
-| Stage 4 answered **next cut** or **docs-only** | Nothing to build now, and no command. When a slice with it is frozen: `rr-planner` |
+| Stage 4 answered **next cut** or **docs-only** | Nothing to build now. A slice is being built → `rr-planner --prepare` once: the PRD changed, and **rr-builder** stops until the tasks were compared. Else no command; when a slice with it is frozen: `rr-planner` |
 | No slice is frozen | `rr-requirements --freeze-slice`, when the founder wants it built |
 | The slice has no tasks yet | `rr-planner` |
 | This intake froze the slice again, or more than one task is needed | `rr-planner --prepare`: it adds the task and compares the others |

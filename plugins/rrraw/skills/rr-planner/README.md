@@ -16,11 +16,11 @@ It does not change requirements, choose colors or fonts, or write application co
 
 ### Work that comes in between
 
-Not everything starts with a whole slice. A planned change or an urgent fix becomes one task, planned to the same standard and added to the open slice. When the requirement behind it is not in the docs yet, `--intake` has `rr-requirements` add it first. If the frozen slice does not cover the requirement, you are asked whether it goes into this slice or a later one.
+Not everything starts with a whole slice. A planned change or an urgent fix becomes one task, planned to the same standard and added to the open slice. When the requirement behind it is not in the docs yet, `--intake` has `rr-requirements` add it first. If the frozen slice does not cover the requirement, you are asked whether it goes into this slice or a later one. A bug that nobody disputes needs no requirement: the fix is planned, and you are told which acceptance criterion is missing.
 
 After an incident, `--protect` looks for what would have limited the damage: a flag, a kill switch, an alert, a rollback plan, and handling of repeated requests and of old data. It shows what exists and what is missing, and asks before it adds tasks to a slice that is already running. A kill switch that is needed today does not have to wait for the rest of the slice.
 
-When people have seen a version and commented on it, `--replan` goes through the comments one by one. Tasks that nobody started yet can change. Finished work stays as it is. If a comment asks for something else there, that becomes a new task.
+When people have seen a version and commented on it, `--replan` goes through the comments one by one. Tasks that nobody started yet can change. Finished work stays as it is. If a comment asks for something else there, that becomes a new task. The same happens when a requirement changes after its task was started.
 
 ### Verification
 

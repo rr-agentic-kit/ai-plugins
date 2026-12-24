@@ -39,9 +39,11 @@ Rows are in build order. A task that only prepares others has `[]` as `requireme
 | Line | The task |
 |------|----------|
 | `7: PRD-1.2, started` | Delivers an id that the slice no longer has, and the reason it stays |
-| `12: fix, PRD-2.4` | Restores what this AC describes, whether the slice pins it or not |
+| `12: fix, PRD-2.4` | Restores what this AC describes, whether the slice pins it or not. No AC describes it → the source, as for a guardrail: `12: fix, <source>` |
 | `13: guardrail, <source>` | Limits or prevents a harm; the source is the incident (`skills/rr-planner/refs/guardrails.md`): the path of the report, or title and date of a pasted one |
 | `14: feedback, show-1` | Changes something that was built, after this show (`skills/rr-planner/refs/replan.md`) |
+
+**Goes on as planned:** one line per difference between a started or closed task and the slice as it is now, when the user leaves that task as it is: `2: AC-3.1 also allows a gift card`. `--prepare` proposes a task for it; the user does not want one → `, declined` at the end of the line. None → leave the list out.
 
 Optional column / note: `doc_drift` when brownfield posture marked drift.
 

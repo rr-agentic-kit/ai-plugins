@@ -88,7 +88,7 @@ Run in order; record evidence. Report **pipeline stage reached** and **first blo
 | **covered** | Intent already selected + AC + runnable task | stage 7: `rr-builder --feature` (or `--adhoc` if urgent) |
 | **docs_gap** | Missing or stale PRD/AC/selection, or a delta that contradicts them | stage 2 absorb via rr-requirements |
 | **cohesion_risk** | Docs exist but contradict Discover parents or constitution/ADR | stage 3 challenge/impact via rr-requirements |
-| **no_task** | Docs+select OK, or a fix that restores what an AC already describes; no task under open slice | stage 5 mint via rr-planner (after 2–4 PASS) |
+| **no_task** | Docs+select OK, or a fix of something that nobody disputes is broken, with or without an AC; no task under open slice | stage 5 mint via rr-planner (after 2–4 PASS) |
 | **thin_task** | Task exists; a stub, or not enough for plan→build | stage 6 detail via rr-planner |
 | **non_rr** | No `docs/rr/` | collapse pipeline; never invent `docs/rr/` |
 | **out_of_band** | Discover not frozen / Plan entry refused | route `rr-discovery` or entry-gate Ask |

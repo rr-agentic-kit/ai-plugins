@@ -46,7 +46,7 @@ AskQuestion = legal pipeline moves only (`refs/planning/intake.md`). Never “sk
 |-------|-------|
 | Docs gap / product decision / cohesion | peer `rr-requirements` `--intake` / `--change` / `--challenge` |
 | Discover reopen | `rr-discovery` |
-| The idea stays in the docs or goes into the next slice | Nothing to mint. When its slice is frozen: `rr-planner` |
+| The idea stays in the docs or goes into the next slice | Nothing to mint. A slice is being built → `rr-planner --prepare` once. Else when its slice is frozen: `rr-planner` |
 | More than one task | `rr-planner --prepare` |
 | Ready 1–6 | `rr-builder --feature --task {id}` (default) or `--adhoc --task {id}` (urgent) |
 

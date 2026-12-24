@@ -83,7 +83,8 @@ TodoWrite `merge: false` with `resolve`, the stages of the action, and `close`.
    | `--intake`, `--feature` or `--adhoc` | `next_up` of [mint.md](refs/mint.md) § Return, ready or blocked. An intake that stopped before a task: the offer of [intake-absorb.md](refs/intake-absorb.md) § Next Up |
    | `--protect` wrote a task that waits for nothing | `rr-builder --adhoc --task {id}` for the first of them, also with a slice |
    | `--protect` found only a list | The list. No command |
-   | A product gap | Scope or AC: `rr-requirements --change`. KPI or event: `rr-requirements --measure` |
+   | `--replan`: a change past its kill threshold is to be switched off | No command: what to switch off, who does it, and which tasks wait for it |
+   | A product gap that blocks a task of this slice. Other wishes are only listed | Scope or AC: `rr-requirements --change`. KPI or event: `rr-requirements --measure` |
    | An `open` decision of **rr-requirements** or **rr-discovery** blocks the slice | That skill, with the `dec-NNN` |
    | An `open` decision was asked in this run and nobody could answer | The brief for its decider ([decisions.md](refs/decisions.md) § Nobody can answer); once there is an answer, `rr-planner --decisions` |
    | Another `open` decision blocks a task | `rr-planner --decisions`. Name each `dec-NNN`, its decider and the blocked tasks |
