@@ -288,11 +288,13 @@ Git refuses a switch because an open file differs on the other side → HEAD has
 **Active task:** the task of `--task {id}`, else the first row that is not closed and whose `depends_on` are all closed (`skills/s-prepare/refs/task-template.md` § State of a task).
 
 - **Closed, but its PR still waits:** `builder_stage` of the task is `task_validate` or `pr_validate`, its PR is open ([task-validate.md](task-validate.md) § Forge landing, tip resolution), and `{NNNN}.pr-validate.md` has no `pr-validate: PASS`. Finish it before the next row: forge landing when the report is not on the tip (step 11), then step 12.
-- **Closed on another branch** counts as closed: it is not built again, and the run does not switch to it, except for a PR that waits (first bullet). § Branch and plan step 0 merges it into the branch of the active task. No open task left, and HEAD still lacks one: a task branch → that merge now; the base → stop and name the branch. Its PR was closed without a merge → stop and name it. After `git fetch`, this lists them as `ref:path`:
+- **Closed on another branch** counts as closed: it is not built again, and the run does not switch to it, except for a PR that waits (first bullet). § Branch and plan step 0 merges it into the branch of the active task. No open task left, and HEAD still lacks one: a task branch → that merge now; the base → stop and name the branch. After `git fetch`, this lists them as `ref:path`:
 
   ```bash
   git grep -l '^task-validate: PASS$' $(git for-each-ref --format='%(refname)' refs/heads refs/remotes) -- 'docs/rr/tasks/{slice_id}/*.task-validate.md'
   ```
+
+  For the task whose own branch HEAD is on, only the report in the working tree decides. Of another branch and its remote, the one that is ahead counts, and only when it is the base, when a ledger block (on HEAD or a local branch) names it for that task, or when its PR is open or merged. Closed only on a branch that does not count, its PR was closed without a merge, or there is no ledger block and the forge cannot be asked → stop and name the branch: it may be an attempt that nobody wants.
 - Before the first stage of a run on this task, whichever stage it is, in this order: § Decision gate, only when it is not started; § Branch and plan; its block in the ledger ([run-ledger.md](run-ledger.md)); its pack ([context-pack.md](context-pack.md)).
 - With `payload.to`, only rows up to that horizon count (§ Horizon limit). A task that was skipped in this run does not count.
 - A given task that is closed, and whose PR does not wait → say so and stop.

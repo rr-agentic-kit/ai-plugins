@@ -41,7 +41,7 @@ Caller Load (parent Task prompt / payload):
 |------|----------------|
 | **Required** | `PLUGIN_ROOT`, `REPO_ROOT`, `slice_id`, `artifact_root`, `{NNNN}`, `phase`, `branch` (settled by the parent), resume `builder_stage` + task-run cursor fields, `scope` (`task` \| `slice`), `COMMIT_POLICY`, `COMMIT_TRAILERS`, `build_unit_index` when `phase: build`, `pack` and `on_demand` for every phase but `pr_validate`, `merge` for `pr_validate` |
 | **Stable hard-links** | `skills/rr-builder/refs/task-run.md`; `skills/rr-builder/refs/slice-pipeline.md` stage contracts; `skills/rr-builder/refs/plan-knowledge.md`; `skills/rr-builder/refs/plan-schema.md`; `skills/rr-builder/refs/feature-branch.md`; `skills/rr-builder/refs/task-validate.md`; `skills/rr-builder/refs/ux-validate.md` when `phase: validate` or `pr_validate` and `kind: ui`; `skills/rr-builder/refs/pr-validate.md` when `phase: pr_validate` |
-| **Lane hard-links (phase-conditional)** | `plan` → none (knowledge only); `build` → `skills/s-coder/SKILL.md` + `skills/s-tester/SKILL.md`; `refactor` → `skills/s-refactor/SKILL.md`; `review` → `skills/s-review/SKILL.md`; `validate` → none, for `kind: ui` `skills/s-ux/SKILL.md` via `skills/rr-builder/refs/ux-validate.md`; `pr_validate` → `skills/s-ci/SKILL.md` via `skills/rr-builder/refs/pr-validate.md`, which also says when to walk the UI again |
+| **Lane hard-links (phase-conditional)** | `plan` → none (knowledge only); `build` → `skills/s-coder/SKILL.md` + `skills/s-tester/SKILL.md`; `refactor` → `skills/s-refactor/SKILL.md`; `review` → `skills/s-review/SKILL.md`; `validate` → none, for `kind: ui` `skills/s-ux/SKILL.md` via `skills/rr-builder/refs/ux-validate.md`; `pr_validate` → `skills/s-ci/SKILL.md` via `skills/rr-builder/refs/pr-validate.md`; `skills/s-ux/SKILL.md` when that ref has the UI walked again |
 | **Variant inject** | `{NNNN}.md`, `{NNNN}.plan.md`, current build unit excerpt from task plan when `phase: build` |
 | **Forbidden** | Re-invoke rr-builder; slice-validate; ship/s-ci (except pr_validate loads s-ci); sibling phase Tasks; `--add-endless-test` |
 
@@ -58,7 +58,7 @@ No phase writes `task-summary.md` — the parent owns it (`skills/rr-builder/ref
 | **refactor** | Lean `{NNNN}.refactor.md` or task-scoped refactor note; `{NNNN}.md` cursor (`task_refactor_done`) |
 | **review** | `{NNNN}.review.md` (task-scoped); `{NNNN}.md` cursor (`task_review_done`) |
 | **validate** | `{NNNN}.task-validate.md`; `{NNNN}.ux-validate.md`; `.ai/ux/` (not committed); Verify checkbox flips on task plan / task body; `{NNNN}.md` cursor |
-| **pr_validate** | `{NNNN}.pr-validate.md`; `{NNNN}.md` cursor (`task_pr_validate_done`) |
+| **pr_validate** | `{NNNN}.pr-validate.md`; `{NNNN}.md` cursor (`task_pr_validate_done`, `builder_stage`); CI fixes in application source and tests; after such a fix in a `ui` task what **validate** may write |
 
 ## Outputs
 

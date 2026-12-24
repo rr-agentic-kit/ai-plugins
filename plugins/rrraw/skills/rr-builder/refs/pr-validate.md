@@ -57,7 +57,7 @@ The **closing commit** is the one that persists this stage's report + cursor and
 
 ### After a fix in a UI task
 
-The task is `kind: ui`, and a fix of this stage changed application source ([ux-validate.md](ux-validate.md) § Scope, Same source prints something) → when the checks are green, and before the closing commit and any merge, run ux-validate again, then the rows of [task-validate.md](task-validate.md) that the fix touches. Update both reports. `FAIL` → this stage fails too, `builder_stage` goes back to `task_validate`, and the last line of the task report says so.
+The task is `kind: ui`, its `{NNNN}.task-validate.md` exists (before that, the walk at task level still comes), and a fix of this stage changed application source ([ux-validate.md](ux-validate.md) § Scope, Same source prints something) → when the checks are green, and before the closing commit and any merge, run ux-validate again, then the rows of [task-validate.md](task-validate.md) that the fix touches. Update both reports. `FAIL` → this stage fails too, `builder_stage` goes back to `task_validate`, and the last line of the task report says so.
 
 ### Recoverable stop
 
@@ -117,7 +117,8 @@ Runs **only** when `payload.merge` is set (from `--merge` / `--smerge` or NL in 
    - `method: squash` → **`--smerge-pull`**
    Forge procedure: nested **s-gh** / **s-glab** [refs/merge.md](../../s-gh/refs/merge.md) (GitLab: [../../s-glab/refs/merge.md](../../s-glab/refs/merge.md)).
 5. **Stacked tips (`prior_open_pr`):** merge **this** open tip when **this** pr-validate clears — no deferral; base may be a prior feature branch.
-6. **Report** — record forge return in **Merge (opt-in)** (`outcome: merged` \| `fail` \| `n/a`). On merge failure → overall `pr-validate: FAIL` — do not advance cursor.
+6. **Forge cannot be reached** → `forge_down` (§ Recoverable stop), not a failed merge. On the repeat ask first whether it is merged. Merged, but not pulled → write nothing on the base: go back to the task branch for report and count, then only pull.
+7. **Report** — record forge return in **Merge (opt-in)** (`outcome: merged` \| `fail` \| `n/a`). On merge failure → overall `pr-validate: FAIL` — do not advance cursor.
 
 **Authorization:** `--merge` / `--smerge` lift the builder ban on undraft+merge ([ship.md](ship.md)); execution stays **s-ci** → forge only.
 
@@ -136,7 +137,7 @@ Mid-flight cursors without `pr_validate` / missing `step_pr_validate_done`: trea
 - Report written with overall **PASS** (or **FAIL** when `payload.merge` was set and merge/pull handoff failed).
 - Tip still includes prior validate sidecars (re-push after fixes if dirty).
 - The **closing commit** (report + cursor) was pushed to the open tip, and either it carried the skip token (probe passed — the report names the code-bearing SHA that is the evidence) or the run it triggered reached a terminal **PASS**, also when that was seen only after a resume (§ Recoverable stop, item 4). A poll taken *before* the closing commit was pushed is not evidence for a tip that has a new run.
-- When `payload.merge` is set and pr-validate CI path **PASS**: **Merge (opt-in)** completed (`outcome: merged`) **or** engineer chose skip in manual AskQuestion (`outcome: n/a`). Forge merge/pull error → **FAIL** — do not set `step_pr_validate_done` or advance cursor.
+- When `payload.merge` is set and pr-validate CI path **PASS**: **Merge (opt-in)** completed (`outcome: merged`) **or** engineer chose skip in manual AskQuestion (`outcome: n/a`). Forge merge/pull error, other than § Merge item 6 → **FAIL** — do not set `step_pr_validate_done` or advance cursor.
 - A `ui` task whose source was fixed here was walked again (§ After a fix in a UI task).
 - `step_pr_validate_done: true` when step-scoped and overall PASS per above.
 
@@ -150,7 +151,7 @@ Do **not** treat `gh pr view --json mergeable` (or any other cached merge-state 
 - Epoch cap (`5`) without PASS
 - A recoverable stop (§ Recoverable stop) after its last resume
 - Engineer decline (manual)
-- `payload.merge` set and s-ci merge/pull handoff fails after CI PASS
+- `payload.merge` set and s-ci merge/pull handoff fails after CI PASS, other than § Merge item 6
 - Attempting merge while CI wait/fix path is not **PASS**, or inventing `gh`/`glab` merge/ready flags in builder (forbidden — use s-ci handoff only)
 
 ## Isolation-cell ownership

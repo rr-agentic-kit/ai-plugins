@@ -50,7 +50,7 @@ Do **not** invent criteria absent from plan/task. Each plan/task checkbox become
 | **Forge / PR** (shippable only) | `ship_after` ≠ `never` **and** an open PR/MR exists whose head is `Ship.branch` (probe via **s-ci** preflight / forge CLI — do not invent flags in builder) | Shippable and no matching open PR/MR |
 | **Ship intent** (`never` review) | `ship_after: never` fits a non-shippable step (no forge open intended this step; no deferred-ship prose) | `never` contradicts shippable intent (forge this step, deferred “ship at task_validate”, or last-step tip with product work and no prior shippable Ship) — under `drive: auto`: set `ship_after: task_validate` (or `step_validate` when the contradicting intent was this-step forge) on the offending plan, persist, and continue (same authorization posture as [ship.md](ship.md) auto forge — **no** AskQuestion). Under `drive: manual`: AskQuestion once: keep `never` \| set `step_validate`/`task_validate` \| abort. Do **not** invent a PR requirement for a confirmed `never` with no contradicting intent |
 
-**Changed after the start:** the part of an AC that a task depending on this one delivers, or that `task-summary.md` lists under **Goes on as planned**, does not count in any row here.
+**Changed after the start:** the part of an AC that a task depending on this one, directly or through others, delivers, or that `task-summary.md` lists under **Goes on as planned**, does not count in any row here.
 
 **Shippable** means plan `ship_after` is `step_validate` or `task_validate`. When `never`, skip the **Forge / PR** row entirely — Goal/Verify/Obligations/Non-goals/Open risks + **Ship intent** review only.
 
@@ -59,8 +59,8 @@ Do **not** invent criteria absent from plan/task. Each plan/task checkbox become
 | Verdict | When |
 |---------|------|
 | `PASS` \| `FAIL` | As in § Rubric |
-| `N/A` | Only a section whose body is `n/a: <reason>`. The reason is the evidence |
-| `NOT CHECKED` | **Experience**, **Emits** and **Stories**: ux-validate says `NOT CHECKED`, the means to check are missing, or the task was written before these sections existed. A **Verify** item: only when it needs a browser or an app that is not there; one that can run is run. Say which, and what is needed. Never write it as `PASS` or `N/A` |
+| `N/A` | Only a section whose body is `n/a: <reason>`. The reason is the evidence. Experience and Stories of a task from before these sections: when its diff has no UI file, which is the evidence |
+| `NOT CHECKED` | **Experience**, **Emits** and **Stories**: ux-validate says `NOT CHECKED`, the means to check are missing, or the task was written before these sections existed and the row `N/A` does not fit. A **Verify** item: only when it needs a browser or an app that is not there; one that can run is run. Say which, and what is needed. Never write it as `PASS` or `N/A` |
 
 **`n/a` that is not true** → `FAIL`: the diff contradicts the reason given. A changed UI file or a new component is where to look, not the verdict: a shell, tokens or an unchanged primitive of the kit can be built without a story and before anybody meets them in a journey. Always untrue: `kind: ui` with Experience `n/a`, and filled `kpi_ids` with Emits `n/a`.
 

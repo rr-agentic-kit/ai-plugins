@@ -62,7 +62,7 @@ Runs after step 2, because the name needs the task id. Distinct from the per-ste
 | Predicate | Action |
 |-----------|--------|
 | HEAD already matches `feat/{NNNN}-*` of this task, or the engineer confirmed Stay | No-op |
-| A branch `feat/{NNNN}-*` of this task exists elsewhere | `git checkout` it. The state on this branch counts: step 4 reads it again |
+| A branch `feat/{NNNN}-*` of this task exists elsewhere | `git checkout` it, when its name passes [feature-branch.md](feature-branch.md) § Name. The state on this branch counts: step 4 reads it again |
 | else | AskQuestion **origin**: `origin/main` \| `origin/master` \| **current branch** → `git checkout --no-track -b feat/{NNNN}-{short-desc} {base}` |
 
 - **Recommend an origin and say why.** `git fetch`, then `git diff --name-only {origin} HEAD` lists what differs there. Recommend the **current branch** in two cases, and say that this PR then builds on the one of that branch, when it has one. Neither holds → the default branch.

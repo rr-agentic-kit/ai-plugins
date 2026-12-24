@@ -12,10 +12,11 @@ The highest `docs/rr/slices/{slice_id}/show-{n}.md`. Read an earlier one only fo
 
 | Found | Do |
 |-------|----|
-| A `## Feedback` section | Use it. Feedback that came with the request, such as failed rows of slice-validate, → take it as well, as in the row without a file |
+| `docs/rr/slices/{slice_id}/validate.md` ends with `slice-validate: FAIL` | Its `FAIL` rows are feedback too, said by `slice-validate`. Leave out a row that is named by an open task, or by one that was closed after the report's `commit` |
+| A `## Feedback` section | Use it. Feedback that came with the request → take it as well, as in the row without a file |
 | A file without that section | List what reads as feedback, and have the user confirm it. Nobody can → stop |
-| No file | Take the feedback that came with the request, else ask for it once. Name it at close as given in chat. Do not write a show file |
-| No file and no feedback | Stop: there is nothing to plan from. The tasks stay as they are; Next Up `rr-builder` |
+| No show file | Take the failed rows and what came with the request; neither → ask once. Name what was given in chat at close. Do not write a show file |
+| None of these | Stop: there is nothing to plan from. The tasks stay as they are; Next Up `rr-builder` |
 
 **rr-builder** writes the file (`skills/rr-builder/refs/show.md` § File). What this skill relies on:
 
@@ -52,7 +53,7 @@ The mark after `→` is added here, and can hold several results. The remark is 
 | The remark says | Do |
 |-----------------|----|
 | What was built misses its AC or Experience, and its task is started | Nothing in the plan. Name task and remark for **rr-builder** |
-| The same, and its task is closed | A fix task per [mint.md](mint.md), from its step 3 |
+| The same, or an event of a KPI is in `metrics.yaml` but not sent, and its task is closed | A fix task per [mint.md](mint.md), from its step 3 |
 | Remaining work should come earlier, be cut differently, or go | Change the rows that are not started, in the summary and their files. The order rules of `skills/s-prepare/refs/sequencing.md` still hold. A new row, and one that is cut differently, is `outlined`, with `prepare_status: l1`. A task that alone delivers a pinned requirement cannot go: that is scope |
 | Another mechanism, stack or UX-shape would be better | [decisions.md](decisions.md), steps 3–5. It sends the tasks that rest on it and are not started back to `outlined`. A UX-shape → do the next row as well. What is built differs from the answer → § Built already |
 | A screen or a step of the flow is wrong, and the AC still holds | `skills/s-ux/SKILL.md` with `--plan --slice <slice_id>`. Step 4 compares the tasks that are not started with it. What is built differs from it → § Built already |
@@ -65,4 +66,4 @@ The mark after `→` is added here, and can hold several results. The remark is 
 
 ## Built already
 
-A started or closed task is never rewritten. The difference between what is built and the new answer or flow becomes a new task per [mint.md](mint.md), from its step 3, before `--prepare` runs: that finds the task and does not propose a second one. It depends on the task that built it, has the new `eac-…` in its Experience, and is listed under **Kept** as `14: feedback, show-1`; without a show file, `feedback, chat` and the date. Mark the bullet with it.
+A started or closed task is never rewritten. The difference between what is built and the new answer or flow becomes a new task per [mint.md](mint.md), from its step 3, before `--prepare` runs: that finds the task and does not propose a second one. It depends on the task that built it, has the new `eac-…` in its Experience, and is listed under **Kept** as `14: feedback, show-1`; without a show file, `feedback, chat` and the date; for a failed row, `fix, validate.md: <row>`. Mark the bullet with it.

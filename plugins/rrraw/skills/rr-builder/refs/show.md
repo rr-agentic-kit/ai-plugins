@@ -72,13 +72,14 @@ Demo data, not a KPI result.
 ```
 
 - **Open findings:** the **Carried** rows of the `ux-validate.md` reports that are still open, and what was not checked.
+- No credentials, tokens or personal data, as in [ux-validate.md](ux-validate.md) § Procedure.
 - Everything above **Feedback** is written once. An existing file is never overwritten. Bullets may be added to the newest file; what the user says only as long as step 1 would reuse it. The first one replaces `none`. Marks after `→` belong to `--replan`.
 
 ### Majors
 
 Every open Major of the `ux-validate.md` reports is a bullet under **Feedback**, once in all show files: `ux-validate` as the speaker, and its `due`. Add what is missing to the newest file when one is written or reused, when a checkpoint is skipped, and at Finish.
 
-A Major is **open** until a newer ux-validate report of the same screen no longer has it, or the task that its bullet names after `→` is closed.
+A Major is **open** until a newer ux-validate report that looked at the same screen no longer has it, or the task that its bullet names after `→` is closed.
 
 ## Metrics
 

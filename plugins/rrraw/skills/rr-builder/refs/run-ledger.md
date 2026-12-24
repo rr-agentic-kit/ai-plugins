@@ -72,7 +72,7 @@ At most 3 per unit, all causes and stages together.
 2. **decide** — n is 3 → the stop is terminal. `drive: manual` → ask instead: again, or stop. Done: resume, or § Terminal.
 3. **record** — Write `resumes: n+1/3` with the cause, and commit. Done: it is in a commit, or on disk when git ignores it.
 4. **wait** — 1, 5, then 15 minutes, with the timer of the host or a background `sleep`. `refactor_partial` does not wait. Done: time is up.
-5. **look** — After `forge_down`, ask the forge first whether the push, the PR or the merge already happened, and go on from there. Never open a second PR, never merge twice. Done: known what is left.
+5. **look** — After `forge_down`, ask the forge first whether the push, the PR or the merge already happened, and go on from there (a merge without its pull: [pr-validate.md](pr-validate.md) § Merge). Never open a second PR, never merge twice. Done: known what is left.
 6. **again** — Run the same stage once more. Done: it passed, or the next stop is at step 1.
 
 A resume permits nothing new: no force-push, no `--no-verify`, no skip token beyond the closing-commit rule, no `--admin`, no weaker check, no merge unless `payload.merge` is set and pr-validate allows it now. No stage gets new epochs: pr-validate goes on counting from its report.
@@ -87,7 +87,7 @@ Write `stop: terminal: <reason>` (not at the plan gate), then ask once (Delivery
 |--------|----|
 | **Continue after I intervene** | Log it with date and name, set `resumes: 0/3`. Whatever stopped is run again, gates and measurement included: no answer goes past a gate. The plan gate comes first; feature and adhoc have steps 1 and 2 of [feature.md](feature.md) with `--task {id}` instead |
 | **Abort** | `aborted`. § Finish |
-| **Skip** — only `scope: slice`, and not at the plan gate, for `slice-validate`, or for a started task without `start` | § Skip a task |
+| **Skip** — only `scope: slice`, and only a task that is not closed: a closed one whose PR waits has the next tasks built on it. Not at the plan gate, nor for a started task without `start` | § Skip a task |
 | Nobody can answer | `stopped`. § Finish. Do not pick for the user, and do not skip |
 
 ### Skip a task
@@ -100,13 +100,13 @@ While a task is skipped, slice-validate does not run. A later run takes it up ag
 
 ## Travelling
 
-A **new** branch that does not start at the old HEAD, because the previous PR is merged or a task was skipped, lacks what the parent wrote there last. On the new branch:
+The previous PR is merged, or a task was skipped: HEAD now lacks what the parent wrote last on that task's branch. On the new branch, and on the base before anything is written there:
 
 ```bash
-git diff --name-only HEAD {old branch} -- docs/rr/tasks/{slice_id}/ledger.md 'docs/rr/slices/{slice_id}/show-*.md' docs/rr/slices/{slice_id}/ux-validate.md docs/rr/slices/{slice_id}/validate.md
+git diff --name-only HEAD "{old branch}" -- docs/rr/tasks/{slice_id}/ledger.md 'docs/rr/slices/{slice_id}/show-*.md' docs/rr/slices/{slice_id}/ux-validate.md docs/rr/slices/{slice_id}/validate.md
 ```
 
-Take each with `git checkout {old branch} -- {path}`; one that has something newer here → § Two versions. § Branch and plan step 3 commits them. They are no part of the plan: its step 1 does not compare them.
+Take each with `git checkout "{old branch}" -- {path}`; one that has something newer here → § Two versions. § Branch and plan step 3 commits them. They are no part of the plan: its step 1 does not compare them.
 
 **Git refuses a switch** because one of the files of [task-run.md](task-run.md) § Parent-owned edits, On the base, is open → `git stash push --include-untracked -- {the open ones}`, switch, and `git stash pop` after § Branch and plan step 0. The run stops before that → name the stash. Only these files.
 
@@ -117,11 +117,11 @@ After a merge or a `stash pop`, settle only what this skill wrote:
 | Conflict in | Take |
 |-------------|------|
 | A block of the ledger; cursor fields, checkboxes or a sidecar of a task | The side on which that task is further along. Logged answers of both stay |
-| Mirror fields of `task-summary.md` | The side that is merged in |
+| Mirror fields of `task-summary.md` | The values of the active task |
 | A show file | The marks and bullets of both |
 | `validate.md`, `ux-validate.md` of the slice | The newer one |
 
-Anything else differs, code above all → `git merge --abort`, and a terminal stop: merge conflict.
+Then `git add`, and `git commit --no-edit` without paths after a merge, or `git stash drop` after a pop. Anything else differs, code above all → terminal stop, merge conflict: `git merge --abort`; a stash stays, name it.
 
 ## Finish
 

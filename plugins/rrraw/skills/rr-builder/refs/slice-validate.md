@@ -31,6 +31,7 @@ Build the report’s **Validation plan** from:
 - The Experience AC of the slice, as one row
 - Every KPI that the parents of the slice name
 - Each item that the `not checked:` line of a task report names: Experience, Emits, Stories or a Verify item
+- Experience of each closed task whose row has no `kind`, or whose report has no Experience row, as not checked in that task
 
 Do **not** invent criteria absent from kernel / summary / pinned AC / Measurement.
 
@@ -45,7 +46,7 @@ Do **not** invent criteria absent from kernel / summary / pinned AC / Measuremen
 | **Non-goals / bounds** | Slice Non-goals / out-of-scope from kernel respected | Out-of-scope work treated as delivery proof |
 | **Experience AC** | Slice report ends with `ux-validate: PASS` | It ends with `ux-validate: FAIL` |
 | **KPI computable**, one row each | Each count in its formula has an event that a closed task or the existing code sends, or a data source that is named and exists | A count has neither |
-| **Not checked in task N**, one row each | Checked now, by the rubric of task-validate.md or in the slice walk | Now seen to be wrong |
+| **Not checked in task N**, one row each | Checked now, by ux-validate at slice level. Emits of a task from before that section: every KPI row is `PASS` or `N/A` | Now seen to be wrong |
 
 A task under **Kept** may have `requirement_ids: []`; that is no finding.
 
@@ -57,12 +58,16 @@ As in [task-validate.md](task-validate.md) § Verdicts, with these differences:
 
 | Verdict | When |
 |---------|------|
-| `N/A` | **Experience AC**: there is no `ux-flow.md`, the summary has a `kind` column without a `ui` row, and no task report has Experience as not checked. No such column → `NOT CHECKED`, unless the slice was walked. **KPI computable**: its `due` is after `pins.horizon`, or `brief.md` says that another requirement brings the event; name it |
+| `N/A` | **Experience AC**: there is no `ux-flow.md`, no row is `ui`, and every Experience under *Not checked in task N* is `N/A` too. **Not checked in task N**: as in task-validate.md, or `replaced by task N` ([ux-validate.md](ux-validate.md) § Scope). **KPI computable**: its `due` is after `pins.horizon`, or `brief.md` says that another requirement brings the event; name it |
 | `NOT CHECKED` | Only **Experience AC**, **KPI computable** and **Not checked in task N**. For a KPI: no Measurement section, or no `metrics.yaml` |
 
 ## Report body
 
 ```markdown
+---
+commit: 3f2a9c1        # HEAD when it was checked
+---
+
 # Slice validate — {slice_id}
 
 ## Validation plan
@@ -86,11 +91,11 @@ slice-validate: PASS | FAIL | INCOMPLETE
 
 ## INCOMPLETE
 
-Not delivered; `builder_stage` stays `slice_validate`. A terminal stop of the unit `slice-validate` ([run-ledger.md](run-ledger.md) § Terminal), with this question in place of the one there, **for each unchecked row**:
+Not delivered; `builder_stage` stays `slice_validate`. A terminal stop of the unit `slice-validate` ([run-ledger.md](run-ledger.md) § Terminal), with this question in place of the one there: **one per reason**, with the rows it covers. An answer holds for these rows, or for those of them that the person names:
 
 | Answer | Do |
 |--------|----|
-| **Make it checkable and run again** | Name what is needed (browser, workbench, `metrics.yaml`). When it is there, run slice-validate again, with ux-validate |
+| **Make it checkable and run again** | Name what is needed (browser, workbench, `metrics.yaml`; no script to walk → `ux-flow.md`, from **s-ux** `--plan --slice <slice_id>`). When it is there, run slice-validate again, with ux-validate |
 | **I have checked it** — not for a KPI | It holds → `PASS`, it does not → `FAIL`, with their name and the date as evidence |
 | **Accept as not checked** | Name and date into the row. It stays `NOT CHECKED` |
 | **Abort**, or nobody can answer | Stop. Never accept for the user |
@@ -101,7 +106,7 @@ Then the final line: a `FAIL` → **FAIL**. Every row that is still `NOT CHECKED
 
 Emit chat announce of `docs/rr/slices/{slice_id}/validate.md`, with its `not checked:` line. On **PASS**, set `builder_stage: delivered` and stop — point engineer to **s-ci** for **residual** unshipped work only (do **not** open PR/MR from builder). Mid-slice / task ships already ran via **ship**. On **FAIL** or **INCOMPLETE**, leave `builder_stage: slice_validate`.
 
-**FAIL** is a terminal stop with the route `rr-planner --replan` and the failed rows as feedback, given in chat: all tasks are closed, so the fix is a new task.
+**FAIL** is a terminal stop with the route `rr-planner --replan`, which reads the failed rows from this report: all tasks are closed, so the fix is a new task.
 
 The parent commits both reports as its own writes ([task-run.md](task-run.md) § Parent-owned edits).
 
