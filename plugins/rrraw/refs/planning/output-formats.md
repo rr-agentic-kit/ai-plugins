@@ -8,7 +8,7 @@ Item records: [doc-standards/item-schema.md](doc-standards/item-schema.md). Sche
 
 ## Layout
 
-Directories are named by **artifact**, not by the phase or skill that writes them. An **area** is one artifact directory of a track: `business`, `requirements` or `solution`. A **phase** is a workflow phase (Discover, Plan); Discover writes `business/`, Plan writes `requirements/` and `solution/`.
+Directories are named by **artifact**, not by the phase or skill that writes them. An **area** is one artifact directory of a track: `business`, `requirements` or `solution`. A **phase** is a workflow phase (Discover, Plan); Discover writes `business/`, Plan writes `requirements/` and `solution/`, and the How phase (`rr-planner`) adds its designs to `solution/`, `slices/` and `tasks/`.
 
 Cascade docs write to `payload.output_dir` (Discover default `{PROJECT_ROOT}/docs/rr/{track}/business/`; Plan default `{PROJECT_ROOT}/docs/rr/{track}/requirements/`; next-track → `{PROJECT_ROOT}/docs/rr/{next}/{area}/`). Standing Plan docs write to the sibling `{PROJECT_ROOT}/docs/rr/{track}/solution/`. Machine state of an area (status, checkpoint, item graph, ledger, notes, history, challenge reports) writes to its `_state/` — never next to the docs. Summary, tripwire and inbox **always** live under `{PROJECT_ROOT}/docs/rr/` (`status.yaml`, `agent.plan.md`, `inbox/`) — never a second `lines.yaml`.
 
@@ -32,6 +32,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
       {slice_id}/
         slice.yaml                  # slice kernel, written on slice freeze
         ux-flow.md                  # flow, states and Experience AC of the slice (s-ux --plan)
+        brief.md                    # overview every task of the slice reads first (rr-planner)
     tasks/                          # global task tree — registry.yaml + {slice_id}/ (not CoW on open-next)
     0.1/                            # current track (every track is version-first)
       business/                     # Discover output
@@ -69,6 +70,7 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
         architecture.md             # tech ADRs only (on-demand; optional)
         deltas/                     # per-feature decision-lite product-deltas
           <feature-id>.md
+        solution-brief.md           # stack fit, build or buy, patterns, foundation (rr-planner)
         ux/                         # UI structure (owner: s-ux)
           structure.md              # navigation, screens, components, states of the track
           inventory.md              # UI that already exists (brownfield)
@@ -91,6 +93,8 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
 | UX structure | `{track}/solution/ux/structure.md` (`owner: s-ux`; **not** validator input) |
 | UI inventory | `{track}/solution/ux/inventory.md` (`owner: s-ux`; **not** validator input) |
 | slice UX flow | `rr/slices/{slice_id}/ux-flow.md` (`owner: s-ux`; **not** validator input) |
+| solution brief | `{track}/solution/solution-brief.md` (`owner: rr-planner`; **not** validator input — § Delivery plan files) |
+| slice brief | `rr/slices/{slice_id}/brief.md` (`owner: rr-planner`; **not** validator input) |
 | execute slice kernel | `rr/slices/{slice_id}/slice.yaml` (machine; skill-owned on slice freeze; **skip humanize**) |
 | business-case handoff | `{track}/business/business-case.yaml` (machine; Discover freeze; Plan entry gate; **skip humanize**) |
 | KPIs and events | `{track}/requirements/metrics.yaml` (always YAML; skill-owned; validator input; **skip humanize**; one per track — [measurement.md](measurement.md)) |
@@ -121,7 +125,7 @@ Create `--output-dir` and its `_state/` if they do not exist. Create `solution/`
 
 ### Tasks (`docs/rr/tasks/`)
 
-Global under `docs/rr/tasks/` — **not** per-track folders. **Never** copy-on-write when opening a next track. Out of cascade validator scope (same class as `inbox/`). Authored by **s-prepare** (builder tech plan); not Plan compose.
+Global under `docs/rr/tasks/` — **not** per-track folders. **Never** copy-on-write when opening a next track. Out of cascade validator scope (same class as `inbox/`). Authored by **s-prepare**, loaded by **rr-planner** or by **rr-builder** `--prepare`; not Plan compose.
 
 ```
 docs/rr/tasks/
@@ -142,7 +146,7 @@ docs/rr/tasks/
 | Supersedes | Former reserved naming `tsk-{NNN}-{intent}/tsk-{NNN}-{desc}.md` |
 | Paths cited in older task files | The layout migration never edits `tasks/`. Resolve `{track}/discovery/<x>` to `{track}/business/<x>`; `{track}/plan/{constitution.md,constitution/…,architecture.md,architecture.*.md,adrs/…,deltas/…}` to `{track}/solution/…`; any other `{track}/plan/<x>` to `{track}/requirements/<x>`; a state file (`status.yaml`, `session-state.json`, `items.json`, ledger, notes, challenge report, `raw-history/`) to `_state/` of that area (challenge reports and notes of constitution and architecture: `solution/_state/`); `{track}/plan/execute-slice.yaml` to `docs/rr/slices/{slice_id}/slice.yaml` |
 
-`--format` allowed value is `md` only. `yaml` and `json` → `UNSUPPORTED_FORMAT` (`skills/rr-discovery/refs/input-resolution.md`). `payload.format` stays `"md"`. `items.json` and `session-state.json` are always JSON. `decision-ledger.yaml`, `decisions.yaml`, `metrics.yaml` and area `status.yaml` are always YAML — skill-owned, validator input, not selected by `--format`. `{level}.notes.yaml` is always YAML — not selected by `--format`, not an item, **not validator input**. `inbox/*`, `config.yaml`, the UX structure files, `agent.plan.md`, `docs/GLOSSARY.md`, `docs/ACRONYMS.md`, and the summary `docs/rr/status.yaml` are **not validator cascade input** — do not parse them as cascade docs. Cascade `{stem}.yaml` is stale input for `--rewrite`, not a live format. Do not write `planning-bundle.json`, `session-log.md`, or `lines.yaml`. `decisions.json` is not a user artifact; the session's decision log lives in `session-state.json`, and the project's decision backlog in `decisions.yaml`. Reason-graph bodies live in `decision-ledger.yaml`, not the decision log.
+`--format` allowed value is `md` only. `yaml` and `json` → `UNSUPPORTED_FORMAT` (`skills/rr-discovery/refs/input-resolution.md`). `payload.format` stays `"md"`. `items.json` and `session-state.json` are always JSON. `decision-ledger.yaml`, `decisions.yaml`, `metrics.yaml` and area `status.yaml` are always YAML — skill-owned, validator input, not selected by `--format`. `{level}.notes.yaml` is always YAML — not selected by `--format`, not an item, **not validator input**. `inbox/*`, `config.yaml`, the UX structure files, the delivery plan files, `agent.plan.md`, `docs/GLOSSARY.md`, `docs/ACRONYMS.md`, and the summary `docs/rr/status.yaml` are **not validator cascade input** — do not parse them as cascade docs. Cascade `{stem}.yaml` is stale input for `--rewrite`, not a live format. Do not write `planning-bundle.json`, `session-log.md`, or `lines.yaml`. `decisions.json` is not a user artifact; the session's decision log lives in `session-state.json`, and the project's decision backlog in `decisions.yaml`. Reason-graph bodies live in `decision-ledger.yaml`, not the decision log.
 
 ## Markdown doc format
 
@@ -283,6 +287,7 @@ One file at `{PROJECT_ROOT}/docs/rr/inbox/tech.md`. Same tier as `later.md` / `f
 |------|--|
 | Discover parking | Append early mechanism notes before Plan owns standing law / tech ADRs. |
 | Plan | Do **not** author product AC, integration contracts, or ADRs here — use `constitution.md` / `architecture.md` / `deltas/`. |
+| How | `rr-planner` marks a note it turned into a backlog entry with `→ dec-NNN`; it does not delete notes. |
 | Not cascade | Never mint item ids; never run Gates 1–7 against this file. |
 
 ## Standing Plan docs (constitution / architecture / deltas)
@@ -307,6 +312,15 @@ Written by **s-ux** only, `owner: s-ux` in the frontmatter. Not cascade docs and
 | `rr/slices/{slice_id}/ux-flow.md` | `s-ux --plan --slice` | Flow, states and Experience AC of one slice |
 
 A UX-shape **decision** lives in `decisions.yaml` and, once decided, in the feature delta. These files apply it and cite it; the decision wins when they differ.
+
+## Delivery plan files
+
+Written by **rr-planner** only, `owner: rr-planner` in the frontmatter. Not cascade docs: they cite ids and mint none, have no challenge attestation, and are no pins of `slice.yaml`. They sum up; the cited PRD, decision, ADR, delta or task summary wins when they differ. **Skip humanize.**
+
+| File | Holds | Content and done-when |
+|------|-------|-----------------------|
+| `{track}/solution/solution-brief.md` | Stack fit, build or buy, patterns to follow, foundation, open and assumed decisions of the track | `skills/rr-planner/refs/assess.md`; § Foundation: `skills/rr-planner/refs/foundation.md` |
+| `rr/slices/{slice_id}/brief.md` | Goal, scope, flow, architecture, task map, decisions and KPIs of one slice | `skills/rr-planner/refs/slice-brief.md` |
 
 ## `config.yaml`
 
@@ -361,7 +375,7 @@ pins:
 | Fail freeze | `skills/rr-requirements/refs/execute-handoff.md` § Fail freeze when |
 | Validator (when file present) | Validating `{track}/requirements/` checks every slice of that track: required fields, `slice_id` = directory name, `delta_paths` file existence, `horizon` / `posture` / `metrics` — `EXECUTE_SLICE_*` codes. None of those three present → one warning, `EXECUTE_SLICE_LEGACY_PINS`; some present → each missing or invalid one is an error. Judgment owns smell/WWAS and whether the pins are well chosen |
 
-Kernel contract detail: Plan `skills/rr-requirements/refs/execute-handoff.md`. The How phase settles the open How decisions, then **s-prepare** (builder lane) writes the tasks. After prepare, implement via **s-coder** (no auto-chain from prepare).
+Kernel contract detail: Plan `skills/rr-requirements/refs/execute-handoff.md`. The How phase (**rr-planner**) settles the open How decisions, and **s-prepare** writes the tasks. After prepare, implement via **s-coder** (no auto-chain from prepare).
 
 ## `inbox/later.md`
 

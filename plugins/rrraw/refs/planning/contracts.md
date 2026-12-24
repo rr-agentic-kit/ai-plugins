@@ -166,10 +166,30 @@ Execution (posture required, notes ingest, sidecar prune): `skills/rr-requiremen
 | `refinement_signals` | Suggested doc updates (skill/user applies via re-discover) |
 | `clarifications_needed` | Blocking gaps that research cannot resolve without user input |
 
+**Method inject (orchestrator):**
+
+| Caller | `payload.research_scope` | `payload.method_ref` | Also in the payload |
+|--------|--------------------------|----------------------|---------------------|
+| rr-requirements | absent or `market` | absent: `skills/rr-requirements/refs/research-method.md` | — |
+| rr-planner | `library_scan` | `skills/rr-planner/refs/assess.md` | `needs[]` (`{ "need", "feature", "constraints" }`), `stack[]` (names with versions) |
+
+A `library_scan` returns one finding per need. `topic` is the need, `affected_docs` is `["solution-brief"]`, `refinement_signals[].doc_ref` is `solution-brief.md § Build or buy`, and `impact` says what the finding does to the choice the caller expected: `extends` when it expected none. Each finding also has:
+
+```json
+"options": [{
+  "name": "library, service or \"build it\"",
+  "covers": "", "works_with": "", "maintained": "", "license": "", "weight": "", "way_out": "",
+  "size": "S|M|L|XL",
+  "recommended": true
+}]
+```
+
+A value nobody could check is `"unverified"`. The skill turns the options into a pick-from-options question or a default; the agent decides nothing.
+
 | `status` | When |
 |----------|------|
-| `ok` | No new material findings this invocation; no blocking clarifications |
-| `partial` | Unresolved clarifications remain |
+| `ok` | No new material findings this invocation; no blocking clarifications. `library_scan`: every need has a finding |
+| `partial` | Unresolved clarifications remain, or a `library_scan` ran without web search |
 | `failed` | No docs to evaluate or research scope error |
 
 ### challenge

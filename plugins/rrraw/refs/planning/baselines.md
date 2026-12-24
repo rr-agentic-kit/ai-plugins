@@ -231,7 +231,7 @@ ES `pins: {}`. Child pins the immediate parent only. `doc_rev` must match `statu
     config.yaml              # project settings (global; not CoW on open-next)
     agent.plan.md            # tripwire
     inbox/                   # future.md / tech.md / later.md
-    slices/{slice_id}/       # slice.yaml — slice kernel, ux-flow.md (global; not CoW on open-next)
+    slices/{slice_id}/       # slice.yaml — slice kernel, ux-flow.md, brief.md (global; not CoW on open-next)
     tasks/                   # global ids + {slice_id}/ (not CoW on open-next)
     0.1/
       business/
@@ -248,6 +248,7 @@ ES `pins: {}`. Child pins the immediate parent only. `doc_rev` must match `statu
         architecture.md      # tech ADRs only (on-demand)
         deltas/              # per-feature decision-lite product-deltas
           <feature-id>.md
+        solution-brief.md    # stack fit, build or buy, patterns, foundation
         ux/                  # structure.md, inventory.md
         _state/              # challenge reports of standing docs
     0.2/                     # next track once opened (same areas)
@@ -387,6 +388,7 @@ One `{PROJECT_ROOT}/docs/rr/inbox/tech.md`. Same tier as `later.md` / `future.md
 |------|--|
 | Discover | Skill may append early mechanism notes that surface before Plan owns architecture. |
 | Plan | **Does not** author product AC, integration contracts, or ADRs here. Standing truth = `docs/rr/{track}/solution/constitution.md` (+ on-demand `architecture.md` tech ADRs) and `docs/rr/{track}/solution/deltas/<feature-id>.md`. |
+| How | `rr-planner` turns a note that is a choice into a backlog entry and marks the note `→ dec-NNN` (`skills/rr-planner/refs/decisions.md` § Design notes). |
 | Not a cascade doc | Never mint item ids; never run Gates 1–7 against this file. |
 
 ## `inbox/later.md` — deferred-topic parking lot

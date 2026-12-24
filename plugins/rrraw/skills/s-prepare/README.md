@@ -1,6 +1,6 @@
 # s-prepare
 
-Builder-owned tech plan: pin-complete execute-slice → ordered task artifacts for Execute.
+Cuts a frozen slice into ordered tasks that a builder can carry out. Part of the How phase; `rr-planner` loads it.
 
 ## Why
 
@@ -8,21 +8,22 @@ Execute needs capability atoms, real dependencies, cited tech ADRs, and a PR map
 
 ## What
 
-Owns the tech-decision gate (open stack, mechanism and UX-shape decisions of the slice; lazy tech ADRs), L1 ordered summary, L2 task detail, L3 PR division. Artifacts: global task registry + per-slice task folder.
+Owns the tech-decision gate (what is still open when a task needs it; lazy tech ADRs), L1 ordered summary, L2 task detail, L3 PR division. Artifacts: global task registry + per-slice task folder.
 
-**Out of scope:** product scope, AC and constitution; application code; forge PR open.
+**Out of scope:** product scope, AC and constitution; stack fit, UI structure and foundation (`rr-planner`); application code; forge PR open.
 
 ## When
 
 ### Use when
 
-- `--prepare` / “prepare slice” / “decompose execute-slice” / “tech plan for slice” via **rr-builder** (explicit handoff)
-- Builder orchestrate when prepare is incomplete (`prepare_status` ≠ complete / outlined rows; drive/scope per parent)
-- After Plan slice freeze when builders need ordered tasks
+- **rr-planner** has planned the foundation and the brief of a slice, and the slice needs tasks
+- **rr-builder** meets a slice without complete tasks (`--prepare`, or its prepare stage)
+- A slice was frozen again and its tasks no longer match its requirements
 
 ### Avoid when
 
 - Authoring product Plan docs → **rr-requirements**
+- Planning a slice from the start → **rr-planner**
 - Implementing code → **s-coder**
 - Opening PR/MR → **s-ci**
 
@@ -30,6 +31,7 @@ Owns the tech-decision gate (open stack, mechanism and UX-shape decisions of the
 
 - **Decide late, on record** — a slice may arrive with How decisions still open; settle them from the backlog, and mint an ADR only when L1/L2 would invent mechanism
 - **Code wins on brownfield mechanism** — reverse-derive; do not redesign against live call graph
+- **Something usable early** — UI work is cut by journey step, from screen to data. The first task after the foundation is a thin path through the whole system
 - **Stop after L3** — prepare ≠ implement
 - **Global task ids** — monotonic across slices via registry
 
@@ -37,7 +39,7 @@ Owns the tech-decision gate (open stack, mechanism and UX-shape decisions of the
 
 ### Invoke
 
-Parent **rr-builder** loads this nested skill on `--prepare` handoff or orchestrate **prepare** stage (`disable-model-invocation: true` — manual `@s-*` / slash invoke).
+**rr-planner** loads it in its prepare stage. **rr-builder** loads it on `--prepare` or in its own prepare stage, and then the planner's files may be missing. A manual `/s-prepare` works too.
 
 ### Intake
 
@@ -49,7 +51,7 @@ AskQuestion (or text-mode same options) for structural decisions that are due no
 
 ### Output
 
-Per-slice task-summary + numbered task files; tech ADRs and feature deltas under `docs/rr/{track}/solution/` when a decision needed one; updated `docs/rr/decisions.yaml`.
+Per-slice task-summary with decision checkpoints + numbered task files. Each task says what the person meets (Experience), which events it sends (Emits), which workbench stories it needs (Stories) and how a risky change is held back (Guardrails); tech ADRs and feature deltas under `docs/rr/{track}/solution/` when a decision needed one; updated `docs/rr/decisions.yaml`.
 
 ### Close
 
@@ -57,7 +59,7 @@ Mark prepare complete; stop. Do not chain **s-coder**.
 
 ## Constraints
 
-- Self-invoke nested skill — parent **Read** only; not in `plugin.json`
+- Never auto-invoked (`disable-model-invocation: true`): a parent reads it, or a person calls it
 - Missing freeze → stop / **rr-requirements**
 - Conflict posture (code vs docs) → stop or AskQuestion; never silent average
 - L1 `depends_on` must be a DAG

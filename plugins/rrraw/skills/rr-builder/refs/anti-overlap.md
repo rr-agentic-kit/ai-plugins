@@ -49,7 +49,7 @@
 
 | Skill | Not a substitute for |
 |-------|----------------------|
-| s-prepare | rr-requirements (product scope, AC, constitution), s-coder (implement); owns the open How decisions of the slice (stack, mechanism, UX-shape), lazy tech ADRs + task WBS under `docs/rr/tasks/`; also orchestrate **prepare** stage |
+| s-prepare | rr-requirements (product scope, AC, constitution), s-coder (implement), rr-planner (stack fit, UI structure, foundation, decisions of the track); owns the How decisions of the slice that are still open when a task needs them (stack, mechanism, UX-shape), lazy tech ADRs + task WBS under `docs/rr/tasks/`; also orchestrate **prepare** stage |
 | s-coder | s-tester (test strategy), s-security (OWASP depth), s-prepare (task decomposition); plan stage = knowledge only |
 | s-tester | s-coder (production design), s-review orchestration, s-test-endless (multi-epoch loop) |
 | s-test-endless | s-tester (one-off flags), s-review `--test --fix` (MR review) |

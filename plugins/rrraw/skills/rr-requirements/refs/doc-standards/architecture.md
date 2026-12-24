@@ -1,7 +1,7 @@
 # architecture (tech ADRs)
 
 **Audience: dual** — `refs/planning/doc-standards/dual-audience.md`  
-**Owner:** True **technical** Architecture Decision Records — stack, integration boundaries, data-model standing choices. ADRs come from the How phase: **s-prepare** mints/revises build-blocking `ADR-n` **only when forced** by L1/L2 (lazy — not a pre-pass dump). **rr-requirements** records only choices that already hold (existing system, business case); a new choice is a backlog entry. Product constitution stays with rr-requirements.
+**Owner:** True **technical** Architecture Decision Records — stack, integration boundaries, data-model standing choices. ADRs come from the How phase (**rr-planner**): its **s-prepare** stage mints/revises build-blocking `ADR-n` **only when forced** by L1/L2 (lazy — not a pre-pass dump). **rr-requirements** records only choices that already hold (existing system, business case); a new choice is a backlog entry. Product constitution stays with rr-requirements.
 
 **Path:** `docs/rr/{track}/solution/architecture.md` and/or `docs/rr/{track}/solution/adrs/`  
 **Load when:** On-demand when a capability cites a tech ADR; not the always-load standing law ([constitution.md](constitution.md)).
