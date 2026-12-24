@@ -64,7 +64,7 @@ Record after feature-branch ensure. Do **not** invent a second branch naming sch
 | `ship_after` | `step_validate` \| `task_validate` \| `never` | **Shippable** (`step_validate` / `task_validate`): forge open via **ship** before that validate can PASS. **`never`:** non-shippable — skip ship stage and Forge/PR gate; still run Goal/Verify |
 | `base` | `default` \| `prior_open_pr` | PR/MR base: default branch, or tip of latest **still-open** PR in the same `pr_group` ship chain or of the task branch this one was made from (ignored when `never`) |
 
-**Default under `drive: auto`:** `base: prior_open_pr`, also on a branch made from `main`/`master`, unless the engineer already recorded `default` or `ship_after: never`. [ship.md](ship.md) looks for an open PR whose work is on HEAD, and takes the default branch when there is none, so the plan does not have to know where the branch came from.
+**Default:** `base: prior_open_pr`, also on a branch made from `main`/`master`, unless the engineer already recorded `default` or `ship_after: never`. [ship.md](ship.md) looks for an open PR whose work is on HEAD, and takes the default branch when there is none, so the plan does not have to know where the branch came from.
 
 **Deferred-ship stop-rule:** If Goal / Approach / Risks / Non-goals name shipping later (`ship at task_validate`, `ship later`, `open PR at task-validate`, or equivalent) while `ship_after: never`, the Ship block is **incomplete** — set `ship_after: task_validate` (or AskQuestion once under `drive: manual`: keep `never` \| set `task_validate` \| abort). Do **not** park deferred-ship prose under `never` and hope task-validate catches it.
 
