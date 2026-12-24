@@ -18,7 +18,7 @@
 
 ## Procedure
 
-1. **plan the task** — Spawn one `Task` (`generalPurpose`; model class `author`, `refs/agent-model-classes.md`) with the prompt of § Prompt. No `Task` tool → Read `skills/rr-planner/SKILL.md` in this session with the same purpose; it asks the user itself. When it is finished, go on with step 2: its Next Up does not end this run. Do not mint or detail a task yourself from the refs of that skill. Done: the return block is in `payload.feature`.
+1. **plan the task** — First `git status --porcelain`. Open files of another started task, its code, step plan or cursor → they must not travel with this branch. Ask: commit them on its branch now (recommended), or stop. Nobody can answer → stop. Then spawn one `Task` (`generalPurpose`; model class `author`, `refs/agent-model-classes.md`) with the prompt of § Prompt. No `Task` tool → Read `skills/rr-planner/SKILL.md` in this session with the same purpose; it asks the user itself. When it is finished, go on with step 2: its Next Up does not end this run. Do not mint or detail a task yourself from the refs of that skill. Done: the return block is in `payload.feature`.
 2. **can it be built?** — First match wins:
 
    | The block has | Do |
@@ -26,13 +26,13 @@
    | `blocked`, with `questions` | Ask them (Delivery channels of SKILL.md), then step 1 again with the answers. Nobody can answer → stop with the questions |
    | `blocked`, without | Stop. Name `blocked_by` and `next_up`. Build nothing |
    | `state: closed` | Its PR still waits ([slice-pipeline.md](slice-pipeline.md) § Cursor algorithm, first bullet) → steps 3 to 5, with only that left. Else say that it is built, and stop |
-   | `waits_for` is not empty | Stop: these tasks have to be built first. Name them, and `rr-builder --slice` or `rr-builder --task {first of them}` |
+   | `waits_for` is not empty | Stop: these tasks have to be built first. Name them and `next_up` |
    | `state: started`, and the task file has `pipeline_granularity: task` | Stop: a Task run started it, and this mode does not read that cursor. Name `rr-builder --task {id}` |
    | Anything else | Go on |
 
    Done: the task can be built now, or the run stopped before any branch.
 3. **branch** — § Branch ensure. Done: HEAD is settled.
-4. **plan on this branch** — [slice-pipeline.md](slice-pipeline.md) § Branch and plan. Compare with the `inputs_sum` of the return block, not with the one in `task-summary.md`: that one speaks for the whole slice. Done: the task on this branch is the one that was planned, and its files are committed.
+4. **plan on this branch** — [slice-pipeline.md](slice-pipeline.md) § Branch and plan. Compare with the `inputs_sum` of the return block, not with the one in `task-summary.md`: that one speaks for the whole slice. Done: the task on this branch is the one that was planned, and its files are committed, unless git ignores them.
 5. **run loop** — § Run loop. Done: task-validate PASS or hard FAIL.
 
 **Resume in another session:** the same call with `--task {id}`. Step 1 compares a started task and does not change it; the cursor continues where it stopped.
@@ -65,9 +65,10 @@ Runs after step 2, because the name needs the task id. Distinct from the per-ste
 | A branch `feat/{NNNN}-*` of this task exists elsewhere | `git checkout` it. The state on this branch counts: step 4 reads it again |
 | else | AskQuestion **origin**: `origin/main` \| `origin/master` \| **current branch** → `git checkout --no-track -b feat/{NNNN}-{short-desc} {base}` |
 
-- **Recommend an origin and say why.** `git diff --name-only {origin} HEAD` lists what differs there. Recommend the **current branch** in two cases, and say that this PR then builds on the one of that branch, when it has one. Neither holds → the default branch.
+- **Recommend an origin and say why.** `git fetch`, then `git diff --name-only {origin} HEAD` lists what differs there. Recommend the **current branch** in two cases, and say that this PR then builds on the one of that branch, when it has one. Neither holds → the default branch.
   - The summary, this task or a report of a task it depends on is listed: the plan is not on that origin yet.
   - An uncommitted file is listed, often `registry.yaml` or the summary: git refuses that origin. To build on it, switch before planning: whoever wants that stops this run.
+- Step 1 committed the work of another task → the origin is the commit before that one, instead of the current branch.
 - Uncommitted work comes along, the planner's files included. Say which other paths come with it.
 - Origin is a branch with an open PR → `Ship.base: prior_open_pr`.
 - Afterwards the plan stage treats `feat/{NNNN}-*` as **Stay**: one branch for the task, no new one per step.

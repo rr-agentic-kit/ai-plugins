@@ -45,6 +45,8 @@ Do **not** invent criteria absent from plan/task. Each plan/task checkbox become
 | **Forge / PR** (shippable only) | `ship_after` ≠ `never` **and** an open PR/MR exists whose head is `Ship.branch` (probe via **s-ci** preflight / forge CLI — do not invent flags in builder) | Shippable and no matching open PR/MR |
 | **Ship intent** (`never` review) | `ship_after: never` fits a non-shippable step (no forge open intended this step; no deferred-ship prose) | `never` contradicts shippable intent (forge this step, deferred “ship at task_validate”, or last-step tip with product work and no prior shippable Ship) — under `drive: auto`: set `ship_after: task_validate` (or `step_validate` when the contradicting intent was this-step forge) on the offending plan, persist, and continue (same authorization posture as [ship.md](ship.md) auto forge — **no** AskQuestion). Under `drive: manual`: AskQuestion once: keep `never` \| set `step_validate`/`task_validate` \| abort. Do **not** invent a PR requirement for a confirmed `never` with no contradicting intent |
 
+**Changed after the start:** the part of an AC that a task depending on this one delivers, or that `task-summary.md` lists under **Goes on as planned**, does not count in any row here.
+
 **Shippable** means plan `ship_after` is `step_validate` or `task_validate`. When `never`, skip the **Forge / PR** row entirely — Goal/Verify/Obligations/Non-goals/Open risks + **Ship intent** review only.
 
 ## Report body

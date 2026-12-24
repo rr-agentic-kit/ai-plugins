@@ -12,7 +12,7 @@ feat/{NNNN}-{step}-{short-desc}
 |-------|---------|
 | `{NNNN}` | Zero-padded task id (same as `{NNNN}.md` stem) |
 | `{step}` | **1-based** Steps list item (`step_index + 1`) |
-| `{short-desc}` | Kebab-case from the step’s Goal (≤6 words worth of tokens; no spaces) |
+| `{short-desc}` | Kebab-case from the step’s Goal (≤6 words, only `[a-z0-9-]`) |
 
 Step granularity only; under Task run use **Task-run branch** below.
 
@@ -39,6 +39,7 @@ At **plan** stage start — before writing `{NNNN}-{step}.plan.md`. Re-check is 
 | `mode: feature` or `adhoc`, and `HEAD_BRANCH` matches `feat/{NNNN}-*` | **Stay**. Done. |
 | `HEAD_BRANCH` matches `feat/{NNNN}-{step}-*` but ≠ `TARGET` | AskQuestion: rename to `TARGET` \| keep current \| abort plan. (Same-step rename — still Ask even under `drive: auto`.) |
 | `mode: orchestrate`, **`drive: auto`** and `HEAD_BRANCH` matches `feat/{NNNN}-*` (same `{NNNN}`) and does **not** match `feat/{NNNN}-{step}-*` (prior / other-step tip) and ≠ `TARGET` | **Auto tip-chain:** `git checkout -b TARGET` from current HEAD (dirty tree OK — same carry-to-next rule as main/master). **Do not** AskQuestion. Done when HEAD is `TARGET`. Record chain in plan Risks if useful. |
+| `mode: orchestrate`, and `HEAD_BRANCH` is the branch of another task of the same slice | The row for it in § Task-run branch, with this `TARGET`. `drive: auto` → no question. `drive: manual` → AskQuestion with that row as the recommendation; offer **New from base** only when the base has the plan |
 | Any other branch | AskQuestion (see **Probe**). **Stop-rule:** do not invent a silent checkout/create under `drive: manual` or off-task branches. |
 
 4. Optional: **Read** `skills/s-git/refs/safety.md` only if a rename/`-D` path is chosen — do not run squash/worktree/cleanup here.
@@ -63,7 +64,7 @@ AskQuestion options (Delivery channels: text fallback OK) — **skip entirely** 
 
 **Audience:** Task run **plan** phase (`pipeline_granularity: task`, [task-run.md](task-run.md)). One branch per task, not per step.
 
-Name: `feat/{NNNN}-{short-desc}` — `{short-desc}` is kebab-case from the task Goal (≤6 words). Set `TARGET` to it, then first match wins:
+Name: `feat/{NNNN}-{short-desc}` — `{short-desc}` is kebab-case from the task Goal (≤6 words, only `[a-z0-9-]`). Set `TARGET` to it, then first match wins:
 
 | Predicate | Action |
 |-----------|--------|
@@ -71,7 +72,7 @@ Name: `feat/{NNNN}-{short-desc}` — `{short-desc}` is kebab-case from the task 
 | `HEAD_BRANCH` matches `feat/{NNNN}-*` (same task) | **Stay**; record the branch in plan Risks; no AskQuestion |
 | Another branch `feat/{NNNN}-*` of this task exists | `git checkout` it |
 | `HEAD_BRANCH` is `main`/`master` or a harness scaffold branch (no commits beyond base) | `git checkout -b TARGET`; carry uncommitted `docs/rr/tasks/**` sidecars |
-| `HEAD_BRANCH` is the branch of another task of the same slice | No AskQuestion. Its PR is merged → `git fetch`, then `git checkout --no-track -b TARGET origin/{base}`, with the base it was merged into (gone → the default branch). Otherwise → `git checkout -b TARGET`, `Ship.base: prior_open_pr`, and the branch it came from in plan Risks |
+| `HEAD_BRANCH` is the branch of another task of the same slice | No AskQuestion. Its PR is merged → `git fetch`, then `git checkout --no-track -b TARGET origin/{base}`, with the base it was merged into (gone, or merged itself → the default branch). Otherwise → `git checkout -b TARGET`, `Ship.base: prior_open_pr`, and the branch it came from in plan Risks |
 | Any other branch | AskQuestion per **Probe** above |
 
 Whether a PR is merged: ask the forge through `skills/s-ci/SKILL.md`. After a squash merge git alone does not show it.
