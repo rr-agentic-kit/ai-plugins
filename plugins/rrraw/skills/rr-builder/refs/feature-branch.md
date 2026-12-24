@@ -14,7 +14,7 @@ feat/{NNNN}-{step}-{short-desc}
 | `{step}` | **1-based** Steps list item (`step_index + 1`) |
 | `{short-desc}` | Kebab-case from the step’s Goal (≤6 words, only `[a-z0-9-]`) |
 
-**Names from git, the forge or a file:** put a task branch into a command only when it matches `^feat/[0-9]{4}-[a-z0-9-]+$`, and `start` only when it is hex; quote both. Another name → stop and name it.
+**Names from git, the forge or a file:** put a branch into a command only when it matches `^[A-Za-z0-9][A-Za-z0-9._/-]*$`, and `start` only when it is hex; quote both. Another name → stop and name it.
 
 Step granularity only; under Task run use **Task-run branch** below.
 
