@@ -447,6 +447,12 @@ def test_unknown_dependency_and_slices_that_cannot_be_listed(
     _assert_one_error(plan.check(), 3, "depends_on 91")
 
 
+def test_unknown_dependency_and_a_folder_in_place_of_a_summary(plan: Plan):
+    (plan.rr / "tasks" / "slice-000" / "task-summary.md").mkdir(parents=True)
+    _depend(plan, 3, "[2]", "[2, 91]")
+    _assert_one_error(plan.check(), 3, "depends_on 91", "slice-000")
+
+
 def test_folder_without_a_summary_hides_nothing(plan: Plan):
     folder = plan.rr / "tasks" / "slice-000"
     folder.mkdir()
@@ -958,6 +964,14 @@ def test_kind_of_the_file_selects_the_rules(plan: Plan):
 def test_empty_kind_and_horizon_cells_say_nothing(plan: Plan):
     plan.edit(plan.summary, "| ui | B1 |", "| | |")
     assert plan.check() == CLEAN
+
+
+def test_kind_of_the_file_decides_about_the_order(plan: Plan):
+    _add_foundation(plan)
+    plan.edit(plan.summary, "| x | foundation | B2 |", "| x | other | B2 |")
+    report = plan.check()
+    assert _issue_codes(report) == [(4, "foundation_after_ui")]
+    assert [error["task"] for error in report["errors"]] == [4]
 
 
 def test_order_inside_a_list_does_not_matter(plan: Plan):
