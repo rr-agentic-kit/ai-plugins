@@ -13,9 +13,8 @@ gh pr edit --title "..." --body-file .ai/ci/pr-mr-body.md
 gh pr edit --base BASE
 gh pr edit --add-label v::patch
 gh pr ready [<number> | <url> | <branch>]
-gh pr merge [<number> | <url> | <branch>] (--merge | --rebase)
-gh pr merge [<number> | <url> | <branch>] --squash
-gh pr checks [<number>] [--watch --exit-status]
+gh pr merge [<number> | <url> | <branch>] (--merge | --squash | --rebase)
+gh pr checks [<number>] [--watch]
 gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed
 gh pr review --approve
 gh pr review --request-changes --body "..."
