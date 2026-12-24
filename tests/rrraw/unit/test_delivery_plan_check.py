@@ -14,11 +14,13 @@ import validate_planning_script as vp
 from helpers import SCRIPTS_DIR
 from helpers.schema_files import UNPARSEABLE_YAML
 from validate_planning_script.brief_size import BriefSize, measure_brief
+from validate_planning_script.constants import BUILDER_STAGES
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "delivery_plan"
 SKILLS = SCRIPTS_DIR.parent / "skills"
 CHECK_REF = SKILLS / "rr-planner" / "refs" / "check.md"
 TASK_TEMPLATE = SKILLS / "s-prepare" / "refs" / "task-template.md"
+BUILDER_PIPELINE = SKILLS / "rr-builder" / "refs" / "slice-pipeline.md"
 SLICE = "slice-001"
 
 type Report = dict[str, Any]
@@ -110,6 +112,11 @@ def _errors(report: Report) -> list[tuple[int | None, str]]:
     return [(error["task"], error["message"]) for error in report["errors"]]
 
 
+def _issue_codes(report: Report) -> list[tuple[int | None, str]]:
+    """Task and code of each issue, whatever else is wrong."""
+    return [(issue["task"], issue["code"]) for issue in report["issues"]]
+
+
 def _assert_one_error(report: Report, task: int | None, *parts: str) -> None:
     [(found_task, message)] = _errors(report)
     assert found_task == task
@@ -190,7 +197,9 @@ def test_missing_brief(plan: Plan):
     assert _issues(plan.check()) == [(None, "brief_missing")]
 
 
-@pytest.mark.parametrize("text", ["", " \n", "---\nslice_id: slice-001\n---\n\n"])
+@pytest.mark.parametrize(
+    "text", ["", " \n", "---\nslice_id: slice-001\n---\n\n", "<!--\nfill\n-->\n"]
+)
 def test_empty_brief_is_missing(plan: Plan, text: str):
     plan.brief.write_text(text, "utf-8")
     assert _issues(plan.check()) == [(None, "brief_missing")]
@@ -229,6 +238,37 @@ def test_measuring_reports_why_it_failed(tmp_path: Path):
     assert isinstance(problem, str)
     assert "context_budget.sh exit 2" in problem
     assert "not a file" in problem
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [subprocess.TimeoutExpired("sh", 120), FileNotFoundError("no such file: sh")],
+    ids=["timeout", "cannot start"],
+)
+def test_tokenizer_that_does_not_run_is_an_error(
+    plan: Plan, monkeypatch: pytest.MonkeyPatch, failure: Exception
+):
+    def fail(*_args: object, **_kwargs: object) -> None:
+        raise failure
+
+    monkeypatch.setattr(subprocess, "run", fail)
+    report = vp.check_delivery_plan(plan.root / "docs", SLICE)
+    _assert_one_error(
+        json.loads(report.to_json()), None, "brief.md cannot be measured", str(failure)
+    )
+
+
+def test_only_the_last_line_of_a_traceback_is_shown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    result = subprocess.CompletedProcess(
+        "sh", 1, "", "Traceback:\n  File x\nImportError: no yaml\n"
+    )
+    monkeypatch.setattr(subprocess, "run", lambda *_args, **_kwargs: result)
+    problem = measure_brief(tmp_path / "brief.md")
+    assert isinstance(problem, str)
+    assert problem.endswith("ImportError: no yaml")
+    assert "Traceback" not in problem
 
 
 def test_brief_that_is_not_text_is_an_error(plan: Plan):
@@ -312,6 +352,37 @@ def test_foundation_after_a_started_ui_task_is_fine(plan: Plan):
     assert plan.check() == CLEAN
 
 
+@pytest.mark.parametrize("extra", [[], [90]], ids=["not loaded", "loaded"])
+def test_foundation_used_only_by_another_slice(plan: Plan, extra: list[int]):
+    plan.add_slice("slice-002", "| 90 | Old | [4] | [] | detailed |")
+    plan.add_slice("slice-003", "| 91 | Old | [] | [] | done |")
+    _add_foundation(plan)
+    if extra:
+        _depend(plan, 3, "[2]", "[2, 91]")
+    assert _issues(plan.check()) == [(4, "foundation_after_ui")]
+
+
+def test_foundation_used_through_another_slice(plan: Plan):
+    plan.add_slice("slice-002", "| 90 | Old | [4] | [] | detailed |")
+    _add_foundation(plan)
+    _add_other(plan, 5, "[90]")
+    assert plan.check() == CLEAN
+
+
+def test_outlined_foundation_is_ordered_too(plan: Plan):
+    _add_foundation(plan)
+    _depend(plan, 3, "[2]", "[2, 4]")
+    plan.task(4).unlink()
+    text = plan.summary.read_text("utf-8")
+    text = text.replace(
+        "| Dialog | [] | [] | detailed", "| Dialog | [] | [] | outlined"
+    )
+    plan.summary.write_text(text, "utf-8")
+    report = plan.check()
+    assert _issue_codes(report) == [(4, "foundation_after_ui")]
+    assert [error["task"] for error in report["errors"]] == [4]
+
+
 def test_dependency_on_another_slice_is_known(plan: Plan):
     plan.add_slice("slice-000", "| 90 | Old work | [] | [PRD-1.1] | done |")
     _depend(plan, 3, "[2]", "[2, 90]")
@@ -332,8 +403,87 @@ def test_unknown_dependency_is_an_error_while_a_slice_is_unreadable(plan: Plan):
     _assert_one_error(plan.check(), 3, "depends_on 90", "slice-000")
 
 
+TASK_TABLE = "| id | depends_on | requirement_ids | status |\n|--|--|--|--|\n"
+
+
+@pytest.mark.parametrize(
+    "summary",
+    [
+        b"\xff\xfe\xfa",
+        b"# Tasks\n",
+        f"{TASK_TABLE}| 90 | [] | [] | done |\n\ntext\n\n{TASK_TABLE}".encode(),
+    ],
+    ids=["not text", "no table", "two tables"],
+)
+def test_unknown_dependency_and_an_unreadable_summary(plan: Plan, summary: bytes):
+    plan.add_slice("slice-000")
+    (plan.rr / "tasks" / "slice-000" / "task-summary.md").write_bytes(summary)
+    _depend(plan, 3, "[2]", "[2, 91]")
+    _assert_one_error(plan.check(), 3, "depends_on 91", "slice-000")
+
+
+def test_unknown_dependency_and_two_files_for_one_task(plan: Plan):
+    folder = plan.rr / "tasks" / "slice-000"
+    folder.mkdir()
+    for name in ("0090.md", "00090.md"):
+        (folder / name).write_text("---\nid: 90\n---\n", "utf-8")
+    _depend(plan, 3, "[2]", "[2, 91]")
+    _assert_one_error(plan.check(), 3, "depends_on 91", "slice-000")
+
+
+def test_unknown_dependency_and_slices_that_cannot_be_listed(
+    plan: Plan, monkeypatch: pytest.MonkeyPatch
+):
+    _depend(plan, 3, "[2]", "[2, 91]")
+    tasks_root = plan.summary.parents[1]
+    listing = Path.iterdir
+
+    def iterdir(path: Path):
+        if path == tasks_root:
+            raise PermissionError(path)
+        return listing(path)
+
+    monkeypatch.setattr(Path, "iterdir", iterdir)
+    _assert_one_error(plan.check(), 3, "depends_on 91")
+
+
+def test_folder_without_a_summary_hides_nothing(plan: Plan):
+    folder = plan.rr / "tasks" / "slice-000"
+    folder.mkdir()
+    (folder / "0090.md").write_text("---\nid: 90\n---\n", "utf-8")
+    _depend(plan, 3, "[2]", "[2, 91]")
+    assert _issues(plan.check()) == [(3, "unknown_depends")]
+
+
+def test_dependency_on_an_own_row_without_an_id(plan: Plan):
+    plan.edit(plan.summary, "| 1 | Flag", "| ? | Flag")
+    plan.task(1).unlink()
+    report = plan.check()
+    assert report["issues"] == []
+    assert [error["task"] for error in report["errors"]] == [None, 2]
+    assert "depends_on 1" in report["errors"][1]["message"]
+
+
+def test_own_task_wins_over_the_same_id_in_another_slice(plan: Plan):
+    plan.add_slice(
+        "slice-000",
+        "| 1 | Same id | [3] | [] | done |",
+        "| 90 | Old | [] | [] | done |",
+    )
+    _depend(plan, 3, "[2]", "[2, 90]")
+    assert plan.check() == CLEAN
+
+
 def test_unreadable_task_of_another_slice_hides_a_cycle(plan: Plan):
     plan.add_slice("slice-000", "| 90 | Old work | what | [PRD-1.1] | done |")
+    _depend(plan, 3, "[2]", "[2, 90]")
+    _assert_one_error(plan.check(), None, "task 90", "cycle")
+
+
+def test_wrong_dependencies_in_another_slice_hide_a_cycle(plan: Plan):
+    folder = plan.rr / "tasks" / "slice-000"
+    folder.mkdir()
+    (folder / "0090.md").write_text("---\nid: 90\ndepends_on: what\n---\n", "utf-8")
     _depend(plan, 3, "[2]", "[2, 90]")
     _assert_one_error(plan.check(), None, "task 90", "cycle")
 
@@ -349,6 +499,13 @@ def test_cycle_through_another_slice(plan: Plan):
     report = plan.check()
     assert _issues(report) == [(3, "dag_cycle")]
     assert report["issues"][0]["message"].endswith(": 3 -> 90 -> 3")
+
+
+def test_cycle_names_a_task_of_this_slice(plan: Plan):
+    _add_other(plan, 5, "[2]")
+    plan.add_slice("slice-000", "| 4 | Old work | [5] | [] | detailed |")
+    _depend(plan, 5, "[2]", "[2, 4]")
+    assert _issues(plan.check()) == [(5, "dag_cycle")]
 
 
 def test_task_that_depends_on_itself(plan: Plan):
@@ -400,6 +557,37 @@ def test_experience_without_content(plan: Plan, body: str, expected: str):
     report = plan.check()
     assert _issues(report) == [(2, "ui_task_missing_experience")]
     assert report["issues"][0]["message"] == expected
+
+
+@pytest.mark.parametrize("label", ["Flow", "Screens", "States"])
+@pytest.mark.parametrize("value", ["none", "`none`: not needed", "None yet"])
+def test_only_copy_may_be_none(plan: Plan, label: str, value: str):
+    lines = {"Flow": "pays", "Screens": "`a`", "States": "`b`", "Copy": "none"}
+    lines[label] = value
+    body = "\n".join(f"- **{name}:** {text}" for name, text in lines.items())
+    plan.set_section(2, "Experience", body)
+    report = plan.check()
+    assert _issues(report) == [(2, "ui_task_missing_experience")]
+    assert report["issues"][0]["message"] == f"section Experience lacks {label}"
+
+
+def test_name_in_code_marks_is_content(plan: Plan):
+    plan.edit(plan.task(2), "**Screens:** `checkout`", "**Screens:** `<Checkout>`")
+    assert plan.check() == CLEAN
+
+
+def test_commented_section_is_missing(plan: Plan):
+    text = plan.task(2).read_text("utf-8")
+    text = re.sub(
+        r"^## Stories\n.*?(?=^## Guardrails)",
+        lambda match: f"<!--\n{match[0]}-->\n\n",
+        text,
+        flags=re.M | re.S,
+    )
+    plan.task(2).write_text(text, "utf-8")
+    report = plan.check()
+    assert _issues(report) == [(2, "ui_task_missing_stories")]
+    assert report["issues"][0]["message"] == "has no section Stories"
 
 
 def test_flow_in_prose_needs_no_anchor(plan: Plan):
@@ -456,6 +644,44 @@ def test_stories_without_content(plan: Plan, body: str):
     assert _issues(plan.check()) == [(2, "ui_task_missing_stories")]
 
 
+@pytest.mark.parametrize(
+    "bullet",
+    [
+        "`Form/Filled`",
+        "`Pattern/Form/Filled/Dark`",
+        "`Pattern/ /Filled`",
+        "`Pattern/Form/`",
+        "`Level/Component/State`",
+        "`<Level>/<Component>/<State>`",
+        "`src/checkout/form.tsx`",
+        "Pattern/Form/Filled",
+        "`Filled` on web/ios/android, colors from `tokens.css`",
+        # The time of the first pattern for names was cubic in these two.
+        pytest.param(f"`Filled`: {'a' * 180}/{'b' * 170}/{'c' * 300}`", id="long"),
+        pytest.param("`" + "/".join(["w" * 5000] * 3), id="long, no end mark"),
+        "a group\n  - without a name",
+    ],
+)
+def test_bullet_without_a_story_name(plan: Plan, bullet: str):
+    plan.set_section(2, "Stories", f"- `Pattern/PaymentForm/Error`\n- {bullet}")
+    report = plan.check()
+    assert _issues(report) == [(2, "ui_task_missing_stories")]
+    assert "has 1 bullet(s) without" in report["issues"][0]["message"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "- `Pattern/PaymentForm/Filled`\n  - card and amount\n  - no `address`",
+        "- PaymentForm\n  - `Pattern/PaymentForm/Filled`\n  - `error`",
+        "- the `button` of `Pattern/PaymentForm/Filled`, in `form.tsx`",
+    ],
+)
+def test_bullet_with_a_story_name(plan: Plan, body: str):
+    plan.set_section(2, "Stories", body)
+    assert plan.check() == CLEAN
+
+
 def test_stories_not_applicable_with_a_reason(plan: Plan):
     plan.set_section(2, "Stories", "n/a: only the copy of an existing field changes")
     assert plan.check() == CLEAN
@@ -467,6 +693,8 @@ def test_stories_not_applicable_with_a_reason(plan: Plan):
         "| | web client | kpi-guest-completion |",
         "| checkout_started | n/a | kpi-guest-completion |",
         "| none | none | kpi-guest-completion |",
+        "| none | `none` | kpi-guest-completion |",
+        "| checkout_started | None yet | kpi-guest-completion |",
         "| checkout_started | kpi-guest-completion |",
     ],
 )
@@ -489,9 +717,65 @@ def test_one_event_can_feed_several_kpis(plan: Plan):
     assert plan.check() == CLEAN
 
 
-def test_guardrails_not_applicable_fail_on_a_risky_brownfield_task(plan: Plan):
-    plan.set_section(3, "Guardrails", "n/a: small change")
-    assert _issues(plan.check()) == [(3, "guardrails_missing")]
+@pytest.mark.parametrize("task_id", [2, 3], ids=["high", "medium"])
+def test_guardrails_not_applicable_fail_on_a_risky_brownfield_task(
+    plan: Plan, task_id: int
+):
+    plan.set_section(task_id, "Guardrails", "n/a: small change")
+    assert _issues(plan.check()) == [(task_id, "guardrails_missing")]
+
+
+def test_risky_task_without_the_guardrails_section(plan: Plan):
+    plan.edit(plan.task(3), "## Guardrails\n", "")
+    report = plan.check()
+    assert _issues(report) == [(3, "guardrails_missing")]
+    assert report["issues"][0]["message"].endswith("has no section Guardrails")
+
+
+@pytest.mark.parametrize(
+    ("value", "gap"),
+    [
+        (None, "Flag"),
+        ("TBD.", "Flag"),
+        ("TODO: later", "Flag"),
+        ("none", "Flag (none needs a reason)"),
+        ("`none`", "Flag (none needs a reason)"),
+        ("none: TBD", "Flag (none needs a reason)"),
+        ("none — it is small", "Flag (none needs a reason)"),
+        ("none needed", "Flag (none needs a reason)"),
+        ("None yet", "Flag (none needs a reason)"),
+    ],
+)
+def test_flag_without_content(plan: Plan, value: str | None, gap: str):
+    line = "" if value is None else f"- **Flag:** {value}\n"
+    old = "- **Flag:** none: the mail is only sent for guest orders\n"
+    plan.edit(plan.task(3), old, line)
+    report = plan.check()
+    assert _issues(report) == [(3, "guardrails_missing")]
+    assert report["issues"][0]["message"].endswith(f"section Guardrails lacks {gap}")
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "None: mail for guests only",
+        "`none`: mail for guests only",
+        "none of the old orders change",
+        "none-blocking switch `x`",
+    ],
+)
+def test_flag_with_content(plan: Plan, value: str):
+    plan.edit(plan.task(3), "none: the mail is only sent for guest orders", value)
+    assert plan.check() == CLEAN
+
+
+def test_unknown_label_does_not_fill_the_one_above(plan: Plan):
+    text = plan.task(3).read_text("utf-8")
+    text = re.sub(r"(\*\*Rollback:\*\*) .*", r"\1\n- **Owner:** the shop team", text)
+    plan.task(3).write_text(text, "utf-8")
+    report = plan.check()
+    assert _issues(report) == [(3, "guardrails_missing")]
+    assert report["issues"][0]["message"].endswith("lacks Rollback")
 
 
 @pytest.mark.parametrize("label", ["Alert", "Rollback"])
@@ -548,6 +832,8 @@ def test_unknown_posture_does_not_matter_without_risk(plan: Plan):
 @pytest.mark.parametrize("posture", ["bluefield", "null", "[brownfield]"])
 def test_invalid_posture_has_no_fallback(plan: Plan, posture: str):
     plan.edit(plan.kernel, "posture: brownfield", f"posture: {posture}")
+    for task_id in (2, 3):  # wrong in the kernel, whether or not a task needs it
+        plan.set_field(task_id, "risk", "low")
     _assert_one_error(plan.check(), None, "pins.posture must be greenfield|brownfield")
 
 
@@ -564,9 +850,8 @@ def test_open_decision_that_is_due_later(plan: Plan):
     assert plan.check() == CLEAN
 
 
-@pytest.mark.parametrize("due", ["B0", "B1"])
-def test_open_decision_that_is_due(plan: Plan, due: str):
-    _open_decision(plan, due)
+def test_open_decision_that_was_due_earlier(plan: Plan):
+    _open_decision(plan, due="B0")
     assert _issues(plan.check()) == [(2, "decision_open_before_due")]
 
 
@@ -629,16 +914,45 @@ def test_unusable_backlog_is_one_error(plan: Plan, text: str | None):
         ("| [PRD-3.1] |", "| [PRD-3.1, PRD-3.2] |", "requirement_ids"),
         ("| ui |", "| other |", "kind"),
         ("| ui | B1 |", "| ui | B2 |", "horizon"),
+        (
+            "[PRD-3.1] | detailed | g1 |",
+            "[PRD-3.1] | detailed | g2 |",
+            "pr_group",
+        ),
+        ("[PRD-3.1] | detailed | g1 |", "[PRD-3.1] | detailed | |", "pr_group"),
     ],
 )
 def test_row_and_file_that_differ(plan: Plan, old: str, new: str, field: str):
     plan.edit(plan.summary, old, new)
-    errors = [
-        message
-        for task, message in _errors(plan.check())
-        if task == 2 and message.startswith(f"{field} is ")
-    ]
-    assert len(errors) == 1
+    _assert_one_error(plan.check(), 2, f"{field} is ")
+
+
+def test_horizon_of_the_row_and_null_in_the_file(plan: Plan):
+    plan.set_field(3, "horizon", "null")
+    _assert_one_error(plan.check(), 3, "horizon is B2 in the row and null in the file")
+    plan.edit(plan.summary, "| other | B2 |", "| other | null |")
+    assert plan.check() == CLEAN
+
+
+@pytest.mark.parametrize("cell", ["", "null", "`null`"])
+@pytest.mark.parametrize("value", ["null", "''", None])
+def test_task_without_a_pr_group(plan: Plan, cell: str, value: str | None):
+    plan.edit(plan.summary, "detailed | g2 |", f"detailed | {cell} |")
+    plan.set_field(3, "pr_group", value)
+    assert plan.check() == CLEAN
+
+
+def test_summary_without_a_pr_group_column(plan: Plan):
+    plan.edit(plan.summary, "| status | pr_group |", "| status | group |")
+    assert plan.check() == CLEAN
+
+
+def test_kind_of_the_file_selects_the_rules(plan: Plan):
+    plan.edit(plan.summary, "| ui | B1 |", "| other | B1 |")
+    plan.set_section(2, "Stories", "")
+    report = plan.check()
+    assert _issue_codes(report) == [(2, "ui_task_missing_stories")]
+    assert [error["task"] for error in report["errors"]] == [2]
 
 
 def test_empty_kind_and_horizon_cells_say_nothing(plan: Plan):
@@ -654,7 +968,7 @@ def test_order_inside_a_list_does_not_matter(plan: Plan):
 
 def test_row_without_a_file(plan: Plan):
     plan.task(3).unlink()
-    _assert_one_error(plan.check(), 3, "0003.md does not exist")
+    _assert_one_error(plan.check(), 3, "docs/rr/tasks/slice-001/0003.md does not exist")
 
 
 def test_outlined_row_counts_and_its_old_file_does_not(plan: Plan):
@@ -686,7 +1000,9 @@ def test_rows_after_a_blank_line_are_still_read(plan: Plan):
         ("| 3 | Guest", "| Guest", None, "has 8 cells instead of 9"),
         ("| [2] |", "| 2 |", 3, "depends_on must be a list of task ids"),
         ("| [2] |", "| [two] |", 3, "depends_on must be a list of task ids"),
+        ("| [2] |", "| [2, ] |", 3, "depends_on must be a list of task ids"),
         ("| [PRD-3.2] |", "| PRD-3.2 |", 3, "requirement_ids must be a list"),
+        ("| [PRD-3.2] |", "| [PRD-3.2, ] |", 3, "requirement_ids must be a list"),
         ("[PRD-3.2] | detailed", "[PRD-3.2] | ready", 3, "status must be outlined"),
         ("| other | B2 |", "| backend | B2 |", 3, "kind must be foundation|ui|other"),
         ("| other | B2 |", "| other | later |", 3, "horizon must be H0|"),
@@ -698,6 +1014,38 @@ def test_bad_row(plan: Plan, old: str, new: str, task: int | None, expected: str
     _assert_one_error(plan.check(), task, expected)
 
 
+@pytest.mark.parametrize("status", ["detailed", "`detailed`"])
+def test_empty_cells_are_empty_lists(plan: Plan, status: str):
+    plan.edit(plan.summary, "| [] | [] | detailed |", f"| | | {status} |")
+    assert plan.check() == CLEAN
+
+
+def test_third_row_with_the_id_of_a_bad_row(plan: Plan):
+    plan.edit(plan.summary, "| [2] |", "| two |")
+    plan.add_row("| 3 | Again | [2] | [PRD-3.2] | detailed | g2 | x | other | B2 |")
+    report = plan.check()
+    assert report["issues"] == []
+    assert [error["task"] for error in report["errors"]] == [3, 3]
+    assert "more than one row" in report["errors"][1]["message"]
+
+
+@pytest.mark.parametrize("is_stub", [True, False])
+def test_bad_row_without_a_written_file(plan: Plan, is_stub: bool):
+    plan.edit(plan.summary, "| [2] |", "| two |")
+    if is_stub:
+        plan.set_section(3, "Steps", "")
+    else:
+        plan.task(3).unlink()
+    _assert_one_error(plan.check(), 3, "depends_on must be a list of task ids")
+
+
+@pytest.mark.parametrize("field", ["requirement_ids", "depends_on"])
+def test_wrong_field_of_a_file_without_a_row(plan: Plan, field: str):
+    plan.drop_row(3)
+    plan.set_field(3, field, "what")
+    _assert_one_error(plan.check(), 3, f"{field} must be a list")
+
+
 def test_ids_with_leading_zeros_are_decimal(plan: Plan):
     text = plan.task(3).read_text("utf-8").replace("id: 3\n", "id: 10\n", 1)
     plan.task(10).write_text(text, "utf-8")
@@ -707,7 +1055,8 @@ def test_ids_with_leading_zeros_are_decimal(plan: Plan):
 
 
 def test_sidecars_are_not_tasks(plan: Plan):
-    for name in ("0002-1.plan.md", "0002.task-validate.md", "0002-1.review.md"):
+    names = ("0002-1.plan.md", "0002.task-validate.md", "0002-1.review.md", "007.md")
+    for name in names:
         plan.task(2).with_name(name).write_text("no frontmatter", "utf-8")
     assert plan.check() == CLEAN
 
@@ -724,6 +1073,15 @@ def test_started_file_without_a_row_counts(plan: Plan):
     assert plan.check() == CLEAN
 
 
+@pytest.mark.parametrize("empty", ["Steps", "Verify / done"])
+def test_half_written_file_without_a_row_is_a_stub(plan: Plan, empty: str):
+    plan.drop_row(3)
+    plan.set_section(3, empty, "")
+    report = plan.check()
+    assert _issue_codes(report) == [(None, "requirement_unmapped")]
+    assert [error["task"] for error in report["errors"]] == [3]
+
+
 def test_stub_without_a_row_covers_nothing(plan: Plan):
     plan.drop_row(3)
     plan.task(3).write_text(
@@ -732,6 +1090,7 @@ def test_stub_without_a_row_covers_nothing(plan: Plan):
     report = plan.check()
     [error] = report["errors"]
     assert error["task"] == 3
+    assert "set prepare_status to l1 there, then run" in error["message"]
     assert "rr-planner --prepare" in error["message"]
     assert [issue["code"] for issue in report["issues"]] == ["requirement_unmapped"]
 
@@ -781,6 +1140,20 @@ def test_unreadable_task_file(plan: Plan, text: str, expected: str):
         ("risk", "null", "risk must be low|medium|high, got null"),
         ("risk", None, "risk is missing"),
         ("horizon", "soon", "horizon must be H0|H1"),
+        ("horizon", None, "horizon is missing"),
+        ("kpi_ids", None, "kpi_ids is missing"),
+        ("decision_ids", None, "decision_ids is missing"),
+        ("depends_on", None, "depends_on is missing"),
+        ("depends_on", "[true]", "depends_on must be a list of task ids"),
+        ("depends_on", "[0]", "depends_on must be a list of task ids"),
+        ("depends_on", "[1000000000]", "depends_on must be a list of task ids"),
+        pytest.param(
+            "depends_on",
+            f"[0x{'f' * 5000}]",
+            "depends_on must be a list of task ids",
+            id="huge id",
+        ),
+        ("pr_group", "[g2]", "pr_group must be text, got a list"),
         ("depends_on", "2", "depends_on must be a list of task ids"),
         ("depends_on", "['2']", "depends_on must be a list of task ids"),
         ("requirement_ids", "PRD-3.2", "requirement_ids must be a list of ids"),
@@ -789,11 +1162,61 @@ def test_unreadable_task_file(plan: Plan, text: str, expected: str):
         ("decision_ids", "[1]", "decision_ids must be a list of ids"),
         ("unlocks", "PRD-3.2", "unlocks must be a list of ids"),
         ("builder_stage", "[build]", "builder_stage must be prepare|plan|"),
+        ("builder_stage", "building", "builder_stage must be prepare|plan|"),
+        ("status", "x\nstep_plan_done: 'true'", "step_plan_done must be true or false"),
     ],
 )
 def test_bad_field(plan: Plan, field: str, value: str | None, expected: str):
     plan.set_field(3, field, value)
     _assert_one_error(plan.check(), 3, f"frontmatter: {expected}")
+
+
+@pytest.mark.parametrize("value", ["", "null", "''"])
+def test_empty_builder_stage_is_not_started(plan: Plan, value: str):
+    _open_decision(plan)
+    plan.set_field(2, "builder_stage", value)
+    assert _issues(plan.check()) == [(2, "decision_open_before_due")]
+
+
+def test_unknown_builder_stage_is_not_started(plan: Plan):
+    _open_decision(plan)
+    plan.set_field(2, "builder_stage", "building")
+    report = plan.check()
+    assert _issue_codes(report) == [(2, "decision_open_before_due")]
+    assert [error["task"] for error in report["errors"]] == [2]
+
+
+def test_builder_stages_are_those_of_the_builder():
+    text = BUILDER_PIPELINE.read_text("utf-8")
+    [cell] = re.findall(r"^\| `builder_stage` \|[^|]*\| (`prepare`.*)", text, re.M)
+    stages = tuple(re.findall(r"`([a-z_]+)`", cell.partition(" | ")[0]))
+    assert stages == BUILDER_STAGES
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "!!bool x",
+        "!!int ''",
+        "!!float ''",
+        "!!timestamp foo",
+    ],
+    ids=["bool", "int", "float", "timestamp"],
+)
+def test_value_that_does_not_fit_its_tag(plan: Plan, value: str):
+    plan.set_field(3, "depends_on", value)
+    _assert_one_error(plan.check(), 3, "0003.md")
+
+
+def test_huge_id_can_be_named(plan: Plan):
+    plan.set_field(3, "id", f"0x{'f' * 5000}")
+    _assert_one_error(plan.check(), 3, "id must be 3 like the file name")
+
+
+def test_byte_order_marks_are_no_content(plan: Plan):
+    for path in (plan.kernel, plan.brief, plan.summary, plan.decisions, plan.task(3)):
+        path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
+    assert plan.check() == CLEAN
 
 
 # --- plans from before tasks had a kind
@@ -829,6 +1252,33 @@ def test_old_plan_is_not_checked_and_not_broken(plan: Plan):
     assert [entry["task"] for entry in report["unchecked"]] == [1, 2, 3]
 
 
+def test_old_task_has_a_known_builder_stage_too(plan: Plan):
+    _make_old(plan)
+    plan.set_field(3, "builder_stage", "building")
+    [error] = plan.check()["errors"]
+    assert error["task"] == 3
+    assert "builder_stage must be" in error["message"]
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("pr_group: g2\n", "pr_group: g2\nhorizon: B2\n"),
+        ("pr_group: g2\n", "pr_group: g2\nunlocks: []\n"),
+        ("## Steps\n", "## Emits\n\nn/a: no KPI\n\n## Steps\n"),
+    ],
+    ids=["horizon", "unlocks", "Emits"],
+)
+def test_one_new_part_makes_it_a_new_file(plan: Plan, old: str, new: str):
+    _make_old(plan)
+    plan.edit(plan.task(3), old, new)
+    report = plan.check()
+    assert {error["task"] for error in report["errors"]} == {3}
+    messages = [error["message"] for error in report["errors"]]
+    assert "frontmatter: kind is missing" in messages
+    assert [entry["task"] for entry in report["unchecked"]] == [1, 2]
+
+
 def test_old_plan_still_needs_order_and_coverage(plan: Plan):
     _make_old(plan)
     _depend(plan, 3, "[2]", "[2, 3, 99]")
@@ -857,7 +1307,16 @@ def test_new_task_in_an_old_plan_is_checked(plan: Plan):
 
 
 def test_slice_that_does_not_exist(plan: Plan):
-    _assert_one_error(plan.check("slice-404"), None, "slice.yaml does not exist")
+    expected = "docs/rr/slices/slice-404/slice.yaml does not exist"
+    _assert_one_error(plan.check("slice-404"), None, expected)
+
+
+@pytest.mark.parametrize("name", ["kernel", "brief", "summary"])
+def test_folder_in_place_of_a_file(plan: Plan, name: str):
+    path: Path = getattr(plan, name)
+    path.unlink()
+    path.mkdir()
+    _assert_one_error(plan.check(), None, f"{path.name} is not a file")
 
 
 @pytest.mark.parametrize("slice_id", ["", "..", "../slice-001", "a/b", "/etc", "a\x00"])
@@ -885,7 +1344,8 @@ def test_unusable_requirement_pins(plan: Plan, pinned: str):
 
 def test_missing_summary(plan: Plan):
     plan.summary.unlink()
-    _assert_one_error(plan.check(), None, "task-summary.md does not exist")
+    expected = "docs/rr/tasks/slice-001/task-summary.md does not exist"
+    _assert_one_error(plan.check(), None, expected)
 
 
 @pytest.mark.parametrize(
@@ -927,13 +1387,27 @@ def test_cli_exit_code_of_a_broken_plan(
     assert _issues(json.loads(capsys.readouterr().out)) == [(None, "brief_missing")]
 
 
+def test_cli_exit_code_of_an_older_plan(plan: Plan, capsys: pytest.CaptureFixture[str]):
+    _make_old(plan)
+    assert vp.main(["--delivery-plan", SLICE, "--repo-root", str(plan.root)]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert (report["issues"], report["errors"]) == ([], [])
+
+
+def test_cli_with_an_empty_slice_id(plan: Plan, capsys: pytest.CaptureFixture[str]):
+    assert vp.main(["--delivery-plan", "", "--repo-root", str(plan.root)]) == 1
+    _assert_one_error(json.loads(capsys.readouterr().out), None, "be a slice id")
+
+
 def test_cli_docs_root(plan: Plan, capsys: pytest.CaptureFixture[str]):
     plan.brief.unlink()
     moved = plan.root / "handbook"
     (plan.root / "docs").rename(moved)
     argv = ["--delivery-plan", SLICE, "--repo-root", str(plan.root)]
     assert vp.main([*argv, "--docs-root", str(moved)]) == 1
-    assert _issues(json.loads(capsys.readouterr().out)) == [(None, "brief_missing")]
+    [issue] = json.loads(capsys.readouterr().out)["issues"]
+    assert issue["code"] == "brief_missing"
+    assert issue["message"].startswith("handbook/rr/slices/slice-001/brief.md ")
 
 
 def test_cli_docs_root_outside_the_repo(
