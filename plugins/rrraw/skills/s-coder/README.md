@@ -1,10 +1,10 @@
 # s-coder
 
-Production code standards lane for **rr-builder** — SOLID, CPNNN, architecture, observability, language refs.
+The production code lane of **rr-builder**: SOLID, the CPNNN rules, architecture, observability and refs per language.
 
 ## Why
 
-Implementation and code-lane review need one place for production principles so findings map to stable **CPNNN** IDs and a mandatory architecture section. Done when scoped source matches loaded refs or the CP + Architecture report is emitted.
+Writing code and reviewing it need the same principles, in one place, so that every finding points to a stable **CPNNN** id and every review has an architecture section. It is done when the code in scope follows the loaded refs, or when the report with CP findings and Architecture is written.
 
 ## What
 
@@ -17,7 +17,7 @@ Applies principles to **application source** only (implement, refactor, or code-
 ### Use when
 
 - Implement or refactor via **rr-builder** `--coder` or **s-review** code lane
-- Builder orchestrate **plan** (knowledge load, no execute) or **build** (full skill + tests via s-tester; drive/scope per parent)
+- The **plan** stage of the builder (knowledge only) or its **build** stage (full skill, with tests through s-tester)
 - Code-lane review needing CP findings and mandatory `## Architecture`
 
 ### Avoid when
@@ -28,19 +28,17 @@ Applies principles to **application source** only (implement, refactor, or code-
 
 ## Philosophy
 
-- **CPNNN findings over ad-hoc prose** — every finding maps to a stable **CPNNN** id so fixes and reviews stay traceable
-- **Rubric + severity triage, then Challenge** — findings pass `refs/compliance-rubric.md` mapping and `refs/severity-triage.md` triage before they are reported
-- **Application source only** — production code rules; test strategy stays **s-tester**
-- **Architecture is mandatory** — a code report without `## Architecture` is incomplete
-- **Inline fix path** — fixes apply in the parent session; no Task fan-out for code fixes
+- **Findings have an id.** Every finding maps to a stable **CPNNN** id, so that fixes and reviews can be traced.
+- **Triage, then Challenge.** Findings go through `refs/compliance-rubric.md` and `refs/severity-triage.md` before they are reported.
+- **Application source only.** Test strategy stays with **s-tester**.
+- **Architecture is mandatory.** A code report without `## Architecture` is incomplete.
+- **Fixes are inline.** They are made in the parent session, never in a separate Task.
 
 ## Constraints
 
-- Dedicated test paths excluded from production findings
-- Review maps via `refs/compliance-rubric.md` + `refs/severity-triage.md`
-- Fix path is inline in the parent session
-- Loaded with `disable-model-invocation: true` — parent **Read** only
+- Dedicated test paths are left out of production findings
+- `disable-model-invocation: true`: a parent **reads** it, or you call it
 
 ## Notes
 
-Load matrix and Required Knowledge live in [SKILL.md](SKILL.md). **s-tester** may load this skill so test code matches implementation rules.
+What is loaded when is listed in [SKILL.md](SKILL.md) under Required Knowledge. **s-tester** may load this skill so test code matches implementation rules.
