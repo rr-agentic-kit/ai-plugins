@@ -45,15 +45,6 @@ from change_context_core import (
     CRG_SPEC as CRG_SPEC,
 )
 from change_context_core import (
-    EXIT_LOCKED as EXIT_LOCKED,
-)
-from change_context_core import (
-    HOTSPOT_DIRS as HOTSPOT_DIRS,
-)
-from change_context_core import (
-    HOTSPOT_KINDS as HOTSPOT_KINDS,
-)
-from change_context_core import (
     MAX_MAJOR as MAX_MAJOR,
 )
 from change_context_core import (
@@ -63,25 +54,13 @@ from change_context_core import (
     RR_CI_PROJECT as RR_CI_PROJECT,
 )
 from change_context_core import (
-    SCAN_LIMIT as SCAN_LIMIT,
-)
-from change_context_core import (
     SKILLS_DIR as SKILLS_DIR,
-)
-from change_context_core import (
-    TAIL_CHARS as TAIL_CHARS,
-)
-from change_context_core import (
-    TESTS_MAX_FILES as TESTS_MAX_FILES,
 )
 from change_context_core import (
     ChangeContextError as ChangeContextError,
 )
 from change_context_core import (
     Runner as Runner,
-)
-from change_context_core import (
-    _parse_json as _parse_json,
 )
 from change_context_core import (
     _tail as _tail,
