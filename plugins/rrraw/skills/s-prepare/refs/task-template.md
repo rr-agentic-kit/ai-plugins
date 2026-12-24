@@ -59,7 +59,7 @@ In this order. The headings and the labels in bold are exact: `validate_planning
 | **Emits** | Product events the task sends. Same section below |
 | **Stories** | Workbench stories the task adds or changes. Same section below |
 | **Guardrails** | How a risky change to a live product is held back and undone. Same section below |
-| **Steps** | Ordered implementer steps (mechanism-bearing only). Plan stage writes sidecar `{NNNN}-{step}.plan.md` per `skills/rr-builder/refs/plan-schema.md` (`step` = 1-based); after plan, add a one-line pointer on that item (`→ plan: \`{NNNN}-{step}.plan.md\``) — do **not** inline the six plan sections here. Optional later: `→ review: \`…\`` / `→ refactor: \`…\`` pointers |
+| **Steps** | Ordered implementer steps (mechanism-bearing only). Plan stage writes sidecar `{NNNN}-{step}.plan.md` per `skills/rr-builder/refs/plan-schema.md` (`step` = 1-based); after plan, add a one-line pointer on that item (`→ plan: \`{NNNN}-{step}.plan.md\``) — do **not** inline the plan sections here. Optional later: `→ review: \`…\`` / `→ refactor: \`…\`` pointers |
 | **Verify / done** | **Markdown checklist** — each criterion is `- [ ] …` (product AC refs OK). See checkbox contract below |
 | **Non-goals** | Explicit exclusions for this task |
 | **Open risks** | Residual risks / `pending_tech` blockers |
@@ -126,13 +126,12 @@ Example, on a brownfield track, with `kind: ui`, `risk: high`, `kpi_ids: [kpi-gu
 - [ ] `checkout_completed` asserted in a test, once per accepted payment
 - [ ] Stories `Pattern/PaymentForm/*` render, accessibility check clean
 - [ ] `guest-checkout` off: the old checkout is unchanged
-- [ ] `docs/rr/tasks/{slice_id}/task-summary.md` row status = detailed and delivered
 ```
 
 | Rule | Detail |
 |------|--------|
 | Shape | Each item `- [ ]` or `- [x]`. No free-prose-only Verify section |
-| Who marks | **task-validate** (and **step-validate** for plan Verify hooks) flips matching items to `- [x]` on that item’s **PASS**; FAIL leaves `- [ ]` and records FAIL in the validate report (report is SoT for FAIL evidence) |
+| Who marks | **task-validate** (and **step-validate** for plan Verify hooks) flips matching items to `- [x]` on that item’s **PASS**; FAIL and NOT CHECKED leave `- [ ]` and are recorded in the validate report (report is SoT for both) |
 | Empty | At least one checkbox required |
 | Sections above | One item per Experience AC, event, group of stories and flag that the task has |
 
@@ -146,7 +145,7 @@ Every skill that asks for the state of a task uses this table. First match wins.
 | **started** | `step_plan_done: true`, or `builder_stage` is something other than empty or `prepare` |
 | **not started** | Everything else |
 
-`done` has one writer: **rr-planner**, in the row and the file, when the user confirms that a task was built outside **rr-builder** (`skills/rr-planner/refs/mint.md` § Return). `builder_stage` alone does not show that a task is closed: it stays at `task_validate` or `pr_validate` after a PASS. The script behind `--delivery-plan` does not read the report and counts a closed task as started.
+`done` has one writer: **rr-planner**, in the row and the file, when the user confirms that a task was built outside **rr-builder** (`skills/rr-planner/refs/mint.md` § Return). It means *not validated here*. **rr-builder** never writes `status`: a task it built stays `detailed` and is closed by its report, also when that has a `not checked:` line. `builder_stage` alone does not show that a task is closed: it stays at `task_validate` or `pr_validate` after a PASS. The script behind `--delivery-plan` does not read the report and counts a closed task as started.
 
 ## Id allocation
 

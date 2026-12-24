@@ -12,16 +12,16 @@ The highest `docs/rr/slices/{slice_id}/show-{n}.md`. Read an earlier one only fo
 
 | Found | Do |
 |-------|----|
-| A `## Feedback` section | Use it |
+| A `## Feedback` section | Use it. It says `none`, and feedback came with the request → take that, as in the row without a file |
 | A file without that section | List what reads as feedback, and have the user confirm it. Nobody can → stop |
 | No file | Take the feedback that came with the request, else ask for it once. Name it at close as given in chat. Do not write a show file |
 | No file and no feedback | Stop: there is nothing to plan from. The tasks stay as they are; Next Up `rr-builder` |
 
-What this skill relies on, for whoever writes the file:
+**rr-builder** writes the file (`skills/rr-builder/refs/show.md` § File). What this skill relies on:
 
-- `n` starts at 1. Each show gets a new file; an existing one is not overwritten.
+- `n` starts at 1. Each show gets a new file; an existing one is not overwritten. Only bullets may be added to the newest one.
 - The frontmatter has `slice_id` and `tasks`, the ids of the tasks that were shown.
-- `## Feedback` has one bullet per remark: who said it, about what (a screen, an `eac-…` or a task id when known), and the remark in their words. Nobody said anything → `none`.
+- `## Feedback` has one bullet per remark: who said it, about what (a screen, an `eac-…` or a task id when known), and the remark in their words. The speaker is `ux-validate` when a check found it. Nobody said anything → `none`.
 
 ```markdown
 ---

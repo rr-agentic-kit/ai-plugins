@@ -33,7 +33,9 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
         slice.yaml                  # slice kernel, written on slice freeze
         ux-flow.md                  # flow, states and Experience AC of the slice (s-ux --plan)
         brief.md                    # overview every task of the slice reads first (rr-planner)
-        show-{n}.md                 # feedback on a version that was shown (conditional; read by rr-planner --replan)
+        show-{n}.md                 # a version that was shown, and the feedback on it (rr-builder; read by rr-planner --replan)
+        ux-validate.md              # walk through the Experience AC of the finished slice (rr-builder)
+        validate.md                 # slice-validate report (rr-builder)
     tasks/                          # global task tree — registry.yaml + {slice_id}/ (not CoW on open-next)
     0.1/                            # current track (every track is version-first)
       business/                     # Discover output
@@ -96,7 +98,8 @@ Project domain lexicon lives at `{PROJECT_ROOT}/docs/GLOSSARY.md` and `{PROJECT_
 | slice UX flow | `rr/slices/{slice_id}/ux-flow.md` (`owner: s-ux`; **not** validator input) |
 | solution brief | `{track}/solution/solution-brief.md` (`owner: rr-planner`; **not** validator input — § Delivery plan files) |
 | slice brief | `rr/slices/{slice_id}/brief.md` (`owner: rr-planner`; **not** cascade validator input — § Delivery plan files) |
-| show feedback | `rr/slices/{slice_id}/show-{n}.md` (conditional; **not** validator input). What it has to contain, whoever writes it: `skills/rr-planner/refs/replan.md` § Input |
+| show | `rr/slices/{slice_id}/show-{n}.md` (written by **rr-builder**; conditional; **not** validator input): `skills/rr-builder/refs/show.md` § File |
+| slice reports | `rr/slices/{slice_id}/validate.md` and `ux-validate.md` (written by **rr-builder**; **not** validator input): `skills/rr-builder/refs/slice-validate.md`, `skills/rr-builder/refs/ux-validate.md`. A slice delivered earlier has `rr/tasks/{slice_id}/slice-validate.md` instead |
 | execute slice kernel | `rr/slices/{slice_id}/slice.yaml` (machine; skill-owned on slice freeze; **skip humanize**) |
 | business-case handoff | `{track}/business/business-case.yaml` (machine; Discover freeze; Plan entry gate; **skip humanize**) |
 | KPIs and events | `{track}/requirements/metrics.yaml` (always YAML; skill-owned; validator input; **skip humanize**; one per track — [measurement.md](measurement.md)) |
@@ -137,6 +140,9 @@ docs/rr/tasks/
     0001.md              # L2 detailed task (id starts at 1, never 0)
     0002.md
     …
+    ledger.md            # log of the builder runs: stops, resumes, answers (rr-builder)
+    0001.plan.md         # sidecars of rr-builder: {NNNN}[-{step}].plan.md, .refactor.md, .review.md, .validate.md,
+    …                    #   .task-validate.md, .ux-validate.md, .pr-validate.md
 ```
 
 | Rule | |
