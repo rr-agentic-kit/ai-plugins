@@ -22,7 +22,7 @@ Step granularity only; under Task run use **Task-run branch** below.
 
 At **plan** stage start — before writing `{NNNN}-{step}.plan.md`. Re-check is a no-op when HEAD already matches the convention for this task-step.
 
-**Feature- and adhoc-mode Stay:** when `mode` is `feature` or `adhoc` and HEAD is already `feat/{NNNN}-*` from [feature.md](feature.md) § Branch ensure, prefer **Stay** (do not force rename to the step-suffixed `TARGET` unless the engineer asks). **Does not** override **auto tip-chain** below (orchestrate `drive: auto` step→step targets).
+**Feature- and adhoc-mode Stay:** when `mode` is `feature` or `adhoc` and HEAD is already `feat/{NNNN}-*` from [feature.md](feature.md) § Branch ensure, **Stay**: one branch for the whole task. No step-suffixed `TARGET`, no tip-chain; those are for orchestrate.
 
 ## Ensure procedure
 
@@ -35,14 +35,15 @@ At **plan** stage start — before writing `{NNNN}-{step}.plan.md`. Re-check is 
 |-----------|--------|
 | `HEAD_BRANCH` is `main` or `master` | `git checkout -b TARGET` (dirty tree OK — **must** carry uncommitted work onto the new branch, including orphaned `docs/rr/tasks/**` / `artifact_root` validate reports, Verify checkbox flips, and cursor frontmatter from a prior step’s carry-to-next — [task-validate.md](task-validate.md) Forge landing). Done when HEAD is `TARGET`. |
 | `HEAD_BRANCH` is a harness-created isolation/scaffold branch (e.g. session `EnterWorktree` default naming) — no commits beyond its base, does **not** match `feat/{NNNN}-*` | Treat as the `main`/`master` row: `git checkout -b TARGET` (or rename in place). Disposable session-only branch, no shared history to preserve. Done when HEAD is `TARGET`. |
-| `HEAD_BRANCH` equals `TARGET` | No-op. Done. |
+| `HEAD_BRANCH` equals `TARGET`, or is the `branch` the parent settled for this step | No-op. Done. |
+| `mode: feature` or `adhoc`, and `HEAD_BRANCH` matches `feat/{NNNN}-*` | **Stay**. Done. |
 | `HEAD_BRANCH` matches `feat/{NNNN}-{step}-*` but ≠ `TARGET` | AskQuestion: rename to `TARGET` \| keep current \| abort plan. (Same-step rename — still Ask even under `drive: auto`.) |
-| **`drive: auto`** and `HEAD_BRANCH` matches `feat/{NNNN}-*` (same `{NNNN}`) and does **not** match `feat/{NNNN}-{step}-*` (prior / other-step tip) and ≠ `TARGET` | **Auto tip-chain:** `git checkout -b TARGET` from current HEAD (dirty tree OK — same carry-to-next rule as main/master). **Do not** AskQuestion. Done when HEAD is `TARGET`. Record chain in plan Risks if useful. |
+| `mode: orchestrate`, **`drive: auto`** and `HEAD_BRANCH` matches `feat/{NNNN}-*` (same `{NNNN}`) and does **not** match `feat/{NNNN}-{step}-*` (prior / other-step tip) and ≠ `TARGET` | **Auto tip-chain:** `git checkout -b TARGET` from current HEAD (dirty tree OK — same carry-to-next rule as main/master). **Do not** AskQuestion. Done when HEAD is `TARGET`. Record chain in plan Risks if useful. |
 | Any other branch | AskQuestion (see **Probe**). **Stop-rule:** do not invent a silent checkout/create under `drive: manual` or off-task branches. |
 
 4. Optional: **Read** `skills/s-git/refs/safety.md` only if a rename/`-D` path is chosen — do not run squash/worktree/cleanup here.
 
-**Anti-trigger / stop-rule:** Under `drive: auto`, never AskQuestion the Probe when HEAD is already `feat/{NNNN}-*` for this task and `TARGET` is the next (or different) step suffix — tip-chain is mandatory. Do **not** stall auto×step / auto×task / auto×slice on “stay \| new from base \| rename”.
+**Anti-trigger / stop-rule:** Under orchestrate with `drive: auto`, never AskQuestion the Probe when HEAD is already `feat/{NNNN}-*` for this task and `TARGET` is the next (or different) step suffix — tip-chain is mandatory. Do **not** stall auto×step / auto×task / auto×slice on “stay \| new from base \| rename”.
 
 ## Probe (not on main/master; not after auto tip-chain)
 

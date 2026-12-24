@@ -9,7 +9,7 @@ A removed flag never gets here: [input-resolution.md](input-resolution.md) § Re
 When `payload.mode: feature` or `adhoc`:
 
 1. **Read** [feature.md](feature.md); for `adhoc` first [adhoc.md](adhoc.md), which has what differs.
-2. **rr-planner** plans the task: a `Task` that Reads `skills/rr-planner/SKILL.md`, or that SKILL.md in this session. It comes back `blocked` → ask or stop; do **not** enter the run loop.
+2. **rr-planner** plans the task: a `Task` that Reads `skills/rr-planner/SKILL.md`, or that SKILL.md in this session. It cannot be built now (feature.md step 2) → ask or stop; do **not** enter the run loop.
 3. Settle the branch, then enter the task run loop from [slice-pipeline.md](slice-pipeline.md) with forced `scope=task` and durable paths under the returned `artifact_root`.
 4. **Hard stop** at task-validate done-when — do **not** treat as a nested-skill handoff; do **not** advance to slice-validate / delivered.
 

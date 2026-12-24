@@ -8,7 +8,7 @@
 |-----------|--------|
 | Mode | `payload.mode: orchestrate` (not `--feature` / `--adhoc`, not handoff) |
 | Drive × scope | `drive: auto` ∧ `scope: task` \| `slice` |
-| Granularity | `pipeline_granularity: task` on `{NNNN}.md` (locked at first task-plan write) |
+| Granularity | `pipeline_granularity` on `{NNNN}.md` is `task`, or not set yet: the default for a new task, locked at the first task-plan write |
 | Cursor | Inside a remaining **task** (not slice-validate / delivered) |
 
 **Out of this cell:** `--feature` / `--adhoc` (parent-inline), `--manual`, `--auto --next`, `--auto --step`, explicit lane handoffs. Parity for feature and adhoc mode is a tracked follow-up.
@@ -69,6 +69,7 @@ The parent **never** Reads application source, test output, review reports, or C
 
 ```
 parent: plan gate (stop when it fails)
+  → settle the branch, commit open planning files
   → task plan ({NNNN}.plan.md) — Task or inline per threshold
   → while build_unit_index < unit count:
        spawn build Task for current unit
@@ -96,7 +97,13 @@ After each Task return (and after parent post-ship commit), parent runs `git sta
 
 **Failure path:** executor must **not** commit; dirty tree expected; parent stops.
 
-**Parent-owned edits:** the parent's own writes (`task-summary.md` mirror fields, cursor fixes) also dirty the tree. Commit them yourself — stage only the paths the parent wrote, one docs-only commit with the same message policy and trailers handed to executors, no push — **before** the next dirty-tree gate or spawn. At the first plan handoff, overwrite stale summary values (`builder_stage`, `active_ship_branch`) left by a previous task with the active task's values; a stale mirror is not cursor evidence.
+### Parent-owned edits
+
+Also valid for Isolated step run.
+
+**Planning files:** **rr-planner** does not commit. After the plan gate, and before the first phase or step Task of a task, the parent settles the task's branch itself ([feature-branch.md](feature-branch.md); the executor then finds it settled). Then it commits all open files under `docs/rr/`, whoever wrote them, as one docs-only commit, and names them. Nothing open, or ignored by git → no commit. Never commit another path here: one that is open → hard stop with the list, before the first spawn.
+
+**Own writes:** the parent's own writes (`task-summary.md` mirror fields, cursor fixes) also dirty the tree. Commit them yourself — stage only the paths the parent wrote, one docs-only commit with the same message policy and trailers handed to executors, no push — **before** the next dirty-tree gate or spawn. At the first plan handoff, overwrite stale summary values (`builder_stage`, `active_ship_branch`) left by a previous task with the active task's values; a stale mirror is not cursor evidence.
 
 ### `needs_ship`
 
@@ -139,7 +146,7 @@ First match wins — **next** stage for `scope: next` equivalent within task-run
 
 1. **No pin-complete kernel / no `slice_id`** → stop or AskQuestion.
 2. **Plan not ready or out of date** → **hard stop** ([slice-pipeline.md](slice-pipeline.md) § Plan gate). Under `scope: slice`, again before each next task.
-3. **`task_plan_done` ≠ `true`** → **plan** (task plan `{NNNN}.plan.md`).
+3. **`task_plan_done` ≠ `true`** on the active task ([slice-pipeline.md](slice-pipeline.md) § Cursor algorithm) → **plan** (task plan `{NNNN}.plan.md`).
 4. **`build_unit_index` < unit count** → **build** for current unit.
 5. **All units built and `task_refactor_done` ≠ `true`** → **refactor** (task diff scope; see below).
 6. **`task_refactor_done: true` and `task_review_done` ≠ `true`** → **review** (`--fix --all --endless`).

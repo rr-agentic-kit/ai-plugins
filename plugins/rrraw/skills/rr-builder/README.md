@@ -59,7 +59,7 @@ Defaults: orchestrate without drive/scope → `auto` × `step`. `--feature`/`--a
 ## Philosophy
 
 - **Orchestrate by default; feature / adhoc / handoff on explicit flag** — an explicit lane never silently re-enters orchestrate; drive/scope do not mutate handoff lanes
-- **Build only what was planned** — every run first checks that the tasks are complete and were cut from the slice as it is now. If not, it stops before it changes anything and names the `rr-planner` command. You cannot confirm past this check, because code built on an outdated plan often has to be written again
+- **Build only what was planned** — every run that builds a slice first checks that its tasks are complete and were cut from the slice as it is now. If not, it stops before it changes anything and names the `rr-planner` command. You cannot confirm past this check, because code built on an outdated plan often has to be written again
 - **Task run (`auto` × `task`\|`slice`, default)** — one sequential phase Task at a time (plan, build per unit, refactor, review, validate, pr-validate; same working tree, never parallel); parent owns plan gate / dirty-tree gate / ship / slice-validate; cursor and stop boundary are SoT in `refs/task-run.md`
 - **Isolated step run (`auto` × `task`\|`slice`, step-granularity tasks)** — one sequential `generalPurpose` Task per remaining task-step (same working tree; no worktree; never parallel); parent owns plan gate / dirty-tree gate / ship / **pr-validate** / task-validate / slice-validate; executor owns plan→build→refactor→review→step-validate (`ok` ≠ CI green); dirty porcelain after a Task → hard-stop (no silent-commit; carry-to-next does not waive this cell)
 - **`--feature` / `--adhoc` build in the main session** — only the planning of the task runs in a `Task`; the build is not in the isolation cell yet
@@ -108,7 +108,8 @@ Stop per drive×scope loop (stage done-when, scope boundary, delivered, plan not
 
 - Explicit lane flag wins over cursor; drive/scope ignored on handoff
 - A slice is built only with complete tasks that match it; otherwise the run stops and changes nothing
-- `--feature`/`--adhoc` mutually exclusive; incompatible with lane flags and with `--slice` / `--next` / `--step`; never create `docs/rr/`; never advance past task-validate; nothing is built when `rr-planner` returns the task as blocked
+- `rr-planner` does not commit. With `--task`, `--slice`, `--feature` or `--adhoc`, all open files under `docs/rr/` go into one docs commit on the task branch before building starts. Under `--auto`, `--task` and `--slice` stop when other files are open too
+- `--feature`/`--adhoc` mutually exclusive; incompatible with lane flags and with `--slice` / `--next` / `--step`; never create `docs/rr/`; never advance past task-validate; nothing is built when `rr-planner` returns the task as blocked, or when it depends on tasks that are not built yet
 - Isolated step run (`auto` × `task`\|`slice`): sequential step Tasks only; dirty-tree gate after each return; no parallel steps; no `git worktree`
 - Lane skills are loaded by path; you can also call them yourself (`/s-coder`, …)
 - `--fix` and `--ci` are mutually exclusive under `--review`

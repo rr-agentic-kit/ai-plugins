@@ -6,7 +6,7 @@ Shared flag meanings: `refs/shared/params.md` · Autonomy: `refs/shared/auto-pol
 
 ## Removed flags
 
-Check this before anything else. One of these flags stops the run, whatever other flags are there: nothing is read or written, and no other skill is started. Print the line and repeat what the user gave: the slice path, `--task <id>`, the title.
+Check this before anything else. One of these flags stops the run, whatever other flags are there: nothing is read or written, and no other skill is started. Print the line and repeat what the new command accepts, nothing else: the slice with either, `--task <id>` with `--prepare`, the idea with `--intake`. Other flags, such as `--coder`, are left out.
 
 | Flag | Line |
 |------|------|
@@ -14,7 +14,7 @@ Check this before anything else. One of these flags stops the run, whatever othe
 | `--intake` | `--intake moved: run rr-planner --intake` |
 | `--full` | `use --slice` |
 
-Example: `rr-builder --prepare --task 23` → `--prepare moved: run rr-planner --prepare --task 23`. No alias. The same lines answer a request in words that means one of them (§ Natural language).
+Example: `rr-builder --prepare --task 23` → `--prepare moved: run rr-planner --prepare --task 23`. No alias. For `--prepare` and `--intake`, a request in words gets the same line (§ Natural language).
 
 ## Declared defaults (orchestrate / feature / adhoc)
 
@@ -91,7 +91,7 @@ Top-level path (not a lane handoff). Procedure SoT: [feature.md](feature.md).
 | Scope | Forced `task` — reject `--slice` / `--next` / `--step` with one-line stop |
 | Lanes | Incompatible with any lane flag → stop: `feature incompatible with lane flags` |
 | Intent | Missing title/desc and no `--task <id>` → one AskQuestion or stop |
-| Planning | **rr-planner** checks stages 2–4, mints and details. It returns `blocked` → ask or stop, build nothing |
+| Planning | **rr-planner** checks stages 2–4, mints and details. It returns `blocked`, or a task that waits for others → ask or stop, build nothing |
 | Payload | `payload.feature`, filled from the return block of **rr-planner**; `branch` and `base` after branch ensure |
 
 ```yaml
@@ -105,6 +105,12 @@ feature:
   feature_id: null | string  # non_rr dir stem
   branch: string             # feat/{NNNN}-{short-desc} when created/settled
   base: string               # origin/main | origin/master | current branch name
+  state: not_started | started | closed
+  waits_for: []              # tasks to build first
+  more_tasks: []             # planned with it, not built in this run
+  assumed: []                # for the close
+  slice_findings: []         # for the close
+  # status, blocked_by, questions, next_up: read once, feature.md step 2
 ```
 
 ### Adhoc mode (`--adhoc`)
@@ -193,12 +199,15 @@ When `lane: refactor`, normalize per `skills/s-refactor/refs/input-resolution.md
 
 ## Natural language (no lane flag → orchestrate, feature, or adhoc)
 
+Decide by the words alone. Read nothing for it.
+
 | Pattern | Effect |
 |---------|--------|
-| "intake", "coverage check", "add this requirement", "idea for X", "build X" on rr when docs/cohesion unclear | § Removed flags, `--intake` line |
-| "implement planned feature", "implement feature X", PRD/requirement id, selected requirement ready | `mode: feature`; the planner refuses when stages 2–4 are open |
+| "intake", "idea for X, plan it" | § Removed flags, `--intake` line |
+| "add this requirement", "coverage check", "idea for X" without a word about planning or building | Stop → `rr-requirements --intake` |
+| "build X", "implement feature X", "implement planned feature", PRD/requirement id | `mode: feature`. Its planner refuses when the docs are missing |
 | "urgent", "unplanned", "interrupt", "ship this now", "implement this adhoc", "ad-hoc task" | `mode: adhoc`; the same gates |
-| "ad-hoc feature" (legacy phrasing) | Urgency words → `adhoc`; planned surface clear → `feature`; else § Removed flags, `--intake` line |
+| "ad-hoc feature" (legacy phrasing) | Urgency words → `adhoc`, else `feature` |
 | "continue build", "build the slice", "pick a stage" | `mode: orchestrate`; default `drive: auto`, `scope: step` unless user says otherwise |
 | "next stage only", "just the next step" | `mode: orchestrate`, `drive: manual`, `scope: next` |
 | "auto next", "auto one stage" | `mode: orchestrate`, `drive: auto`, `scope: next` |
@@ -224,7 +233,7 @@ mode: orchestrate | feature | adhoc | handoff
 drive: auto | manual          # orchestrate + feature + adhoc; default auto; omit or ignore on handoff
 scope: next | step | task | slice   # orchestrate: default step; feature/adhoc: forced task; omit or ignore on handoff
 lane: null | coder | tester | security | review | refactor | add_endless_test
-feature: null | { title, task_id, project_kind, artifact_root, slice_id, inputs_sum, feature_id, branch, base }
+feature: null | { the fields of § Feature mode }
 adhoc: null | { the same, with adhoc_id instead of feature_id }
 builder_stage: null | prepare | plan | build | refactor | review | step_validate | task_validate | slice_validate | delivered   # prepare: the task is not started
 task_id: null | string       # --task <id> target (zero-padded NNNN)
@@ -251,7 +260,7 @@ merge: null | { method: default | squash, pull: true, wait_base_ci: true }
 - `--fix` and `--ci` together (under `--review`)
 - `--endless` and `--ci` together (under `--review`)
 - `--feature` / `--adhoc` with missing intent/desc and user declines AskQuestion
-- `--feature` / `--adhoc` when **rr-planner** returns `blocked` and nobody can answer its questions ([feature.md](feature.md))
+- `--feature` / `--adhoc` when **rr-planner** returns `blocked` and nobody can answer its questions, or the task is closed or waits for others ([feature.md](feature.md))
 - No lane/mode and user declines AskQuestion
 - Manual gate declined / user declines continue
 - `--merge` and `--smerge` together → stop: `one merge method flag`
