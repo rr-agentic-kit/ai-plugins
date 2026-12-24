@@ -62,6 +62,8 @@ Compare the slice with all rows, after § Files without a row. *Started* is defi
 | A started or `done` task with a removed id | Keep it, list it under **Kept** as started, and name it to the user |
 | A task with only `unlocks`, not started, that no other task depends on any more | Drop the task |
 
+**Kept** covers only the ids that its line names: another id that is removed later is asked about like any other. An id that is pinned again is taken out of the line.
+
 **Drop a task:** remove its row, its file, and its id from every `depends_on`. The id is not used again.
 
 Nothing differs → change nothing. A new row never changes the `depends_on` of a started task: when built work would need it, report that instead. At the end write the new `inputs_sum`, but not while a question from this table is unanswered: then the next run asks again.
