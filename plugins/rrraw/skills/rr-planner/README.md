@@ -20,7 +20,7 @@ Not everything starts with a whole slice. A planned change or an urgent fix beco
 
 After an incident, `--protect` looks for what would have limited the damage: a flag, a kill switch, an alert, a rollback plan, and handling of repeated requests and of old data. It shows what exists and what is missing, and asks before it adds tasks to a slice that is already running. A kill switch that is needed today does not have to wait for the rest of the slice.
 
-When people have seen a version and commented on it, `--replan` goes through the comments one by one. Tasks that nobody started yet can change. Finished work stays as it is. If a comment asks for something else there, that becomes a new task. The same happens when a requirement changes after its task was started.
+When people have seen a version and commented on it, `--replan` goes through the comments one by one. Tasks that nobody started yet can change. Finished work stays as it is. If a comment asks for something else there, that becomes a new task. `--replan` also reads what failed when `rr-builder` checked the finished slice, and plans the fixes. The same happens when a requirement changes after its task was started.
 
 ### Verification
 

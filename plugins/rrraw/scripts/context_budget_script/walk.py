@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from .constants import LINK_EXTS, area_roots, is_plan_markdown
@@ -18,16 +19,28 @@ _BARE_PATH = re.compile(
 def _read_text(path: Path) -> str | None:
     try:
         return path.read_text(encoding="utf-8")
-    except OSError:
+    except OSError, UnicodeDecodeError:
         return None
 
 
-def collect_plan_markdown(plan_dir: Path) -> list[Path]:
-    """All `.md` under plan_dir (recursive), sorted."""
+OnError = Callable[[OSError], None]
+
+
+def collect_plan_markdown(
+    plan_dir: Path, on_error: OnError | None = None
+) -> list[Path]:
+    """All `.md` under plan_dir (recursive), sorted.
+
+    A folder that cannot be listed goes to ``on_error``; without it, it is skipped.
+    """
     if not plan_dir.is_dir():
         return []
-    found = sorted(p for p in plan_dir.rglob("*.md") if p.is_file())
-    return found
+    return sorted(
+        folder / name
+        for folder, _, names in plan_dir.walk(on_error=on_error)
+        for name in names
+        if name.endswith(".md") and (folder / name).is_file()
+    )
 
 
 def extract_linked_paths(text: str, base: Path) -> list[Path]:
@@ -64,10 +77,12 @@ def _include_linked(linked: Path, roots: list[Path]) -> bool:
     return "/docs/rr/" in linked.as_posix().lower()
 
 
-def collect_plan_and_linked(plan_dir: Path) -> list[Path]:
+def collect_plan_and_linked(
+    plan_dir: Path, on_error: OnError | None = None
+) -> list[Path]:
     """Markdown of the track's areas plus explicitly linked docs near them."""
     roots = area_roots(plan_dir.resolve())
-    files = [path for root in roots for path in collect_plan_markdown(root)]
+    files = [path for root in roots for path in collect_plan_markdown(root, on_error)]
     seen = set(files)
     queue = list(files)
     while queue:

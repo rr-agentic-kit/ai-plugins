@@ -6,7 +6,7 @@
 
 ## Persist path (canonical)
 
-Write the six required sections to:
+Write the eight required sections to:
 
 `{artifact_root}/{NNNN}-{step}.plan.md`
 
@@ -17,7 +17,7 @@ Default `artifact_root` = `docs/rr/tasks/{slice_id}/`. When `payload.feature.art
 | `{NNNN}` | Zero-padded task id (same stem as `{NNNN}.md`) |
 | `{step}` | **1-based** Steps list item (`step_index + 1`). Cursor `step_index` on `{NNNN}.md` stays **0-based**. |
 
-After writing the sidecar, add a one-line pointer on that Steps item in `{NNNN}.md` (e.g. `→ plan: \`{NNNN}-{step}.plan.md\``). Do **not** paste the six sections into the task body.
+After writing the sidecar, add a one-line pointer on that Steps item in `{NNNN}.md` (e.g. `→ plan: \`{NNNN}-{step}.plan.md\``). Do **not** paste the sections into the task body.
 
 Optional frontmatter on the plan file: `task_id`, `step`, `step_index`, `slice_id`.
 
@@ -27,6 +27,8 @@ Optional frontmatter on the plan file: `task_id`, `step`, `step_index`, `slice_i
 |---------|---------|
 | **Goal of step** | One observable outcome for this step only (prose OK) |
 | **Approach** | Mechanism-bearing plan (files/symbols/seams); cite allowlist refs used (prose OK) |
+| **Experience** | What this step builds of the experience: which `eac-…`, screens, states and stories of the task. Nothing → `n/a: <reason>` |
+| **Emits** | The events this step sends: name, where in the code, and the test that asserts it; or the data source of a KPI without an event. Nothing → `n/a: <reason>` |
 | **Risks** | Residual risks / unknowns that could block build (prose OK) |
 | **Verify hooks** | **Markdown checklist only** — each hook is `- [ ] …` (commands, assertions, AC ids). Not free-prose bullets. See checkbox contract below |
 | **Non-goals** | Explicit exclusions for this step (prose OK) |
@@ -34,13 +36,14 @@ Optional frontmatter on the plan file: `task_id`, `step`, `step_index`, `slice_i
 
 ### Verify hooks (checkbox contract)
 
-**Verify hooks** is the markable set for **step-validate**. Goal / Approach / Risks / Non-goals stay prose; only Verify is checkboxes.
+**Verify hooks** is the markable set for **step-validate**. The other sections stay prose; only Verify is checkboxes. Each event in **Emits** and each story in **Experience** has a hook here too.
 
 ```markdown
 ## Verify hooks
 
 - [ ] `pytest tests/foo -q` exits 0
 - [ ] AC-3.1: create returns 201 with body id
+- [ ] `npm test -- checkout.events` asserts `checkout_started` with its properties
 ```
 
 | Rule | Detail |
@@ -48,6 +51,8 @@ Optional frontmatter on the plan file: `task_id`, `step`, `step_index`, `slice_i
 | Shape | Each item `- [ ]` (unchecked) or `- [x]` (checked). No bare `-` bullets in this section |
 | Who marks | **step-validate** flips matching items to `- [x]` on that item’s **PASS**; FAIL leaves `- [ ]` and records FAIL in the validate report ([task-validate.md](task-validate.md) — report is SoT for FAIL evidence) |
 | Empty | At least one checkbox required; empty Verify section = plan incomplete |
+
+**Browser or app missing:** what happens to a hook that needs one: [task-validate.md](task-validate.md) § Verdicts.
 
 ### Ship (required)
 
@@ -57,9 +62,9 @@ Record after feature-branch ensure. Do **not** invent a second branch naming sch
 |-------|--------|---------|
 | `branch` | Exact branch name string | Feature branch this step builds on (and ships on when shippable) |
 | `ship_after` | `step_validate` \| `task_validate` \| `never` | **Shippable** (`step_validate` / `task_validate`): forge open via **ship** before that validate can PASS. **`never`:** non-shippable — skip ship stage and Forge/PR gate; still run Goal/Verify |
-| `base` | `default` \| `prior_open_pr` | PR/MR base: default branch, or tip of latest **still-open** PR in the same `pr_group` ship chain or of the task branch this one was made from (ignored when `never`) |
+| `base` | `default` \| `prior_open_pr` | PR/MR base: default branch, or the **still-open** PR this branch is stacked on ([ship.md](ship.md) § Procedure step 2; ignored when `never`) |
 
-**Auto tip-chain default:** When `drive: auto` and [feature-branch.md](feature-branch.md) just created `TARGET` from a prior same-task `feat/{NNNN}-*` tip (not from `main`/`master`), or from the branch of another task whose PR is not merged, set `base: prior_open_pr` unless the engineer already recorded `default` or `ship_after: never`. First step branched from `main`/`master` keeps `base: default`.
+**Default:** `base: prior_open_pr`, also on a branch made from `main`/`master`, unless the engineer already recorded `default` or `ship_after: never`. [ship.md](ship.md) looks for an open PR whose work is on HEAD, and takes the default branch when there is none, so the plan does not have to know where the branch came from.
 
 **Deferred-ship stop-rule:** If Goal / Approach / Risks / Non-goals name shipping later (`ship at task_validate`, `ship later`, `open PR at task-validate`, or equivalent) while `ship_after: never`, the Ship block is **incomplete** — set `ship_after: task_validate` (or AskQuestion once under `drive: manual`: keep `never` \| set `task_validate` \| abort). Do **not** park deferred-ship prose under `never` and hope task-validate catches it.
 
@@ -77,34 +82,38 @@ Path: `{artifact_root}/{NNNN}.plan.md` (no `{step}`). Frontmatter: `task_id`, `s
 |---------|---------|
 | **Goal** | The task outcome plus a verified **state of the world** (what exists on the settled branch: files, symbols, consumers) so build units do not re-explore |
 | **Build units** | Ordered `### Unit N — <title>`; each has **Goal**, **Seams / files** (≤ ~15 files, test files included) and **Unit hooks** as `- [ ]` checkboxes. Order units so the committed tree stays green after each one (additive first, behavior flips later) |
+| **Experience** / **Emits** | As above, for the whole task, and each entry names the unit that builds it |
 | **Verify hooks** | Task-level `- [ ]` checklist for **task-validate** (same checkbox contract as above); maps to task Goal/AC, not to units |
 | **Risks** / **Non-goals** | As above, scoped to the task |
 | **Ship** | One block. `branch` is the settled `feat/{NNNN}-{short-desc}` ([feature-branch.md](feature-branch.md) **Task-run branch**); `ship_after` is `task_validate` unless `never` |
 
 **Hook rule:** every Unit hook and Verify hook is a command that fails when the thing it checks is absent. A command that can exit 0 while matching nothing (a package filter that names no package, a glob with no files) is not a hook — write the real invocation, including working directory and runner.
 
-**Done-when (task plan):** branch settled; file exists and `unit_count` equals the number of `### Unit` headings; every unit within the file budget; Verify hooks and all Unit hooks are checkboxes; Ship present; then set `task_plan_done: true` and `pipeline_granularity: task` on `{NNNN}.md`. **Stop:** a unit over budget → split it; do not set `task_plan_done` with an oversized unit.
+**Done-when (task plan):** branch settled; file exists and `unit_count` equals the number of `### Unit` headings; every unit within the file budget; Experience and Emits are filled or `n/a: <reason>`; Verify hooks and all Unit hooks are checkboxes; Ship present; then set `task_plan_done: true` and `pipeline_granularity: task` on `{NNNN}.md`. **Stop:** a unit over budget → split it; do not set `task_plan_done` with an oversized unit.
 
 ## Done-when
 
 0. Feature branch settled per [feature-branch.md](feature-branch.md) (**before** writing the sidecar).
 1. Sidecar `{NNNN}-{step}.plan.md` exists at the path above.
-2. All **six** sections present and non-empty (Ship may set `ship_after: never`); assessment is enough for **build** to start without inventing scope.
+2. All **eight** sections present and non-empty (Ship may set `ship_after: never`; Experience and Emits may be `n/a: <reason>`); assessment is enough for **build** to start without inventing scope.
 3. `{NNNN}.md` Steps item has the pointer only (no inlined plan body).
 4. **No** application source edits this stage (git branch create/checkout for the step is allowed — not application source).
 5. Then set `step_plan_done: true` on `{NNNN}.md` (see [slice-pipeline.md](slice-pipeline.md) cursor persistence).
+
+**Older sidecar:** one that was finished with six sections, without Experience and Emits, stays complete. Take the two from the task.
 
 **Probe:** Do not set `step_plan_done: true` from prose inside `{NNNN}.md` alone — the sidecar must exist with the required sections **and** the feature-branch gate must have passed.
 
 ## Anti-patterns
 
-- Dumping the six plan sections into `{NNNN}.md` body or an adjacent `### Plan` block (bloated task context)
+- Dumping the plan sections into `{NNNN}.md` body or an adjacent `### Plan` block (bloated task context)
 - Pasting full language matrices or implement Procedures into the plan body
 - Editing application source “to explore”
 - Omitting **Verify hooks** or writing them as free prose instead of `- [ ]` checkboxes (pushes invent into build; breaks step-validate marking)
 - Using 0-based `{step}` in the filename (filename step is always 1-based)
 - Writing the plan (or setting `step_plan_done`) while still on `main`/`master` without creating `feat/{NNNN}-{step}-{short-desc}`
 - Inventing non-conforming branch names (`feat/<prose>`, slice-only prefixes)
+- Leaving **Experience** or **Emits** out, or `n/a` without a reason
 - Omitting **Ship** (or leaving `branch` / `ship_after` / `base` blank)
 - Setting `Ship.branch` to something other than the settled feature-branch name
 - Using `ship_after: never` for a step that is intended to open a PR this step (wrong non-shippable label)

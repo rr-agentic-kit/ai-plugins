@@ -24,9 +24,16 @@
 1. **Confirm branch** — `git branch --show-current` equals `Ship.branch` (or engineer Stay recorded in plan). Else stop: align branch before ship.
 2. **Resolve base**
    - `default` → repo default branch (`main`/`master`).
-   - `prior_open_pr` → tip of the **latest open** PR/MR whose head branch is in the same `pr_group` ship chain, or is the task branch this one was made from (prior step/task that already shipped and is still unmerged). If none open → fall back to `default`. **Probe:** list candidate open PRs; AskQuestion if >1 ambiguous tip (Delivery channels: text fallback OK).
+   - `prior_open_pr` → the head of the open PR/MR that this branch is stacked on. Every other open PR is a candidate, except the one of a skipped task and those whose chain of bases has this branch. It counts when HEAD has a commit of it that neither its own base nor the default branch has. After `git fetch` this exits with 0:
+
+     ```bash
+     test "$(git rev-list --count "origin/{head}" "^origin/{its base}" "^origin/{default}")" -gt "$(git rev-list --count "origin/{head}" "^origin/{its base}" "^origin/{default}" ^HEAD)"
+     ```
+
+     Commits that somebody pushed to it meanwhile do not matter. Several count → the one on top, whose chain of bases has the others; two that are not in one chain → AskQuestion (Delivery channels: text fallback OK). None counts → fall back to `default`.
 3. **Persist** on `task-summary.md` frontmatter: `active_ship_branch`, `ship_base_branch` (resolved values).
-4. **Handoff** — `Read` `skills/s-ci/SKILL.md` and `refs/ci/pr-mr-templates.md` in one parallel turn (both paths are relative to the plugin root; the template is **not** under `skills/s-ci/refs/`); after `detect-remote`, `Read` the forge skill (`skills/s-gh/SKILL.md` or `skills/s-glab/SKILL.md`) and its `refs/cli.md` in one parallel turn (with `mr-add-preflight`); pass branch = `active_ship_branch`, base = `ship_base_branch`. Include dirty task sidecars under `artifact_root` / `docs/rr/tasks/` that belong to this step **or** prior orphaned validate/cursor docs marked carry-to-next ([task-validate.md](task-validate.md) Forge landing). Stop at s-ci PR/MR done-when. **Do not** invent gh/glab flags here.
+4. **Handoff** — `Read` `skills/s-ci/SKILL.md` and `refs/ci/pr-mr-templates.md` in one parallel turn (both paths are relative to the plugin root; the template is **not** under `skills/s-ci/refs/`); after `detect-remote`, `Read` the forge skill (`skills/s-gh/SKILL.md` or `skills/s-glab/SKILL.md`) and its `refs/cli.md` in one parallel turn (with `mr-add-preflight`); pass branch = `active_ship_branch`, base = `ship_base_branch`. Give it the `not checked:` line of the validate report for the PR text, when there is one. Include dirty task sidecars under `artifact_root` / `docs/rr/tasks/` that belong to this step **or** prior orphaned validate/cursor docs marked carry-to-next ([task-validate.md](task-validate.md) Forge landing). Stop at s-ci PR/MR done-when. **Do not** invent gh/glab flags here.
+   **Forge cannot be reached** → recoverable `forge_down` ([run-ledger.md](run-ledger.md)). On the repeat first ask the forge whether branch and PR are already there; never open a second one.
 5. Set `step_ship_done: true` on `{NNNN}.md` (for `ship_after: step_validate`) or clear pending task-level ship marker after task ship.
 6. **Return** — re-enter the matching validate stage (`step_validate` or `task_validate`); do not advance past validate on ship alone.
 

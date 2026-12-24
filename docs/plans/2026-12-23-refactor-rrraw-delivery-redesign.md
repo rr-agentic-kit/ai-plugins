@@ -452,6 +452,7 @@ Planning work leaves rr-builder:
 - New builder execution features (S10).
 
 ### S10: Slim rr-builder into the Do phase
+status: done
 
 depends: S9
 risk: high

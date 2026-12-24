@@ -21,7 +21,7 @@ Settle **how** to build what **rr-requirements** froze, and hand over a delivery
 - See and settle the design decisions that are due (`--decisions`)
 - Plan one task without building it: from an idea (`--intake`), for planned work (`--feature`), for something urgent (`--adhoc`)
 - Turn an incident into guardrail tasks (`--protect`)
-- Work feedback on a shown version into the remaining tasks (`--replan`)
+- Work feedback on a shown version, or a failed slice validation, into the remaining tasks (`--replan`)
 
 ## When not to use
 
@@ -47,7 +47,7 @@ Exactly one per run. No flag → the default flow: **assess → shape → prepar
 | `--intake` | An idea | What **rr-requirements** writes for it; then as `--feature` |
 | `--feature`, `--adhoc` | A request, or `--task <id>`. With `docs/rr/`: a frozen slice | One task, `{NNNN}.md`, with its row in `task-summary.md` and the task map of `brief.md` |
 | `--protect` | An incident report or postmortem | One such task per guardrail that the user wants |
-| `--replan` | Feedback: `docs/rr/slices/{slice_id}/show-{n}.md`, or given in chat | Tasks that are not started; what `--decisions` and `--prepare` write; marks in the show file |
+| `--replan` | Feedback: `docs/rr/slices/{slice_id}/show-{n}.md`, the failed rows of `validate.md` beside it, or given in chat | Tasks that are not started; what `--decisions` and `--prepare` write; marks in the show file |
 
 `--intake`, `--feature`, `--adhoc` and `--protect` also work in a project without `docs/rr/`. Their tasks then go to `.ai/tasks/`, and `docs/rr/` is not created.
 

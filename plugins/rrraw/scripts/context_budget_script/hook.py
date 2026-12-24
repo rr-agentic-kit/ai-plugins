@@ -11,6 +11,7 @@ from typing import Any
 
 from . import HARD_THRESHOLD, SOFT_THRESHOLD
 from .constants import AREA_NAMES, is_plan_markdown
+from .tokenize import TokenizerError
 
 MeasureFileFn = Callable[[Path], list[dict[str, Any]]]
 MeasurePlanDirFn = Callable[[Path], list[dict[str, Any]]]
@@ -234,7 +235,7 @@ def _default_measure_plan_dir(path: Path) -> list[dict[str, Any]]:
     return result if result is not None else []
 
 
-def _silent(runtime: str) -> str | None:
+def silent_output(runtime: str) -> str | None:
     return "{}" if runtime == "antigravity" else None
 
 
@@ -263,12 +264,12 @@ def run_hook(
         return None
     data = parse_hook_payload(stdin_text)
     if data is None:
-        return _silent(runtime)
+        return silent_output(runtime)
     if _skip_antigravity_followup(runtime, data):
-        return _silent(runtime)
+        return silent_output(runtime)
     action = resolve_action(data)
     if action is None:
-        return _silent(runtime)
+        return silent_output(runtime)
 
     file_fn = measure_file_fn or _default_measure_file
     plan_fn = measure_plan_dir_fn or _default_measure_plan_dir
@@ -280,10 +281,10 @@ def run_hook(
         else:
             files = plan_fn(action.path)
             hook_event = "UserPromptSubmit" if runtime == "claude" else None
-    except OSError:
-        return _silent(runtime)
+    except OSError, TokenizerError:
+        return silent_output(runtime)
 
     message = attention_message(files)
     if message is None:
-        return _silent(runtime)
+        return silent_output(runtime)
     return json.dumps(emit_payload(runtime, message, hook_event=hook_event))

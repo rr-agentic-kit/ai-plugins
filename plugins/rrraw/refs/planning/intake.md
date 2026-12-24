@@ -128,7 +128,7 @@ Verifying phrases + close habits: [progress.md](progress.md). Challenge tiers: [
 | **`--feature`** | **Planned** work — Plan already has (or just absorbed) the surface | When **2–4 PASS**: rr-planner **5–6**, rr-builder **5–7**. Else refuse → `rr-requirements --intake` |
 | **`--adhoc`** | **Urgent / unplanned** — still **full cohesion pipeline** (no stage skip); optimized one-session bias | Same gates as `--feature` on rr; framing + NL + urgency bias differ |
 
-**Conflicts:** `--intake` + `--feature` + `--adhoc` mutually exclusive. In **rr-builder**, `--feature` and `--adhoc` are also incompatible with lane flags and `--slice`/`--next`/`--step`.
+**Conflicts:** `--intake` + `--feature` + `--adhoc` mutually exclusive. In **rr-builder**, `--feature` and `--adhoc` are also incompatible with lane flags, `--show` and `--slice`/`--to`/`--next`/`--step`.
 
 **NL:**
 

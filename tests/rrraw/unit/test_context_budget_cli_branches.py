@@ -132,6 +132,14 @@ def test_measure_file_non_markdown_returns_empty_list(tmp_path: Path) -> None:
     assert measure_file(target) == []
 
 
+def test_measure_file_uppercase_extension_is_markdown(tmp_path: Path) -> None:
+    target = tmp_path / "NOTES.MD"
+    target.write_text("hello\n", encoding="utf-8")
+    reports = measure_file(target)
+    assert reports is not None
+    assert [report["tokens"] for report in reports] == [count_tokens("hello\n")]
+
+
 def test_measure_file_unreadable_markdown_returns_none(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -351,7 +359,7 @@ def test_main_no_mode_is_parser_error_naming_required_group(
         main([])
     assert exc.value.code == 2
     assert (
-        "one of the arguments --file --plan-dir --hook is required"
+        "one of the arguments --file --plan-dir --hook --pack is required"
         in capsys.readouterr().err
     )
 
