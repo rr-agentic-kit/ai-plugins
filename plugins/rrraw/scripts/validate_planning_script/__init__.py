@@ -63,6 +63,8 @@ from .constants import (
     canonicalize_doc_stem,
 )
 from .decisions import check_decisions
+from .delivery_findings import DeliveryCode, DeliveryReport
+from .delivery_plan import check_delivery_plan
 from .layout_migrate import migrate_layout
 from .layout_plan import plan_migration
 from .ledger import check_rationale, load_ledger
@@ -165,6 +167,8 @@ __all__ = [
     "STATE_DIR",
     "TASKS_DIR",
     "TECH_NAME",
+    "DeliveryCode",
+    "DeliveryReport",
     "Issue",
     "Item",
     "accept_challenge_residual",
@@ -173,6 +177,7 @@ __all__ = [
     "check_baselines",
     "check_business_case",
     "check_decisions",
+    "check_delivery_plan",
     "check_drift",
     "check_execute_slice",
     "check_kind_and_children",

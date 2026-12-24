@@ -151,7 +151,8 @@ def test_main_without_planning_dir_or_setup_is_parser_error(capsys):
     assert excinfo.value.code == 2
     assert captured.out == ""
     assert captured.err.splitlines()[-1] == (
-        f"{prog}: error: planning_dir is required unless --setup or --migrate-layout"
+        f"{prog}: error: planning_dir is required unless --setup, --migrate-layout "
+        "or --delivery-plan"
     )
 
 

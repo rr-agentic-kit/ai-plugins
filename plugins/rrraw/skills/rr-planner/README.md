@@ -16,7 +16,17 @@ It does not change requirements, choose colors or fonts, or write application co
 
 ### Verification
 
-The last stage reads the finished plan and runs a fixed list of checks. Every requirement needs a task, the order has to work, and no task may wait for an open decision. Misses are repaired in at most two rounds. What is left after that is listed for you.
+The last stage checks the finished plan before anyone builds from it. A script does the mechanical part: every requirement has a task, no two tasks wait for each other, the brief is short enough, and no task rests on a decision that should already be settled. The skill then reads the plan for what a script cannot judge, such as whether each foundation part really exists in the code.
+
+Problems are repaired in at most two rounds. What is left after that is listed for you. Tasks written before this format existed are only partly checked, and you are told which ones.
+
+You can run the script yourself, from the project root:
+
+```bash
+sh <plugin>/scripts/validate_planning.sh --delivery-plan slice-001
+```
+
+It changes nothing. It prints JSON and exits with 0 only when everything was checked and nothing is wrong. [check.md](refs/check.md) explains each code.
 
 ## Actions
 

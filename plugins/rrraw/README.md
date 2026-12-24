@@ -72,7 +72,7 @@ Flags, actions, and gates → each skill’s [README](skills/rr-main/README.md).
 | Skills | `skills/rr-main/`, `skills/rr-discovery/`, `skills/rr-requirements/`, `skills/rr-builder/`, `skills/s-*` | Public flag-driven APIs (+ ops/lanes) |
 | Planning agents | `agents/planning/` | Compose, research, challenge Task agents |
 | Test executors | `skills/s-tester/refs/executors/` | Assess, gaps, write, fix, flaky, … (`generalPurpose` Tasks) |
-| Validate | `scripts/validate_planning*` | Planning artifact shape / ledger checks (plugin-runtime; not host CI) |
+| Validate | `scripts/validate_planning*` | Planning artifact shape / ledger checks, and the delivery plan of a slice (plugin-runtime; not host CI) |
 | Shared refs | `refs/planning/` | Ledger, baselines, contracts (flow skills only for versioning) |
 | Model classes | `refs/agent-model-classes.md` | Task `model` by judge / author / tool |
 
