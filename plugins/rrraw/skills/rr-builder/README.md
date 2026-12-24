@@ -151,7 +151,7 @@ The lane skills are loaded by path.
 | The slice, its `slice_id` or the wanted feature or adhoc task is missing | A question, or a stop |
 | `rr-planner` has questions about a task | They are passed on to you |
 | `--feature`/`--adhoc` on a branch that is not for this task | Where to start: `origin/main` \| `origin/master` \| current |
-| Plan stage off `main`/`master` | Which branch: stay \| new from base \| rename \| abort. Not under `drive: auto` on a branch of the same task or slice |
+| Plan stage off `main`/`master` | Which branch: stay \| new from base \| rename \| abort. Not under `drive: auto` on a branch of the same task or slice, unless a branch of this very step has another name |
 | `prior_open_pr` fits several PRs that are not one stack | Which one |
 
 These stop with a one-line error: `--fix` with `--ci` under `--review`; `--endless` with `--ci`; `--feature`/`--adhoc` with each other, or with a lane or scope flag other than `--task <id>`; `--show` with a scope or lane flag; `--refactor` with another lane flag; two drive or two scope flags; a removed flag.

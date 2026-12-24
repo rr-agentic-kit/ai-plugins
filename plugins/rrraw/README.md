@@ -9,13 +9,15 @@ RRRaw takes a product idea to delivered code in four phases: **Why → What → 
 RRRaw is a meta-dev framework (BMAD/GSD class) with different principles:
 
 - **It proposes, you correct.** The agent works out what it can and asks only what is due now and hard to reverse. Questions asked for ceremony are a failure.
-- **Mechanical steps are automated.** Freezes, version pins and ship locks need no attention, so your judgment goes into product decisions.
+- **Mechanical steps are automated.** Freezes and version pins need no attention, so your judgment goes into product decisions.
 - **Less process, better outcomes.** Company bureaucracy is not replaced with AI bureaucracy.
 - **The outcome is revenue and cheap change.** Docs and code are instruments. The goal is software that earns more and costs less to maintain and change.
 
 Discovery and requirements share one version model, with a track and separate patch numbers for docs and product. It keeps what ships consistent and cheap to change. Side paths such as humanizing and testing never mint a version. The rules are in [`refs/planning/baselines.md`](refs/planning/baselines.md).
 
 ## The four phases
+
+Work moves in **slices**: a slice is a small set of requirements that is built and checked together. **Freezing** a document or slice fixes it, so that the next phase can rely on it. A **track** such as `0.1` is one version line of the product, with its own documents. More terms are in the [glossary](GLOSSARY.md).
 
 | Phase | Question | Skill | Ends with | Writes to |
 |-------|----------|-------|-----------|-----------|
@@ -64,7 +66,7 @@ Directories are named after what they hold, whichever skill writes it. Machine s
 | **rr-planner** | [`skills/rr-planner/`](skills/rr-planner/README.md) | How to build it: stack and library fit, UI structure, foundation, ordered tasks. Also plans one task from an idea, a request or an incident | Needs a frozen slice for the full plan. Changes no requirements and writes no code |
 | **rr-builder** | [`skills/rr-builder/`](skills/rr-builder/README.md) | Builds a planned slice or a single task, or hands off to one specialist | Does not plan: it stops when a slice has no current tasks and names `rr-planner`. Forge work alone → `s-ci`; local git alone → `s-git` |
 
-The specialists are the `s-*` skills. For example, [`s-ux`](skills/s-ux/README.md) plans and checks UI structure, and [`s-prepare`](skills/s-prepare/README.md) cuts a slice into tasks for `rr-planner`. The full list is in [`skills/rr-main/refs/skill-catalog.md`](skills/rr-main/refs/skill-catalog.md). Terms are explained in [GLOSSARY.md](GLOSSARY.md) and [ACRONYMS.md](ACRONYMS.md).
+The specialists are the `s-*` skills. For example, [`s-ux`](skills/s-ux/README.md) plans and checks UI structure, and [`s-prepare`](skills/s-prepare/README.md) cuts a slice into tasks for `rr-planner`. The full list is in [`skills/rr-main/refs/skill-catalog.md`](skills/rr-main/refs/skill-catalog.md). Abbreviations are explained in [ACRONYMS.md](ACRONYMS.md).
 
 There are no slash commands besides the skills. Call a skill with a flag or in plain language; each skill README has the details.
 
@@ -104,7 +106,7 @@ Builds the planned tasks, by default one step per run (`auto` × `step`).
 | Kind | Path | Role |
 |------|------|------|
 | Skills | `skills/rr-main/`, `skills/rr-discovery/`, `skills/rr-requirements/`, `skills/rr-planner/`, `skills/rr-builder/`, `skills/s-*` | The phases and the specialists |
-| Planning agents | `agents/planning/` | Compose, research, challenge Task agents |
+| Agents | `agents/planning/`, `agents/refactor/`, `agents/test-endless/` | Task agents: compose, research and challenge; refactor scan; the endless test loop |
 | Test executors | `skills/s-tester/refs/executors/` | Assess, gaps, write, fix, flaky, … (`generalPurpose` Tasks) |
 | Validate | `scripts/validate_planning*` | Planning artifact shape / ledger checks, and the delivery plan of a slice (plugin-runtime; not host CI) |
 | Shared refs | `refs/planning/` | Ledger, baselines, contracts (flow skills only for versioning) |
@@ -128,7 +130,7 @@ Task files, frozen slices and Effort points from 0.3 stay valid. A slice without
 
 ### Migrate `docs/rr/`
 
-Commit first, then run `rr-discovery --setup` or `rr-requirements --setup`. The skill shows what would move and asks before it moves anything. You can also run the script yourself, from the project root. It needs Python 3.14 with PyYAML.
+Commit first, then run `rr-discovery --setup` or `rr-requirements --setup`. The skill shows what would move and asks before it moves anything. You can also run the script yourself, from the project root. `<plugin>` is the folder where rrraw is installed; your agent can tell you the path.
 
 ```bash
 sh <plugin>/scripts/validate_planning.sh --migrate-layout --dry-run --repo-root .
@@ -143,6 +145,8 @@ sh <plugin>/scripts/validate_planning.sh --migrate-layout --repo-root .
 [`refs/planning/setup.md`](refs/planning/setup.md) lists the older layouts it recognizes and every kind of conflict.
 
 ## Install
+
+The planning scripts need Python 3.14 or newer with PyYAML, or [`uv`](https://docs.astral.sh/uv/), which can supply both.
 
 ### Cursor
 
@@ -162,6 +166,11 @@ claude --plugin-dir ./plugins/rrraw
 
 (Run from the **ai-plugins** repo root, or pass an absolute path to `plugins/rrraw`.)
 
+### Codex and Antigravity
+
+- **Codex:** `codex plugin marketplace add <repo-root-path>`, then `codex plugin add rrraw@ai-plugins`
+- **Antigravity:** see [INSTALL.md](https://github.com/rr-agentic-kit/ai-plugins/blob/master/INSTALL.md) in the marketplace repository
+
 ## Runtime differences
 
 The skills are the same in every runtime. These parts are not:
@@ -170,6 +179,7 @@ The skills are the same in every runtime. These parts are not:
 |------|-------------|--------|-------|-------------|
 | Note when a doc in `requirements/` or `solution/` gets too long | After an edit, and when the prompt names `rr-requirements` or `rr-planner` | The same, but Cursor may ignore the note after an edit | None declared, not tested; the skills still measure | Only when the prompt names one of the two skills |
 | `humanizer` installed with the plugin | Yes | By hand | By hand | By hand |
+| The agents in `agents/` | Yes | Declared in the manifest | Not declared, not tested | Not declared, not tested |
 
 **Checking a UI in a browser.** `rr-builder`, `s-ux` and `s-review` check a UI by using it, which needs a browser tool in the session. As far as we know, Codex CLI, the Cursor CLI agent, Antigravity CLI and headless Claude Code (`claude -p`) have none of their own. A browser MCP server, a browser extension or the project's own Playwright closes the gap, and the skills look for these first. They never install a browser. Without one:
 
@@ -187,6 +197,7 @@ The skills are the same in every runtime. These parts are not:
 | No browser walkthrough in the four command-line runtimes above | Each has a documented browser setup with which a UI task passed, or a confirmed statement that it cannot have one |
 | Detection of the optional UI skills has not been tried in any runtime | `s-ux` found an installed one, and reported a missing one, in each runtime |
 | The note about long docs is missing after an edit in Antigravity, uncertain after an edit in Cursor, and not tested in Codex, which may load the hook file for Claude Code by itself | It was tried in each runtime, and the plugin declares a hook wherever the runtime can show the note |
+| Whether Codex and Antigravity find the plugin's agents is not known. Not every skill says what it does when it cannot start one | The agents were started in both, or each skill that needs them says what it does without them |
 | No runtime runs the `git_branch_guard` script, which would refuse commits on `main` and `master`. The `s-git` docs say it is active; only the skill itself steers away from these branches | The hook manifests run it, or the docs stop promising it |
 
 ## Manifests
