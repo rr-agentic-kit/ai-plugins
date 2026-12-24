@@ -1,6 +1,6 @@
 # Slice validate rubric
 
-**Audience:** `rr-builder` orchestration after every task in the slice has **task-validate: PASS**. Assessment only — no application source edits; no PR open.
+**Audience:** `rr-builder` orchestration after every task in the slice is closed (`skills/s-prepare/refs/task-template.md` § State of a task). Assessment only — no application source edits; no PR open.
 
 ## Persist path (canonical)
 
@@ -15,7 +15,7 @@ Write the report **before** setting `builder_stage: delivered` on PASS.
 | Kernel | Pin-complete `docs/rr/slices/{slice_id}/slice.yaml` (`refs/planning/output-formats.md`) |
 | Pinned AC / outcome | Kernel + cited Plan AC refs |
 | Task tree | `docs/rr/tasks/{slice_id}/task-summary.md` + `{NNNN}.md` |
-| Per-task verdicts | Prior [task-validate.md](task-validate.md) PASS rows + `{NNNN}.task-validate.md` reports |
+| Per-task verdicts | Prior [task-validate.md](task-validate.md) PASS rows + `{NNNN}.task-validate.md` reports; rows with status `done` |
 
 ## Validation plan (derive checklist)
 
@@ -23,7 +23,7 @@ Build the report’s **Validation plan** from:
 
 - Kernel slice goal / stated outcome
 - Every pinned acceptance criterion (AC ids)
-- Every in-scope summary row requiring `task-validate: PASS`
+- Every in-scope summary row requiring `task-validate: PASS`, or `done`
 - Prepare completeness (`prepare_status: complete` + PR map)
 - Slice Non-goals / out-of-scope bounds from kernel
 
@@ -35,7 +35,7 @@ Do **not** invent criteria absent from kernel / summary / pinned AC.
 |-------|-----------|-----------|
 | **Slice goal / outcome** | Kernel slice goal / stated outcome is met by the combined task delivery | Goal unmet or only a subset of required outcome |
 | **Pinned AC** | Every pinned acceptance criterion has evidence | Any pinned AC missing, deferred without AskQuestion, or contradicted |
-| **Task coverage** | Every summary row that is in-scope for Execute has `task-validate: PASS` | Outlined/incomplete tasks remain, or any task-validate FAIL |
+| **Task coverage** | Every summary row that is in-scope for Execute has `task-validate: PASS`, or status `done` without a report: built outside **rr-builder**. List those as *not validated here* | Outlined/incomplete tasks remain, or any task-validate FAIL |
 | **Prepare complete** | `prepare_status: complete` and PR map present | Prepare incomplete or PR map missing |
 | **Non-goals / bounds** | Slice Non-goals / out-of-scope from kernel respected | Out-of-scope work treated as delivery proof |
 

@@ -146,17 +146,25 @@ Every skill that asks for the state of a task uses this table. First match wins.
 | **started** | `step_plan_done: true`, or `builder_stage` is something other than empty or `prepare` |
 | **not started** | Everything else |
 
-`builder_stage` alone does not show that a task is closed: it stays at `task_validate` or `pr_validate` after a PASS. The script behind `--delivery-plan` does not read the report and counts a closed task as started.
+`done` has one writer: **rr-planner**, in the row and the file, when the user confirms that a task was built outside **rr-builder** (`skills/rr-planner/refs/mint.md` § Return). `builder_stage` alone does not show that a task is closed: it stays at `task_validate` or `pr_validate` after a PASS. The script behind `--delivery-plan` does not read the report and counts a closed task as started.
 
 ## Id allocation
 
 Mint via `docs/rr/tasks/registry.yaml` `next_id` (global monotonic). Ids start at **1** (never 0).
 
-**Mechanical mint (stdout → value only):**
+**Mechanical mint (stdout → value only).** From the project root; prints one integer, the next free id:
 
-1. If registry exists: read `next_id`; allocate consecutive integers for this L1 batch; write back updated `next_id`. Emit only the allocated id list — do not paste the registry file into chat.
-2. If registry missing: compute `max_id` as the maximum integer stem among existing `{NNNN}.md` under `docs/rr/tasks/` (shell/find that prints **one integer**, or `0` if none). Continue from `max_id+1`. Create registry with `next_id` set after allocation. **Do not** dump path listings into context for the LLM to filter.
+```bash
+tasks=docs/rr/tasks
+{
+  sed -n 's/^next_id:[^0-9]*\([0-9][0-9]*\).*/\1/p' "$tasks/registry.yaml" 2>/dev/null | awk '{print $1 - 1}'
+  find "$tasks" -name '[0-9]*.md' 2>/dev/null | sed -n 's|.*/\([0-9][0-9]*\)\.md$|\1|p'
+  git for-each-ref --format='%(refname)' refs/heads refs/remotes 2>/dev/null | sed -n 's|.*/feat/\([0-9][0-9]*\)-.*|\1|p'
+} | awk '$1 + 0 > max { max = $1 + 0 } END { print max + 1 }'
+```
 
-Without `docs/rr/`: the same with `.ai/tasks/registry.yaml` and the files under `.ai/tasks/`, one count for all folders.
+The highest number wins, whether it comes from `next_id`, a task file or a branch `feat/{NNNN}-*`: a task on a branch that is not merged is in no file here. Allocate consecutive ids from the printed one, then write `next_id`, the first unused id, to the registry; create the file when it is missing. Emit only the allocated ids. No path listings or registry contents in chat.
+
+Without `docs/rr/`: the same with `tasks=.ai/tasks`, one count for all folders.
 
 Do not invent a second mint algorithm in phase contracts — this section is SoT.

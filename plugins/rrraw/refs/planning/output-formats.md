@@ -142,7 +142,7 @@ docs/rr/tasks/
 | Rule | |
 |------|--|
 | `{slice_id}` | Kernel `slice_id` (e.g. `slice-001`) |
-| Global task ids | First task ever is `1` → `0001.md`; next slice continues at `N+1` (does not restart). Allocate via `registry.yaml` (`next_id`); on mint, scan max existing id if registry missing |
+| Global task ids | First task ever is `1` → `0001.md`; next slice continues at `N+1` (does not restart). Allocate with the command of `skills/s-prepare/refs/task-template.md` § Id allocation: above `next_id`, the task files and the branches `feat/{NNNN}-*` |
 | Filename | Zero-padded four-digit id; frontmatter `id:` integer |
 | Frontmatter | `track`, `slice_id`, kernel/PRD pins, `depends_on` (global task ids) |
 | Supersedes | Former reserved naming `tsk-{NNN}-{intent}/tsk-{NNN}-{desc}.md` |
