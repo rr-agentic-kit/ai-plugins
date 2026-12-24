@@ -35,7 +35,7 @@ Caller Load (parent Task prompt / payload):
 
 | Kind | Fields / paths |
 |------|----------------|
-| **Required** | `PLUGIN_ROOT`, `REPO_ROOT`, `slice_id`, `artifact_root`, `{NNNN}`, `phase`, resume `builder_stage` + task-run cursor fields, `scope` (`task` \| `slice`), `COMMIT_POLICY`, `COMMIT_TRAILERS`, `build_unit_index` when `phase: build` |
+| **Required** | `PLUGIN_ROOT`, `REPO_ROOT`, `slice_id`, `artifact_root`, `{NNNN}`, `phase`, `branch` (settled by the parent), resume `builder_stage` + task-run cursor fields, `scope` (`task` \| `slice`), `COMMIT_POLICY`, `COMMIT_TRAILERS`, `build_unit_index` when `phase: build` |
 | **Stable hard-links** | `skills/rr-builder/refs/task-run.md`; `skills/rr-builder/refs/slice-pipeline.md` stage contracts; `skills/rr-builder/refs/plan-knowledge.md`; `skills/rr-builder/refs/plan-schema.md`; `skills/rr-builder/refs/feature-branch.md`; `skills/rr-builder/refs/task-validate.md`; `skills/rr-builder/refs/pr-validate.md` when `phase: pr_validate` |
 | **Lane hard-links (phase-conditional)** | `plan` → none (knowledge only); `build` → `skills/s-coder/SKILL.md` + `skills/s-tester/SKILL.md`; `refactor` → `skills/s-refactor/SKILL.md`; `review` → `skills/s-review/SKILL.md`; `validate` → none; `pr_validate` → `skills/s-ci/SKILL.md` via `skills/rr-builder/refs/pr-validate.md` |
 | **Variant inject** | `{NNNN}.md`, `{NNNN}.plan.md`, current build unit excerpt from task plan when `phase: build` |

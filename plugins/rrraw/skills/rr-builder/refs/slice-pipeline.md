@@ -45,7 +45,7 @@ The task list and the task details come from **rr-planner**. The builder does no
 
 | Stage | What builder does | Loads | Executes code? | Done-when |
 |-------|-------------------|-------|----------------|-----------|
-| **plan** | Ensure feature branch ([feature-branch.md](feature-branch.md)), then produce/enrich step plan + assessment only | [plan-knowledge.md](plan-knowledge.md) allowlist (includes feature-branch) | **No** app source (git branch create/checkout OK) | Branch settled + sidecar `{NNNN}-{step}.plan.md` complete per [plan-schema.md](plan-schema.md) (Verify = checkboxes; incl. **Ship**); set `step_plan_done: true` |
+| **plan** | Ensure feature branch ([feature-branch.md](feature-branch.md)), then § Branch and plan, then produce/enrich step plan + assessment only | [plan-knowledge.md](plan-knowledge.md) allowlist (includes feature-branch) | **No** app source (git branch create/checkout OK) | Branch settled + sidecar `{NNNN}-{step}.plan.md` complete per [plan-schema.md](plan-schema.md) (Verify = checkboxes; incl. **Ship**); set `step_plan_done: true` |
 | **build** | Implement the step | Current `{NNNN}-{step}.plan.md` + minimal task Goal/Obligations if needed; full **s-coder** + **s-tester** (code **and** tests for the step). **Do not** Read other steps’ `.plan.md` files or inlined plan prose from the task body | **Yes** | Code + tests for the step land; step verify checks runnable; set `step_build_done: true` |
 | **refactor** | Behavior-invariant coder-rule refactor on step **build-touched** MR scope | **s-refactor** (`epoch_cap: 5` default) | Via inline fix path | Skip or converge + lean `{NNNN}-{step}.refactor.md` written; set `step_refactor_done: true` (see below) |
 | **review** | Full multi-lane review with fix, endless until clear | **s-review** with **`--fix --all --endless`** (forced) | Via review fix path | Endless exit success **and** task sidecar `{NNNN}-{step}.review.md` present; set `step_review_done: true` |
@@ -151,7 +151,7 @@ The task list and the task details come from **rr-planner**. The builder does no
 
 | Stage / mode | Behavior |
 |--------------|----------|
-| **plan** (orchestrate) | **Read** [plan-knowledge.md](plan-knowledge.md). Run [feature-branch.md](feature-branch.md) ensure **first**. Then load remaining allowlist refs in **one parallel** tool turn ([plan-knowledge.md](plan-knowledge.md)). Emit plan per [plan-schema.md](plan-schema.md) to `{NNNN}-{step}.plan.md`. Do **not** run s-coder/s-tester implement procedures. |
+| **plan** (orchestrate) | **Read** [plan-knowledge.md](plan-knowledge.md). Run [feature-branch.md](feature-branch.md) ensure **first**, then § Branch and plan. Then load remaining allowlist refs in **one parallel** tool turn ([plan-knowledge.md](plan-knowledge.md)). Emit plan per [plan-schema.md](plan-schema.md) to `{NNNN}-{step}.plan.md`. Do **not** run s-coder/s-tester implement procedures. |
 | **build** (orchestrate) | **Read** current step plan `{NNNN}-{step}.plan.md` (read-budget: this file only among plans), optional thin task Goal/Obligations, then nested `skills/s-coder/SKILL.md` **and** `skills/s-tester/SKILL.md` in **one parallel** turn. Prefer step Verify hooks over full tester flag-routing when orchestrate already scoped the step. |
 | **refactor** (orchestrate) | **Read** `skills/s-refactor/SKILL.md` with scope resolved below; default `epoch_cap: 5`. Durable: lean `{NNNN}-{step}.refactor.md`. Mid-flight migration: if entering refactor with `step_review_done: true`, after refactor done-when **reset** `step_review_done: false` so review re-runs on cleaned code. |
 | **review** (orchestrate) | **Read** `skills/s-review/SKILL.md`; force `--fix --all --endless` regardless of user omission. Pass `max_epochs` (default 5). Durable terminal: `{NNNN}-{step}.review.md` (scratch under `.ai/review/`). |
@@ -216,7 +216,7 @@ Building starts only on a plan that is complete and was cut from the slice as it
 
 | Found | Stop and name |
 |-------|---------------|
-| No `task-summary.md`, or no row in it | `rr-planner` |
+| No `task-summary.md`, or no row in it | `rr-planner`. First `git log --all --oneline -- docs/rr/tasks/{slice_id}/task-summary.md`: another branch has the plan → name that branch instead |
 | `pending_tech` has a `pending` topic | Its `dec-NNN`, decider and blocked tasks; `rr-planner --decisions`, then `rr-planner --prepare` |
 | A row is `outlined`, or `prepare_status` is not `complete` | `rr-planner --prepare` |
 | No `inputs_sum`, or an empty one: a plan from before it was recorded | `rr-planner --prepare`. The plan does not say what it was cut from; the planner compares the tasks once and writes the number. Do not take it for a match, and do not write it from here |
@@ -226,16 +226,44 @@ Building starts only on a plan that is complete and was cut from the slice as it
 - **Compute it** with the command of `skills/s-prepare/refs/phase-l1.md` § Inputs sum. Quoted or not, compare the digits.
 - **When:** at the start of every orchestrate run, and under `scope: slice` again before each next task. Not between the stages of one task.
 - **Delivered:** the gate is skipped only when `builder_stage` of the summary is `delivered` and every row is closed. A row that is not closed → the slice is not delivered, whatever the field says: run the gate. All closed, and the sum differs → still delivered; say that the slice may have changed and name `rr-planner --prepare`.
-- **It is a hard stop in every drive and scope.** `--manual` cannot confirm past it, and a started task stops too: `rr-planner --prepare` keeps started work and names what no longer fits.
+- **It is a hard stop in every drive and scope.** `--manual` cannot confirm past it, and a started task stops too: `rr-planner --prepare` keeps started work and proposes a task for what it no longer covers.
 - **Only one task matters right now,** its row is `detailed`, it is not started, and what it depends on is closed → also name `rr-builder --feature --task {id}`. It has that task compared alone and builds it without the rest of the slice.
-- `--feature` and `--adhoc` do not run this gate: [feature.md](feature.md) step 4 compares for their task.
+- `--feature` and `--adhoc` do not run this gate: **rr-planner** has compared their one task. § Branch and plan holds for them too.
+
+## Branch and plan
+
+For every run that builds, `--feature` and `--adhoc` included. When: the branch of the task is settled ([feature-branch.md](feature-branch.md), or [feature.md](feature.md) § Branch ensure), and nothing is committed or built yet. Under `scope: slice`, again for each task.
+
+1. **same plan here?** — Only when this run created or switched a branch: that branch may start from an older plan, or from none. Made from the HEAD on which the plan was read → it holds. Else all of this has to be true on the new HEAD:
+   - § Inputs sum, computed again, gives the number the run relies on: the `inputs_sum` of the summary, or in feature and adhoc mode the one of the return block. Not on `non_rr`.
+   - `{NNNN}.md` and its row are there, and are the ones that were read before the switch. Take the `cksum` of the file and the text of the row before it, and compare.
+   - The tasks it depends on are closed here too. Otherwise their code is missing.
+
+   The branch existed before this run → do not compare. Read this task and its dependencies again on it, once: with § Plan gate and § Cursor algorithm, or in feature and adhoc mode with steps 1 and 2 of [feature.md](feature.md) and `--task {id}`.
+   Done: all hold, or step 2.
+2. **if not** — Commit and build nothing. Ask: **go back**, or **plan again here** when slice and task exist on this branch. Nobody can answer → stop on this branch and name both.
+   - **Go back:** `git checkout` the branch the run came from; open files come along. Make the task branch again from there with `git checkout --no-track -B {branch}`, but only when this run created it and `git rev-list --count {base}..{branch}` prints 0. Otherwise leave it as it is and stop: moving it would drop its commits.
+   - **Plan again here:** stop and name `rr-planner --prepare`; in feature and adhoc mode step 1 of [feature.md](feature.md) with `--task {id}`.
+
+   Done: the plan holds on HEAD, or the run stopped.
+3. **commit the plan** — **rr-planner** does not commit. All open files under `docs/rr/`, whoever wrote them, go into one docs-only commit; on `non_rr` those under `artifact_root` and `.ai/tasks/registry.yaml`. Commit by path, so that a file somebody staged before stays out:
+
+   ```bash
+   git add -- docs/rr
+   git commit -m "{why}" -- docs/rr   # hooks and message: skills/s-git/refs/commit.md
+   ```
+
+   `git status --porcelain -- docs/rr` is empty → no commit. Any other open path is named and never part of this commit; Task run and Isolated step run stop there with the list, before the first spawn. Name the branch that has the plan now. The commit has files of other tasks → say that the plan of the slice goes along with this branch, and is on no other until it is merged. Done: no planning file is open.
+
+Git refuses a switch because an open file differs on the other side → HEAD has not moved and nothing is lost. Offer the current branch as base, or stop. Never discard or overwrite a file to get through.
 
 ## Cursor algorithm
 
 **Active task:** the task of `--task {id}`, else the first row that is not closed and whose `depends_on` are all closed (`skills/s-prepare/refs/task-template.md` § State of a task).
 
-- A closed task whose CI is still open (`builder_stage: pr_validate`, and no `pr-validate: PASS` in `{NNNN}.pr-validate.md`) comes before the next row: step 12.
-- A given task that is closed, with its CI done → say so and stop.
+- **Closed, but its PR still waits:** `builder_stage` of the task is `task_validate` or `pr_validate`, its PR is open ([task-validate.md](task-validate.md) § Forge landing, tip resolution), and `{NNNN}.pr-validate.md` has no `pr-validate: PASS`. Finish it before the next row: forge landing when the report is not on the tip (step 11), then step 12.
+- Before the first stage of a run on this task, whichever stage it is: § Branch and plan.
+- A given task that is closed, and whose PR does not wait → say so and stop.
 - A given task with a dependency that is not closed, or no row that qualifies although one is not closed → stop, and name what has to be built first.
 
 Probe order — **first match wins** (this is the **next** stage for `scope: next`, and the head of the remaining path for `scope: step` / `task` / `slice`). Read only frontmatter fields above + current step plan **Ship** when noted — do **not** invent completion from scanning step markdown narrative.
@@ -340,7 +368,7 @@ Parent does **not** implement the step inline under this cell ([routing.md](rout
 
 ```
 parent: plan gate (stop when it fails)
-  → settle the branch, commit open planning files (task-run.md § Parent-owned edits)
+  → settle the branch, then § Branch and plan
   → while remaining task-steps in scope:
        spawn generalPurpose Task (step executor) for current step_index
        ← Task returns status ok | needs_ship | failed

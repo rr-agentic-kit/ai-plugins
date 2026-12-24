@@ -18,6 +18,7 @@ On success (ok|needs_ship): commit before return so porcelain is empty. On faile
 - artifact_root: {artifact_root}
 - NNNN: {NNNN}
 - phase: {phase}
+- branch: {branch}
 - builder_stage: {builder_stage}
 - pipeline_granularity: task
 - task_plan_done: {task_plan_done}
@@ -83,6 +84,7 @@ Trailers (verbatim, last lines of every commit message):
 | `{artifact_root}` | Durable task root |
 | `{NNNN}` | Task id stem |
 | `{phase}` | `plan` \| `build` \| `refactor` \| `review` \| `validate` \| `pr_validate` |
+| `{branch}` | Branch the parent settled for this task; the executor stays on it |
 | `{build_unit_index}` | 0-based; required when `phase: build` |
 | `{builder_stage}` / task-run `task_*_done` | Resume cursor fields |
 | `{scope}` | `task` \| `slice` |

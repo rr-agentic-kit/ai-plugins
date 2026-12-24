@@ -69,7 +69,7 @@ The parent **never** Reads application source, test output, review reports, or C
 
 ```
 parent: plan gate (stop when it fails)
-  → settle the branch, commit open planning files
+  → settle the branch, then slice-pipeline.md § Branch and plan
   → task plan ({NNNN}.plan.md) — Task or inline per threshold
   → while build_unit_index < unit count:
        spawn build Task for current unit
@@ -81,7 +81,7 @@ parent: plan gate (stop when it fails)
        ← ok | needs_ship | failed
        needs_ship → parent ship → re-validate inline → dirty-tree gate
   → if open tip landed → spawn pr-validate Task
-  → scope task → stop; scope slice → plan gate, then next task; none left → slice-validate → delivered
+  → scope task → stop; scope slice → from the plan gate on for the next task; none left → slice-validate → delivered
 ```
 
 ### Dirty-tree gate
@@ -101,7 +101,7 @@ After each Task return (and after parent post-ship commit), parent runs `git sta
 
 Also valid for Isolated step run.
 
-**Planning files:** **rr-planner** does not commit. After the plan gate, and before the first phase or step Task of a task, the parent settles the task's branch itself ([feature-branch.md](feature-branch.md); the executor then finds it settled). Then it commits all open files under `docs/rr/`, whoever wrote them, as one docs-only commit, and names them. Nothing open, or ignored by git → no commit. Never commit another path here: one that is open → hard stop with the list, before the first spawn.
+**Planning files:** after the plan gate, and before the first phase or step Task of a task, the parent settles the task's branch itself ([feature-branch.md](feature-branch.md)) and follows [slice-pipeline.md](slice-pipeline.md) § Branch and plan. It passes the settled `branch` to the executor.
 
 **Own writes:** the parent's own writes (`task-summary.md` mirror fields, cursor fixes) also dirty the tree. Commit them yourself — stage only the paths the parent wrote, one docs-only commit with the same message policy and trailers handed to executors, no push — **before** the next dirty-tree gate or spawn. At the first plan handoff, overwrite stale summary values (`builder_stage`, `active_ship_branch`) left by a previous task with the active task's values; a stale mirror is not cursor evidence.
 

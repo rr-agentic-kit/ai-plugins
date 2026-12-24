@@ -80,7 +80,7 @@ All `s-*` skills except **s-git** set `disable-model-invocation: true` (manual u
 | [refs/feature.md](refs/feature.md) | `--feature`: plan one task through **rr-planner**, branch, run |
 | [refs/adhoc.md](refs/adhoc.md) | `--adhoc`: what differs from feature.md |
 | `skills/rr-planner/SKILL.md` | Planning step of `--feature` / `--adhoc`. Never its refs |
-| `skills/s-prepare/refs/phase-l1.md` § Inputs sum | Plan gate; after branch ensure in feature/adhoc mode |
+| `skills/s-prepare/refs/phase-l1.md` § Inputs sum | Plan gate; again when the branch was created or switched (slice-pipeline.md § Branch and plan) |
 | `refs/planning/intake.md` | Who owns which stage before code |
 | [refs/slice-pipeline.md](refs/slice-pipeline.md) | Orchestrate + feature/adhoc run loop (**plan gate**, stage contracts, cursor, **Isolated step run**; feature/adhoc stop at task-validate) |
 | [refs/task-run.md](refs/task-run.md) | Orchestrate `auto` × `task\|slice` at task granularity (cursor, phases, stop boundary) |

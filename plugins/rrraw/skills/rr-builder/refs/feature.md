@@ -12,7 +12,7 @@
 1 plan the task   → rr-planner SKILL, --feature
 2 can it be built? → blocked, closed or waiting: ask, or stop
 3 branch          → feat/{NNNN}-{short-desc}
-4 inputs          → same slice on this branch? commit the planning files
+4 plan on branch  → same plan here? commit it
 5 run loop        → slice-pipeline with scope=task, until task-validate
 ```
 
@@ -25,23 +25,19 @@
    |---------------|----|
    | `blocked`, with `questions` | Ask them (Delivery channels of SKILL.md), then step 1 again with the answers. Nobody can answer → stop with the questions |
    | `blocked`, without | Stop. Name `blocked_by` and `next_up`. Build nothing |
-   | `state: closed` | Its CI is still open (`builder_stage: pr_validate`, and no `pr-validate: PASS` in `{NNNN}.pr-validate.md`) → steps 3 to 5, with only that stage left. Else say that it is built, and stop |
+   | `state: closed` | Its PR still waits ([slice-pipeline.md](slice-pipeline.md) § Cursor algorithm, first bullet) → steps 3 to 5, with only that left. Else say that it is built, and stop |
    | `waits_for` is not empty | Stop: these tasks have to be built first. Name them, and `rr-builder --slice` or `rr-builder --task {first of them}` |
    | `state: started`, and the task file has `pipeline_granularity: task` | Stop: a Task run started it, and this mode does not read that cursor. Name `rr-builder --task {id}` |
    | Anything else | Go on |
 
    Done: the task can be built now, or the run stopped before any branch.
 3. **branch** — § Branch ensure. Done: HEAD is settled.
-4. **inputs** — On `rr`, compute the number of `skills/s-prepare/refs/phase-l1.md` § Inputs sum again: the branch may start from a commit with another slice or PRD. Do not compare with the number in `task-summary.md`, which speaks for the whole slice.
-   - **It differs from the returned `inputs_sum`** → build nothing, and ask: **go back**: check out the branch the run came from, the open files come along, and make the task branch there with `git checkout --no-track -B`, which moves the new branch and loses nothing as long as it has no commit of its own; or **plan again here**: step 1 with `--task {id}`. The slice does not exist on this base → offer only going back. Nobody can answer → stop on this branch and name both.
-   - **Equal, or `non_rr`** → commit the open planning files as [task-run.md](task-run.md) § Parent-owned edits says: all under `docs/rr/`, whoever wrote them; on `non_rr` those under `artifact_root` and `.ai/tasks/registry.yaml`. Other open paths are named, never committed; they do not stop this mode.
-
-   Done: the task on this branch is the one that was planned, and its files are committed.
+4. **plan on this branch** — [slice-pipeline.md](slice-pipeline.md) § Branch and plan. Compare with the `inputs_sum` of the return block, not with the one in `task-summary.md`: that one speaks for the whole slice. Done: the task on this branch is the one that was planned, and its files are committed.
 5. **run loop** — § Run loop. Done: task-validate PASS or hard FAIL.
 
 **Resume in another session:** the same call with `--task {id}`. Step 1 compares a started task and does not change it; the cursor continues where it stopped.
 
-Close with the result of the build, the planner's `assumed` defaults and `slice_findings`, and the command for each of `more_tasks`: they are planned, not built.
+Close with the result of the build, the planner's `assumed` defaults and `slice_findings`, and the command for each of `more_tasks`: they are planned, not built, and only on this branch until it is merged.
 
 ## Prompt
 
@@ -61,16 +57,19 @@ The `Task` knows nothing of this run. Give it:
 
 Runs after step 2, because the name needs the task id. Distinct from the per-step [feature-branch.md](feature-branch.md).
 
-**Name:** `feat/{NNNN}-{short-desc}` (task-dedicated; no step token).
+**Name:** `feat/{NNNN}-{short-desc}` (task-dedicated; no step token). `{short-desc}` is kebab-case from the task Goal, only `[a-z0-9-]`, at most 6 words. Nothing else from the request reaches a command line.
 
 | Predicate | Action |
 |-----------|--------|
 | HEAD already matches `feat/{NNNN}-*` of this task, or the engineer confirmed Stay | No-op |
-| A branch `feat/{NNNN}-*` of this task exists elsewhere | `git checkout` it |
+| A branch `feat/{NNNN}-*` of this task exists elsewhere | `git checkout` it. The state on this branch counts: step 4 reads it again |
 | else | AskQuestion **origin**: `origin/main` \| `origin/master` \| **current branch** → `git checkout --no-track -b feat/{NNNN}-{short-desc} {base}` |
 
+- **Recommend an origin and say why.** `git diff --name-only {origin} HEAD` lists what differs there. Recommend the **current branch** in two cases, and say that this PR then builds on the one of that branch, when it has one. Neither holds → the default branch.
+  - The summary, this task or a report of a task it depends on is listed: the plan is not on that origin yet.
+  - An uncommitted file is listed, often `registry.yaml` or the summary: git refuses that origin. To build on it, switch before planning: whoever wants that stops this run.
 - Uncommitted work comes along, the planner's files included. Say which other paths come with it.
-- Git refuses the switch because a file differs on that base → nothing is lost, HEAD has not moved. Offer the current branch as origin, or stop. Never discard, stash away or overwrite a file to get through.
+- Origin is a branch with an open PR → `Ship.base: prior_open_pr`.
 - Afterwards the plan stage treats `feat/{NNNN}-*` as **Stay**: one branch for the task, no new one per step.
 
 ## Run loop
@@ -82,7 +81,7 @@ Runs after step 2, because the name needs the task id. Distinct from the per-ste
 ## Done-when
 
 - The task can be built and the branch is settled, or the run stopped with what blocks it and who can resolve it
-- The sum still held on the branch that was built (`rr`)
+- The plan that was built is the one on this branch
 - Stopped at task-validate PASS or hard FAIL
 
 ## Non-goals
