@@ -11,14 +11,17 @@ import contextlib
 import io
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
-from .constants import is_plan_markdown, tier_for
+from .constants import tier_for
 from .pack import PackError, measure_pack
 from .tokenize import TokenizerError, count_tokens
 from .walk import collect_plan_and_linked
+
+_EXIT_HARD = 1
+_EXIT_NOT_MEASURED = 2
 
 
 def require_python() -> None:
@@ -49,7 +52,7 @@ def measure_file(path: Path) -> list[dict[str, Any]] | None:
     """In-process file measure. None = not a file / unreadable (CLI exit 2)."""
     if not path.is_file():
         return None
-    if not is_plan_markdown(path) and path.suffix.lower() != ".md":
+    if path.suffix.lower() != ".md":
         return []
     report = _report_file(path)
     if report is None:
@@ -77,29 +80,33 @@ def _print_json(payload: dict[str, Any]) -> None:
     sys.stdout.write(json.dumps(payload, indent=2) + "\n")
 
 
+def _exit_code(tiers: Iterable[str]) -> int:
+    return _EXIT_HARD if "hard" in tiers else 0
+
+
 def _emit(reports: list[dict[str, Any]]) -> int:
     _print_json({"files": reports})
-    return 1 if any(r["tier"] == "hard" for r in reports) else 0
+    return _exit_code(report["tier"] for report in reports)
 
 
 def run_file(path: Path) -> int:
     if not path.is_file():
         print(f"context_budget: not a file: {path}", file=sys.stderr)
-        return 2
+        return _EXIT_NOT_MEASURED
     reports = measure_file(path)
     if reports is None:
-        return 2
+        return _EXIT_NOT_MEASURED
     return _emit(reports)
 
 
 def run_plan_dir(plan_dir: Path) -> int:
     if not plan_dir.is_dir():
         print(f"context_budget: not a directory: {plan_dir}", file=sys.stderr)
-        return 2
+        return _EXIT_NOT_MEASURED
     reports = _plan_dir_reports(plan_dir)
     measured = [report for report in reports if report is not None]
     if len(measured) < len(reports):
-        return 2
+        return _EXIT_NOT_MEASURED
     return _emit(measured)
 
 
@@ -110,9 +117,9 @@ def run_pack(items: Sequence[str]) -> int:
     except PackError as exc:
         for line in str(exc).splitlines():
             print(f"context_budget: {line}", file=sys.stderr)
-        return 2
+        return _EXIT_NOT_MEASURED
     _print_json(pack)
-    return 1 if pack["tier"] == "hard" else 0
+    return _exit_code([pack["tier"]])
 
 
 def run_hook_mode(runtime: str) -> int:
@@ -194,4 +201,4 @@ def main(argv: list[str] | None = None) -> int:
         return _measure(args)
     except (OSError, TokenizerError) as exc:
         print(f"context_budget: {exc}", file=sys.stderr)
-        return 2
+        return _EXIT_NOT_MEASURED

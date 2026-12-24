@@ -26,8 +26,7 @@ def collect_plan_markdown(plan_dir: Path) -> list[Path]:
     """All `.md` under plan_dir (recursive), sorted."""
     if not plan_dir.is_dir():
         return []
-    found = sorted(p for p in plan_dir.rglob("*.md") if p.is_file())
-    return found
+    return sorted(p for p in plan_dir.rglob("*.md") if p.is_file())
 
 
 def extract_linked_paths(text: str, base: Path) -> list[Path]:

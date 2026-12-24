@@ -25,7 +25,7 @@ class PackError(Exception):
 
 
 @dataclass(frozen=True)
-class Section:
+class _Section:
     path: Path
     anchor: str | None  # None: the whole file
     first: int  # line numbers, from 1
@@ -105,13 +105,13 @@ def _read(path: Path) -> str:
         raise PackError(f"cannot read: {exc}") from exc
 
 
-def read_item(item: str) -> Section:
+def _read_item(item: str) -> _Section:
     """Resolve ``path`` or ``path#anchor``. PackError: it cannot be measured."""
     whole = Path(item)
     if whole.is_file() or "#" not in item:
         text = _read(whole)
         last = len(text.split("\n")) - text.endswith("\n")
-        return Section(whole.resolve(), None, 1, last, text)
+        return _Section(whole.resolve(), None, 1, last, text)
     name, anchor = item.rsplit("#", 1)
     path = Path(name)
     # Only "\n" ends a line here, as in the tools that read a range of lines.
@@ -121,16 +121,16 @@ def read_item(item: str) -> Section:
     after = (h.line for h in headings if h.line > start.line and h.level <= start.level)
     last = next(after, len(lines) + (lines[-1] != "")) - 1
     text = "\n".join(lines[start.line - 1 : last])
-    return Section(path.resolve(), anchor, start.line, last, text)
+    return _Section(path.resolve(), anchor, start.line, last, text)
 
 
-def measure_pack(items: Sequence[str]) -> dict[str, Any]:
-    """Tokens of every item, their total and its tier. The same text counts once."""
-    sections: dict[tuple[Path, int, int], Section] = {}
+def _read_items(items: Sequence[str]) -> list[_Section]:
+    """Resolve every item, each range of lines once. PackError names all that fail."""
+    sections: dict[tuple[Path, int, int], _Section] = {}
     problems: list[str] = []
     for item in items:
         try:
-            section = read_item(item)
+            section = _read_item(item)
         except PackError as exc:
             problems.append(f"{item}: {exc}")
         else:
@@ -138,6 +138,11 @@ def measure_pack(items: Sequence[str]) -> dict[str, Any]:
             sections.setdefault(key, section)
     if problems:
         raise PackError("\n".join(problems))
+    return list(sections.values())
+
+
+def measure_pack(items: Sequence[str]) -> dict[str, Any]:
+    """Tokens of every item, their total and its tier. The same text counts once."""
     files: list[dict[str, Any]] = [
         {
             "path": str(section.path),
@@ -145,7 +150,7 @@ def measure_pack(items: Sequence[str]) -> dict[str, Any]:
             "lines": [section.first, section.last],
             "tokens": count_tokens(section.text),
         }
-        for section in sections.values()
+        for section in _read_items(items)
     ]
     total = sum(file["tokens"] for file in files)
     return {"files": files, "tokens": total, "tier": tier_for(total)}
