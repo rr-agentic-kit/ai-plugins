@@ -1,6 +1,6 @@
 {
   "name": "product-manager",
-  "version": "1.0.0-rc-9",
+  "version": "1.0.0-rc-10",
   "description": "PM-only Discover (ES→MRD→BRD + business case) and Plan (PRD+, product constitution, product slice brief). No code, stack or architecture.",
   "license": "Unlicense",
   "author": {
