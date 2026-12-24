@@ -1,7 +1,8 @@
 #!/bin/sh
 # POSIX launcher. Resolves CPython 3.14+ with tiktoken, then execs context_budget_script.
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+# Only this: an empty or "." entry would run modules of the folder we are started in.
+export PYTHONPATH="$HERE"
 PKG="$HERE/context_budget_script"
 
 _canon() {

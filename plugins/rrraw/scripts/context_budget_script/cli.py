@@ -19,7 +19,7 @@ from typing import Any
 from .constants import tier_for
 from .pack import PackError, measure_pack
 from .tokenize import TokenizerError, count_tokens
-from .walk import collect_plan_and_linked
+from .walk import OnError, collect_plan_and_linked
 
 _EXIT_HARD = 1
 _EXIT_NOT_MEASURED = 2
@@ -61,14 +61,16 @@ def measure_file(path: Path) -> list[dict[str, Any]] | None:
     return [report]
 
 
-def _plan_dir_reports(plan_dir: Path) -> list[dict[str, Any] | None]:
+def _plan_dir_reports(
+    plan_dir: Path, on_error: OnError | None = None
+) -> list[dict[str, Any] | None]:
     """One entry per markdown file; None = it cannot be read."""
-    paths = collect_plan_and_linked(plan_dir)
+    paths = collect_plan_and_linked(plan_dir, on_error)
     return [_report_file(path) for path in paths if path.suffix.lower() == ".md"]
 
 
 def measure_plan_dir(plan_dir: Path) -> list[dict[str, Any]] | None:
-    """In-process plan-dir measure, without the files that cannot be read.
+    """In-process plan-dir measure, without what cannot be read.
 
     None = not a directory.
     """
@@ -100,11 +102,15 @@ def run_file(path: Path) -> int:
     return _emit(reports)
 
 
+def _raise(error: OSError) -> None:
+    raise error
+
+
 def run_plan_dir(plan_dir: Path) -> int:
     if not plan_dir.is_dir():
         print(f"context_budget: not a directory: {plan_dir}", file=sys.stderr)
         return _EXIT_NOT_MEASURED
-    reports = _plan_dir_reports(plan_dir)
+    reports = _plan_dir_reports(plan_dir, _raise)
     measured = [report for report in reports if report is not None]
     if len(measured) < len(reports):
         return _EXIT_NOT_MEASURED

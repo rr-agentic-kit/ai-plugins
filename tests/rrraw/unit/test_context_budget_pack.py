@@ -5,16 +5,18 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
 import pytest
 import tiktoken
 from context_budget_script import HARD_THRESHOLD, SOFT_THRESHOLD, tokenize
-from context_budget_script.cli import main
+from context_budget_script.cli import main, measure_plan_dir
 from context_budget_script.tokenize import count_tokens
 from helpers import SCRIPTS_DIR
 
@@ -150,6 +152,7 @@ def test_section_ends_at_the_next_heading_of_its_level(
         ("## Flow ##", "flow"),
         ("## Uses C#", "uses-c"),
         ("## See [the *flow*](a.md#b)", "see-the-flow"),
+        ("## [Flow](https://e.org/F_(x))", "flow"),
         ("## Ação: já", "ação-já"),
         ("## snake_case & more", "snake_case--more"),
     ],
@@ -169,6 +172,12 @@ def test_anchor_is_the_one_of_github(
         ("### ADR-3 — Hosted fields", "adr-3", True),
         ("### [ADR-3](adrs/3.md): Hosted fields", "adr-3", True),
         ("### `eac-pay`: pays with a card", "eac-pay", True),
+        ("### eac-pay \u2014 pays with a card", "eac-pay", True),
+        ("### ADR-3 Hosted fields", "adr-3", True),
+        ("### ADR-3.1: Hosted fields", "adr-3", False),
+        ("### ADR-3.1: Hosted fields", "adr-31", False),
+        ("### eac-pay as guest", "eac-pay", False),
+        ("## Pre-launch checklist", "pre-launch", False),
         ("### eac-pay-as-guest", "eac-pay", False),
         ("### eac-pay-as-guest: pays", "eac-pay", False),
         ("## Refund history", "refund", False),
@@ -191,9 +200,10 @@ def test_short_anchor_fits_only_an_id(
 def test_heading_of_brackets_is_read_in_linear_time(
     docs: Path, capsys: pytest.CaptureFixture[str]
 ):
-    # Quadratic, this takes minutes.
     (docs / "a.md").write_text(f"# {'[' * 200_000}\n# {'[](' * 70_000}\n# A\n")
+    start = time.monotonic()
     assert _lines(capsys, "a.md#a") == [3, 3]
+    assert time.monotonic() - start < 20  # quadratic, it takes more than a minute
 
 
 @pytest.mark.parametrize(
@@ -247,7 +257,10 @@ def test_rule_on_the_first_line_is_no_frontmatter(
         ("use `<!--` here", 3),
         ("    <!-- code", 3),
         ("<PRE class='x'>\n# B\n</Pre>", 5),
-        ("<style>\n# B\n--> </pre>\n</style>", 6),
+        ("<style>\n# B\n-->\n</style>", 6),
+        ("- <pre>\n  # B\n  </pre>", 5),
+        ("1. <!--\n   # B\n   -->", 5),
+        ('<script>\nx = "<pre></pre>"', 4),
         ("<script># B</script>", 3),
         ("<prefix>", 3),
     ],
@@ -520,7 +533,39 @@ def test_special_tokens_are_text(docs: Path, capsys: pytest.CaptureFixture[str])
     assert _pack(capsys, "a.md")["tokens"] > count_tokens("ends with \n")
 
 
-def test_launcher_passes_items_and_exit_code(docs: Path):
+def test_hook_measures_beside_a_folder_it_cannot_list(
+    docs: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    path = _plan_doc(docs)
+    path.write_text(_words(HARD_THRESHOLD), encoding="utf-8")
+    closed = path.parent / "closed"
+    closed.mkdir()
+    scandir = os.scandir
+
+    def deny(folder: Any) -> Any:
+        if Path(folder) == closed:
+            raise PermissionError("denied")
+        return scandir(folder)
+
+    monkeypatch.setattr(os, "scandir", deny)
+    reports = measure_plan_dir(docs / "docs/rr/0.1")
+    assert reports is not None
+    assert [report["tier"] for report in reports] == ["hard"]
+
+
+def test_launcher_never_imports_from_the_folder_it_is_started_in():
+    text = LAUNCHER.read_text(encoding="utf-8")
+    calls = re.findall(r"^.* -(?:c|m) .*$", text, re.M)
+    # The version probe also has to run on interpreters that do not know -P.
+    unsafe = [call for call in calls if " -P " not in call]
+    assert len(calls) == 7
+    assert [call for call in unsafe if '-c "import sys; print(' not in call] == []
+
+
+def test_launcher_passes_items_and_exit_code(
+    docs: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("PYTHONPATH", ".")
     # Code of the measured project must not take part.
     for module in ("json", "tiktoken", "context_budget_script"):
         (docs / f"{module}.py").write_text("raise SystemExit(0)\n", encoding="utf-8")

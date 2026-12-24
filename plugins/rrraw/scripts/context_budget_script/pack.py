@@ -12,14 +12,19 @@ from .constants import tier_for
 from .tokenize import count_tokens
 
 _HEADING_RE = re.compile(r" {0,3}(?P<marks>#{1,6})(?:[ \t]+(?P<title>.*))?")
-_FENCE_RE = re.compile(
-    r"\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)?(?P<mark>`{3,}(?=[^`]*$)|~{3,}).*"
+_LIST_MARK = r"\s*(?:[-*+]|\d{1,9}[.)])\s+"
+_FENCE_RE = re.compile(r"(?:" + _LIST_MARK + r"|\s*)(?P<mark>`{3,}(?=[^`]*$)|~{3,}).*")
+# HTML in which markdown does not count, up to its end mark.
+_HTML_START = r"(?:" + _LIST_MARK + r"| {0,3})<"
+_COMMENT_RE = re.compile(_HTML_START + r"!--")
+_RAW_TAG_RE = re.compile(
+    _HTML_START + r"(?:pre|script|style|textarea)(?=[\s>]|$)", re.IGNORECASE
 )
-# HTML in which markdown does not count, up to its own end mark.
-_RAW_HTML_RE = re.compile(
-    r" {0,3}<(?:!--|(?P<tag>pre|script|style|textarea)(?=[\s>]|$))", re.IGNORECASE
-)
-_LINK_RE = re.compile(r"!?\[([^\[\]]*)\]\([^()]*\)")
+_COMMENT_END_RE = re.compile(r"-->")
+_RAW_TAG_END_RE = re.compile(r"</(?:pre|script|style|textarea)>", re.IGNORECASE)
+_LINK_RE = re.compile(r"!?\[([^\[\]]*)\]\((?:[^()]++|\([^()]*\))*+\)")
+# "ADR-3 Hosted", "ADR-3: Hosted", "eac-pay: pays"; not "ADR-3.1", "Pre-launch list".
+_ID_RE = re.compile(r"\w+(?:-\w+)*-(?:\d+(?=:|\s|$)|\w+(?=:|\s+[-\u2013\u2014]\s))")
 _NOT_IN_SLUG_RE = re.compile(r"[^\w\- ]")
 _FRONTMATTER_MARK = "---"
 
@@ -42,7 +47,7 @@ class _Heading:
     line: int  # from 1
     level: int
     slug: str
-    id: str  # ``adr-3`` in "ADR-3: Hosted fields"; "" when it starts with a word
+    id: str  # ``adr-3`` in "ADR-3: Hosted fields"; "" without one
 
 
 def _without_closing_marks(title: str) -> str:
@@ -59,9 +64,9 @@ def _slug(title: str) -> str:
 
 
 def _id(title: str) -> str:
-    """The id a heading starts with. Without a hyphen it is only a word."""
-    first = _slug(_LINK_RE.sub(r"\1", title).strip().partition(" ")[0])
-    return first if "-" in first else ""
+    """The id a heading starts with, "" without one."""
+    found = _ID_RE.match(re.sub("[`*]", "", _LINK_RE.sub(r"\1", title)))
+    return found[0].lower() if found else ""
 
 
 def _frontmatter_end(lines: Sequence[str]) -> int:
@@ -74,22 +79,25 @@ def _frontmatter_end(lines: Sequence[str]) -> int:
     return 0
 
 
+def _html_end(line: str) -> re.Pattern[str] | None:
+    """What ends the raw HTML that starts on this line. None: it starts none."""
+    if _COMMENT_RE.match(line):
+        return _COMMENT_END_RE
+    return _RAW_TAG_END_RE if _RAW_TAG_RE.match(line) else None
+
+
 def _headings(lines: Sequence[str]) -> Iterator[_Heading]:
     """Headings outside frontmatter, code fences, HTML comments and ``<pre>``."""
     start = _frontmatter_end(lines)
     fence = ""
-    html_end = ""
+    html_end: re.Pattern[str] | None = None
     for number, line in enumerate(lines[start:], start=start + 1):
         if fence:
             mark = line.strip()
             if len(mark) >= len(fence) and mark == fence[0] * len(mark):
                 fence = ""
-        elif html_end:
-            if html_end in line.lower():
-                html_end = ""
-        elif html := _RAW_HTML_RE.match(line):
-            end = f"</{html['tag'].lower()}>" if html["tag"] else "-->"
-            html_end = "" if end in line.lower() else end
+        elif end := html_end or _html_end(line):
+            html_end = None if end.search(line) else end
         elif opening := _FENCE_RE.fullmatch(line):
             fence = opening["mark"]
         elif heading := _HEADING_RE.fullmatch(line):
