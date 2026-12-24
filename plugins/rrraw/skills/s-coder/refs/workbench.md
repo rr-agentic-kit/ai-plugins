@@ -17,7 +17,7 @@
 
 ## Rules
 
-- **A state comes in through inputs:** props, slots, a provider or a store with fixed content. A state that can only be reached by clicking, waiting or breaking the network shows a missing input: add it to the component.
+- **A state comes in through inputs:** props, slots, a provider or a store with fixed content. A state that can only be reached by clicking, waiting or breaking the network shows a missing input: add it to the component. Not for what the browser owns, such as hover and focus: set those in the story, by its interaction or the tool's own means, and add no prop for them.
 - **Fake data at the edge,** where the component gets it: the request, the provider, the clock. Do not mock the component's own modules.
 - **Same picture every time:** fixed dates, ids and texts, no random values, no live network. An animation that never ends is stopped in the story.
 - **No logic in stories.** Two stories that share data share a constant, not a helper with branches.
@@ -27,7 +27,7 @@
 
 ## Example
 
-Storybook, React. The names in the sidebar are `Pattern/PaymentForm/Filled` and `Pattern/PaymentForm/Error`:
+Storybook, React. A repo that writes its stories in another format keeps that one. The names in the sidebar are `Pattern/PaymentForm/Filled` and `Pattern/PaymentForm/Error`:
 
 ```tsx
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -56,9 +56,9 @@ Elsewhere the same idea has another form: one exported component per state in La
 
 ## Visual regression
 
-Comparing screenshots between versions is not set up here. The choice of tool is `parametric` and due at `H2` (`refs/planning/decision-horizons.md`).
+Comparing screenshots between versions is not set up here. The choice of tool is `parametric` and due at `H2`, on a brownfield track at `B2` (`refs/planning/decision-horizons.md`).
 
 ## Done when
 
 - Every story of the list exists, renders and passed its accessibility check, or is named as not checked
-- No story needs a click, a network or the time of day to show its state
+- No story needs a network or the time of day to show its state, and none but hover and focus needs an interaction

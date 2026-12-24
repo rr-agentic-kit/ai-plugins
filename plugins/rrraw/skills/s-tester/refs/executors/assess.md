@@ -13,8 +13,8 @@ Required context:
 - Scope lists from parent `expand_scope.py` stdout (or re-run per [determinism.md](../determinism.md)) — do not invent path walks
 - **On-demand only:** when brief/production surface includes extract/install/package/refuse/replace/env-detection gates → also Load [production-fidelity.md](../production-fidelity.md) and, in **one parallel Read turn**, the in-scope CI artifact builder + extract/install tests under review
 - **On-demand only:** when diff adds/changes a guard predicate (or brief names one) → Load [guard-predicates.md](../guard-predicates.md)
-- **On-demand only:** when diff adds/changes a product event, or the task named in the brief has **Emits** → Load [emit-tests.md](../emit-tests.md)
-- **On-demand only:** when the repo has a workbench and the diff adds/changes a component or a story, or the task named in the brief has **Stories** → Load [story-tests.md](../story-tests.md)
+- **On-demand only:** when diff adds/changes a product event, or the task named in the brief has **Emits** that are not `n/a` → Load [emit-tests.md](../emit-tests.md)
+- **On-demand only:** when the repo has a workbench and the diff adds/changes a component or a story, or the task named in the brief has **Stories** that are not `n/a` → Load [story-tests.md](../story-tests.md)
 
 ## Execution
 

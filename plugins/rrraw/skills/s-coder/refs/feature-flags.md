@@ -12,7 +12,7 @@
 - **Ask in one place.** The flag's name is in one file, behind a function that says what it means. The rest of the code gets the answer passed in.
 - **Ask where the ways part:** at the route, the handler or the entry of the component, not in every function below it.
 - **Off by default.** Off is the old behavior, unchanged.
-- **The flag service does not answer** → a defined result: the default of the flag, without waiting for it and without an error for the person.
+- **The flag service does not answer** → a defined result: the last known answer, else the default of the flag. No waiting for it, and no error for the person.
 - **The same answer for one person during one flow.** Ask once at the start and keep the answer, or use a stable key. A person whose flag changes in the middle must not end up between the two ways.
 - **Client and server both depend on it** → the server decides and tells the client. Hiding a button does not switch off its endpoint.
 - **Not a permission.** A flag does not decide who may see data.
@@ -33,21 +33,21 @@ The flag, when turning it off is enough. A change that is live already gets a sm
 
 - It stops new work at once. What happens to people and jobs in the middle is written in **Guardrails** of the task: build that, not only the `if`.
 - It works when the thing it switches off is broken. It does not depend on the same service, queue or page.
-- When the switch cannot be read, the last known answer holds; none known → its default.
 - Log each change of state once, with who changed it when the tool knows that.
 
 ## Expand, migrate, contract
 
-For everything that old and new versions use at the same time: a database schema, an API, a message, a stored file, an event. Each step is a deploy of its own, and each one can be undone alone.
+For everything that old and new versions use at the same time: a database schema, an API, a message, a stored file, an event. Each step is a deploy of its own, and each one but the last can be undone alone.
 
 | Step | Do | Go on when |
 |------|----|------------|
 | **Expand** | Add the new form next to the old one. New fields are optional. Write both, read the old one | Every running version can live with both |
 | **Migrate** | Fill in old data, in batches that can be stopped and run again. Then read the new one, still write both | No reader of the old form is left. Measure it, do not assume it |
-| **Contract** | Stop writing the old form, then remove it | — |
+| **Stop writing** | Write only the new form. The old one still exists, unused | No running version writes the old form |
+| **Contract** | Remove the old form | — |
 
 - A rename is an add and a remove. Never do both in one deploy.
-- Contract cannot be undone by a revert. It is not in the same PR as expand, and it waits for the end of the rollout.
+- Contract cannot be undone by a revert. It is never in the same deploy as the step before it: a version that still writes the old form would fail. Both wait for the end of the rollout.
 - An event changes in `metrics.yaml` first (`rr-requirements --measure`). While both names are sent, the KPI must not count them twice.
 
 ## Done when

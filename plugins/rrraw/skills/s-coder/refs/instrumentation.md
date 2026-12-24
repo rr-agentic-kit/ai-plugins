@@ -31,9 +31,10 @@ Every product event goes through one function, `track(event, properties)`.
 
 - **Send at the product fact,** where it is known to be true: after the payment was accepted and stored, not when the button was clicked. The side that knows the fact sends it, and only that side.
 - **Once per fact.** A retry, a re-render, a double click or a message that is delivered twice sends nothing new. Tie the call to the change of state, not to the call that asked for it.
+- **After the commit.** Inside a transaction that is still open, a rollback takes the fact back but not the event, and the next try sends it again. A crash between commit and `track` loses the event: that is accepted, unless the task says that every one must count.
 - **Never in the way of the person.** An error or a slow provider in `track` does not fail, block or delay the action. A sink that uses the network queues the event and handles its own errors.
 - **Personal data:** no property beyond the listed ones, no free text, no whole objects. For `personal` and `sensitive`, the log sink writes the property names without the values.
-- **Consent:** where the product asks for it, the seam checks it, so that no caller can forget. The product has none, and the `pii_class` of an event is not `none` → send as planned, and say so at the end. Do not invent a consent dialog.
+- **Consent:** where the product asks for it, the seam checks it, so that no caller can forget. The product has none, and the `pii_class` of an event is `pseudonymous` → send as planned, and say so at the end. `personal` or `sensitive` → the log sink only, no provider, until a person confirms it. Do not invent a consent dialog.
 - **Not an operational log.** The rules about noise in [observability.md](observability.md) do not apply to the log sink; the ones about secrets and personal data do.
 
 ## Example
@@ -46,12 +47,13 @@ type ProductEvents = {
 }
 type Track = <E extends keyof ProductEvents>(event: E, properties: ProductEvents[E]) => void
 
+// Fits events whose pii_class is none or pseudonymous. For the others log only the property names.
 let sink: Track = (event, properties) => logger.info({ event, properties }, 'product_event')
 export const setSink = (next: Track) => { sink = next } // provider at start-up, a list in tests
 
 export const track: Track = (event, properties) => {
   try {
-    sink(event, properties)
+    sink(event, properties) // an async sink catches its own rejections: this try does not see them
   } catch (error) {
     logger.warn({ error, event }, 'product event not sent')
   }
@@ -77,5 +79,5 @@ def on_payment_accepted(order: Order) -> None:
 ## Done when
 
 - Each event of the task is sent once, in the place under **Where**, with every property and no other
-- The provider is named in one file, or nowhere
-- With a sink that throws, the action of the person still succeeds
+- With a seam: the provider is named in one file or nowhere, and with a sink that throws the action of the person still succeeds
+- Without one, in a repo that calls its provider directly: no new way of sending was added
