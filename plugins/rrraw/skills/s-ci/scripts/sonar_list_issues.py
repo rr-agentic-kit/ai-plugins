@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import re
 import shutil
-import subprocess as subprocess
 from pathlib import Path
 from typing import Any
 

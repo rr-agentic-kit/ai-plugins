@@ -5,8 +5,6 @@ from __future__ import annotations
 
 import contextlib
 import re
-import shutil as shutil
-import subprocess as subprocess
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
