@@ -11,7 +11,8 @@ for arg in "$@"; do
     py+=("$arg")
   fi
 done
-if [[ -z "${py[*]}" ]]; then
+if [[ ${#py[@]} -eq 0 ]]; then
   exit 0
 fi
-exec uv run black "${args[@]}" "${py[@]}"
+# bash 3.2 (stock macOS) treats an empty array as unbound under `set -u`.
+exec uv run black ${args[@]+"${args[@]}"} "${py[@]}"
