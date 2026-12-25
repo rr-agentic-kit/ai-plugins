@@ -30,9 +30,6 @@ from pathlib import Path
 from typing import Any
 
 from change_context_core import (
-    _TEST_PATH as _TEST_PATH,
-)
-from change_context_core import (
     BUDGETS as BUDGETS,
 )
 from change_context_core import (
@@ -51,58 +48,20 @@ from change_context_core import (
     MIN_VERSION as MIN_VERSION,
 )
 from change_context_core import (
-    RR_CI_PROJECT as RR_CI_PROJECT,
-)
-from change_context_core import (
-    SKILLS_DIR as SKILLS_DIR,
-)
-from change_context_core import (
     ChangeContextError as ChangeContextError,
 )
 from change_context_core import (
     Runner as Runner,
 )
 from change_context_core import (
-    _tail as _tail,
-)
-from change_context_core import (
-    is_test_path as is_test_path,
-)
-from change_context_core import (
     run_cmd as run_cmd,
 )
-from change_context_engine import _VERSION as _VERSION
 from change_context_engine import CrgCli as CrgCli
 from change_context_engine import _install_crg_binary as _install_crg_binary
 from change_context_engine import _parse_version as _parse_version
 from change_context_engine import install_command as install_command
 from change_context_target import Target as Target
-from change_context_target import _git as _git
-from change_context_target import _name_status as _name_status
-from change_context_target import _narrow as _narrow
-from change_context_target import _resolve_mr_base as _resolve_mr_base
-from change_context_target import _resolve_mr_target as _resolve_mr_target
-from change_context_target import _resolve_paths_target as _resolve_paths_target
-from change_context_target import _resolve_range as _resolve_range
 from change_context_target import resolve_target as resolve_target
-from change_context_views import (
-    _caller_entry as _caller_entry,
-)
-from change_context_views import (
-    _check_rename_status as _check_rename_status,
-)
-from change_context_views import (
-    _engine_symbol as _engine_symbol,
-)
-from change_context_views import (
-    _hotspot_filters as _hotspot_filters,
-)
-from change_context_views import (
-    _scope_filter as _scope_filter,
-)
-from change_context_views import (
-    _symbols as _symbols,
-)
 from change_context_views import (
     view_callers as view_callers,
 )
