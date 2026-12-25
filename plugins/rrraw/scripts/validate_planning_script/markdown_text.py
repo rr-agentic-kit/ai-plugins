@@ -10,15 +10,14 @@ import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 
+_LIST_MARK_RE = re.compile(r"\s*(?:[-*+]|\d{1,9}[.)])\s+")
 # A backtick fence has no backtick after its mark: ```code``` is inline code.
-_FENCE_RE = re.compile(
-    r"\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)?(?P<mark>`{3,}(?=[^`]*$)|~{3,}).*"
-)
+_FENCE_RE = re.compile(r"\s*+(?P<mark>`{3,}+(?=[^`]*$)|~{3,}+).*")
 _COMMENT_START, _COMMENT_END = "<!--", "-->"
 _COMMENT_OR_CODE_RE = re.compile(rf"{_COMMENT_START}|`+")
 _HEADING_RE = re.compile(r" {0,3}(?P<level>#{1,2})\s(?P<title>.*)")
 _ANY_HEADING_RE = re.compile(r" {0,3}#{1,6}\s.*")
-_BULLET_RE = re.compile(r"\s*[-*+]\s+(?P<text>.*)")
+_BULLET_RE = re.compile(r"\s*[-*+]\s++(?P<text>.*)")
 _NESTED_INDENT = 2  # less is a sloppy bullet of the same level
 _FENCE_SLACK = 3  # a fence that is indented more than this is code in the block
 _EMPHASIS_RE = re.compile(r"[*_]+")
@@ -39,7 +38,8 @@ _PLACEHOLDER_RE = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 # One name in code marks, or a list of names: `todo` can be one of them.
-_NAMES_RE = re.compile(r"`(?!(?i:n/a)\b)(?=[^`]*\w)[^`]+`|[a-z][\w-]*,\s.*", re.DOTALL)
+_CODE_NAME_RE = re.compile(r"`(?![nN]/[aA]\b)(?=[^`]*\w)[^`]+`")
+_NAME_LIST_RE = re.compile(r"[a-z][\w-]*,\s.*", re.DOTALL)
 
 type Cells = tuple[str, ...]
 
@@ -108,6 +108,12 @@ def _closes(line: str, fence: str, indent: int) -> bool:
     )
 
 
+def _opening_fence(line: str) -> re.Match[str] | None:
+    """The code fence that this line opens, also as the text of a list item."""
+    list_mark = _LIST_MARK_RE.match(line)
+    return _FENCE_RE.fullmatch(line, list_mark.end() if list_mark else 0)
+
+
 def _lines(text: str) -> Iterator[tuple[str, bool]]:
     """Each line without comments, and whether it belongs to a fenced code block."""
     lines = text.splitlines()
@@ -117,7 +123,7 @@ def _lines(text: str) -> Iterator[tuple[str, bool]]:
     fence_indent = 0
     in_comment = False
     for number, line in enumerate(lines):
-        opening = None if fence or in_comment else _FENCE_RE.fullmatch(line)
+        opening = None if fence or in_comment else _opening_fence(line)
         if fence:
             yield line, True
             if _closes(line, fence, fence_indent):
@@ -167,7 +173,10 @@ def is_filled(text: str) -> bool:
 
 def has_names(text: str) -> bool:
     """``is_filled`` for a value made of names, where `` `todo` `` is one."""
-    return bool(_NAMES_RE.fullmatch(_without_emphasis(text))) or is_filled(text)
+    names = _without_emphasis(text)
+    return bool(
+        _CODE_NAME_RE.fullmatch(names) or _NAME_LIST_RE.fullmatch(names)
+    ) or is_filled(text)
 
 
 def _content(text: str) -> str:

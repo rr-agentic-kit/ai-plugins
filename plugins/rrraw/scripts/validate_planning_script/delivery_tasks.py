@@ -21,7 +21,7 @@ from .delivery_findings import (
 from .delivery_summary import Ids, Names, Row, read_summary
 from .delivery_task_file import TaskFile, read_task_file
 
-_TASK_FILE_RE = re.compile(r"(?P<id>[0-9]{4,9})\.md")
+_TASK_FILE_RE = re.compile(r"(?P<id>\d{4,9})\.md", re.ASCII)
 
 
 @dataclass(frozen=True)

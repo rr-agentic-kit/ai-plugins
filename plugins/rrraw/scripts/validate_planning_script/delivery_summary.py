@@ -23,7 +23,7 @@ from .yaml_file import read_text
 
 _COLUMNS = ("id", "depends_on", "requirement_ids", "status")
 _STATUSES = ("outlined", "detailed", "done")
-_TASK_ID_RE = re.compile(r"0*[1-9][0-9]{0,8}")
+_TASK_ID_RE = re.compile(r"0*[1-9]\d{0,8}", re.ASCII)
 MAX_TASK_ID = 999_999_999
 _LIST_CELL_RE = re.compile(r"\[(?P<items>.*)\]")
 

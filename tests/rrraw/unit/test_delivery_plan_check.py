@@ -1582,10 +1582,8 @@ def test_cli_docs_root(plan: Plan, capsys: pytest.CaptureFixture[str]):
     assert issue["message"].startswith("handbook/rr/slices/slice-001/brief.md ")
 
 
-def test_cli_docs_root_outside_the_repo(
-    plan: Plan, tmp_path_factory: pytest.TempPathFactory, capsys
-):
-    outside = str(tmp_path_factory.mktemp("outside"))
+def test_cli_docs_root_outside_the_repo(plan: Plan, capsys: pytest.CaptureFixture[str]):
+    outside = str(plan.root.parent)
     argv = ["--delivery-plan", SLICE, "--repo-root", str(plan.root)]
     assert vp.main([*argv, "--docs-root", outside]) == 1
     _assert_one_error(json.loads(capsys.readouterr().out), None, "outside repo root")

@@ -20,8 +20,9 @@ _COMMENT_RE = re.compile(_HTML_START + r"!--")
 _RAW_TAG_RE = re.compile(
     _HTML_START + r"(?:pre|script|style|textarea)(?=[\s>]|$)", re.IGNORECASE
 )
-_COMMENT_END_RE = re.compile(r"-->")
-_RAW_TAG_END_RE = re.compile(r"</(?:pre|script|style|textarea)>", re.IGNORECASE)
+# Lower case. As in CommonMark, "--!>" does not end a comment.
+_COMMENT_ENDS = ("-->",)
+_RAW_TAG_ENDS = ("</pre>", "</script>", "</style>", "</textarea>")
 _LINK_RE = re.compile(r"!?\[([^\[\]]*)\]\((?:[^()]++|\([^()]*\))*+\)")
 _ID_RE = re.compile(r"\w+(?:-\w+)+")
 _AFTER_ID_RE = re.compile(r":|\s+[-\u2013\u2014]\s")
@@ -90,25 +91,26 @@ def _frontmatter_end(lines: Sequence[str]) -> int:
     return 0
 
 
-def _html_end(line: str) -> re.Pattern[str] | None:
-    """What ends the raw HTML that starts on this line. None: it starts none."""
+def _html_ends(line: str) -> tuple[str, ...]:
+    """The marks that can end the raw HTML that starts on this line, if any does."""
     if _COMMENT_RE.match(line):
-        return _COMMENT_END_RE
-    return _RAW_TAG_END_RE if _RAW_TAG_RE.match(line) else None
+        return _COMMENT_ENDS
+    return _RAW_TAG_ENDS if _RAW_TAG_RE.match(line) else ()
 
 
 def _headings(lines: Sequence[str]) -> Iterator[_Heading]:
     """Headings outside frontmatter, code fences, HTML comments and ``<pre>``."""
     start = _frontmatter_end(lines)
     fence = ""
-    html_end: re.Pattern[str] | None = None
+    html_ends: tuple[str, ...] = ()
     for number, line in enumerate(lines[start:], start=start + 1):
         if fence:
             mark = line.strip()
             if len(mark) >= len(fence) and mark == fence[0] * len(mark):
                 fence = ""
-        elif end := html_end or _html_end(line):
-            html_end = None if end.search(line) else end
+        elif ends := html_ends or _html_ends(line):
+            lowered = line.lower()
+            html_ends = () if any(end in lowered for end in ends) else ends
         elif opening := _FENCE_RE.fullmatch(line):
             fence = opening["mark"]
         elif heading := _HEADING_RE.fullmatch(line):

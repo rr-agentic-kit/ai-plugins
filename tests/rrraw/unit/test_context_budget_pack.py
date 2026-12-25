@@ -253,6 +253,7 @@ def test_rule_on_the_first_line_is_no_frontmatter(
     [
         ("<!--\n# B\n-->", 5),
         ("  <!-- off\n```\n# B\n--> tail", 6),
+        ("<!--\n# B\n--!>\n# C\n-->", 7),
         ("<!-- one line -->", 3),
         ("use `<!--` here", 3),
         ("    <!-- code", 3),
