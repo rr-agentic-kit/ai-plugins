@@ -1,7 +1,48 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Final, Literal, TypedDict
+
+Voice = Literal["you", "keep", "active"]
+Tone = Literal["plain", "firm", "warm"]
+
+
+class RegisterSignals(TypedDict):
+    you_rate: float
+    we_rate: float
+    i_rate: float
+    hedge_rate: float
+    contraction_rate: float
+    word_count: int
+
+
+class RegisterSuggestion(TypedDict):
+    voice: Voice
+    tone: Tone
+    confidence: float
+    signals: RegisterSignals
+
+
+_VOICE_DOMINANT_RATE: Final[float] = 0.02
+_VOICE_YOU_BASE_CONF: Final[float] = 0.6
+_VOICE_YOU_RATE_WEIGHT: Final[float] = 10.0
+_VOICE_YOU_MAX_CONF: Final[float] = 0.95
+_VOICE_WE_CONF: Final[float] = 0.75
+_VOICE_LOW_PRONOUN_RATE: Final[float] = 0.005
+_VOICE_ACTIVE_HIGH_CONF: Final[float] = 0.65
+_VOICE_ACTIVE_LOW_CONF: Final[float] = 0.55
+
+_TONE_HIGH_HEDGE_RATE: Final[float] = 0.03
+_TONE_HIGH_HEDGE_CONF: Final[float] = 0.6
+_TONE_FIRM_MAX_HEDGE: Final[float] = 0.008
+_TONE_FIRM_MAX_CONTRACTION: Final[float] = 0.01
+_TONE_FIRM_BASE_CONF: Final[float] = 0.7
+_TONE_FIRM_HEDGE_WEIGHT: Final[float] = 20.0
+_TONE_WARM_MIN_CONTRACTION: Final[float] = 0.015
+_TONE_WARM_BASE_CONF: Final[float] = 0.65
+_TONE_WARM_CONTRACTION_WEIGHT: Final[float] = 8.0
+_TONE_MAX_CONF: Final[float] = 0.9
+_TONE_PLAIN_CONF: Final[float] = 0.7
 
 _HEDGE_PATTERN = re.compile(
     r"\b(?:perhaps|maybe|might|could|seems?|appears?|likely|somewhat|relatively|"
@@ -27,25 +68,46 @@ def _rate(count: int, words: int) -> float:
 
 def _classify_voice(
     you_rate: float, we_rate: float, i_rate: float
-) -> tuple[str, float]:
-    if you_rate >= 0.02 and you_rate >= max(we_rate, i_rate):
-        return "you", min(0.95, 0.6 + you_rate * 10)
-    if we_rate >= 0.02 and we_rate > i_rate:
-        return "keep", 0.75
-    return "active", 0.65 if you_rate < 0.005 and we_rate < 0.005 else 0.55
+) -> tuple[Voice, float]:
+    if you_rate >= _VOICE_DOMINANT_RATE and you_rate >= max(we_rate, i_rate):
+        conf = min(
+            _VOICE_YOU_MAX_CONF,
+            _VOICE_YOU_BASE_CONF + you_rate * _VOICE_YOU_RATE_WEIGHT,
+        )
+        return "you", conf
+    if we_rate >= _VOICE_DOMINANT_RATE and we_rate > i_rate:
+        return "keep", _VOICE_WE_CONF
+    is_low_pronoun = (
+        you_rate < _VOICE_LOW_PRONOUN_RATE and we_rate < _VOICE_LOW_PRONOUN_RATE
+    )
+    return "active", (
+        _VOICE_ACTIVE_HIGH_CONF if is_low_pronoun else _VOICE_ACTIVE_LOW_CONF
+    )
 
 
-def _classify_tone(hedge_rate: float, contraction_rate: float) -> tuple[str, float]:
-    if hedge_rate >= 0.03:
-        return "plain", 0.6
-    if hedge_rate <= 0.008 and contraction_rate < 0.01:
-        return "firm", min(0.9, 0.7 + (0.01 - hedge_rate) * 20)
-    if contraction_rate >= 0.015:
-        return "warm", min(0.9, 0.65 + contraction_rate * 8)
-    return "plain", 0.7
+def _classify_tone(hedge_rate: float, contraction_rate: float) -> tuple[Tone, float]:
+    if hedge_rate >= _TONE_HIGH_HEDGE_RATE:
+        return "plain", _TONE_HIGH_HEDGE_CONF
+    if (
+        hedge_rate <= _TONE_FIRM_MAX_HEDGE
+        and contraction_rate < _TONE_FIRM_MAX_CONTRACTION
+    ):
+        conf = min(
+            _TONE_MAX_CONF,
+            _TONE_FIRM_BASE_CONF
+            + (_TONE_FIRM_MAX_CONTRACTION - hedge_rate) * _TONE_FIRM_HEDGE_WEIGHT,
+        )
+        return "firm", conf
+    if contraction_rate >= _TONE_WARM_MIN_CONTRACTION:
+        conf = min(
+            _TONE_MAX_CONF,
+            _TONE_WARM_BASE_CONF + contraction_rate * _TONE_WARM_CONTRACTION_WEIGHT,
+        )
+        return "warm", conf
+    return "plain", _TONE_PLAIN_CONF
 
 
-def suggest_register_text(text: str) -> dict[str, Any]:
+def suggest_register_text(text: str) -> RegisterSuggestion:
     words = len(text.split())
     you_count = len(_YOU_PATTERN.findall(text))
     we_count = len(_WE_PATTERN.findall(text))

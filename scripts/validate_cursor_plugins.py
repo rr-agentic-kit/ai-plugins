@@ -57,20 +57,25 @@ def _format_errors(validator: Draft7Validator, instance: object) -> list[str]:
     return lines
 
 
+def _skill_ref_offenders(skill_dir: Path, repo_root: Path) -> list[str]:
+    offenders: list[str] = []
+    for ref_name in _REF_DIR_NAMES:
+        ref_root = skill_dir / ref_name
+        if not ref_root.is_dir():
+            continue
+        for path in ref_root.rglob("*"):
+            if path.is_file() and path.name.lower() == _REF_SKILL_BASENAME:
+                offenders.append(path.relative_to(repo_root).as_posix())
+    return offenders
+
+
 def _forbidden_ref_skill_paths(repo_root: Path) -> list[str]:
     plugins = repo_root / "plugins"
     if not plugins.is_dir():
         return []
     offenders: list[str] = []
     for skill_md in plugins.glob("*/skills/**/SKILL.md"):
-        skill_dir = skill_md.parent
-        for ref_name in _REF_DIR_NAMES:
-            ref_root = skill_dir / ref_name
-            if not ref_root.is_dir():
-                continue
-            for path in ref_root.rglob("*"):
-                if path.is_file() and path.name.lower() == _REF_SKILL_BASENAME:
-                    offenders.append(path.relative_to(repo_root).as_posix())
+        offenders.extend(_skill_ref_offenders(skill_md.parent, repo_root))
     return sorted(offenders)
 
 
@@ -100,26 +105,13 @@ def _resolve_plugin_dir(
     return plugin_dir, ""
 
 
-def _validate_cursor_plugin_entry(
-    *,
+def _check_plugin_manifest(
     repo_root: Path,
-    entry: object,
+    name: object,
+    plugin_json_path: Path,
     plugin_v: Draft7Validator,
 ) -> list[str]:
     errors: list[str] = []
-    if not isinstance(entry, dict):
-        return ["marketplace plugin entry must be an object"]
-
-    name = entry.get("name", "<unknown>")
-    source = entry.get("source")
-    plugin_dir, source_error = _resolve_plugin_dir(repo_root, name, source)
-    if plugin_dir is None:
-        return [source_error]
-
-    plugin_json_path = plugin_dir / _CURSOR_PLUGIN_JSON
-    if not plugin_json_path.is_file():
-        return [f'Plugin "{name}": missing {_CURSOR_PLUGIN_JSON} in "{source}"']
-
     plugin_json = _load_json(plugin_json_path)
     if not plugin_v.is_valid(plugin_json):
         rel = plugin_json_path.relative_to(repo_root).as_posix()
@@ -130,7 +122,6 @@ def _validate_cursor_plugin_entry(
                 plugin_json,
             )
         )
-
     plugin_name = plugin_json.get("name") if isinstance(plugin_json, dict) else None
     if isinstance(plugin_name, str) and plugin_name != name:
         errors.append(
@@ -138,6 +129,25 @@ def _validate_cursor_plugin_entry(
             f'plugin.json name "{plugin_name}"'
         )
     return errors
+
+
+def _validate_cursor_plugin_entry(
+    *,
+    repo_root: Path,
+    entry: object,
+    plugin_v: Draft7Validator,
+) -> list[str]:
+    if not isinstance(entry, dict):
+        return ["marketplace plugin entry must be an object"]
+    name = entry.get("name", "<unknown>")
+    source = entry.get("source")
+    plugin_dir, source_error = _resolve_plugin_dir(repo_root, name, source)
+    if plugin_dir is None:
+        return [source_error]
+    plugin_json_path = plugin_dir / _CURSOR_PLUGIN_JSON
+    if not plugin_json_path.is_file():
+        return [f'Plugin "{name}": missing {_CURSOR_PLUGIN_JSON} in "{source}"']
+    return _check_plugin_manifest(repo_root, name, plugin_json_path, plugin_v)
 
 
 def _collect_sources(repo_root: Path, *plugin_lists: list[Any]) -> dict[Path, str]:
@@ -215,16 +225,14 @@ def _load_claude_plugins(repo_root: Path) -> list[Any]:
     return _as_plugin_list(marketplace.get("plugins", []))
 
 
-def validate(repo_root: Path = REPO_ROOT) -> list[str]:
+def _load_cursor_marketplace(
+    repo_root: Path, marketplace_v: Draft7Validator
+) -> tuple[list[Any], list[str]]:
+    path = repo_root / ".cursor-plugin" / _MARKETPLACE_JSON
+    if not path.is_file():
+        return [], [".cursor-plugin/marketplace.json not found"]
     errors: list[str] = []
-    marketplace_v = _validator("marketplace.schema.json")
-    plugin_v = _validator("plugin.schema.json")
-
-    cursor_marketplace_path = repo_root / ".cursor-plugin" / _MARKETPLACE_JSON
-    if not cursor_marketplace_path.is_file():
-        return [".cursor-plugin/marketplace.json not found"]
-
-    marketplace = _load_json(cursor_marketplace_path)
+    marketplace = _load_json(path)
     if not marketplace_v.is_valid(marketplace):
         errors.extend(
             _schema_error_block(
@@ -233,13 +241,19 @@ def validate(repo_root: Path = REPO_ROOT) -> list[str]:
                 marketplace,
             )
         )
-
     plugins_raw = marketplace.get("plugins") if isinstance(marketplace, dict) else None
     if not isinstance(plugins_raw, list):
         errors.append("marketplace.json: plugins must be an array")
-        plugins: list[Any] = []
-    else:
-        plugins = plugins_raw
+        return [], errors
+    return plugins_raw, errors
+
+
+def validate(repo_root: Path = REPO_ROOT) -> list[str]:
+    marketplace_v = _validator("marketplace.schema.json")
+    plugin_v = _validator("plugin.schema.json")
+    plugins, errors = _load_cursor_marketplace(repo_root, marketplace_v)
+    if errors == [".cursor-plugin/marketplace.json not found"]:
+        return errors
 
     for entry in plugins:
         errors.extend(
@@ -247,19 +261,16 @@ def validate(repo_root: Path = REPO_ROOT) -> list[str]:
                 repo_root=repo_root, entry=entry, plugin_v=plugin_v
             )
         )
-
     claude_plugins = _load_claude_plugins(repo_root)
     sources = _collect_sources(repo_root, plugins, claude_plugins)
     errors.extend(_validate_claude_name_parity(repo_root, claude_plugins))
     errors.extend(_validate_manifest_versions(repo_root, sources))
-
     offenders = _forbidden_ref_skill_paths(repo_root)
     if offenders:
         errors.append(
             "forbidden refs/**/skill.md under plugin skills "
             f"(Claude nested-skill collision): {', '.join(offenders)}"
         )
-
     return errors
 
 

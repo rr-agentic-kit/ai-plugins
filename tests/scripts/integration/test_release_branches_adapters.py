@@ -67,7 +67,7 @@ class _SubprocessRecorder:
 @pytest.fixture
 def recorder(monkeypatch: pytest.MonkeyPatch) -> _SubprocessRecorder:
     rec = _SubprocessRecorder()
-    monkeypatch.setattr(rb.subprocess, "run", rec)
+    monkeypatch.setattr(subprocess, "run", rec)
     return rec
 
 
@@ -276,7 +276,7 @@ class _ScriptedGh(rb.GhRunner):
 def test_require_gh_dies_when_gh_missing(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    monkeypatch.setattr(rb.shutil, "which", lambda name: None)
+    monkeypatch.setattr(shutil, "which", lambda name: None)
     gh = _ScriptedGh()
     with pytest.raises(SystemExit) as exc:
         rb.require_gh(gh)
@@ -288,7 +288,7 @@ def test_require_gh_dies_when_gh_missing(
 def test_require_gh_dies_when_not_authenticated(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    monkeypatch.setattr(rb.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
     gh = _ScriptedGh(error=rb.GhError("not logged in"))
     with pytest.raises(SystemExit) as exc:
         rb.require_gh(gh, prog="custom")
@@ -300,7 +300,7 @@ def test_require_gh_dies_when_not_authenticated(
 def test_require_gh_succeeds_when_authenticated(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    monkeypatch.setattr(rb.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
     gh = _ScriptedGh()
     assert rb.require_gh(gh) is None
     assert gh.seen == [["auth", "status", "-h", "github.com"]]
@@ -312,7 +312,7 @@ def test_require_gh_with_real_runner_maps_failed_auth_without_real_gh(
     recorder: _SubprocessRecorder,
     capsys: pytest.CaptureFixture[str],
 ):
-    monkeypatch.setattr(rb.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
     recorder.result = _Completed(returncode=1, stderr="not logged in")
     with pytest.raises(SystemExit):
         rb.require_gh(rb.GhRunner("acme/widgets"))

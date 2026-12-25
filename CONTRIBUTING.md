@@ -66,7 +66,6 @@ Ad-hoc / plugin-scoped (dev only — not hook surface):
 ```bash
 uv run pytest tests/context-eng-hero/ -v
 uv run pytest tests/rrraw/ -v
-uv run pytest tests/product-manager/ -v
 uv run pytest tests/humanizer/ -v
 ```
 

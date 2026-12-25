@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+from collections.abc import Callable
 from typing import Any, Protocol
 
 from errors import GlabError
@@ -141,6 +142,34 @@ def api_list_pages(
             break
         page += 1
     return all_items
+
+
+def graphql_paginate(
+    glab: GlabClient,
+    query: str,
+    *,
+    extract: Callable[[Any], dict[str, Any] | None],
+    variables: dict[str, Any] | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    """Fetch all cursor-paginated GraphQL nodes; returns (nodes, last_page)."""
+    all_nodes: list[dict[str, Any]] = []
+    after: str | None = None
+    last_page: dict[str, Any] | None = None
+    base_vars = dict(variables or {})
+    while True:
+        data = glab.graphql(query, variables={**base_vars, "after": after})
+        page = extract(data)
+        if page is None:
+            return [], None
+        last_page = page
+        all_nodes.extend(page.get("nodes") or [])
+        page_info = page.get("pageInfo") or {}
+        if not page_info.get("hasNextPage"):
+            break
+        after = page_info.get("endCursor")
+        if not after:
+            break
+    return all_nodes, last_page
 
 
 def default_glab() -> GlabClient:

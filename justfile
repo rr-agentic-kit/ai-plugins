@@ -5,7 +5,7 @@
 
 set positional-arguments
 
-LINT_PATHS := "plugins/context-eng-hero/scripts plugins/rrraw/scripts plugins/product-manager/scripts plugins/*/skills/*/scripts scripts tests/context-eng-hero tests/humanizer tests/rrraw tests/product-manager tests/scripts"
+LINT_PATHS := "plugins/context-eng-hero/scripts plugins/rrraw/scripts plugins/*/skills/*/scripts scripts tests/context-eng-hero tests/humanizer tests/rrraw tests/scripts"
 
 ruff *args:
     #!/usr/bin/env bash
@@ -46,7 +46,7 @@ bandit *args:
     if scripts/hooks/lint_has_path_args.sh "$@"; then
       exec mise exec -- uv run bandit -q "$@" -c pyproject.toml
     fi
-    exec mise exec -- uv run bandit -q "$@" -r plugins/context-eng-hero/scripts plugins/rrraw/scripts plugins/product-manager/scripts -c pyproject.toml
+    exec mise exec -- uv run bandit -q "$@" -r plugins/context-eng-hero/scripts plugins/rrraw/scripts -c pyproject.toml
 
 # pip-audit against a frozen uv export.
 pip-audit:

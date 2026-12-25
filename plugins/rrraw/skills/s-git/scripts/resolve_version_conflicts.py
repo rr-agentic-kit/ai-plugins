@@ -133,11 +133,17 @@ def _split_hunk_sides(
     if mid_idx is None:
         raise ValueError("conflict hunk missing =======")
     ours = body[: base_idx if base_idx is not None and base_idx < mid_idx else mid_idx]
-    # Drop base section when present (diff3).
-    if base_idx is not None and base_idx < mid_idx:
-        ours = body[:base_idx]
     theirs = body[mid_idx + 1 :]
     return ours, theirs, start, end
+
+
+def _version_matches(lines: list[str]) -> list[tuple[int, str]]:
+    found: list[tuple[int, str]] = []
+    for i, line in enumerate(lines):
+        match = _version_line_match(line)
+        if match is not None:
+            found.append((i, match.group("ver")))
+    return found
 
 
 def _resolve_hunk(hunk_lines: list[str]) -> tuple[list[str], bool, bool]:
@@ -146,44 +152,29 @@ def _resolve_hunk(hunk_lines: list[str]) -> tuple[list[str], bool, bool]:
     Returns (output_lines, version_resolved, still_conflicted).
     """
     ours, theirs, start, end = _split_hunk_sides(hunk_lines)
-    ours_ver_idxs = [i for i, line in enumerate(ours) if _version_line_match(line)]
-    theirs_ver_idxs = [i for i, line in enumerate(theirs) if _version_line_match(line)]
-
-    if not ours_ver_idxs and not theirs_ver_idxs:
+    ours_vers = _version_matches(ours)
+    theirs_vers = _version_matches(theirs)
+    if not ours_vers and not theirs_vers:
         return hunk_lines, False, True
 
-    ours_ver = (
-        _version_line_match(ours[ours_ver_idxs[0]]).group("ver")  # type: ignore[union-attr]
-        if ours_ver_idxs
-        else None
+    ours_ver = ours_vers[0][1] if ours_vers else None
+    theirs_ver = theirs_vers[0][1] if theirs_vers else None
+    winner = (
+        latest_version(ours_ver, theirs_ver)
+        if ours_ver and theirs_ver
+        else (ours_ver or theirs_ver)
     )
-    theirs_ver = (
-        _version_line_match(theirs[theirs_ver_idxs[0]]).group("ver")  # type: ignore[union-attr]
-        if theirs_ver_idxs
-        else None
-    )
-    if ours_ver and theirs_ver:
-        winner = latest_version(ours_ver, theirs_ver)
-    else:
-        winner = ours_ver or theirs_ver
     assert winner is not None
-
-    # Template line for rewritten version (prefer ours formatting).
-    template = ours[ours_ver_idxs[0]] if ours_ver_idxs else theirs[theirs_ver_idxs[0]]
+    template = ours[ours_vers[0][0]] if ours_vers else theirs[theirs_vers[0][0]]
     version_out = _rewrite_version_line(template, winner)
 
-    ours_rest = [line for i, line in enumerate(ours) if i not in set(ours_ver_idxs)]
-    theirs_rest = [
-        line for i, line in enumerate(theirs) if i not in set(theirs_ver_idxs)
-    ]
-
+    ours_idxs = {i for i, _ in ours_vers}
+    theirs_idxs = {i for i, _ in theirs_vers}
+    ours_rest = [line for i, line in enumerate(ours) if i not in ours_idxs]
+    theirs_rest = [line for i, line in enumerate(theirs) if i not in theirs_idxs]
     if ours_rest == theirs_rest:
-        # Version was the only dispute (or remaining sides identical).
         return [version_out, *ours_rest], True, False
-
-    # Keep non-version disputes as a conflict; version already decided above.
-    out = [version_out, start, *ours_rest, "=======\n", *theirs_rest, end]
-    return out, True, True
+    return [version_out, start, *ours_rest, "=======\n", *theirs_rest, end], True, True
 
 
 def resolve_text(text: str) -> tuple[str, int, bool]:
@@ -230,7 +221,7 @@ def _unmerged_files(repo: Path) -> list[str]:
     return [line for line in proc.stdout.splitlines() if line.strip()]
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Auto-resolve version-field merge conflicts (latest semver)."
     )
@@ -257,35 +248,20 @@ def main(argv: list[str] | None = None) -> int:
         default=[],
         help="Limit to path(s); repeatable. Default: all unmerged allowed paths",
     )
-    args = parser.parse_args(argv)
+    return parser
 
-    repo = (args.repo or Path.cwd()).resolve()
-    check = _run_git(repo, "rev-parse", "--show-toplevel")
-    if check.returncode != 0:
-        return _fail(
-            "NOT_A_REPO",
-            f"not a git repository: {repo}",
-            "Run from REPO_ROOT or pass --repo",
-        )
-    repo = Path(check.stdout.strip())
 
-    candidates = args.file or _unmerged_files(repo)
-    if not candidates:
-        _emit(status="ok", resolved=0, remaining=0, message="no unmerged files")
-        return 0
-
+def _process_candidates(
+    repo: Path, candidates: list[str], *, apply_changes: bool
+) -> tuple[list[str], list[str], list[str], list[str], int]:
     planned: list[str] = []
     applied: list[str] = []
     skipped: list[str] = []
     remaining_files: list[str] = []
     total_resolved = 0
-
     for rel in candidates:
-        if not _path_allowed(rel):
-            skipped.append(rel)
-            continue
         path = repo / rel
-        if not path.is_file():
+        if not _path_allowed(rel) or not path.is_file():
             skipped.append(rel)
             continue
         original = path.read_text(encoding="utf-8")
@@ -302,10 +278,30 @@ def main(argv: list[str] | None = None) -> int:
         total_resolved += count
         if still:
             remaining_files.append(rel)
-        if args.apply and new_text != original:
+        if apply_changes and new_text != original:
             path.write_text(new_text, encoding="utf-8")
             applied.append(rel)
+    return planned, applied, skipped, remaining_files, total_resolved
 
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+    repo = (args.repo or Path.cwd()).resolve()
+    check = _run_git(repo, "rev-parse", "--show-toplevel")
+    if check.returncode != 0:
+        return _fail(
+            "NOT_A_REPO",
+            f"not a git repository: {repo}",
+            "Run from REPO_ROOT or pass --repo",
+        )
+    repo = Path(check.stdout.strip())
+    candidates = args.file or _unmerged_files(repo)
+    if not candidates:
+        _emit(status="ok", resolved=0, remaining=0, message="no unmerged files")
+        return 0
+    planned, applied, skipped, remaining_files, total_resolved = _process_candidates(
+        repo, candidates, apply_changes=args.apply
+    )
     if args.plan:
         _emit(
             status="ok",
@@ -317,7 +313,6 @@ def main(argv: list[str] | None = None) -> int:
             files_skipped=skipped,
         )
         return 0
-
     _emit(
         status="ok" if not remaining_files else "partial",
         mode="apply",
@@ -327,12 +322,7 @@ def main(argv: list[str] | None = None) -> int:
         files_remaining=remaining_files,
         files_skipped=skipped,
     )
-    # Exit 2 = versions fixed but other conflicts remain (agent must continue).
-    if remaining_files and total_resolved > 0:
-        return 2
-    if remaining_files and total_resolved == 0:
-        return 0
-    return 0
+    return 2 if remaining_files and total_resolved > 0 else 0
 
 
 if __name__ == "__main__":

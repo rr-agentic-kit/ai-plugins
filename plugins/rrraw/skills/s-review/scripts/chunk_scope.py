@@ -66,24 +66,16 @@ def _count_under(dir_path: Path) -> int:
     return len(_iter_countable(dir_path))
 
 
+_MANIFEST_FILES = ("pom.xml", "package.json", "go.mod", "Cargo.toml")
+
+
 def _discover_package_roots(repo: Path) -> list[Path]:
     roots: list[Path] = []
-    for pom in repo.rglob("pom.xml"):
-        if any(part in SKIP_DIRS for part in pom.parts):
-            continue
-        roots.append(pom.parent)
-    for pkg in repo.rglob("package.json"):
-        if any(part in SKIP_DIRS for part in pkg.parts):
-            continue
-        roots.append(pkg.parent)
-    for gomod in repo.rglob("go.mod"):
-        if any(part in SKIP_DIRS for part in gomod.parts):
-            continue
-        roots.append(gomod.parent)
-    for cargo in repo.rglob("Cargo.toml"):
-        if any(part in SKIP_DIRS for part in cargo.parts):
-            continue
-        roots.append(cargo.parent)
+    for manifest_name in _MANIFEST_FILES:
+        for manifest in repo.rglob(manifest_name):
+            if any(part in SKIP_DIRS for part in manifest.parts):
+                continue
+            roots.append(manifest.parent)
     # Dedupe, prefer deeper uniqueness, fall back to repo root
     uniq = sorted({r.resolve() for r in roots}, key=lambda p: len(p.parts))
     if not uniq:
@@ -153,21 +145,17 @@ class _MiscBucket:
         self._count = 0
 
 
-def _walk_chunks(
-    repo: Path, tree: Path, parent_id: str, misc_counter: list[int]
-) -> list[dict[str, object]]:
-    total = _count_under(tree)
-    if total < SINGLE_ROOT_SOURCE_FILE_THRESHOLD:
-        cid = parent_id if parent_id else _rel(repo, tree)
-        return [{"chunk_id": cid, "path_prefixes": [cid if cid != "." else "."]}]
-
+def _walk_child_dirs(
+    repo: Path,
+    tree: Path,
+    misc_counter: list[int],
+    misc: _MiscBucket,
+    chunks: list[dict[str, object]],
+) -> None:
     children = sorted(
         [p for p in tree.iterdir() if p.is_dir() and p.name not in SKIP_DIRS],
         key=lambda p: p.name,
     )
-    chunks: list[dict[str, object]] = []
-    misc = _MiscBucket(repo, tree, parent_id, misc_counter, chunks)
-
     for child in children:
         n_c = _count_under(child)
         if n_c == 0:
@@ -182,7 +170,17 @@ def _walk_chunks(
         else:
             misc.add([child], n_c)
 
-    # Files directly under tree
+
+def _walk_chunks(
+    repo: Path, tree: Path, parent_id: str, misc_counter: list[int]
+) -> list[dict[str, object]]:
+    if _count_under(tree) < SINGLE_ROOT_SOURCE_FILE_THRESHOLD:
+        cid = parent_id if parent_id else _rel(repo, tree)
+        return [{"chunk_id": cid, "path_prefixes": [cid if cid != "." else "."]}]
+
+    chunks: list[dict[str, object]] = []
+    misc = _MiscBucket(repo, tree, parent_id, misc_counter, chunks)
+    _walk_child_dirs(repo, tree, misc_counter, misc, chunks)
     direct = [
         p
         for p in tree.iterdir()
@@ -190,25 +188,27 @@ def _walk_chunks(
     ]
     if direct:
         misc.add(direct, len(direct))
-
     misc.flush()
     return chunks
 
 
+def _filter_roots_by_allowlist(
+    roots: list[Path], allowlist: list[Path] | None
+) -> list[Path]:
+    if not allowlist:
+        return roots
+    allow_set = {a.resolve() for a in allowlist}
+    filtered = [
+        r
+        for r in roots
+        if any(a == r or a.is_relative_to(r) or r.is_relative_to(a) for a in allow_set)
+    ]
+    return filtered or roots
+
+
 def chunk_repo(repo: Path, allowlist: list[Path] | None = None) -> dict[str, object]:
     repo = repo.resolve()
-    roots = _discover_package_roots(repo)
-    if allowlist:
-        # Narrow roots/prefixes to allowlisted paths when provided
-        allow_set = {a.resolve() for a in allowlist}
-        filtered_roots = []
-        for r in roots:
-            if any(
-                a == r or a.is_relative_to(r) or r.is_relative_to(a) for a in allow_set
-            ):
-                filtered_roots.append(r)
-        roots = filtered_roots or roots
-
+    roots = _filter_roots_by_allowlist(_discover_package_roots(repo), allowlist)
     all_chunks: list[dict[str, object]] = []
     misc_counter = [0]
     if len(roots) > 1:
@@ -229,10 +229,8 @@ def chunk_repo(repo: Path, allowlist: list[Path] | None = None) -> dict[str, obj
         all_chunks.extend(
             _walk_chunks(repo, tree, cid if cid != "." else "", misc_counter)
         )
-
     if not all_chunks:
         all_chunks = [{"chunk_id": ".", "path_prefixes": ["."]}]
-
     all_chunks.sort(key=lambda c: str(c["chunk_id"]))
     return {"chunks": all_chunks}
 

@@ -80,6 +80,13 @@ OUTPUTS = frozenset({"md", "text", "json", "report"})
 SCOPE_KINDS = frozenset({"repo", "diff", "uncommitted"})
 
 
+@dataclass(frozen=True)
+class _ParseError:
+    code: str
+    message: str
+    details: dict[str, Any] = field(default_factory=dict)
+
+
 def _emit_error(code: str, message: str, details: dict[str, Any] | None = None) -> int:
     payload = {
         "error": {"code": code, "message": message, "details": details or {}},
@@ -115,11 +122,11 @@ class _ParseState:
     max_epochs: int = 3
 
 
-def _flag_error(code: str, message: str, st: _ParseState) -> int:
-    return _emit_error(code, message, {"flags_seen": st.flags_seen})
+def _flag_error(code: str, message: str, st: _ParseState) -> _ParseError:
+    return _ParseError(code, message, {"flags_seen": st.flags_seen})
 
 
-def _apply_scope(st: _ParseState, val: str) -> int | None:
+def _apply_scope(st: _ParseState, val: str) -> _ParseError | None:
     if val.startswith("paths:"):
         if st.scope_kind is not None and st.scope_kind != "paths":
             return _flag_error(
@@ -141,7 +148,7 @@ def _apply_scope(st: _ParseState, val: str) -> int | None:
     return _flag_error("INVALID_SCOPE_COMBINATION", f"unknown scope: {val}", st)
 
 
-def _apply_max_epochs(st: _ParseState, raw: str) -> int | None:
+def _apply_max_epochs(st: _ParseState, raw: str) -> _ParseError | None:
     try:
         value = int(raw)
     except ValueError:
@@ -155,8 +162,10 @@ def _apply_max_epochs(st: _ParseState, raw: str) -> int | None:
     return None
 
 
-def _consume_valued_flag(st: _ParseState, tok: str, value: str | None) -> int | None:
-    """Apply one value-taking flag; an int result is a deterministic error code."""
+def _consume_valued_flag(
+    st: _ParseState, tok: str, value: str | None
+) -> _ParseError | None:
+    """Apply one value-taking flag; return a structured error on invalid input."""
     if tok == "--scope":
         if value is None:
             return _flag_error(
@@ -188,7 +197,7 @@ def _consume_valued_flag(st: _ParseState, tok: str, value: str | None) -> int | 
 _VALUED_FLAGS = frozenset({"--scope", "--target", "--output", "--max-epochs"})
 
 
-def _scan_flags(flags: list[str], st: _ParseState) -> int | None:
+def _scan_flags(flags: list[str], st: _ParseState) -> _ParseError | None:
     i = 0
     while i < len(flags):
         tok = flags[i]
@@ -208,47 +217,50 @@ def _scan_flags(flags: list[str], st: _ParseState) -> int | None:
     return None
 
 
+def _resolve_nl_action(
+    st: _ParseState, nl: str | None
+) -> tuple[str | None, _ParseError | None]:
+    if st.actions or not nl:
+        return None, None
+    unique = sorted(set(_map_nl(nl)))
+    if len(unique) == 1:
+        st.actions = unique
+        return unique[0], None
+    if len(unique) > 1:
+        return None, _ParseError(
+            "AMBIGUOUS_ACTION",
+            "multiple NL intent signals",
+            {
+                "resolution_trace": {
+                    "source": "nl",
+                    "flags_seen": st.flags_seen,
+                    "nl_matched": unique,
+                    "errors": ["AMBIGUOUS_ACTION"],
+                }
+            },
+        )
+    return None, None
+
+
 def _resolve_action(
     st: _ParseState, nl: str | None
-) -> tuple[str | None, str | None, int | None]:
-    """Return (action, nl_matched, error_code)."""
-    nl_matched: str | None = None
-    if not st.actions and nl:
-        unique = sorted(set(_map_nl(nl)))
-        if len(unique) == 1:
-            st.actions = unique
-            nl_matched = unique[0]
-        elif len(unique) > 1:
-            return (
-                None,
-                None,
-                _emit_error(
-                    "AMBIGUOUS_ACTION",
-                    "multiple NL intent signals",
-                    {
-                        "resolution_trace": {
-                            "source": "nl",
-                            "flags_seen": st.flags_seen,
-                            "nl_matched": unique,
-                            "errors": ["AMBIGUOUS_ACTION"],
-                        }
-                    },
-                ),
-            )
-    source = "flags" if st.flags_seen else "nl"
-    trace = {
-        "source": source,
+) -> tuple[str | None, str | None, _ParseError | None]:
+    """Return (action, nl_matched, error)."""
+    nl_matched, nl_err = _resolve_nl_action(st, nl)
+    if nl_err is not None:
+        return None, None, nl_err
+    trace: dict[str, Any] = {
+        "source": "flags" if st.flags_seen else "nl",
         "flags_seen": st.flags_seen,
         "nl_matched": nl_matched,
         "actions": st.actions,
     }
-    # --init exclusivity before generic multi-primary (input-resolution errors).
     if "init" in st.actions and any(a != "init" for a in st.actions):
         trace["errors"] = ["CONFLICTING_FLAGS"]
         return (
             None,
             None,
-            _emit_error(
+            _ParseError(
                 "CONFLICTING_FLAGS",
                 "--init mutually exclusive with other primary actions",
                 {"flags_seen": st.flags_seen, "resolution_trace": trace},
@@ -259,7 +271,7 @@ def _resolve_action(
         return (
             None,
             None,
-            _emit_error(
+            _ParseError(
                 "AMBIGUOUS_ACTION",
                 "zero or multiple primary actions",
                 {"resolution_trace": trace},
@@ -300,10 +312,12 @@ def _parse(flags: list[str], nl: str | None) -> dict[str, Any] | int:
     st = _ParseState()
     error = _scan_flags(flags, st)
     if error is not None:
-        return error
+        return _emit_error(error.code, error.message, error.details)
     action, nl_matched, error = _resolve_action(st, nl)
-    if error is not None or action is None:
-        return error if error is not None else 2
+    if error is not None:
+        return _emit_error(error.code, error.message, error.details)
+    if action is None:
+        return 2
     print(json.dumps(_build_payload(st, action, nl_matched), indent=2, sort_keys=True))
     return 0
 

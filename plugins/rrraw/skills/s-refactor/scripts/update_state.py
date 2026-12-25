@@ -16,9 +16,10 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 
-def remaining_fix(assess: dict) -> int:
+def remaining_fix(assess: dict[str, Any]) -> int:
     summary = assess.get("summary") or {}
     if isinstance(summary, dict) and "remaining_fix" in summary:
         return int(summary["remaining_fix"])
@@ -29,13 +30,13 @@ def remaining_fix(assess: dict) -> int:
 
 
 def apply_counters(
-    state: dict,
+    state: dict[str, Any],
     *,
     rem: int,
     scope_changed: bool,
     epoch: int | None,
     epoch_cap: int | None,
-) -> dict:
+) -> dict[str, Any]:
     out = dict(state)
     if epoch is not None:
         out["current_epoch"] = epoch
@@ -57,7 +58,7 @@ def apply_counters(
     return out
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refactor-dir", type=Path, required=True)
     parser.add_argument("--assess", type=Path, required=True)
@@ -70,22 +71,35 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--epoch", type=int, default=None)
     parser.add_argument("--epoch-cap", type=int, default=None)
     parser.add_argument("--write", action="store_true")
-    args = parser.parse_args(argv)
+    return parser
 
+
+def _load_or_init_state(
+    state_path: Path, *, epoch: int | None, epoch_cap: int | None
+) -> dict[str, Any]:
+    if state_path.is_file():
+        data = json.loads(state_path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+        raise ValueError(f"state.json must be a JSON object: {state_path}")
+    return {
+        "epoch_cap": epoch_cap or 5,
+        "current_epoch": epoch or 1,
+        "consecutive_zero_fix_assessments": 0,
+        "last_assess_remaining_fix": None,
+        "status": "in_progress",
+        "terminal_reason": None,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
     try:
         assess = json.loads(args.assess.read_text(encoding="utf-8"))
         state_path = args.refactor_dir / "state.json"
-        if state_path.is_file():
-            state = json.loads(state_path.read_text(encoding="utf-8"))
-        else:
-            state = {
-                "epoch_cap": args.epoch_cap or 5,
-                "current_epoch": args.epoch or 1,
-                "consecutive_zero_fix_assessments": 0,
-                "last_assess_remaining_fix": None,
-                "status": "in_progress",
-                "terminal_reason": None,
-            }
+        state = _load_or_init_state(
+            state_path, epoch=args.epoch, epoch_cap=args.epoch_cap
+        )
         updated = apply_counters(
             state,
             rem=remaining_fix(assess),

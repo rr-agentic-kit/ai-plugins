@@ -116,7 +116,7 @@ def _hooks_likely(repo: Path) -> bool:
     return False
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Finish-commit preflight")
     parser.add_argument(
         "--repo", type=Path, default=None, help="Git repo root (default: cwd)"
@@ -127,15 +127,17 @@ def main(argv: list[str] | None = None) -> int:
         default=50,
         help="Warn when hooks_likely and staged_count >= this (default: 50)",
     )
-    args = parser.parse_args(argv)
+    return parser
 
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
     repo = (args.repo or Path.cwd()).resolve()
     probe = _run_git(repo, "rev-parse", "--is-inside-work-tree")
     if probe.returncode != 0 or probe.stdout.strip() != "true":
         return _fail(
             "not_repo", f"not a git work tree: {repo}", "Pass --repo <clone-root>."
         )
-
     try:
         branch = _current_branch(repo)
         count = _staged_count(repo)
@@ -143,17 +145,15 @@ def main(argv: list[str] | None = None) -> int:
         return _fail("git_failed", str(exc))
 
     tip_class = tip_class_for_branch(branch)
-    divert_required = tip_class in ("trunk", "release")
     hooks = _hooks_likely(repo)
-    warn = hooks and count >= args.warn_threshold
     _emit(
         status="ok",
         branch=branch,
         tip_class=tip_class,
-        divert_required=divert_required,
+        divert_required=tip_class in ("trunk", "release"),
         staged_count=count,
         hooks_likely=hooks,
-        warn=warn,
+        warn=hooks and count >= args.warn_threshold,
         warn_threshold=args.warn_threshold,
     )
     return 0

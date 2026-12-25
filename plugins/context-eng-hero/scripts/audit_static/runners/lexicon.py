@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from audit_static.models import AuditContext, CheckResult
 from audit_static.report import check
@@ -50,7 +51,7 @@ def _shape_ok(text: str, required_cols: tuple[str, ...]) -> tuple[bool, str]:
     return False, f"missing: {'; '.join(missing)}"
 
 
-def _presence(plugin_root, filename: str, check_id: str) -> CheckResult:
+def _presence(plugin_root: Path, filename: str, check_id: str) -> CheckResult:
     path = plugin_root / filename
     exists = path.is_file()
     return check(

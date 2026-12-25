@@ -12,6 +12,7 @@ from .constants import (
     AGENT_PLAN_NAME,
     AGENT_PLAN_TEMPLATE_PATH,
     AREA_DIRS,
+    DEFAULT_TRACK,
     INJECTION_FENCE_RE,
     ROOT_SOT_FILENAMES,
     SETUP_SECTIONS,
@@ -21,7 +22,6 @@ from .constants import (
 from .layout_migrate import migrate_layout
 from .layout_model import WHY_TRACK, LayoutPlan, MigrationResult
 from .layout_plan import plan_migration
-from .layout_scan import DEFAULT_TRACK
 from .models import Issue, has_errors
 from .parse import parse_planning_dir
 from .rewrite import rewrite_planning_dir
@@ -115,6 +115,14 @@ def sync_root_sot(repo_root: Path, load_line: str | None = None) -> list[Path]:
     return updated
 
 
+def _bump_summary_config_version(status_path: Path, version: int) -> list[Issue]:
+    data, load_issues = load_status(status_path)
+    if data is not None and data.get("claude_config_version") != version:
+        data["claude_config_version"] = version
+        write_status_yaml(status_path, data)
+    return load_issues
+
+
 def sync_agent_injection(
     docs: Path,
     repo_root: Path,
@@ -122,19 +130,16 @@ def sync_agent_injection(
     force: bool = False,
 ) -> list[Issue]:
     """Emit docs/rr/agent.plan.md and bump the summary claude_config_version."""
-    issues: list[Issue] = []
     parking = rr_root(docs) if docs.name != "rr" else docs
     docs_root_path = parking.parent if parking.name == "rr" else docs
     status_path = find_rrr_status_path(docs_root_path)
-    plan_path = parking / AGENT_PLAN_NAME
-    legacy_plan = docs_root_path / AGENT_PLAN_NAME
     if (
         not force
         and status_path is None
-        and not plan_path.is_file()
-        and not legacy_plan.is_file()
+        and not (parking / AGENT_PLAN_NAME).is_file()
+        and not (docs_root_path / AGENT_PLAN_NAME).is_file()
     ):
-        return issues
+        return []
     try:
         version, load_line, body = parse_agent_config()
     except (OSError, ValueError, yaml.YAMLError) as exc:
@@ -147,15 +152,8 @@ def sync_agent_injection(
         return [Issue.error("PATH_OUTSIDE_ROOT", str(exc))]
     sync_root_sot(repo_root, load_line)
     if status_path is None:
-        return issues
-    data, load_issues = load_status(status_path)
-    issues.extend(load_issues)
-    if data is None:
-        return issues
-    if data.get("claude_config_version") != version:
-        data["claude_config_version"] = version
-        write_status_yaml(status_path, data)
-    return issues
+        return []
+    return _bump_summary_config_version(status_path, version)
 
 
 def setup_mkdir(path: Path, repo_root: Path) -> tuple[str, str]:
@@ -245,7 +243,7 @@ def setup_rrr_status(
     docs: Path,
     injection_version: int,
     *,
-    track: str = "0.1",
+    track: str = DEFAULT_TRACK,
     migration: MigrationResult | None = None,
     repo_root: Path | None = None,
 ) -> tuple[str, str]:
@@ -270,6 +268,26 @@ def setup_rrr_status(
     return _fill_summary(path, injection_version, track)
 
 
+def _mint_phase_status(
+    path: Path,
+    injection_version: int,
+    level_stems: tuple[str, ...],
+    owner: str | None,
+    migration: MigrationResult | None,
+) -> tuple[str, str]:
+    if migration is not None and migration.blocks(path):
+        return "failed", _MSG_NOT_MINTED
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_status_yaml(
+            path,
+            default_unfrozen_status(injection_version, stems=level_stems, owner=owner),
+        )
+    except OSError as exc:
+        return "failed", str(exc)
+    return "created", "minted unfrozen 0.1.0?"
+
+
 def setup_status(
     phase_dir: Path,
     injection_version: int,
@@ -285,19 +303,9 @@ def setup_status(
     level_stems = stems if stems is not None else stems_for_dir(phase_dir)
     owner = area_owner(phase_dir)
     if not path.is_file():
-        if migration is not None and migration.blocks(path):
-            return "failed", _MSG_NOT_MINTED
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            write_status_yaml(
-                path,
-                default_unfrozen_status(
-                    injection_version, stems=level_stems, owner=owner
-                ),
-            )
-        except OSError as exc:
-            return "failed", str(exc)
-        return "created", "minted unfrozen 0.1.0?"
+        return _mint_phase_status(
+            path, injection_version, level_stems, owner, migration
+        )
     data, issues = load_status(path)
     if data is None:
         return "failed", _load_problem(path, issues)

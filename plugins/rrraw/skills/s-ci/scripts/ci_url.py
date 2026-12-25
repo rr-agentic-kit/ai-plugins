@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from urllib.parse import urlparse
 
 from errors import CiUrlError
 
@@ -46,23 +45,7 @@ def _split_gitlab_path(path: str) -> tuple[str, str]:
     return "/".join(parts[:-1]), parts[-1]
 
 
-def parse_ci_url(url: str) -> CiUrl | None:
-    """Return parsed CI URL fields, or None when the URL is not a supported CI link."""
-    normalized = url.strip()
-    if not normalized:
-        return None
-
-    gh = _GH_RUN.match(normalized)
-    if gh:
-        return CiUrl(
-            forge="github",
-            host=gh.group("host").lower(),
-            owner=gh.group("owner"),
-            repo=gh.group("repo"),
-            run_id=gh.group("run_id"),
-            job_id=gh.group("job_id"),
-        )
-
+def _match_gitlab_url(normalized: str) -> CiUrl | None:
     gl_job = _GITLAB_JOB.match(normalized)
     if gl_job:
         owner, repo = _split_gitlab_path(gl_job.group("path"))
@@ -74,7 +57,6 @@ def parse_ci_url(url: str) -> CiUrl | None:
             run_id=None,
             job_id=gl_job.group("job_id"),
         )
-
     gl_pipe = _GITLAB_PIPELINE.match(normalized)
     if gl_pipe:
         owner, repo = _split_gitlab_path(gl_pipe.group("path"))
@@ -86,12 +68,25 @@ def parse_ci_url(url: str) -> CiUrl | None:
             run_id=gl_pipe.group("run_id"),
             job_id=None,
         )
-
-    parsed = urlparse(normalized)
-    host = (parsed.hostname or "").lower()
-    if host and ("github" in host or "gitlab" in host):
-        return None
     return None
+
+
+def parse_ci_url(url: str) -> CiUrl | None:
+    """Return parsed CI URL fields, or None when the URL is not a supported CI link."""
+    normalized = url.strip()
+    if not normalized:
+        return None
+    gh = _GH_RUN.match(normalized)
+    if gh:
+        return CiUrl(
+            forge="github",
+            host=gh.group("host").lower(),
+            owner=gh.group("owner"),
+            repo=gh.group("repo"),
+            run_id=gh.group("run_id"),
+            job_id=gh.group("job_id"),
+        )
+    return _match_gitlab_url(normalized)
 
 
 def parse_ci_url_or_raise(url: str) -> CiUrl:

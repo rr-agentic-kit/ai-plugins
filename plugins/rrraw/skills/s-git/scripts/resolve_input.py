@@ -19,6 +19,17 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
+from typing import TypedDict
+
+
+class ParsedTokens(TypedDict):
+    effective: dict[str, bool]
+    task: str | None
+    target: str | None
+    stop: str | None
+    unknown: list[str]
+    families: list[str]
+
 
 # Declared defaults — keep aligned with refs/params.md Declared defaults.
 DEFAULTS: dict[str, bool] = {
@@ -166,15 +177,15 @@ def _derive_stop(
     return None, False
 
 
-def parse_tokens(flags: list[str]) -> dict[str, object]:
-    """Parse skill argv into effective poles, task, target, and stop."""
+def _scan_flag_tokens(
+    flags: list[str],
+) -> tuple[dict[str, bool], str | None, str | None, set[str], list[str]]:
     effective = dict(DEFAULTS)
     task: str | None = None
     target: str | None = None
     hit_families: set[str] = set()
-    i = 0
     unknown: list[str] = []
-
+    i = 0
     while i < len(flags):
         tok = flags[i]
         if tok in _TASK_FLAGS:
@@ -191,20 +202,22 @@ def parse_tokens(flags: list[str]) -> dict[str, object]:
         elif tok.startswith("-"):
             i = _collect_unknown_flag(flags, i, unknown)
         elif task == "merge" and target is None:
-            # Bare token: branch name when merge intent already set.
             target = tok
         else:
             unknown.append(tok)
         i += 1
+    return effective, task, target, hit_families, unknown
 
+
+def parse_tokens(flags: list[str]) -> ParsedTokens:
+    """Parse skill argv into effective poles, task, target, and stop."""
+    effective, task, target, hit_families, unknown = _scan_flag_tokens(flags)
     unknown = _apply_nl_commit_push(effective, unknown)
-
     stop, clear_task = _derive_stop(hit_families, effective)
     if clear_task:
         task = None
     if task is None and stop is None:
         task = "other"
-
     return {
         "effective": effective,
         "task": task,
@@ -235,6 +248,30 @@ def _resolve_repo_root(repo: Path | None) -> tuple[str | None, str | None]:
     return None, None
 
 
+def _build_envelope_payload(
+    parsed: ParsedTokens, repo_root: str | None, stop: object
+) -> dict[str, object]:
+    effective = parsed["effective"]
+    payload: dict[str, object] = {
+        "status": "ok",
+        "task": parsed["task"],
+        "stop": stop or "",
+        "target": parsed["target"] or "",
+        "repo_root": repo_root or "",
+        "effective_auto": effective["auto"],
+        "effective_commit": effective["commit"],
+        "effective_push": effective["push"],
+        "effective_new_branch": effective["new_branch"],
+        "effective_fix": effective["fix"],
+        "effective_skip_hooks": effective["skip_hooks"],
+        "effective_dry_run": effective["dry_run"],
+    }
+    unknown = parsed["unknown"]
+    if unknown:
+        payload["unknown"] = " ".join(unknown)
+    return payload
+
+
 def resolve_envelope(
     flags: list[str],
     repo: Path | None,
@@ -260,29 +297,10 @@ def resolve_envelope(
         and not _conflict_paths(Path(repo_root))
     ):
         stop = "no_conflicts"
-
-    effective: dict[str, bool] = parsed["effective"]  # type: ignore[assignment]
-    payload: dict[str, object] = {
-        "status": "ok",
-        "task": parsed["task"],
-        "stop": stop or "",
-        "target": parsed["target"] or "",
-        "repo_root": repo_root or "",
-        "effective_auto": effective["auto"],
-        "effective_commit": effective["commit"],
-        "effective_push": effective["push"],
-        "effective_new_branch": effective["new_branch"],
-        "effective_fix": effective["fix"],
-        "effective_skip_hooks": effective["skip_hooks"],
-        "effective_dry_run": effective["dry_run"],
-    }
-    unknown: list[str] = parsed["unknown"]  # type: ignore[assignment]
-    if unknown:
-        payload["unknown"] = " ".join(unknown)
-    return payload, None, ""
+    return _build_envelope_payload(parsed, repo_root, stop), None, ""
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Resolve s-git effective.* / task input envelope"
     )
@@ -308,21 +326,19 @@ def main(argv: list[str] | None = None) -> int:
         nargs="*",
         help="Flag tokens (prefer: resolve_input.py -- --merge …)",
     )
-    args = parser.parse_args(argv)
+    return parser
 
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
     flags = _tokenize(args.tokens_pos, args.tokens)
-    # Drop a leading bare "--" if the shell/agent passed it through.
     if flags and flags[0] == "--":
         flags = flags[1:]
-
     payload, err, message = resolve_envelope(
-        flags,
-        args.repo,
-        check_conflicts=not args.skip_conflict_check,
+        flags, args.repo, check_conflicts=not args.skip_conflict_check
     )
     if err:
         return _fail(err, message, "Pass valid flags; use --repo for a git work tree.")
-
     assert payload is not None
     _emit(**payload)
     return 0

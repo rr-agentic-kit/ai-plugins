@@ -32,6 +32,8 @@ REQUIRED_TOP = (
 )
 VERDICTS = {"PASS", "FAIL", "DRAFT-ONLY"}
 STATIC_VERDICTS = {"PASS", "FAIL", "SKIPPED"}
+MIN_JUDGMENT_ROWS = 7
+VALID_SCORES = (0, 1, 2)
 
 
 def _err(path: str, message: str) -> None:
@@ -49,47 +51,51 @@ def _load(path: Path | None) -> dict[str, Any]:
     return data
 
 
-def _validate_static(static: Any) -> list[tuple[str, str]]:
-    errors: list[tuple[str, str]] = []
+def _is_nonempty_str(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _validate_static(static: object) -> list[tuple[str, str]]:
     if not isinstance(static, dict):
-        errors.append(("$.static", "must be an object"))
-    else:
-        if "verdict" not in static or static["verdict"] not in STATIC_VERDICTS:
-            errors.append(
-                ("$.static.verdict", f"must be one of {sorted(STATIC_VERDICTS)}")
-            )
-        if not isinstance(static.get("summary"), str) or not static["summary"].strip():
-            errors.append(("$.static.summary", "must be a non-empty string"))
-        failing = static.get("failing_ids", [])
-        if failing is not None and (
-            not isinstance(failing, list)
-            or not all(isinstance(x, str) for x in failing)
-        ):
-            errors.append(("$.static.failing_ids", "must be an array of strings"))
+        return [("$.static", "must be an object")]
+    errors: list[tuple[str, str]] = []
+    if "verdict" not in static or static["verdict"] not in STATIC_VERDICTS:
+        errors.append(("$.static.verdict", f"must be one of {sorted(STATIC_VERDICTS)}"))
+    if not _is_nonempty_str(static.get("summary")):
+        errors.append(("$.static.summary", "must be a non-empty string"))
+    failing = static.get("failing_ids", [])
+    if failing is not None and (
+        not isinstance(failing, list) or not all(isinstance(x, str) for x in failing)
+    ):
+        errors.append(("$.static.failing_ids", "must be an array of strings"))
     return errors
 
 
-def _validate_judgment(judgment: Any) -> list[tuple[str, str]]:
+def _validate_judgment(judgment: object) -> list[tuple[str, str]]:
+    if not isinstance(judgment, list) or len(judgment) < MIN_JUDGMENT_ROWS:
+        return [
+            (
+                "$.judgment",
+                f"must be an array with at least {MIN_JUDGMENT_ROWS} rows",
+            )
+        ]
     errors: list[tuple[str, str]] = []
-    if not isinstance(judgment, list) or len(judgment) < 7:
-        errors.append(("$.judgment", "must be an array with at least 7 rows"))
-    else:
-        for i, row in enumerate(judgment):
-            base = f"$.judgment[{i}]"
-            if not isinstance(row, dict):
-                errors.append((base, "must be an object"))
-                continue
-            if not isinstance(row.get("id"), str) or not row["id"]:
-                errors.append((f"{base}.id", "must be a non-empty string"))
-            score = row.get("score")
-            if (
-                not isinstance(score, int)
-                or isinstance(score, bool)
-                or score not in (0, 1, 2)
-            ):
-                errors.append((f"{base}.score", "must be integer 0, 1, or 2"))
-            if not isinstance(row.get("evidence"), str) or not row["evidence"].strip():
-                errors.append((f"{base}.evidence", "must be a non-empty string"))
+    for i, row in enumerate(judgment):
+        base = f"$.judgment[{i}]"
+        if not isinstance(row, dict):
+            errors.append((base, "must be an object"))
+            continue
+        if not isinstance(row.get("id"), str) or not row["id"]:
+            errors.append((f"{base}.id", "must be a non-empty string"))
+        score = row.get("score")
+        if (
+            not isinstance(score, int)
+            or isinstance(score, bool)
+            or score not in VALID_SCORES
+        ):
+            errors.append((f"{base}.score", "must be integer 0, 1, or 2"))
+        if not _is_nonempty_str(row.get("evidence")):
+            errors.append((f"{base}.evidence", "must be a non-empty string"))
     return errors
 
 
@@ -108,16 +114,13 @@ def _validate(data: dict[str, Any]) -> list[tuple[str, str]]:
     errors.extend(_validate_static(data.get("static")))
     errors.extend(_validate_judgment(data.get("judgment")))
 
-    if (
-        not isinstance(data.get("weakest_sentence"), str)
-        or not data["weakest_sentence"].strip()
-    ):
+    if not _is_nonempty_str(data.get("weakest_sentence")):
         errors.append(("$.weakest_sentence", "must be a non-empty string"))
 
     probes = data.get("interview_probes")
     if not isinstance(probes, list) or len(probes) < 1:
         errors.append(("$.interview_probes", "must be a non-empty array of strings"))
-    elif not all(isinstance(p, str) and p.strip() for p in probes):
+    elif not all(_is_nonempty_str(p) for p in probes):
         errors.append(("$.interview_probes", "each item must be a non-empty string"))
 
     return errors
@@ -146,7 +149,7 @@ def _render(data: dict[str, Any]) -> str:
     )
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--in",
@@ -162,8 +165,11 @@ def main(argv: list[str] | None = None) -> int:
         required=True,
         help="Markdown output path",
     )
-    args = parser.parse_args(argv)
+    return parser
 
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
     try:
         data = _load(args.infile)
     except (OSError, json.JSONDecodeError, ValueError) as exc:

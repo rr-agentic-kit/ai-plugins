@@ -22,7 +22,6 @@ MarketplaceKind = Literal["missing", "local", "remote"]
 
 class ClaudeCommandError(Exception):
     def __init__(self, args: list[str], returncode: int, stderr: str) -> None:
-        self.args = args
         self.returncode = returncode
         self.stderr = stderr
         super().__init__(

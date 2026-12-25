@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 try:
     import yaml as _yaml_impl
 except ImportError:
@@ -13,13 +15,13 @@ _PYYAML_HINT = (
 )
 
 
-def _active_yaml():
+def _active_yaml() -> Any:
     import audit_static
 
     return audit_static.yaml
 
 
-def parse_frontmatter(text: str) -> tuple[dict | None, str, str | None]:
+def parse_frontmatter(text: str) -> tuple[dict[str, Any] | None, str, str | None]:
     yaml_lib = _active_yaml()
     if not text.startswith("---"):
         return None, text, "missing opening --- delimiter"

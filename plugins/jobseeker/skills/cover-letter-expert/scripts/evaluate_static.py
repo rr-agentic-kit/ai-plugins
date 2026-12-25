@@ -17,6 +17,11 @@ FULL_WORD_MIN = 150
 FULL_WORD_MAX = 300
 SHORT_WORD_MIN = 40
 SHORT_WORD_MAX = 100
+FULL_PARAGRAPH_MIN = 3
+FULL_PARAGRAPH_MAX = 6
+SHORT_PARAGRAPH_MIN = 1
+SHORT_PARAGRAPH_MAX = 3
+BANNED_PREVIEW_CAP = 5
 
 
 @dataclass
@@ -79,9 +84,9 @@ def check_banned(text: str, phrases: list[str]) -> CheckResult:
         if phrase.lower() in lowered:
             hits.append(phrase)
     if hits:
-        preview = "; ".join(hits[:5])
-        if len(hits) > 5:
-            preview += f"; +{len(hits) - 5} more"
+        preview = "; ".join(hits[:BANNED_PREVIEW_CAP])
+        if len(hits) > BANNED_PREVIEW_CAP:
+            preview += f"; +{len(hits) - BANNED_PREVIEW_CAP} more"
         return CheckResult(
             id="static.banned_phrase",
             severity="major",
@@ -127,11 +132,11 @@ def check_paragraph_count(text: str, channel: str) -> CheckResult:
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text.strip()) if p.strip()]
     count = len(paragraphs)
     if channel == "short":
-        ok = 1 <= count <= 3
-        expected = "1-3"
+        lo, hi = SHORT_PARAGRAPH_MIN, SHORT_PARAGRAPH_MAX
     else:
-        ok = 3 <= count <= 6
-        expected = "3-6"
+        lo, hi = FULL_PARAGRAPH_MIN, FULL_PARAGRAPH_MAX
+    ok = lo <= count <= hi
+    expected = f"{lo}-{hi}"
     return CheckResult(
         id="static.paragraph_count",
         severity="minor",
@@ -185,7 +190,7 @@ def verdict_from(checks: list[CheckResult]) -> str:
     return "FAIL" if any(check.status == "FAIL" for check in checks) else "PASS"
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Cover letter static evaluation")
     parser.add_argument(
         "--letter",
@@ -214,21 +219,35 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Print only the lean report static object (verdict, failing_ids, summary)",
     )
-    args = parser.parse_args(argv)
+    return parser
 
+
+def _build_payload(
+    checks: list[CheckResult], verdict: str, *, lean: bool
+) -> dict[str, object]:
+    if not lean:
+        return {"checks": [asdict(c) for c in checks], "verdict": verdict}
+    failing = [c.id for c in checks if c.status == "FAIL"]
+    summary = (
+        f"{len(checks)} static checks passed"
+        if not failing
+        else f"{len(failing)} of {len(checks)} static checks failed: "
+        + ", ".join(failing)
+    )
+    return {"verdict": verdict, "failing_ids": failing, "summary": summary}
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
     try:
         letter_text = read_letter_arg(args.letter)
     except FileNotFoundError as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stdout)
         return 2
 
-    if args.jd:
-        jd_path = Path(args.jd)
-        if not jd_path.is_file():
-            print(
-                json.dumps({"error": f"jd file not found: {args.jd}"}), file=sys.stdout
-            )
-            return 2
+    if args.jd and not Path(args.jd).is_file():
+        print(json.dumps({"error": f"jd file not found: {args.jd}"}), file=sys.stdout)
+        return 2
 
     checks = run_checks(
         letter_text,
@@ -238,22 +257,7 @@ def main(argv: list[str] | None = None) -> int:
         role=args.role,
     )
     verdict = verdict_from(checks)
-    payload: dict = {
-        "checks": [asdict(c) for c in checks],
-        "verdict": verdict,
-    }
-    if args.lean:
-        failing = [c.id for c in checks if c.status == "FAIL"]
-        payload = {
-            "verdict": verdict,
-            "failing_ids": failing,
-            "summary": (
-                f"{len(checks)} static checks passed"
-                if not failing
-                else f"{len(failing)} of {len(checks)} static checks failed: "
-                + ", ".join(failing)
-            ),
-        }
+    payload = _build_payload(checks, verdict, lean=args.lean)
     json.dump(payload, sys.stdout, indent=2)
     sys.stdout.write("\n")
     return 0 if verdict == "PASS" else 1

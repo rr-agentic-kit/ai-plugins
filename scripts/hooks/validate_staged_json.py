@@ -16,7 +16,7 @@ def main(argv: list[str]) -> int:
         try:
             path = Path(relative_to_cwd(path_str))
             json.loads(path.read_text(encoding="utf-8"))
-        except Exception as exc:
+        except (OSError, ValueError) as exc:
             print(f"{path_str}: {exc}")
             errors += 1
     return 1 if errors else 0

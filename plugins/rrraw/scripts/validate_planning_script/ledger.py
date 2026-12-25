@@ -58,8 +58,6 @@ def load_ledger(path: Path) -> tuple[dict[str, Any] | None, list[Issue]]:
     if not isinstance(data, dict):
         return None, [Issue.error("LEDGER_MALFORMED", f"{path.name} must be a mapping")]
     issues = check_ledger_shape(data)
-    if any(issue.severity == "error" for issue in issues):
-        return data, issues
     return data, issues
 
 
@@ -264,9 +262,7 @@ def _check_flip_entry(
     ]
 
 
-def _check_rationale_record(
-    rid: str, record: dict[str, Any], evidence_ids: set[str]
-) -> list[Issue]:
+def _check_rationale_scalars(rid: str, record: dict[str, Any]) -> list[Issue]:
     issues: list[Issue] = []
     decision = record.get("decision")
     if decision not in RATIONALE_DECISIONS:
@@ -296,6 +292,13 @@ def _check_rationale_record(
                 rid,
             )
         )
+    return issues
+
+
+def _check_rationale_record(
+    rid: str, record: dict[str, Any], evidence_ids: set[str]
+) -> list[Issue]:
+    issues = _check_rationale_scalars(rid, record)
     flips = record.get("flips_when")
     if not isinstance(flips, list) or not flips:
         issues.append(

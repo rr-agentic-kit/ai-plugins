@@ -71,23 +71,42 @@ def _has_collision(items: list[tuple[Path, set[str]]]) -> bool:
     return any(a & b for (_, a), (_, b) in combinations(items, 2))
 
 
-def cmd_packing_probes(args: argparse.Namespace) -> int:
-    plans_dir = Path(args.plans_dir)
-    paths = _plan_paths(plans_dir, args.chunk)
-    if not paths:
-        print("ok: no plans", file=sys.stderr)
-        return 0
-
+def _load_pack_probe_entries(
+    paths: list[Path],
+) -> list[tuple[Path, dict[str, Any], set[str], int]] | None:
     packs: list[tuple[Path, dict[str, Any], set[str], int]] = []
     for p in paths:
         fm = _load_frontmatter(p)
         if "estimated_context_units" not in fm:
-            print("skip: missing estimated_context_units", file=sys.stderr)
-            return 0
+            return None
         steps = len(STEP_LINE_RE.findall(p.read_text(encoding="utf-8")))
         packs.append((p, fm, _file_set(p, fm), steps))
+    return packs
 
-    # micro_packs
+
+def _find_parallel_collision(
+    packs: list[tuple[Path, dict[str, Any], set[str], int]],
+) -> str | None:
+    by_group: dict[str, list[tuple[Path, set[str]]]] = defaultdict(list)
+    for p, fm, files, _ in packs:
+        g = fm.get("parallel_group") or ""
+        if g:
+            by_group[g].append((p, files))
+    for group, items in by_group.items():
+        if _has_collision(items):
+            return group
+    return None
+
+
+def cmd_packing_probes(args: argparse.Namespace) -> int:
+    paths = _plan_paths(Path(args.plans_dir), args.chunk)
+    if not paths:
+        print("ok: no plans", file=sys.stderr)
+        return 0
+    packs = _load_pack_probe_entries(paths)
+    if packs is None:
+        print("skip: missing estimated_context_units", file=sys.stderr)
+        return 0
     if len(packs) >= 2:
         one_step = sum(1 for _, _, _, s in packs if s == 1)
         if one_step >= max(1, len(packs) // 2):
@@ -97,25 +116,15 @@ def cmd_packing_probes(args: argparse.Namespace) -> int:
                 "steps into remaining headroom"
             )
             return 1
-
-    # parallel_collision
-    by_group: dict[str, list[tuple[Path, set[str]]]] = defaultdict(list)
-    for p, fm, files, _ in packs:
-        g = fm.get("parallel_group") or ""
-        if g:
-            by_group[g].append((p, files))
-    for group, items in by_group.items():
-        if _has_collision(items):
-            print(f"probe: parallel_collision group={group}")
-            return 2
-
+    collision_group = _find_parallel_collision(packs)
+    if collision_group is not None:
+        print(f"probe: parallel_collision group={collision_group}")
+        return 2
     print("ok: all probes pass")
     return 0
 
 
-def cmd_dispatch_queue(args: argparse.Namespace) -> int:
-    plans_dir = Path(args.plans_dir)
-    paths = _plan_paths(plans_dir, None)
+def _load_dispatch_nodes(paths: list[Path]) -> list[dict[str, Any]]:
     nodes: list[dict[str, Any]] = []
     for p in paths:
         fm = _load_frontmatter(p)
@@ -129,8 +138,25 @@ def cmd_dispatch_queue(args: argparse.Namespace) -> int:
                 "files": sorted(_file_set(p, fm)),
             }
         )
-
     nodes.sort(key=lambda n: (n["pack_sequence"], n["plan_path"]))
+    return nodes
+
+
+def _select_layer_batch(ready: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    batch: list[dict[str, Any]] = []
+    used_files: set[str] = set()
+    for node in sorted(ready, key=lambda x: x["pack_sequence"]):
+        node_files = set(node["files"])
+        if node_files & used_files:
+            continue
+        batch.append(node)
+        used_files |= node_files
+    return batch
+
+
+def _schedule_dispatch_layers(
+    nodes: list[dict[str, Any]], *, max_parallel: int | None
+) -> tuple[list[list[dict[str, Any]]], str | None]:
     layers: list[list[dict[str, Any]]] = []
     done: set[str] = set()
     remaining = nodes[:]
@@ -141,28 +167,25 @@ def cmd_dispatch_queue(args: argparse.Namespace) -> int:
             if not n["sequential_after"] or n["sequential_after"] in done
         ]
         if not ready:
-            print("error: unknown sequential_after", file=sys.stderr)
-            return 1
-        batch: list[dict[str, Any]] = []
-        used_files: set[str] = set()
-        for n in sorted(ready, key=lambda x: x["pack_sequence"]):
-            if set(n["files"]) & used_files:
-                continue
-            batch.append(n)
-            used_files |= set(n["files"])
+            return [], "error: unknown sequential_after"
+        batch = _select_layer_batch(ready)
         if not batch:
-            print(
-                "packing_gate: intersecting file sets in ready layer", file=sys.stderr
-            )
-            return 1
-        max_p = args.max_parallel
-        if max_p and max_p > 0:
-            batch = batch[:max_p]
+            return [], "packing_gate: intersecting file sets in ready layer"
+        if max_parallel and max_parallel > 0:
+            batch = batch[:max_parallel]
         layers.append(batch)
         for n in batch:
             done.add(n["plan_path"])
             remaining.remove(n)
+    return layers, None
 
+
+def cmd_dispatch_queue(args: argparse.Namespace) -> int:
+    nodes = _load_dispatch_nodes(_plan_paths(Path(args.plans_dir), None))
+    layers, error = _schedule_dispatch_layers(nodes, max_parallel=args.max_parallel)
+    if error is not None:
+        print(error, file=sys.stderr)
+        return 1
     print(json.dumps({"layers": layers}, indent=2))
     return 0
 

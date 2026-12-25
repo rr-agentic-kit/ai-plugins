@@ -23,6 +23,7 @@ from .walk import OnError, collect_plan_and_linked
 
 _EXIT_HARD = 1
 _EXIT_NOT_MEASURED = 2
+_EXIT_MISSING_RUNTIME = 127
 
 
 def require_python() -> None:
@@ -32,7 +33,7 @@ def require_python() -> None:
             "(uv sync --all-groups from monorepo root)",
             file=sys.stderr,
         )
-        raise SystemExit(127)
+        raise SystemExit(_EXIT_MISSING_RUNTIME)
 
 
 def _report_file(path: Path) -> dict[str, Any] | None:

@@ -134,6 +134,22 @@ def parse_checkstyle(xml_path: Path, repo_root: Path | None) -> list[dict[str, o
     return out
 
 
+def _biome_location(diag: dict[str, object]) -> tuple[str, int]:
+    loc = diag.get("location") or diag.get("span") or {}
+    if not isinstance(loc, dict):
+        return str(diag.get("file") or ""), 0
+    path = str(loc.get("path") or loc.get("filename") or diag.get("file") or "")
+    start = loc.get("span") or loc.get("start") or {}
+    if isinstance(start, dict):
+        nested = start.get("start") if isinstance(start.get("start"), dict) else start
+        line = int(
+            nested.get("line") or nested.get("lineIndex") or loc.get("line") or 0
+        )
+        return path, line
+    line = int(loc.get("line") or 0) if loc.get("line") is not None else 0
+    return path, line
+
+
 def parse_biome(json_path: Path, repo_root: Path | None) -> list[dict[str, object]]:
     raw = json.loads(json_path.read_text(encoding="utf-8"))
     diagnostics = raw.get("diagnostics") if isinstance(raw, dict) else raw
@@ -145,28 +161,8 @@ def parse_biome(json_path: Path, repo_root: Path | None) -> list[dict[str, objec
             continue
         rule = str(diag.get("category") or diag.get("rule") or diag.get("ruleId") or "")
         phase, ftype = BIOME_MAP.get(rule, (7, "naming"))
-        loc = diag.get("location") or diag.get("span") or {}
-        path = ""
-        line = 0
-        if isinstance(loc, dict):
-            path = str(loc.get("path") or loc.get("filename") or "")
-            start = loc.get("span") or loc.get("start") or {}
-            if isinstance(start, dict):
-                # Biome may nest start under span, or put line on location directly
-                nested = (
-                    start.get("start")
-                    if isinstance(start.get("start"), dict)
-                    else start
-                )
-                line = int(
-                    nested.get("line")
-                    or nested.get("lineIndex")
-                    or loc.get("line")
-                    or 0
-                )
-            elif loc.get("line") is not None:
-                line = int(loc.get("line") or 0)
-        path = _rel(path or str(diag.get("file") or ""), repo_root)
+        raw_path, line = _biome_location(diag)
+        path = _rel(raw_path, repo_root)
         msg = str(diag.get("message") or diag.get("description") or rule)
         out.append(
             _finding(phase=phase, ftype=ftype, file=path, line=line, description=msg)
@@ -227,47 +223,46 @@ def _dead_code_disposition(name: str) -> str:
     return "fix" if private else "escalate_human"
 
 
+def _crg_row_to_finding(
+    row: dict[str, object], repo_root: Path | None
+) -> dict[str, object] | None:
+    file = _rel(str(row.get("file") or "."), repo_root)
+    line = _as_int(row.get("line_start"))
+    name = str(row.get("name") or "?")
+    kind = row.get("kind")
+    size = row.get("line_count")
+    if size is None:
+        return _finding(
+            phase=7,
+            ftype="dead_code",
+            file=file,
+            line=line,
+            description=f"graph: {kind} `{name}` has no callers or test references",
+            disposition=_dead_code_disposition(name),
+        )
+    if kind == "Function":
+        return _finding(
+            phase=2,
+            ftype="god_method",
+            file=file,
+            line=line,
+            description=f"graph: function `{name}` spans {size} lines",
+        )
+    if kind == "Class" and _as_int(size) >= GOD_CLASS_MIN_LINES:
+        return _finding(
+            phase=3,
+            ftype="god_class",
+            file=file,
+            line=line,
+            description=f"graph: class `{name}` spans {size} lines",
+        )
+    return None
+
+
 def parse_crg(json_path: Path, repo_root: Path | None) -> list[dict[str, object]]:
     rows = _crg_findings(json.loads(json_path.read_text(encoding="utf-8")))
-    out: list[dict[str, object]] = []
-    for row in rows:
-        file = _rel(str(row.get("file") or "."), repo_root)
-        line = _as_int(row.get("line_start"))
-        name = str(row.get("name") or "?")
-        kind = row.get("kind")
-        size = row.get("line_count")
-        if size is None:
-            out.append(
-                _finding(
-                    phase=7,
-                    ftype="dead_code",
-                    file=file,
-                    line=line,
-                    description=f"graph: {kind} `{name}` has no callers or test references",
-                    disposition=_dead_code_disposition(name),
-                )
-            )
-        elif kind == "Function":
-            out.append(
-                _finding(
-                    phase=2,
-                    ftype="god_method",
-                    file=file,
-                    line=line,
-                    description=f"graph: function `{name}` spans {size} lines",
-                )
-            )
-        elif kind == "Class" and _as_int(size) >= GOD_CLASS_MIN_LINES:
-            out.append(
-                _finding(
-                    phase=3,
-                    ftype="god_class",
-                    file=file,
-                    line=line,
-                    description=f"graph: class `{name}` spans {size} lines",
-                )
-            )
-    return out
+    findings = [_crg_row_to_finding(row, repo_root) for row in rows]
+    return [f for f in findings if f is not None]
 
 
 def main(argv: list[str] | None = None) -> int:

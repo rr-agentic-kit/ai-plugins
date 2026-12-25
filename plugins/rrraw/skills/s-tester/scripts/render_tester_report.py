@@ -57,6 +57,25 @@ def _validate(data: dict[str, Any]) -> None:
     raise SystemExit(2) from None
 
 
+def _render_residuals_section(residuals: list[dict[str, Any]]) -> list[str]:
+    if not residuals:
+        return []
+    lines = [
+        "",
+        "## Residuals",
+        "",
+        "| ID | Path | Kind | Severity | Status | Evidence |",
+        "|----|------|------|----------|--------|----------|",
+    ]
+    for r in residuals:
+        lines.append(
+            f"| {r.get('id', '')} | {r.get('path', '')} | {r.get('kind', '')} | "
+            f"{r.get('severity', '')} | {r.get('status', 'flagged')} | "
+            f"{r.get('evidence', '')} |"
+        )
+    return lines
+
+
 def _render_stdlib(data: dict[str, Any]) -> str:
     epoch = data.get("epoch")
     epoch_s = f"{epoch}/{data.get('max_epochs') or '?'}" if epoch is not None else "—"
@@ -84,23 +103,7 @@ def _render_stdlib(data: dict[str, Any]) -> str:
             f"{f.get('severity', '')} | {f.get('status', '')} | "
             f"{f.get('evidence', '')} | {f.get('action', '')} |"
         )
-    residuals = data.get("residuals") or []
-    if residuals:
-        lines.extend(
-            [
-                "",
-                "## Residuals",
-                "",
-                "| ID | Path | Kind | Severity | Status | Evidence |",
-                "|----|------|------|----------|--------|----------|",
-            ]
-        )
-        for r in residuals:
-            lines.append(
-                f"| {r.get('id', '')} | {r.get('path', '')} | {r.get('kind', '')} | "
-                f"{r.get('severity', '')} | {r.get('status', 'flagged')} | "
-                f"{r.get('evidence', '')} |"
-            )
+    lines.extend(_render_residuals_section(data.get("residuals") or []))
     return "\n".join(lines) + "\n"
 
 

@@ -129,39 +129,7 @@ def _run_sync_rewrite(args: argparse.Namespace) -> int | None:
     return None
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description=(
-            "Validate rr-requirements markdown item headers, graph, status, "
-            "and items.json drift. --setup bootstraps docs/rr/ framework layout. "
-            "--delivery-plan checks the tasks of a slice."
-        )
-    )
-    parser.add_argument(
-        "planning_dir",
-        type=Path,
-        nargs="?",
-        default=None,
-        help=(
-            "Area directory to validate/rewrite "
-            "(docs/rr/{track}/business or .../requirements). "
-            "Optional with --setup and --migrate-layout (they use --docs-root); "
-            "not allowed with --delivery-plan."
-        ),
-    )
-    parser.add_argument(
-        "--depth",
-        choices=("shallow", "standard", "deep"),
-        default="standard",
-    )
-    parser.add_argument(
-        "--format",
-        choices=("md", "yaml", "json"),
-        default=None,
-        dest="doc_format",
-        help="Human plan doc extension. yaml and json are rejected "
-        "(UNSUPPORTED_FORMAT).",
-    )
+def _add_mode_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--rewrite",
         action="store_true",
@@ -209,6 +177,9 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Check the brief and the tasks of one slice and print one JSON "
         "object: ok, issues, errors, unchecked. Exit 0 only when ok.",
     )
+
+
+def _add_path_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--repo-root",
         type=Path,
@@ -225,6 +196,43 @@ def _build_parser() -> argparse.ArgumentParser:
         f"Default: {{repo-root}}/{DOCS_ROOT_NAME}.",
     )
     parser.add_argument("--schema", type=Path, default=SCHEMA_PATH)
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Validate rr-requirements markdown item headers, graph, status, "
+            "and items.json drift. --setup bootstraps docs/rr/ framework layout. "
+            "--delivery-plan checks the tasks of a slice."
+        )
+    )
+    parser.add_argument(
+        "planning_dir",
+        type=Path,
+        nargs="?",
+        default=None,
+        help=(
+            "Area directory to validate/rewrite "
+            "(docs/rr/{track}/business or .../requirements). "
+            "Optional with --setup and --migrate-layout (they use --docs-root); "
+            "not allowed with --delivery-plan."
+        ),
+    )
+    parser.add_argument(
+        "--depth",
+        choices=("shallow", "standard", "deep"),
+        default="standard",
+    )
+    parser.add_argument(
+        "--format",
+        choices=("md", "yaml", "json"),
+        default=None,
+        dest="doc_format",
+        help="Human plan doc extension. yaml and json are rejected "
+        "(UNSUPPORTED_FORMAT).",
+    )
+    _add_mode_arguments(parser)
+    _add_path_arguments(parser)
     return parser
 
 
@@ -241,10 +249,9 @@ def _has_other_mode(args: argparse.Namespace) -> bool:
     )
 
 
-def main(argv: list[str] | None = None) -> int:
-    require_python()
-    parser = _build_parser()
-    args = parser.parse_args(argv)
+def _dispatch_special_mode(
+    parser: argparse.ArgumentParser, args: argparse.Namespace
+) -> int | None:
     if args.delivery_plan is not None:
         if _has_other_mode(args):
             parser.error("--delivery-plan takes no planning_dir and no other mode")
@@ -260,6 +267,16 @@ def main(argv: list[str] | None = None) -> int:
             "planning_dir is required unless --setup, --migrate-layout "
             "or --delivery-plan"
         )
+    return None
+
+
+def main(argv: list[str] | None = None) -> int:
+    require_python()
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    special = _dispatch_special_mode(parser, args)
+    if special is not None:
+        return special
     if not args.planning_dir.is_dir():
         print(
             f"ERROR [NO_DIR]: {args.planning_dir} is not a directory", file=sys.stderr
@@ -270,8 +287,11 @@ def main(argv: list[str] | None = None) -> int:
     early = _run_sync_rewrite(args)
     if early is not None:
         return early
-    has_cascade = has_cascade_docs(args.planning_dir)
-    if args.sync_agent_config and not args.rewrite and not has_cascade:
+    if (
+        args.sync_agent_config
+        and not args.rewrite
+        and not has_cascade_docs(args.planning_dir)
+    ):
         print("OK")
         return 0
     issues = validate_dir(
