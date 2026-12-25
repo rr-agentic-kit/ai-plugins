@@ -104,3 +104,47 @@ def test_main_rejects_missing_or_outside_paths(
     monkeypatch.setattr("sys.argv", ["open_doc.py", path])
     assert o.main() == 2
     assert "open_doc error" in capsys.readouterr().err
+
+
+def _run_main_without_opener(name: str, monkeypatch: pytest.MonkeyPatch) -> int:
+    monkeypatch.setattr(o, "open_commands", lambda *_: [])
+    monkeypatch.setattr("sys.argv", ["open_doc.py", name])
+    return o.main()
+
+
+@pytest.mark.parametrize(
+    "name", ["a.md", "a.markdown", "a.txt", "a.html", "a.htm", "README.MD"]
+)
+def test_main_accepts_documents(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    (tmp_path / name).write_text("x", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert _run_main_without_opener(name, monkeypatch) == 0
+
+
+@pytest.mark.parametrize(
+    "name", ["run.command", "app.desktop", "run.sh", "plan.md.command", "plan", ".md"]
+)
+def test_main_rejects_files_that_are_not_documents(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+) -> None:
+    (tmp_path / name).write_text("x", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert _run_main_without_opener(name, monkeypatch) == 2
+    assert "is not a document" in capsys.readouterr().err
+
+
+def test_main_checks_the_type_of_the_symlink_target(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    (tmp_path / "run.command").write_text("x", encoding="utf-8")
+    (tmp_path / "plan.md").symlink_to("run.command")
+    monkeypatch.chdir(tmp_path)
+    assert _run_main_without_opener("plan.md", monkeypatch) == 2
+    assert "is not a document" in capsys.readouterr().err

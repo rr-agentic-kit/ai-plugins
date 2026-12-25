@@ -119,7 +119,7 @@ Plugin-root `scripts/` need Python 3.14+ with `scripts/requirements.txt` (bootst
 | `audit_static.py` | `<py> <plugin_root>/scripts/audit_static.py <target's plugin root> <path relative to it>`; output headed `unknown` for a skill, command or agent = wrong root, most checks were skipped | audit, write-gate static |
 | `seed_apply_plan.py` | user-project root: `<py> <plugin_root>/scripts/seed_apply_plan.py <scratch-dir>` | improve merge (lanes) |
 | `render_ce_report.py` | user-project root (paths confined to cwd): `<py> <plugin_root>/scripts/render_ce_report.py <kind> --in <json> --out <md>` | improve reports; exit 2 = fix JSON and re-run |
-| `open_doc.py` | user-project root (path confined to cwd): `<py> <plugin_root>/scripts/open_doc.py <file>` | **approve-apply-plan**, **post-learn-routing**; exit 0 prints `opened` or `not-opened` + absolute path; exit 2 = file missing or outside the cwd |
+| `open_doc.py` | user-project root (path confined to cwd): `<py> <plugin_root>/scripts/open_doc.py <file>` | **approve-apply-plan**, **post-learn-routing**; exit 0 prints `opened` or `not-opened` + absolute path; exit 2 = file missing, outside the cwd or not a document (Markdown, text, HTML) |
 
 ## Actions
 

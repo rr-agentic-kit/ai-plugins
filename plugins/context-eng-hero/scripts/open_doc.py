@@ -8,8 +8,8 @@ Usage (from the user-project root; the path is confined to the cwd):
   python3 <plugin_root>/scripts/open_doc.py <file>
 
 Stdout: `opened <absolute path>` or `not-opened <absolute path>`. Exit 0 in both
-cases, since the path alone is a valid fallback; exit 2 when the file is missing
-or outside the cwd.
+cases, since the path alone is a valid fallback; exit 2 when the file is missing,
+outside the cwd or not a document (.md, .markdown, .txt, .html, .htm).
 """
 
 from __future__ import annotations
@@ -23,15 +23,19 @@ from collections.abc import Mapping
 from pathlib import Path
 
 _TIMEOUT_SECONDS = 10
+# Default apps run some file types (.command, .desktop) instead of showing them.
+_DOCUMENT_SUFFIXES = frozenset({".md", ".markdown", ".txt", ".html", ".htm"})
 
 
 def _safe_cli_path(path: Path) -> Path:
-    """Canonicalize the CLI path and confine it to the process cwd."""
+    """Canonicalize the CLI path; accept only documents inside the process cwd."""
     resolved = Path(os.path.realpath(path))
     if not resolved.is_relative_to(os.path.realpath(os.getcwd())):
         raise ValueError(f"path {str(path)!r} is outside the allowed directory")
     if not resolved.is_file():
         raise FileNotFoundError(f"{path} is not a file")
+    if resolved.suffix.lower() not in _DOCUMENT_SUFFIXES:
+        raise ValueError(f"{str(path)!r} is not a document")
     return resolved
 
 
