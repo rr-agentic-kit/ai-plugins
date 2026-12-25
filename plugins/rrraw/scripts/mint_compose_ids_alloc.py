@@ -7,10 +7,14 @@ from typing import Any
 from mint_compose_ids_slots import DOC_TO_PREFIX as DOC_TO_PREFIX
 from mint_compose_ids_slots import _alloc_ints as _alloc_ints
 from mint_compose_ids_slots import _index_slots as _index_slots
-from mint_compose_ids_slots import _ingest_reserved_raw as _ingest_reserved_raw
-from mint_compose_ids_slots import _next_free as _next_free
 from mint_compose_ids_slots import _parse_id as _parse_id
 from mint_compose_ids_slots import _parse_reserved as _parse_reserved
+
+# Re-exports: used through this module, not inside it.
+__all__ = [
+    "DOC_TO_PREFIX",
+    "_parse_reserved",
+]
 
 
 def _assign_keep_root(

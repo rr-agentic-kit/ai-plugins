@@ -10,18 +10,7 @@ from typing import Any
 import emit
 from gitutil import has_uncommitted_changes, repo_root, run_git
 from paths import ci_dir, ci_rel
-from pull_dependabot_locks import _LOCKFILES as _LOCKFILES
-from pull_dependabot_locks import _abort_merge as _abort_merge
-from pull_dependabot_locks import _conflict_paths as _conflict_paths
-from pull_dependabot_locks import _delete_remote as _delete_remote
-from pull_dependabot_locks import _is_ancestor as _is_ancestor
-from pull_dependabot_locks import _run_verify as _run_verify
-from pull_dependabot_locks import _safe_slug as _safe_slug
-from pull_dependabot_locks import _try_regen_locks as _try_regen_locks
-from pull_dependabot_merge import _handle_merge_failure as _handle_merge_failure
-from pull_dependabot_merge import _merge_and_verify_branch as _merge_and_verify_branch
 from pull_dependabot_merge import _process_branch as _process_branch
-from pull_dependabot_merge import _verify_merged_branch as _verify_merged_branch
 
 COMMAND = "pull-dependabot"
 _EXIT_ESCALATE = 2

@@ -15,12 +15,9 @@ from forge import detect
 from gh import default_gh
 from gitutil import current_branch, open_mr_iid_for_branch, repo_root
 from glab import default_glab
-from sonar_api import _MAX_PAGES as _MAX_PAGES
 from sonar_api import _PAGE_SIZE as _PAGE_SIZE
-from sonar_api import _build_api_search_params as _build_api_search_params
 from sonar_api import _fetch_issues as _fetch_issues
 from sonar_api import _run_sonar_api_search as _api_search
-from sonar_api import _run_sonar_list as _run_sonar_list
 from sonar_reshape import (
     _PROJECT_KEY_RE,
     _PROPS_NAME,
@@ -29,9 +26,13 @@ from sonar_reshape import (
     _project_key_from_properties,
     _property,
 )
-from sonar_reshape import _component_file as _component_file
 from sonar_reshape import _normalize_issue as _normalize_issue
 from sonar_reshape import lean_reshape as lean_reshape
+
+# Re-exports: used through this module, not inside it.
+__all__ = [
+    "_normalize_issue",
+]
 
 COMMAND = "sonar-list-issues"
 _BRANCH_RE = re.compile(r"^[a-zA-Z0-9_\-\./]+$")

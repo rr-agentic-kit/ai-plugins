@@ -9,13 +9,7 @@ from ._shape_migrate_blocks import (
     FUNCTIONAL_DELIVERABLES_HEADING as FUNCTIONAL_DELIVERABLES_HEADING,
 )
 from ._shape_migrate_blocks import (
-    MOSCOW_SHOULD_COULD_RE as MOSCOW_SHOULD_COULD_RE,
-)
-from ._shape_migrate_blocks import (
     RELEASE_PHASING_RE as RELEASE_PHASING_RE,
-)
-from ._shape_migrate_blocks import (
-    _consume_item_body as _consume_item_body,
 )
 from ._shape_migrate_blocks import (
     _consume_item_meta as _consume_item_meta,
@@ -24,19 +18,10 @@ from ._shape_migrate_blocks import (
     _consume_list_meta as _consume_list_meta,
 )
 from ._shape_migrate_blocks import (
-    _display_value as _display_value,
-)
-from ._shape_migrate_blocks import (
     _DocBlock as _DocBlock,
 )
 from ._shape_migrate_blocks import (
     _emit_plain_body as _emit_plain_body,
-)
-from ._shape_migrate_blocks import (
-    _format_meta_line as _format_meta_line,
-)
-from ._shape_migrate_blocks import (
-    _has_should_or_could_moscow as _has_should_or_could_moscow,
 )
 from ._shape_migrate_blocks import (
     _is_old_es_shape as _is_old_es_shape,
@@ -48,19 +33,10 @@ from ._shape_migrate_blocks import (
     _normalize_section as _normalize_section,
 )
 from ._shape_migrate_blocks import (
-    _parse_item_block as _parse_item_block,
-)
-from ._shape_migrate_blocks import (
     _parse_meta_line as _parse_meta_line,
 )
 from ._shape_migrate_blocks import (
-    _parse_section_block as _parse_section_block,
-)
-from ._shape_migrate_blocks import (
     _rebuild_document as _rebuild_document,
-)
-from ._shape_migrate_blocks import (
-    _render_item_block as _render_item_block,
 )
 from ._shape_migrate_blocks import (
     _section_has_functional_deliverables as _section_has_functional_deliverables,
@@ -75,49 +51,13 @@ from ._shape_migrate_blocks import (
     _strip_moscow_meta as _strip_moscow_meta,
 )
 from ._shape_migrate_challenge import (
-    CHALLENGE_REPORT_NAME as CHALLENGE_REPORT_NAME,
-)
-from ._shape_migrate_challenge import (
-    FINDING_FIELD_RE as FINDING_FIELD_RE,
-)
-from ._shape_migrate_challenge import (
-    FINDING_HEADING_BASE_RE as FINDING_HEADING_BASE_RE,
-)
-from ._shape_migrate_challenge import (
-    FINDING_HEADING_DOC_RE as FINDING_HEADING_DOC_RE,
-)
-from ._shape_migrate_challenge import (
-    FINDING_HEADING_SEVERITY_RE as FINDING_HEADING_SEVERITY_RE,
-)
-from ._shape_migrate_challenge import (
-    _collect_challenge_findings as _collect_challenge_findings,
-)
-from ._shape_migrate_challenge import (
     _finding_doc_stem as _finding_doc_stem,
-)
-from ._shape_migrate_challenge import (
-    _flush_challenge_finding as _flush_challenge_finding,
-)
-from ._shape_migrate_challenge import (
-    _load_challenge_shared_front as _load_challenge_shared_front,
-)
-from ._shape_migrate_challenge import (
-    _parse_finding_heading as _parse_finding_heading,
-)
-from ._shape_migrate_challenge import (
-    _record_finding_line as _record_finding_line,
-)
-from ._shape_migrate_challenge import (
-    _render_per_doc_challenge_report as _render_per_doc_challenge_report,
 )
 from ._shape_migrate_challenge import (
     _write_split_challenge_reports as _write_split_challenge_reports,
 )
 from ._shape_migrate_challenge import (
     split_challenge_report as split_challenge_report,
-)
-from ._shape_migrate_stems import (
-    FRD_STEM as FRD_STEM,
 )
 from ._shape_migrate_stems import (
     _rename_legacy_es_files as _rename_legacy_es_files,
@@ -135,6 +75,21 @@ from ._shape_migrate_stems import (
     migrate_exec_summary_stem as migrate_exec_summary_stem,
 )
 from .models import Issue
+
+# Re-exports: used through this module, not inside it.
+__all__ = [
+    "_consume_item_meta",
+    "_consume_list_meta",
+    "_emit_plain_body",
+    "_finding_doc_stem",
+    "_parse_meta_line",
+    "_rename_legacy_es_files",
+    "_rename_legacy_es_status",
+    "_rename_status_stem_keys",
+    "_section_has_functional_deliverables",
+    "_skip_blank_lines",
+    "_write_split_challenge_reports",
+]
 
 
 def _functional_deliverables_blocks(

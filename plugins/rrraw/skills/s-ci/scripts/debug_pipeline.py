@@ -10,28 +10,16 @@ from debug_pipeline_jobs import (
     _download_gitlab_artifacts as _download_gitlab_artifacts,
 )
 from debug_pipeline_jobs import (
-    _failed_child_from_bridge as _failed_child_from_bridge,
-)
-from debug_pipeline_jobs import (
-    _failed_job_from_jobs as _failed_job_from_jobs,
-)
-from debug_pipeline_jobs import (
     _find_failed_job as _find_failed_job,
 )
 from debug_pipeline_jobs import (
     _find_pipeline_id as _find_pipeline_id,
 )
 from debug_pipeline_jobs import (
-    _first_failed_child as _first_failed_child,
-)
-from debug_pipeline_jobs import (
     _job_by_id as _job_by_id,
 )
 from debug_pipeline_jobs import (
     _pipeline_run_url as _pipeline_run_url,
-)
-from debug_pipeline_jobs import (
-    _scan_bridge_failures as _scan_bridge_failures,
 )
 from errors import CiUrlError, GlabError
 from glab import GlabClient, default_glab

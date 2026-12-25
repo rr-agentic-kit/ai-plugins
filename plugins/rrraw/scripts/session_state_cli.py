@@ -19,20 +19,21 @@ from session_state_mutations import cmd_set_checkpoint as cmd_set_checkpoint
 from session_state_mutations import cmd_set_metadata as cmd_set_metadata
 from session_state_mutations import cmd_set_resolution as cmd_set_resolution
 from session_state_parser import build_parser as _build_parser_with_handlers
-from session_state_store import _DEFAULT_ASSUMPTIONS_TAIL as _DEFAULT_ASSUMPTIONS_TAIL
-from session_state_store import _DEFAULT_DECISIONS_TAIL as _DEFAULT_DECISIONS_TAIL
 from session_state_store import _atomic_write as _atomic_write
 from session_state_store import _envelope as _envelope
 from session_state_store import _fail as _fail
-from session_state_store import _find_single_fact_index as _find_single_fact_index
 from session_state_store import _load as _load
-from session_state_store import _load_json_object_cmd as _load_json_object_cmd
 from session_state_store import _missing_checkpoint as _missing_checkpoint
 from session_state_store import _parse_json_arg as _parse_json_arg
 from session_state_store import _project_view as _project_view
 from session_state_store import _tail as _tail
-from session_state_store import _touch_metadata as _touch_metadata
-from session_state_store import _upsert_note_index_row as _upsert_note_index_row
+
+# Re-exports: used through this module, not inside it.
+__all__ = [
+    "_atomic_write",
+    "_parse_json_arg",
+    "_tail",
+]
 
 
 def cmd_view(args: argparse.Namespace) -> int:

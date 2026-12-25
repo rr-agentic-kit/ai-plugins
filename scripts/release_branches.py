@@ -39,6 +39,13 @@ from release_runners import (
     require_gh as require_gh,
 )
 
+# Re-exports: used through this module, not inside it.
+__all__ = [
+    "_sanitize_git_argv",
+    "emit",
+    "require_gh",
+]
+
 RELEASE_PREFIX = "release/"
 HOTFIX_PREFIX = "hotfix/"
 
