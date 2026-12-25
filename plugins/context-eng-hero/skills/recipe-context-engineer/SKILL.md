@@ -2,7 +2,7 @@
 name: recipe-context-engineer
 description: Hardens scoped skills, commands, rules, agents, and workflows via gated design and write loops—slash or explicit Read only.
 disable-model-invocation: true
-allowed-tools: Read, Write, Edit, Bash(python3 *scripts/audit_static.py*), Bash(python3 *scripts/render_ce_report.py*), Bash(python3 *scripts/seed_apply_plan.py*), Bash(*.venv/bin/python *scripts/audit_static.py*), Bash(*.venv/bin/python *scripts/render_ce_report.py*), Bash(*.venv/bin/python *scripts/seed_apply_plan.py*), Bash(git status --porcelain*), Task, AskQuestion, TodoWrite
+allowed-tools: Read, Write, Edit, Bash(python3 *scripts/audit_static.py*), Bash(python3 *scripts/render_ce_report.py*), Bash(python3 *scripts/seed_apply_plan.py*), Bash(python3 *scripts/open_doc.py*), Bash(*.venv/bin/python *scripts/audit_static.py*), Bash(*.venv/bin/python *scripts/render_ce_report.py*), Bash(*.venv/bin/python *scripts/seed_apply_plan.py*), Bash(*.venv/bin/python *scripts/open_doc.py*), Bash(git status --porcelain*), Task, AskQuestion, TodoWrite
 ---
 
 # Context engineer
@@ -116,9 +116,10 @@ Plugin-root `scripts/` need Python 3.14+ with `scripts/requirements.txt` (bootst
 
 | Script | Run | Used by |
 |--------|-----|---------|
-| `audit_static.py` | plugin root: `<py> scripts/audit_static.py . <rel-path>` | audit, write-gate static |
+| `audit_static.py` | `<py> <plugin_root>/scripts/audit_static.py <target's plugin root> <path relative to it>`; output headed `unknown` for a skill, command or agent = wrong root, most checks were skipped | audit, write-gate static |
 | `seed_apply_plan.py` | user-project root: `<py> <plugin_root>/scripts/seed_apply_plan.py <scratch-dir>` | improve merge (lanes) |
 | `render_ce_report.py` | user-project root (paths confined to cwd): `<py> <plugin_root>/scripts/render_ce_report.py <kind> --in <json> --out <md>` | improve reports; exit 2 = fix JSON and re-run |
+| `open_doc.py` | user-project root (path confined to cwd): `<py> <plugin_root>/scripts/open_doc.py <file>` | **approve-apply-plan**, **post-learn-routing**; exit 0 prints `opened` or `not-opened` + absolute path; exit 2 = file missing or outside the cwd |
 
 ## Actions
 

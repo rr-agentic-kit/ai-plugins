@@ -55,7 +55,7 @@ Production LLM/ML integration: validate untrusted model output, pin versions, ke
 - Implement PII detection before sending to LLM (Presidio or equivalent)
 - For PCI DSS scope: LLM processing of cardholder data requires explicit scope review
 - Data residency: verify LLM provider region matches compliance requirements
-- Audit log all LLM interactions in regulated contexts
+- Audit log all LLM interactions in regulated contexts (e.g. PCI DSS scope)
 
 ## Evaluation & Quality
 - Implement offline evals before deploying prompt changes
@@ -84,8 +84,9 @@ Production LLM/ML integration: validate untrusted model output, pin versions, ke
 - Every LLM call must emit: model, tokens_in, tokens_out, latency, success/error
 - Trace full request flow from user input to LLM response to final output
 - Sample and store LLM inputs/outputs for offline analysis (with PII scrubbing)
+- LangSmith (`LANGSMITH_TRACING=true`) only in dev and staging and without PII; production traces go to your own stack
 - Alert on: latency p99 > threshold, error rate > 1%, cost spike > 2x baseline
-- Cross-language Prefer/Avoid, disposition, **CP027**–**CP029**: [`observability.md`](observability.md) — LLM call metrics stay mandatory here; refactor still does not silent-add meters elsewhere
+- Cross-language Prefer/Avoid, **CP027**–**CP029**: [`observability.md`](observability.md) — LLM call metrics stay mandatory here; refactor still does not silent-add meters elsewhere
 
 ## Testing
 - Unit test: prompt rendering, output parsing, validation logic

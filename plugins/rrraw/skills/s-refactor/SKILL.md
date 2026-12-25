@@ -1,6 +1,6 @@
 ---
 name: s-refactor
-description: Fixed-point behavior-invariant coder-rule refactor when rr-builder --refactor, s-ci Sonar CODE_SMELL edit, or orchestrate refactor stage.
+description: Fixed-point code refactor that never changes behavior, when rr-builder --refactor, s-ci Sonar CODE_SMELL edit, or orchestrate refactor stage.
 disable-model-invocation: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Task, AskUserQuestion, TodoWrite
 ---
@@ -11,14 +11,14 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Task, AskUserQuestion, TodoW
 
 ## Purpose
 
-Drive expanded production-source scope to **two consecutive** full-scope assessments with **`remaining_fix: 0`**. Optional in-run scratch under **`.ai/refactor/<runId>/`** (`state.json`, epochs). **Orchestrate:** durable output is a lean chat-style note `docs/rr/tasks/{slice_id}/{NNNN}-{step}.refactor.md`. **Handoff `--refactor`** without cursor: chat summary only (same lean shape — no required `REFACTOR_DIR/report.md`). Behavior-invariant refactoring only — tests must pass after each epoch. **`PLUGIN_ROOT`** = installed **rrraw** plugin root.
+Drive expanded production-source scope to **two consecutive** full-scope assessments with **`remaining_fix: 0`**. Optional in-run scratch under **`.ai/refactor/<runId>/`** (`state.json`, epochs). **Orchestrate:** durable output is a lean chat-style note `docs/rr/tasks/{slice_id}/{NNNN}-{step}.refactor.md`. **Handoff `--refactor`** without cursor: chat summary only (same lean shape — no required `REFACTOR_DIR/report.md`). **Refactor, not review:** reorganize the code freely, style included, while every input keeps giving the same output (**`refs/finding-bar.md`** § Behavior test). What cannot be improved that way is not a finding: no row, no report, no question; a missing feature stays missing. Tests must pass after each epoch. **`PLUGIN_ROOT`** = installed **rrraw** plugin root.
 
 ## When to use
 
 - **`rr-builder --refactor`** handoff (parent sets `lane: refactor`)
 - **s-ci `--fix --sonar`** edit phase — `CODE_SMELL` findings arrive as `--sonar-seed` (auto-handoff, no human gate)
 - Orchestrate **refactor** stage after build, before review (pre-review, pre-step-validate)
-- God methods/classes, magic numbers, visibility drift, dead code, stack Prefer/Avoid cleanup
+- God methods/classes, magic numbers, visibility drift, dead code, stack Prefer/Avoid cleanup, style
 
 ## When not to use
 
@@ -26,7 +26,7 @@ Drive expanded production-source scope to **two consecutive** full-scope assessm
 |------|-------------|
 | Feature implementation | **s-coder** `--coder` |
 | Sonar list / commit / CI-wait loop | **s-ci** (it calls this skill for `CODE_SMELL` edits) |
-| Multi-lane review + fix | **s-review** `--review --fix` |
+| Bugs, missing validation, error handling or metrics, doubtful design decisions | **s-review** `--review` (`--fix`) |
 
 ## Procedure
 
@@ -62,9 +62,11 @@ For `epoch = 1..epoch_cap`, execute:
 | **verify** | orchestrator session | Impacted tests (`change_context.py tests`) + lint/static on touched files; manifest `verified` or rollback — **`refs/inline-fix.md`** |
 | **expand-scope** | orchestrator session | Update **`scope.json`** **`expanded_files`** when execute ran |
 
+**assess** looks for judged gains only in `JUDGED_FILES`: all scoped files in epoch 1, then the files with verified edits in the previous epoch. Before writing the assess file, apply **`refs/finding-bar.md`** § No reversal.
+
 Substep contracts: **`refs/leaf-contract.md`**, **`refs/artifacts.md`**. **Collect default:** command session **`Read`**s collector spec (**inline-spec**). **`Task`** collector **only** when >50 files / multi-module — one Task per module (`ASSESS_MODE: full`, `BAND: all`). After module Tasks, merge with **`python3 skills/s-refactor/scripts/merge_assess.py --refactor-dir … --epoch N`** (epoch-scoped partials only).
 
-With `sonar_seed`: map seed rows to finding shape and merge into the **epoch-1** assess + manifest as `fix` items (**`refs/fix-disposition.md`** § Sonar seed rows) before collector items — seed rows count toward **`remaining_fix`**.
+With `sonar_seed`: map seed rows to finding shape and merge into the **epoch-1** assess + manifest as pending items (**`refs/fix-rules.md`** § Sonar seed rows) before collector items — seed rows count toward **`remaining_fix`**.
 
 Write **`state.json`** after every assess via **`python3 skills/s-refactor/scripts/update_state.py … --write`** (pass `--scope-changed yes` when verified edits changed **`expanded_files`**). Do not mark phases or an epoch complete without its assess, manifest, and state artifacts. Counter / terminal semantics: **`refs/artifacts.md`** § Terminal convergence — do not recompute by hand.
 
@@ -85,7 +87,7 @@ Terminal **`status`**, **`terminal_reason`**, **`remaining_fix`**, and **`no_pro
 
 ## Phase apply order (within execute)
 
-Apply fixes in phase order **1→8** per **`refs/fix-disposition.md`**. Mandatory assess packs when tool seeds are empty: **4**, **6**, **7** residual, **8** — **`agents/refactor/refactor-collector.md`**.
+Apply fixes in phase order **1→8** per **`refs/fix-rules.md`**. The LLM pass of all eight phases is mandatory in every assess, whatever the tools returned — **`agents/refactor/refactor-collector.md`**.
 
 ## Task agents
 
@@ -94,7 +96,7 @@ Apply fixes in phase order **1→8** per **`refs/fix-disposition.md`**. Mandator
 | Assess | `refactor-collector` | Multi-module only (>50 files) |
 | Fix | command session inline | Always |
 
-**Forbidden:** **`Task`** for fix worker; bulk phase completion without epoch artifacts; advancing with remaining `auto_fixable` findings while claiming `complete`.
+**Forbidden:** **`Task`** for fix worker; bulk phase completion without epoch artifacts; advancing with remaining findings while claiming `complete`.
 
 ## Stop conditions
 
@@ -120,18 +122,19 @@ Apply fixes in phase order **1→8** per **`refs/fix-disposition.md`**. Mandator
 
 | Ref | When |
 |-----|------|
+| **`refs/finding-bar.md`** | Before assess, inline or `Task`: behavior test, what counts, rule → phase, no reversal |
 | **`refs/leaf-contract.md`** | Collector Task envelope + partial merge |
 | **`refs/agent-model-classes.md`** (plugin root) + **`agents/refactor/refactor-collector.md`** + **`refs/packs/pack-tool-map.md`** | Before assess / collector `Task` (`model`: `judge`) |
-| **`skills/s-coder/SKILL.md`** + **`refs/code.principles.md`** | Before assess |
+| **`skills/s-coder/SKILL.md`** + **`refs/code.principles.md`** | Before assess. Skip its review refs (`compliance-rubric.md`, `severity-triage.md`) |
 | Stack detect → language refs + **`skills/s-coder/refs/observability.md`** | Before assess on scoped stack |
-| **`srp-cohesion.md`**, **`testability.md`**, **`compliance-rubric.md`** | Before assess phases 4+ |
+| **`srp-cohesion.md`**, **`testability.md`** | Before assess phases 4+ |
 
 **Execute bundle (converge-or-execute substep):** load before **`refs/inline-fix.md`**.
 
 | Ref | When |
 |-----|------|
 | **`refs/executors/fix.md`** | Before inline execute (not a **`Task`**) — stack Loads + invariance stops |
-| **`refs/fix-disposition.md`**, **`refs/inline-fix.md`** | Before inline execute |
+| **`refs/fix-rules.md`**, **`refs/inline-fix.md`** | Before inline execute |
 
 **Dispatch:** **`refs/agent-index.md`** — catalog path map only; spawn envelope SoT is **`refs/leaf-contract.md`**.
 

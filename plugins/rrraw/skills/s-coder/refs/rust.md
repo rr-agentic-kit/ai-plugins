@@ -109,6 +109,8 @@ crates/artifacts/src/
 
 Submodules are private (`mod x;`); the parent re-exports what callers need. Widen from private to `pub(crate)` to `pub` only for a real caller (**CP030**).
 
+A `#[cfg(test)] mod` is the last item of its file (S9045). This holds for files in `tests/` too. Clippy stays silent when a `#[test]` function follows the module, so look for it yourself.
+
 ## 7. Type Safety
 
 - Newtypes for ids, paths and units that could be mixed up. When a value can be invalid, the only way in is fallible, so that no unchecked value exists:
@@ -149,8 +151,15 @@ pub trait ArtifactSource: Send + Sync {
 
 ## 9. Logging with Tracing
 
-Cross-language Prefer/Avoid, disposition, **CP027**–**CP029**: [`observability.md`](observability.md).
+Cross-language Prefer/Avoid, **CP027**–**CP029**: [`observability.md`](observability.md).
 
 - Values go in fields, not in the message: `debug!(id = %artifact.id, "processed artifact")`.
 - `#[instrument]` records every argument: `skip` large and secret ones. Declare a field that is filled in later as `fields(count = tracing::field::Empty)`.
 - For an `anyhow` error use `?e` or `format!("{e:#}")`; `%e` prints only the outermost message.
+
+## 10. Closures
+
+- A closure that only calls one method on its argument is written as the path of the method (S1612): `.and_then(OsStr::to_str)`, `.map(ToString::to_string)`, `.map_or_else(default, Path::to_path_buf)`.
+- **`Result::ok` and a crate alias:** when the file imports its own `Result<T>`, the alias fixes the error type and the call fails with E0631 or E0599. Name the type of the items: `.filter_map(std::io::Result::ok)`.
+- Keep the closure when the path does not compile because the call relies on auto-deref.
+- **Find them:** `cargo clippy -p <crate> --all-targets -- -W clippy::redundant_closure_for_method_calls`. The lint is off by default and its help line names the path to use. It misses `|n| n.to_str()` on an `Option<&OsStr>`, so also search for `.to_str())`.

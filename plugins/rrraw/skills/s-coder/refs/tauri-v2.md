@@ -46,30 +46,39 @@ async function tauriCall<TResponse, TRequest = void>(
 The error arrives as the Rust error type serializes: an object for a `Serialize` struct (§8), a string for `Result<T, String>` and for Tauri's own errors. Handle both:
 
 ```typescript
+function isApiError(e: unknown): e is ApiError {
+  return typeof e === 'object' && e !== null
+    && 'code' in e && typeof e.code === 'string'
+    && 'message' in e && typeof e.message === 'string';
+}
+
 function parseCommandError(e: unknown): ApiError {
-  if (typeof e === 'object' && e !== null && 'code' in e && 'message' in e) {
-    return e as ApiError;
+  if (isApiError(e)) {
+    return e;
   }
-  if (typeof e === 'string') {
-    try { return JSON.parse(e); }
-    catch { return { code: 'TAURI_ERROR', message: e }; }
+  if (typeof e !== 'string') {
+    return { code: 'UNKNOWN', message: String(e) };
   }
-  return { code: 'UNKNOWN', message: String(e) };
+  try {
+    const parsed: unknown = JSON.parse(e);
+    if (isApiError(parsed)) {
+      return parsed;
+    }
+  } catch {
+    // Not JSON: the string is the message
+  }
+  return { code: 'TAURI_ERROR', message: e };
 }
 ```
 
 ### With TanStack Query
 
-Use `tauriCall` as `queryFn`/`mutationFn`. See `react-query.md` for patterns.
+`tauriCall` resolves also on failure, so wrap it in `unwrap` (`react-18.md`) in a `queryFn` or `mutationFn`. See `react-query.md` for patterns.
 
 ```typescript
 const { data } = useQuery({
   queryKey: artifactKeys.detail(id),
-  queryFn: () => tauriCall<Artifact>('get_artifact', { id }),
-  select: (result) => {
-    if (result.error) throw new Error(result.error.message);
-    return result.data;
-  },
+  queryFn: () => unwrap(tauriCall<Artifact>('get_artifact', { id })),
 });
 ```
 
@@ -80,15 +89,13 @@ const { data } = useQuery({
 Tauri events bridge Rust ↔ JS and support multi-window broadcast.
 
 ```typescript
-import { listen, emit, UnlistenFn } from '@tauri-apps/api/event';
+import { listen, emit } from '@tauri-apps/api/event';
 
 function useTauriEvent<T>(event: string, handler: (payload: T) => void) {
   useEffect(() => {
-    let unlisten: UnlistenFn | undefined;
-    listen<T>(event, (e) => handler(e.payload)).then((fn) => {
-      unlisten = fn;
-    });
-    return () => { unlisten?.(); };
+    const unlisten = listen<T>(event, (e) => handler(e.payload));
+    // Through the promise: also cleans up when the unmount comes before listen() resolves
+    return () => { unlisten.then((fn) => fn()); };
   }, [event, handler]);
 }
 
@@ -118,11 +125,8 @@ function useWindowFocus() {
 
   useEffect(() => {
     const window = getCurrentWindow();
-    let unlisten: UnlistenFn | undefined;
-    window.onFocusChanged(({ payload }) => {
-      setFocused(payload);
-    }).then((fn) => { unlisten = fn; });
-    return () => { unlisten?.(); };
+    const unlisten = window.onFocusChanged(({ payload }) => setFocused(payload));
+    return () => { unlisten.then((fn) => fn()); };
   }, []);
 
   return focused;
@@ -148,15 +152,19 @@ Desktop apps persist to SQLite/filesystem through Rust commands — not `localSt
 
 ```typescript
 async function loadLayout(): Promise<WorkspaceLayout> {
-  const result = await tauriCall<string>('get_layout');
-  if (result.error) return DEFAULT_LAYOUT;
-  return JSON.parse(result.data);
+  const json = await unwrap(tauriCall<string | null>('get_layout'));
+  if (json === null) {
+    return DEFAULT_LAYOUT; // nothing saved yet
+  }
+  return WorkspaceLayoutSchema.parse(JSON.parse(json)); // Zod
 }
 
 async function saveLayout(layout: WorkspaceLayout): Promise<void> {
   await invoke('save_layout', { layout: JSON.stringify(layout) });
 }
 ```
+
+Let a failed load reach the caller. Falling back to the default without a word hides the error, and the next save overwrites the stored layout.
 
 ---
 
@@ -182,12 +190,8 @@ useEffect(() => {
   listen('update', handler);
 }, []);
 
-// FIX: await and cleanup
-useEffect(() => {
-  let unlisten: UnlistenFn | undefined;
-  listen('update', handler).then((fn) => { unlisten = fn; });
-  return () => { unlisten?.(); };
-}, [handler]);
+// FIX: the hook from §3, with a stable handler (useCallback)
+useTauriEvent('update', handler);
 ```
 
 ### Using v1 import paths

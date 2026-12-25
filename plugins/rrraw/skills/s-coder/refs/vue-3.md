@@ -89,13 +89,15 @@ export function useFetch(url: MaybeRefOrGetter<string>) {
 // FIX: use onWatcherCleanup (3.5+)
 export function useFetch(url: MaybeRefOrGetter<string>) {
   const data = ref(null)
+  const error = ref<unknown>(null)
   watchEffect(() => {
     const controller = new AbortController()
     onWatcherCleanup(() => controller.abort())
     fetch(toValue(url), { signal: controller.signal })
-      .then(r => r.json()).then(d => data.value = d).catch(() => {})
+      .then(r => r.json()).then(d => data.value = d)
+      .catch((e) => { if (!controller.signal.aborted) error.value = e }) // ignore only the abort
   })
-  return { data }
+  return { data, error }
 }
 ```
 

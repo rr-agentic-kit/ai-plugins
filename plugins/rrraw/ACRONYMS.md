@@ -42,3 +42,12 @@
 | DRY | Don't Repeat Yourself | Residual probe / consolidation scan (s-review endless) |
 | MSW | Mock Service Worker | Frontend HTTP mocking in React/Vue test refs (s-tester) |
 | E2E | End-to-End | Full-stack / browser path tests (s-tester playwright / test-types) |
+| SOLID | Single responsibility, Open/closed, Liskov substitution, Interface segregation, Dependency inversion | Design principles behind the CPNNN rules (s-coder) |
+| SRP | Single Responsibility Principle | `CP022`; `skills/s-coder/refs/srp-cohesion.md` |
+| KISS | Keep It Simple, Stupid | Simplest solution that works (s-coder) |
+| YAGNI | You Aren't Gonna Need It | No code for hypothetical futures (s-coder) |
+| CWE | Common Weakness Enumeration | Rule ids of security findings, e.g. `CWE-532` |
+| MDC | Mapped Diagnostic Context | Per-request log fields such as a trace id |
+| OTEL | OpenTelemetry | Traces, metrics and logs standard |
+| SPI | Service Provider Interface | Extension point that others implement |
+| LCEL | LangChain Expression Language | `skills/s-coder/refs/langchain.md` |

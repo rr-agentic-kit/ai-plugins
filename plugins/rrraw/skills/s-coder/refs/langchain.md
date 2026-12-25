@@ -1,7 +1,7 @@
 # LangChain Standards
 
 ## Version
-LangChain 0.3.x (Python). Pin exact version in dependencies.
+LangChain 0.3.x (Python). Pin exact version in dependencies. Load with `ai-engineer.md`: its rules on prompts, model settings, privacy and tracing are not repeated here.
 
 ## Core Principles
 - LangChain is glue — keep business logic outside LangChain abstractions
@@ -17,17 +17,13 @@ LangChain 0.3.x (Python). Pin exact version in dependencies.
 
 ## LLM Configuration
 - Never hardcode model names — use config/environment variables
-- Always set explicit `temperature`, `max_tokens`, `timeout`
 - Use `with_retry()` for transient failures — set `stop_after_attempt=3`
 - Use `with_fallbacks()` for model failover
 - Log token usage for cost tracking — use callbacks
 
 ## Prompts
 - Use `ChatPromptTemplate.from_messages()` — never raw string prompts
-- Separate system prompt, human template, and examples clearly
-- Version prompts alongside code — treat as code artifacts
 - Validate prompt inputs with Pydantic before rendering
-- Never interpolate user input directly into system prompts
 
 ## Memory / State
 - Prefer stateless chains — pass conversation history explicitly
@@ -50,16 +46,12 @@ LangChain 0.3.x (Python). Pin exact version in dependencies.
 
 ## Security
 - Sanitize all user inputs before passing to chains
-- Implement prompt injection defenses — never let user input override system instructions
 - Rate limit LLM calls per user/session
-- Audit log all LLM interactions in regulated contexts (PCI DSS scope)
 - Never include secrets, keys, or credentials in prompts
 
 ## Observability
-- Use LangSmith tracing in non-production environments
 - Use `CallbackHandler` for production logging to your own system
 - Track: latency, token usage, model used, chain name, errors
-- Set `LANGCHAIN_TRACING_V2=true` only in dev/staging — never log PII in traces
 
 ## Testing
 - Unit test individual LCEL components with mocked LLMs (`FakeListLLM`)

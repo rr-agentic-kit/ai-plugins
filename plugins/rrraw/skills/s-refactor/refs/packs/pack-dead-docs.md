@@ -1,33 +1,31 @@
-# Pack: dead code + stale docs residual (phase 7)
+# Pack: dead code, comments, names (phase 7)
 
 **Band:** `polish` (with stack-obs) · **Phase:** 7 residual · **Mandatory LLM after tools**
 
 ## Load (only if not already in session)
 
-- `skills/s-coder/refs/compliance-rubric.md` when citing **CP009** / **CP018** / **CP010**
 - Tool seeds for unused/naming already from `pack-tool-map.md` / `tools.md`
 
 ## Procedure
 
 1. Start from tool `dead_code` / `naming` seeds (do not re-run full tool suite unless orchestrator asks)
-2. LLM residual: unused private helpers/locals/params tools missed
-3. Stale/redundant/what-comments → `stale_comment` (**CP018** / **CP009**)
-4. Nearby README/module docs that clearly contradict scoped code → `stale_doc` (docs scope = **nearby** only)
-5. Naming/format polish → `naming`
+2. LLM residual: unused imports, locals and private helpers that tools missed → `dead_code`
+3. Stale or redundant comment (**CP018**), comment that says what the code does (**CP016**) → `stale_comment`; vague name that needs the comment → `naming` (**CP009**)
+4. Names against the conventions of the language or project → `naming` (**CP013**); format → `format`
 
-## Disposition
+## Row only when
 
-| Types | Required? | Values |
-|-------|-----------|--------|
-| `dead_code`, `stale_doc` | **Required** | `fix` — unused import/local / clearly private helper / unambiguous stale doc (update or remove claim; do **not** change product behavior to match wrong doc). `clarify` — doc/code conflict unclear. `escalate_human` — public/exported/SPI/reflection/config-driven or uncertain live |
-| `naming`, `stale_comment` | Optional | — |
+- `dead_code`: import, local or clearly private helper without any use. A public, exported, reflective, framework-wired or config-driven symbol gives no row
+- `stale_comment`: the code shows that the comment is wrong or adds nothing
+- `naming`: the name is not published
+
+A README or module doc that contradicts the code, or a missing explanation, gives no row.
 
 ## Checklist
 
 - [ ] Tool emptiness ≠ skip residual
 - [ ] Empty array valid only after a real LLM residual pass
-- [ ] Never silent-delete uncertain public surface
 
 ## Output shape
 
-`{file, line, phase: 7, type, description, disposition?}`
+`{file, line, phase: 7, type, rule, description}`

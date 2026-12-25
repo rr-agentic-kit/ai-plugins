@@ -30,7 +30,8 @@ Write ONLY to Caller Load lean_out (scratch JSON path) when provided.
 1. Validate Inputs per compliance.md
 2. Execute audit.md steps audit-2-static through audit-5-report only (skip post-audit-routing)
 3. Before static: ◆ Running static audit (~5–10s)…
-4. From plugin_root: python3 scripts/audit_static.py . {static_relative_path}
+4. From plugin_root: python3 scripts/audit_static.py {static_root} {static_relative_path}
+   Output headed `unknown` for a skill, command or agent = wrong root, most checks were skipped: report status partial, not PASS
 5. Build lean JSON (kind: compliance) per compliance.schema.json — every Findings FAIL id in checks[]; severity pass/total as integers. Write that JSON to lean_out. Do NOT emit full markdown. Do NOT Read *.md.j2.
 
 ## Output (chat — keep tiny)
@@ -41,6 +42,4 @@ Write ONLY to Caller Load lean_out (scratch JSON path) when provided.
 - Do NOT paste the full lean JSON into chat when lean_out was written
 ```
 
-**Placeholders:** `{type_rubric}` = `skill` | `command` | …; for Skill+Ref also inject `rubrics/skill-ref.rubric.md` as item 4; `{static_relative_path}` = file path static accepts (pack entrypoint `…/SKILL.md` when path is a folder); `{lean_out}` = absolute path to `.ai/learning/ce-improve/<run-id>/compliance.json` (verify gate: `.ai/learning/ce-verify/<run-id>/`); `{scope_or_whole}` = written `file:line` ranges or `whole`.
-
-**Static target outside the plugin root (friction recipe):** the script resolves paths under `plugin_root`, so `<plugin_root>/<relative_path>` must exist. When the target lives outside the context-eng-hero tree (e.g. a monorepo), run in **monorepo-root mode** — from the monorepo root: `python3 plugins/context-eng-hero/scripts/audit_static.py <repo-root-or-plugin-root-dir-containing-target> <repo-relative-path>` (e.g. `…/audit_static.py /path/to/repo plugins/rrraw/skills/rr-builder/SKILL.md`). Parent-relative `../…` paths are rejected by `static.paths.within-plugin`; absolute paths are rejected by leading-slash strip. Never pass a path the given `plugin_root` cannot contain.
+**Placeholders:** `{type_rubric}` = `skill` | `command` | …; for Skill+Ref also inject `rubrics/skill-ref.rubric.md` as item 4; `{static_root}` = `.` for a target in this plugin, else the absolute root of the plugin that holds the target (the folder with its `skills/`), never the repo root; `{static_relative_path}` = target path relative to `{static_root}` (pack entrypoint `…/SKILL.md` when path is a folder); `{lean_out}` = absolute path to `.ai/learning/ce-improve/<run-id>/compliance.json` (verify gate: `.ai/learning/ce-verify/<run-id>/`); `{scope_or_whole}` = written `file:line` ranges or `whole`.

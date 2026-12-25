@@ -37,14 +37,12 @@ queryClient.invalidateQueries({ queryKey: todoKeys.lists() });
 
 ## Typed Query with API Wrapper
 
+`queryFn` and `mutationFn` must **throw** on failure. An `ApiResponse` that resolves with `error` set counts as success: no retry, no `isError`, and a failed mutation runs `onSuccess`. Wrap the call in `unwrap` (`react-18.md` § API Response Type); `select` only transforms data.
+
 ```typescript
 const { data, isPending, error } = useQuery({
   queryKey: todoKeys.detail(id),
-  queryFn: () => apiCall<Todo>(`/api/todos/${id}`),
-  select: (result) => {
-    if (result.error) throw new Error(result.error.message);
-    return result.data;
-  },
+  queryFn: () => unwrap(apiCall<Todo>(`/api/todos/${id}`)),
 });
 ```
 
@@ -53,7 +51,7 @@ const { data, isPending, error } = useQuery({
 ```typescript
 const mutation = useMutation({
   mutationFn: (req: CreateTodoRequest) =>
-    apiCall<Todo, CreateTodoRequest>('/api/todos', req),
+    unwrap(apiCall<Todo, CreateTodoRequest>('/api/todos', req)),
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: todoKeys.lists() });
   },

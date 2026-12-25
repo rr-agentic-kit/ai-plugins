@@ -40,11 +40,20 @@ React 18.x with TypeScript. Concurrent features enabled by default with `createR
 
 ## API Response Type
 
-Standard discriminated union for typed API responses. Used as `queryFn` return type in TanStack Query (see `react-query.md`). Apollo Client uses its own error model via link chain — see `react-apollo.md`.
+Standard discriminated union for typed API responses. An API call resolves with this type also when it fails, so a TanStack Query `queryFn` or `mutationFn` goes through `unwrap` below. Apollo Client uses its own error model via link chain — see `react-apollo.md`.
 
 ```typescript
 type ApiResponse<T> = { data: T; error: null } | { data: null; error: ApiError };
 interface ApiError { code: string; message: string; }
+
+// Throws on failure, for callers that signal errors by rejection
+async function unwrap<T>(response: Promise<ApiResponse<T>>): Promise<T> {
+  const result = await response;
+  if (result.error !== null) {
+    throw new Error(result.error.message, { cause: result.error });
+  }
+  return result.data;
+}
 ```
 
 Feature-specific API modules wrap this type:
@@ -110,7 +119,8 @@ useEffect(() => {
 useEffect(() => {
   const controller = new AbortController();
   fetch(`/api/${id}`, { signal: controller.signal })
-    .then(r => r.json()).then(setData).catch(() => {});
+    .then(r => r.json()).then(setData)
+    .catch((e) => { if (!controller.signal.aborted) setError(e); }); // ignore only the abort
   return () => controller.abort();
 }, [id]);
 ```
@@ -188,7 +198,7 @@ const handleClick = useCallback(() => {
 | State (server) | TanStack Query | Server state ≠ client state |
 | Styling | Tailwind CSS 4.x | CSS-based config for new projects |
 | Runtime validation | Zod 3.x | Schema-first, infers TS types |
-| Testing | Vitest + Testing Library + MSW | See `react.test.md` |
+| Testing | Vitest + Testing Library + MSW | See `skills/s-tester/refs/react-test.md` |
 | Animation | Framer Motion 11.x | Or CSS transitions for simple cases |
 | Tables | TanStack Table 8.x | Headless, type-safe |
 

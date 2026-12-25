@@ -28,7 +28,7 @@
 - **Liveness:** Emit `◆ Running static audit (~5–10s)…` per `ui-brand.md` **before** the shell call.
 - **Done when:** From plugin root (Python **3.14+**, see plugin root `CLAUDE.md` **Python runtime**):
   1. If PyYAML is missing, run `python3 -m pip install -r scripts/requirements.txt` (plugin root).
-  2. Run `python3 scripts/audit_static.py . <relative-path>` (or `.venv/bin/python` if using a venv).
+  2. Run `audit_static.py` per SKILL **Scripts**: `.` as root for a target in this plugin, else the root of the target's plugin.
   3. Paste output into report **Static checks** section.
   If the script is missing or still errors after bootstrap, report **STATIC SKIPPED** with reason—**continue to judgment** (audit-only path). Do not treat SKIPPED as PASS.
 

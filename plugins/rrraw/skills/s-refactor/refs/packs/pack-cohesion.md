@@ -4,26 +4,25 @@
 
 ## Load (only if not already in session)
 
-1. `skills/s-coder/refs/srp-cohesion.md` — red/green/gray + new-vs-live
-2. `skills/s-coder/refs/compliance-rubric.md` — **CP015**, **CP023**
-3. `skills/s-coder/refs/testability.md` — when pure logic is mixed with I/O
+1. `skills/s-coder/refs/srp-cohesion.md` — red/green/gray zones; its new-vs-live table is for reviews
+2. `skills/s-coder/refs/testability.md` — when pure logic is mixed with I/O
+
+Limits per rule: `skills/s-refactor/refs/finding-bar.md` § Rule list, column *Row only when*.
 
 ## Checklist
 
 - [ ] Classify each scoped type: **red** / **green** / **gray** per `srp-cohesion.md`
 - [ ] Green → no row
-- [ ] Red (fat CP015 / domain god-object, **not** LOC-only) → finding + `disposition: fix`
-- [ ] Gray → new → `fix`; live → `clarify` or `escalate_human` (short cost/clarity in `description`)
-- [ ] Method mixes deterministic rules with I/O in one body → note `testability: extract-pure-core` or `introduce-port` in `description` when behavior-preserving refactor is viable
-- [ ] Cite **CP023** or **CP015**
+- [ ] Red (fat CP015 / domain god-object, **not** LOC-only) or gray → row, cite **CP015** or **CP022**
+- [ ] Method mixes deterministic rules with I/O in one body → **CP015** when it holds 2+ of its concerns, else **CP004** in Phase 2; note `testability: extract-pure-core` or `introduce-port` in `description`
+- [ ] Inheritance used to share behavior → composition (**CP001**)
+- [ ] Layer, option or flag that nobody uses (**CP010**)
+- [ ] Domain type only in a technical-layer folder (**CP012**); shared module with domain logic or fewer than 3 users (**CP014**)
+- [ ] Caller branches on a driver, vendor or dialect id (**CP024**); layer or ownership boundary crossed (**AR001**)
 - [ ] **Exclude** size-only `god_class` (LOC/fan-out) — Phase **3** only
-- [ ] Do not auto-split small non-duplicating types
-- [ ] Empty array valid only after a real Phase 4 pass (all green)
-
-## Disposition (required on every finding)
-
-`fix` | `clarify` | `escalate_human`
+- [ ] Do not split small non-duplicating types
+- [ ] Empty array valid only after a real Phase 4 pass (all types green, no boundary or over-engineering row)
 
 ## Output shape
 
-`{file, line, phase: 4, type: "mixed_responsibility", description, disposition}`
+`{file, line, phase: 4, type: "mixed_responsibility"|"boundary"|"over_engineering", rule, description}`

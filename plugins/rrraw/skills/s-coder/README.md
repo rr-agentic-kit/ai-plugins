@@ -8,9 +8,7 @@ Writing code and reviewing it need the same principles, in one place, so that ev
 
 ## What
 
-Applies principles to **application source** only (implement, refactor, or code-lane assess). Language tutorial refs load on demand from extensions and build files. Three more load by what the change does: component stories (`refs/workbench.md`), product events (`refs/instrumentation.md`), and flags, kill switches and changes in steps (`refs/feature-flags.md`).
-
-**Out of scope:** test strategy/gaps (**s-tester**); OWASP depth (**s-security**); MR inline POST (**s-ci**).
+Applies principles to **application source** only (implement, refactor, or code-lane assess). Language tutorial refs load on demand from extensions and build files. Three more load by what the change does: component stories, product events, and flags, kill switches and changes in steps.
 
 ## When
 
@@ -29,7 +27,7 @@ Applies principles to **application source** only (implement, refactor, or code-
 ## Philosophy
 
 - **Findings have an id.** Every finding maps to a stable **CPNNN** id, so that fixes and reviews can be traced.
-- **Triage, then Challenge.** Findings go through `refs/compliance-rubric.md` and `refs/severity-triage.md` before they are reported.
+- **Triage, then Challenge.** Every finding is classified with the rubric and then challenged on its severity before it is reported.
 - **Application source only.** Test strategy stays with **s-tester**.
 - **Architecture is mandatory.** A code report without `## Architecture` is incomplete.
 - **Fixes are inline.** They are made in the parent session, never in a separate Task.
@@ -41,4 +39,4 @@ Applies principles to **application source** only (implement, refactor, or code-
 
 ## Notes
 
-What is loaded when is listed in [SKILL.md](SKILL.md) under Required Knowledge. **s-tester** may load this skill so test code matches implementation rules.
+What is loaded when is listed in [SKILL.md](SKILL.md) under Required Knowledge. The rubric is `refs/compliance-rubric.md`, the severity check `refs/severity-triage.md`. The refs for stories, events and flags are `refs/workbench.md`, `refs/instrumentation.md` and `refs/feature-flags.md`. **s-tester** may load this skill so test code matches implementation rules.

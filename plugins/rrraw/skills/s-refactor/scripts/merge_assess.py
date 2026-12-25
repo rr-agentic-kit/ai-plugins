@@ -18,16 +18,7 @@ from typing import Any
 
 
 def _summary(findings: list[dict[str, Any]]) -> dict[str, int]:
-    auto = sum(1 for f in findings if f.get("auto_fixable") is True)
-    clarify = sum(1 for f in findings if f.get("disposition") == "clarify")
-    escalated = sum(1 for f in findings if f.get("disposition") == "escalate_human")
-    return {
-        "total": len(findings),
-        "auto_fixable": auto,
-        "clarify": clarify,
-        "escalated": escalated,
-        "remaining_fix": auto,
-    }
+    return {"total": len(findings), "remaining_fix": len(findings)}
 
 
 def _load_partial(path: Path) -> list[dict[str, Any]]:

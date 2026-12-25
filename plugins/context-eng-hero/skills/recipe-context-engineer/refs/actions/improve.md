@@ -14,8 +14,9 @@ Under write gates:
 
 1. Compliance FAILs (all severities, from Findings) → **fix** first
 2. Ranked opportunities with Absorb `fix` → **fix**
-3. Ranked opportunities with Absorb `redesign` → **redesign**
-4. **Skip:** Keep notes, Absorb `defer`, Deferred table, Impact `low`
+3. Confirmed defects without a rubric id (`narrative.<slug>`, `improve-3-merge`) → **fix**
+4. Ranked opportunities with Absorb `redesign` → **redesign**
+5. **Skip:** Keep notes, Absorb `defer`, Deferred table, Impact `low`
 
 **One human gate:** **approve-apply-plan** after `improve-3-merge`, before any target-path mutation.
 
@@ -97,14 +98,15 @@ Chat after audits: status + Verdict / ranked counts + **links** to rendered `.md
 ### Step 3: `improve-3-merge`
 
 - **Outcome:** Unified apply list approved **before** any target mutation.
-- **Done when:** `seed_apply_plan.py` run on the scratch dir — it owns the lane rules in **Apply policy** (never hand-merge lanes); parent fills each row's `intent` + records the breaking-change assumption in `clarifications`, then renders `apply-plan.md` (required **Reports** block + lean **Intent** per id).
+- **Done when:** `seed_apply_plan.py` run on the scratch dir — it owns the lane rules in **Apply policy** (never hand-merge lanes); the script reads only `checks` and `ranked`, so the parent verifies each defect that a report names only in `clarifications` or `findings_narrative` against the file and adds a confirmed one as a fix row (id `narrative.<slug>`) unless a row covers it; parent fills each row's `intent` + records the breaking-change assumption in `clarifications`, then renders `apply-plan.md` (required **Reports** block + lean **Intent** per id).
 - Present in chat: **link** to `apply-plan.md` + Reports links + fix/redesign **counts** only — do **not** re-table lanes when `apply-plan.md` is well-formed. Empty both lists → skip to `improve-6-close` with diagnosis-only Next Up (no write).
-- **Gate:** **approve-apply-plan** per `gate-prompts.md`. Abort → no target Write, still close. Approve → continue to apply steps.
+- **Open the plan:** run `open_doc.py` on `apply-plan.md` (`gate-prompts.md` **Rules**), so that the user reads it before the question. Skipped together with the gate under `auto`.
+- **Gate:** **approve-apply-plan** per `gate-prompts.md`, with the plan's absolute path in the question. Abort → no target Write, still close. Approve → continue to apply steps.
 
 ### Step 4: `improve-4-apply-fix`
 
 - **Outcome:** Compliance FAILs + Absorb `fix` opportunities addressed with minimal same-intent edits **written to the target paths**.
-- **Done when:** If fix list empty → mark completed and continue. Else run `actions/fix.md` **Nested under improve** short path against the merged fix list (not the full standalone Steps 1–5). **Nested intake:** `fix-1-read` done-when satisfied from the merge plan—path + type already known; failure source = compliance Findings FAIL ids ∪ Ranked Absorb `fix` ids; skip AskQuestion for Missing failure source (`fix-intake.md`). **TodoWrite:** only `improve-1…6` — do not spawn `fix-*` todos. **Locate loci in one pass:** take file:line anchors from compliance `checks[].evidence` and any Ranked-row `evidence` (free text — use an anchor only when it names a file), Read every anchored file in one parallel turn, and resolve the remaining ids plus cross-file echo sites in one batched grep — never serial greps.
+- **Done when:** If fix list empty → mark completed and continue. Else run `actions/fix.md` **Nested under improve** short path against the merged fix list (not the full standalone Steps 1–5). **Nested intake:** `fix-1-read` done-when satisfied from the merge plan—path + type already known; failure source = every row of the plan's fix lane; skip AskQuestion for Missing failure source (`fix-intake.md`). **TodoWrite:** only `improve-1…6` — do not spawn `fix-*` todos. **Locate loci in one pass:** take file:line anchors from compliance `checks[].evidence` and any Ranked-row `evidence` (free text — use an anchor only when it names a file), Read every anchored file in one parallel turn, and resolve the remaining ids plus cross-file echo sites in one batched grep — never serial greps.
 - Append each path written to `touch-list.txt`. Gates wait for improve-5.
 
 ### Step 5: `improve-5-apply-redesign`

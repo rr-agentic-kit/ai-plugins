@@ -6,7 +6,7 @@ Cross-language Prefer/Avoid for logs, metrics, and correlation. **Not** stack SD
 
 **Out of scope:** dashboard/alert design, Helm APM sidecars, security-lane OWASP logging audit (cross-link only), inventing SLOs, inventing propagation when the stack has none, naming a company-wide redact library when the repo has none.
 
-**Operate lane:** When telemetry exists and the task is query/triage/dashboard (not instrumentation), use project observability tooling when the task is query/triage/dashboard (not instrumentation).
+**Operate lane:** For query, triage or dashboard tasks (not instrumentation), use the project's observability tooling.
 
 Map findings to **CP027** / **CP028** / **CP029** in [`compliance-rubric.md`](compliance-rubric.md). Secrets/tokens/PAN/raw PII in log args → **CWE-532**.
 
@@ -43,7 +43,7 @@ Map findings to **CP027** / **CP028** / **CP029** in [`compliance-rubric.md`](co
 | **info** | Coarse lifecycle: process start/stop, config mode, rare significant business milestone (not every request) | Per-request “entered method X” |
 | **debug** / **trace** | Local diagnosis; gated off in prod by default; no secrets/PII even at debug | Production always-on payload dumps |
 
-Wrong level on an **existing** statement → hygiene `fix`. Inventing new info spam sites → escalate.
+Wrong level on an **existing** statement → correct it. Do not add info log sites that nobody asked for.
 
 ## Metric worth-emitting / vanity
 
@@ -53,7 +53,7 @@ Wrong level on an **existing** statement → hygiene `fix`. Inventing new info s
 
 **Rule of thumb:** if you would never page, chart, or capacity-plan from it — do not emit it. Prefer fewer series with clear names over sprinkling `*.count` everywhere.
 
-**Missing vs excess:** **CP028** flags **missing** meters when peers instrument **and** **unnecessary** meters (vanity / duplicate / high-noise). Escalate schema **removal**; do not silent-delete series in refactor without human (breaking dashboards).
+**Missing vs excess:** **CP028** flags **missing** meters when peers instrument **and** **unnecessary** meters (vanity / duplicate / high-noise). Removing or renaming a series breaks dashboards: never do it silently.
 
 ## When not to flag
 
@@ -65,25 +65,6 @@ Wrong level on an **existing** statement → hygiene `fix`. Inventing new info s
 - Dashboard, alert rule, sampling policy, or Helm sidecar gaps — out of coding-lane scope; operate with host observability tooling when telemetry exists.
 - Same line already owned by security-auditor OWASP logging / toolchain security finding — dedupe; do not double-emit unless adding non-overlapping insight.
 - CP007 already covers empty catch / log-and-ignore — do not restate as CP027 unless the **existing** log call itself is unstructured, wrong-level, or noisy; secrets/PII in args → **CWE-532**.
-
-## Refactor disposition (Phase 8 / fix flows)
-
-Ambition: **hygiene + flag**. Auto-apply only hygiene on **existing** log (or clearly local noise) statements. Never silently add meters, spans, `@Observed`, or **new** log sites. Never silently remove metric series.
-
-| Finding class | Disposition | Notes |
-|---------------|-------------|-------|
-| Existing call: string concat → parameterized/structured; add missing params on an **existing** call | `fix` | Behavior-invariant log shape |
-| Existing call: swap onto project logger when peers already use that facade | `fix` | Established-logger hygiene |
-| Existing call: apply **existing** redactor API peers already use; secrets/PII → redact/remove | `fix` if clearly safe; else `escalate_human` | Introducing a new redact library / inventing a facade → `escalate_human` |
-| Existing call: wrong level / missing context fields; drop clearly local noisy log | `fix` | Adjust level/fields or drop local noise on the same statement |
-| Hot-path full-payload `debug` / duplicate loop logs (clearly local) | `fix` when local hygiene; `escalate_human` for high-volume product decisions | Do not invent sampling policy |
-| Missing counter/timer/histogram / `@Observed` / new span on critical boundary | `clarify` or `escalate_human` | Never silent `fix` |
-| Vanity / duplicate meter present; remove series or change metric schema | `escalate_human` | Breaking dashboards — never silent-delete |
-| Missing trace/request id when stack already correlates peers | `clarify` or `escalate_human` | Do not invent propagation |
-| Unbounded ids as **metric label** keys on existing meters | `escalate_human` | Do not rewrite metric schemas silently |
-| New log site “for completeness” with no existing call | `clarify` / `escalate_human` | Not hygiene |
-
-Disposition values: `fix` \| `clarify` \| `escalate_human`. Cite **CP027**–**CP029** or **CWE-532** when applicable; type **`observability`** on Phase 8 rows for these findings (language Prefer/Avoid that are not observability stay `language_ref`).
 
 ## Stack pointers
 

@@ -63,7 +63,7 @@ Load [`refs/code.principles.md`](code.principles.md) for cross-language rules. I
 | Redact secrets, tokens, PII from log attrs | Passwords, tokens, raw PII in log values |
 | Context-aware correlation when the stack already propagates trace/request ids | Inventing ad-hoc ids; unbounded ids as metric label keys |
 
-Cross-language Prefer/Avoid, disposition, **CP027**–**CP029**: [`observability.md`](observability.md).
+Cross-language Prefer/Avoid, **CP027**–**CP029**: [`observability.md`](observability.md).
 
 ## Cross-reference
 

@@ -94,23 +94,12 @@ Every finding **must** include:
 | `line` | yes | 1-based; `0` when file-level |
 | `phase` | yes | `1`–`8` |
 | `type` | yes | e.g. `magic_number`, `god_method`, `visibility` |
-| `description` | yes | One-line rationale |
-| `disposition` | phase-dependent | `fix` \| `clarify` \| `escalate_human` per collector rules |
-| `auto_fixable` | yes | `true` iff the explicit or type-default disposition is `fix`; always `false` for `clarify` / `escalate_human` |
+| `rule` | yes | Rule id, `<ref> §<heading>`, tool rule name, or `judged` (**`finding-bar.md`** § What counts) |
+| `description` | yes | One-line rationale; for `judged` the concrete gain |
 
-**Type-default disposition** (when collector omits `disposition`):
+Every finding is something to fix; there is no other outcome (**`finding-bar.md`** § Behavior test).
 
-| `type` | Default |
-|--------|---------|
-| `magic_number`, `nesting`, `god_method`, `god_class`, `dry`, `format`, `language_ref` (Prefer/Avoid hygiene) | `fix` |
-| `dead_code` (unused import/local/clearly-private), `stale_comment` (unambiguous) | `fix` |
-| `naming` | `fix` (optional polish — still auto_fixable when listed) |
-| `mixed_responsibility` | `clarify` unless pack marks collapse/extract as `fix` |
-| `visibility` | `fix` only for single-step visibility downgrade; else `escalate_human` |
-| `dead_code` / `stale_doc` on public/SPI/reflective surfaces; `observability` missing meters/spans | `escalate_human` |
-| `sonar_seed` | `fix` (test paths included) |
-
-**Auto-fixable closure:** `remaining_fix` = count of findings where `auto_fixable: true` in the latest full-scope assess (includes mapped **`sonar_seed`** rows injected into that assess).
+**`remaining_fix`** = number of findings in the latest full-scope assess (includes mapped **`sonar_seed`** rows injected into that assess).
 
 ## epoch-{NNN}-assess.json
 
@@ -122,17 +111,15 @@ Every finding **must** include:
   "findings": [],
   "summary": {
     "total": 0,
-    "auto_fixable": 0,
-    "clarify": 0,
-    "escalated": 0,
     "remaining_fix": 0
   },
   "assess_pass": "complete"
 }
 ```
 
-- **`assess_pass: complete`** only after **fresh** collector passes for **all eight phases** on **all** `scope_files` (tools are seeds; mandatory LLM residuals per phase still run).
-- Empty tool output does **not** skip phases **4**, **6**, **7** residual, or **8**.
+- **`assess_pass: complete`** only after **fresh** collector passes for **all eight phases** on **all** `scope_files` (tools are seeds; the LLM pass of every phase still runs).
+- Tool output, empty or not, does **not** replace the LLM pass of any phase.
+- Before the file is written, the orchestrator applies **`finding-bar.md`** § No reversal, so that `remaining_fix` counts only what is left to do.
 
 ### Partial assess merge
 
@@ -161,10 +148,9 @@ python3 "${PLUGIN_ROOT}/skills/s-refactor/scripts/merge_assess.py" \
       "line": 42,
       "phase": 1,
       "type": "magic_number",
+      "rule": "CP003",
       "description": "Literal 42 used without a named constant",
       "status": "pending",
-      "disposition": "fix",
-      "auto_fixable": true,
       "attempts": 0,
       "reason": null
     }
@@ -172,11 +158,12 @@ python3 "${PLUGIN_ROOT}/skills/s-refactor/scripts/merge_assess.py" \
 }
 ```
 
-Manifest items carry the complete finding shape plus `status`, `attempts`, and `reason`. `reason` is required when status is `clarified`, `escalated`, or `no_progress`; otherwise it is `null`.
+Manifest items carry the complete finding shape plus `status`, `attempts`, and `reason`. `reason` is required when status is `no_progress` or `dropped`, and when another item's fix removed the defect; otherwise it is `null`.
 
-**Status values:** `pending` | `executed` | `verified` | `clarified` | `escalated` | `no_progress`
+**Status values:** `pending` | `executed` | `verified` | `no_progress` | `dropped`
 
-- Every finding from assess **must** appear. Auto-fixable findings start `pending`; `clarify` / `escalate_human` findings start `clarified` / `escalated` with a reason.
+- Every finding from assess **must** appear and starts `pending`.
+- `dropped` = the edit turned out to change behavior and was undone. Later epochs do not report it again (**`finding-bar.md`** § No reversal).
 - `no_progress` records the unchanged fingerprint and attempted fix reason for the next epoch.
 
 ## state.json
@@ -235,19 +222,19 @@ No plan sidecar. No required `REFACTOR_DIR/report.md`. Handoff without cursor: e
 - **Status:** complete | partial | stopped | skipped
 - **Scope:** <paths / MR ∩ build-touched>
 - **Epochs:** <n run / epoch_cap>
-- **Remaining auto-fixable:** <count> (<fingerprints or none>)
+- **Remaining:** <count> (<fingerprints or none>)
 - **Scratch:** `.ai/refactor/<runId>/` (optional; omit when skipped with no run)
 
 ## Summary
 - <bullet: what changed or why skipped>
-- <bullet: residual / escalate notes when partial|stopped>
+- <bullet: what remains when partial|stopped>
 ```
 
 Optional Steps pointer on `{NNNN}.md`: `→ refactor: \`{NNNN}-{step}.refactor.md\``.
 
 ## report.md (optional scratch only)
 
-If written for debug: header **Scope**, **Run id**, **Epochs**, **Status**, **Remaining auto-fixable** (count + fingerprints). Sections: Fixed / Remaining / Clarified / Escalated. **Not** a done-when gate.
+If written for debug: header **Scope**, **Run id**, **Epochs**, **Status**, **Remaining** (count + fingerprints). Sections: Fixed / Remaining / Dropped. **Not** a done-when gate.
 
 ## Task prompt fields
 
@@ -261,4 +248,5 @@ Collector **`Task`** spawn envelope + Caller Load: **`refs/leaf-contract.md`** (
 ## Related
 
 - Param grammar: **`refs/params.md`**
-- Leaf envelope + inline fix: **`refs/leaf-contract.md`**, **`refs/fix-disposition.md`**, **`refs/inline-fix.md`**
+- Behavior test, what counts, rule → phase: **`refs/finding-bar.md`**
+- Leaf envelope + inline fix: **`refs/leaf-contract.md`**, **`refs/fix-rules.md`**, **`refs/inline-fix.md`**
