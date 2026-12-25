@@ -49,7 +49,7 @@ This file covers cross-version principles: type safety, security, immutability, 
 - Never share mutable state without synchronization
 - Prefer `java.util.concurrent` over `synchronized` blocks
 - Use `CompletableFuture` for async pipelines — avoid blocking `.get()` without timeout
-- Virtual threads (21+): see `java-21.md` for pinning gotchas and patterns
+- Virtual threads (21+): patterns in `java-21.md`; `synchronized` pins them only on 21–23
 
 ## Error Handling
 - Define domain exception hierarchy rooted in unchecked exceptions
@@ -62,7 +62,7 @@ This file covers cross-version principles: type safety, security, immutability, 
 - Structured logging via logstash-logback-encoder or equivalent
 - Use parameterized logging: `log.info("Processing {}", id)` — never string concat
 - Never log: passwords, tokens, card data, PII
-- Cross-language Prefer/Avoid, disposition, **CP027**–**CP029**: [`observability.md`](observability.md)
+- Cross-language Prefer/Avoid, **CP027**–**CP029**: [`observability.md`](observability.md)
 
 ## Tooling (enforce in CI)
 - Build: Maven 3.9+

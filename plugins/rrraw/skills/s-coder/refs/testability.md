@@ -57,8 +57,8 @@ Behavior-preserving extractions only. Refactor command: Phase **2** (long method
 |-----------|------|
 | Recommended test packages not installed | Tester: infrastructure step in plan-add |
 | Correct integration slice for boundary under test | Tester: **ADEQUATE** at integration layer |
-| CI-component repo: pytest + `test-*.yml` per `ci-component-test.md` | Tester: overlay rules, not application pyramid |
-| Behavior change required to add a seam | Code: **`escalate_human`** / brief — not silent refactor |
+| CI-component repo: pytest + `test-*.yml` | Tester: judge its own pipeline tests, not the application pyramid |
+| Behavior change required to add a seam | Not a refactor: a task or a **s-review** `--fix` |
 
 ## Cross-lane handoff
 
@@ -68,4 +68,4 @@ When tester assess or write mode cannot add an adequate unit/component test with
 BLOCKED (code lane): <paths> | reason: <one line> | remediation: <recipe-id>
 ```
 
-Remediation **recipe-id** values: `extract-pure-core`, `introduce-port`, `inject-time`, `thin-boundary`. Code lane resolves via **`, inline fix under s-review`**, **``**, or **``** as appropriate.
+Remediation **recipe-id** values: `extract-pure-core`, `introduce-port`, `inject-time`, `thin-boundary`. The code lane resolves it with `rr-builder --coder`, `s-review --fix` for a review finding, or `rr-builder --refactor` when behavior does not change.

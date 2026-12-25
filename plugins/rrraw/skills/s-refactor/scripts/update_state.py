@@ -24,9 +24,7 @@ def remaining_fix(assess: dict[str, Any]) -> int:
     if isinstance(summary, dict) and "remaining_fix" in summary:
         return int(summary["remaining_fix"])
     findings = assess.get("findings") or []
-    return sum(
-        1 for f in findings if isinstance(f, dict) and f.get("auto_fixable") is True
-    )
+    return sum(1 for f in findings if isinstance(f, dict))
 
 
 def apply_counters(

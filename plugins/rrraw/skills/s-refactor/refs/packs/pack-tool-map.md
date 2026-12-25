@@ -12,11 +12,11 @@
 
 - [ ] Project type known (manifest-first) before choosing runner
 - [ ] Java → Checkstyle; JS/TS → Biome; format → Spotless when configured
-- [ ] Any parsed language → code graph (`change_context.py` `hotspots` + `dead-code` → `tool_seed.py crg`) — always, alongside the above
+- [ ] Any parsed language → code graph (`change_context.py` `hotspots` + `dead-code` → `tool_seed.py crg`) — always, alongside the above; the orchestrator runs it once in the scope step, never a collector `Task`
 - [ ] Coupling / class-size → phase **3** only (`god_class`)
 - [ ] Unused import/variable → phase **7** (`dead_code`); naming/format → **7** polish
-- [ ] Empty tool output ≠ skip mandatory LLM packs for phases **4**, **6**, **7** residual, **8**
+- [ ] Empty tool output ≠ skip the LLM pass: it is mandatory for all phases **1–8**
 
 ## Out of band
 
-Phases **4**, **6**, **8**, and phase **7** residual → `pack-cohesion.md`, `pack-visibility.md`, `pack-dead-docs.md`, `pack-stack-obs.md`.
+LLM pass: phases **1**, **2**, **3**, **5** → `pack-local-struct.md`; **4**, **6**, **7** residual, **8** → `pack-cohesion.md`, `pack-visibility.md`, `pack-dead-docs.md`, `pack-stack-obs.md`.

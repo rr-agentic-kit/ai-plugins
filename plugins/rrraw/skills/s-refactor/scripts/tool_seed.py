@@ -57,19 +57,6 @@ BIOME_MAP: dict[str, tuple[int, str]] = {
 # change_context.py hotspots: Class below this size is not a god_class seed.
 GOD_CLASS_MIN_LINES = 300
 
-TYPE_DEFAULT_FIX = frozenset(
-    {
-        "magic_number",
-        "nesting",
-        "god_method",
-        "god_class",
-        "dry",
-        "dead_code",
-        "naming",
-        "format",
-    }
-)
-
 
 def _rel(path: str, repo_root: Path | None) -> str:
     p = Path(path)
@@ -93,21 +80,19 @@ def _finding(
     *,
     phase: int,
     ftype: str,
+    rule: str,
     file: str,
     line: int,
     description: str,
-    disposition: str = "fix",
 ) -> dict[str, object]:
-    auto = disposition == "fix"
     return {
         "fingerprint": f"{phase}:{file}:{line}:{ftype}",
         "file": file,
         "line": line,
         "phase": phase,
         "type": ftype,
+        "rule": rule,
         "description": description,
-        "disposition": disposition,
-        "auto_fixable": auto,
     }
 
 
@@ -126,6 +111,7 @@ def parse_checkstyle(xml_path: Path, repo_root: Path | None) -> list[dict[str, o
                 _finding(
                     phase=phase,
                     ftype=ftype,
+                    rule=rule,
                     file=file_path,
                     line=line,
                     description=msg,
@@ -165,7 +151,14 @@ def parse_biome(json_path: Path, repo_root: Path | None) -> list[dict[str, objec
         path = _rel(raw_path, repo_root)
         msg = str(diag.get("message") or diag.get("description") or rule)
         out.append(
-            _finding(phase=phase, ftype=ftype, file=path, line=line, description=msg)
+            _finding(
+                phase=phase,
+                ftype=ftype,
+                rule=rule or "biome",
+                file=path,
+                line=line,
+                description=msg,
+            )
         )
     return out
 
@@ -184,6 +177,7 @@ def parse_spotless(text_path: Path, repo_root: Path | None) -> list[dict[str, ob
             _finding(
                 phase=7,
                 ftype="format",
+                rule="spotless",
                 file=file_path,
                 line=0,
                 description="Spotless format violation",
@@ -195,6 +189,7 @@ def parse_spotless(text_path: Path, repo_root: Path | None) -> list[dict[str, ob
             _finding(
                 phase=7,
                 ftype="format",
+                rule="spotless",
                 file=".",
                 line=0,
                 description="Spotless reported format violations (unparsed detail)",
@@ -217,10 +212,9 @@ def _as_int(value: object) -> int:
     return value if isinstance(value, int) else 0
 
 
-def _dead_code_disposition(name: str) -> str:
-    """Private symbols: fix (verify catches dynamic use). Others: uncertain liveness."""
-    private = name.startswith("_") and not name.startswith("__")
-    return "fix" if private else "escalate_human"
+def _is_private(name: str) -> bool:
+    """Other symbols may have callers that the graph does not see."""
+    return name.startswith("_") and not name.startswith("__")
 
 
 def _crg_row_to_finding(
@@ -232,18 +226,21 @@ def _crg_row_to_finding(
     kind = row.get("kind")
     size = row.get("line_count")
     if size is None:
+        if not _is_private(name):
+            return None
         return _finding(
             phase=7,
             ftype="dead_code",
+            rule="dead-code",
             file=file,
             line=line,
             description=f"graph: {kind} `{name}` has no callers or test references",
-            disposition=_dead_code_disposition(name),
         )
     if kind == "Function":
         return _finding(
             phase=2,
             ftype="god_method",
+            rule="CP004",
             file=file,
             line=line,
             description=f"graph: function `{name}` spans {size} lines",
@@ -252,6 +249,7 @@ def _crg_row_to_finding(
         return _finding(
             phase=3,
             ftype="god_class",
+            rule="CP022",
             file=file,
             line=line,
             description=f"graph: class `{name}` spans {size} lines",

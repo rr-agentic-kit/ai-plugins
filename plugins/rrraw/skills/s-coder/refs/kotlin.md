@@ -1,7 +1,7 @@
 # Kotlin 2.x Standards
 
 ## Version
-Kotlin 2.1+ with K2 compiler (default). Target JVM 21. Spring Boot 3.5 with `kotlin-spring` and `kotlin-jpa` plugins.
+Kotlin 2.1+ with K2 compiler (default). Target JVM 21. Spring Boot 3.5 with `kotlin-spring` and `kotlin-jpa` plugins. Checked on 2026-12-25.
 
 ## K2 Compiler — What Changed
 - ~2x faster compilation; smart casts across `if`/`when` branches, logical `or`, inline functions, exception handling
@@ -19,7 +19,7 @@ Kotlin 2.1+ with K2 compiler (default). Target JVM 21. Spring Boot 3.5 with `kot
 | `buildList { }` / `buildMap { }` | Mutable collection + manual `add` |
 | `sequence { }` for lazy large collections | `list.map { }.filter { }` chains on large data |
 | `getOrElse` / `getOrDefault` | `map[key]!!` or unchecked index access |
-| `runCatching` + `Result` for expected failures | `try/catch` for control flow |
+| `runCatching` + `Result` for expected failures in non-suspending code | `runCatching` around `suspend` calls (it also catches `CancellationException`); `try/catch` for control flow |
 | `when (val x = expr)` scoped binding | `val x = expr; when { x is ... }` |
 | Extension functions for cross-cutting utils | Utility classes with static methods |
 | `object` for stateless singletons | `class` with all-static members |
@@ -43,13 +43,13 @@ plugins {
 class Order(
     @Id @GeneratedValue var id: Long? = null,
     @Column(nullable = false) var status: String,
-    @ManyToOne(fetch = FetchType.LAZY) var customer: Customer? = null
+    @ManyToOne(fetch = FetchType.EAGER, optional = false) var customer: Customer
 ) {
     override fun equals(other: Any?) = other is Order && id != null && id == other.id
     override fun hashCode() = javaClass.hashCode()
 }
 ```
-JPA needs: mutable properties, non-final class (plugin.spring handles), no-arg constructor (plugin.jpa handles). Data classes break lazy loading and proxy creation.
+JPA needs: mutable properties, non-final class (plugin.spring handles), no-arg constructor (plugin.jpa handles). Data classes break lazy loading and proxy creation. Fetch strategy: [`orm-principles.md`](orm-principles.md).
 
 ### Annotation Targeting (2.2+)
 Pre-2.2: annotations default to constructor param only — use `@field:NotBlank`. With 2.2+ flag `-Xannotation-default-target=param-property`, `@NotBlank` hits the field automatically.
@@ -103,11 +103,12 @@ launch {
     }
 }
 
-// FIX: check isActive, rethrow CancellationException
+// FIX: check isActive, rethrow CancellationException, log the rest
 launch {
     while (isActive) {
         try { doWork() }
-        catch (e: Exception) { if (e is CancellationException) throw e }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { logger.error("doWork failed, retrying", e) }
         delay(1000)
     }
 }
@@ -129,11 +130,13 @@ when (event) { is Event.Created -> handle(event); else -> ignore() }
 when (event) { is Event.Created -> handle(event); is Event.Deleted -> remove(event) }
 ```
 
-## Not Available / Preview Only (Don't Generate as Stable)
-- Guard conditions in `when` — preview in 2.1, requires `-Xwhen-guards`
-- Non-local `break`/`continue` — preview in 2.1
-- Multi-dollar string interpolation — preview in 2.1
-- Context receivers — experimental, API unstable
+## Version-Gated Features
+| Feature | Stable since | Before that |
+|---------|--------------|-------------|
+| Guard conditions in `when`, non-local `break`/`continue`, multi-dollar interpolation | 2.2 | Preview in 2.1 — don't generate |
+| Context parameters | 2.4 (explicit context arguments and callable references are not) | Preview in 2.2–2.3, need `-Xcontext-parameters` — don't generate |
+
+Never generate context receivers: context parameters replaced them.
 
 ## Library Choices
 
@@ -157,4 +160,4 @@ when (event) { is Event.Created -> handle(event); is Event.Deleted -> remove(eve
 | Redact secrets, tokens, PII from log args | Passwords, bearer tokens, PAN in log arguments |
 | Micrometer / `@Observed` patterns from Spring peers when present | Silent new critical edges with no meter while siblings instrument |
 
-Cross-language Prefer/Avoid, disposition, **CP027**–**CP029**: [`observability.md`](observability.md). Spring detail: [`java.spring.md`](java.spring.md) §Observability.
+Cross-language Prefer/Avoid, **CP027**–**CP029**: [`observability.md`](observability.md). Spring detail: [`java.spring.md`](java.spring.md) §Observability.

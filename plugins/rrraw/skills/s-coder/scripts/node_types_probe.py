@@ -10,25 +10,47 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
-from fnmatch import fnmatch
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-_TYPES_RE = re.compile(r'"types"\s*:\s*\[([^\]]*)\]', re.DOTALL)
-_INCLUDE_RE = re.compile(r'"include"\s*:\s*\[([^\]]*)\]', re.DOTALL)
-_STR_RE = re.compile(r'"([^"\\]*(?:\\.[^"\\]*)*)"')
+# A string is matched first, so that "src/**/*" is not read as a comment.
+_JSONC_COMMENT_RE = re.compile(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', re.DOTALL)
+_JSONC_TRAILING_COMMA_RE = re.compile(r'("(?:\\.|[^"\\])*")|,(?=\s*[}\]])')
+_MAJOR_RE = re.compile(r"\d+")
+# From this major version on, TypeScript loads no @types when "types" is omitted.
+_EMPTY_TYPES_DEFAULT_MAJOR = 6
 
 
-def _strip_json_noise(text: str) -> str:
-    """Drop // and /* */ comments so naive JSON / regex reads remain usable."""
-    no_block = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
-    return re.sub(r"//.*?$", "", no_block, flags=re.MULTILINE)
+@dataclass(frozen=True)
+class _Config:
+    """The tsconfig fields the probe needs, with `extends` applied."""
+
+    types: list[str] | None = None
+    include: list[str] | None = None  # absolute patterns
+    unresolved_extends: bool = False
 
 
-def _string_list(inner: str) -> list[str]:
-    return [m.group(1) for m in _STR_RE.finditer(inner)]
+def _load_jsonc(path: Path) -> dict[str, Any] | None:
+    """Parse JSON with comments and trailing commas; None if it is not an object."""
+    text = _JSONC_COMMENT_RE.sub(
+        lambda m: m.group(1) or " ", path.read_text(encoding="utf-8-sig")
+    )
+    text = _JSONC_TRAILING_COMMA_RE.sub(lambda m: m.group(1) or "", text)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _string_list(value: object) -> list[str] | None:
+    if not isinstance(value, list):
+        return None
+    return [item for item in value if isinstance(item, str)]
 
 
 def _find_package_root(start: Path) -> Path | None:
@@ -40,7 +62,10 @@ def _find_package_root(start: Path) -> Path | None:
 
 
 def _load_package(pkg_root: Path) -> dict[str, Any]:
-    return json.loads((pkg_root / "package.json").read_text(encoding="utf-8"))
+    pkg: dict[str, Any] = json.loads(
+        (pkg_root / "package.json").read_text(encoding="utf-8")
+    )
+    return pkg
 
 
 def _has_types_node(pkg: dict[str, Any]) -> bool:
@@ -61,41 +86,117 @@ def _resolve_tsconfig(pkg_root: Path, explicit: Path | None) -> Path | None:
     return None
 
 
-def _types_includes_node(tsconfig_text: str) -> bool | None:
-    """True if types lists node; False if types present without node; None if types omitted."""
-    cleaned = _strip_json_noise(tsconfig_text)
-    match = _TYPES_RE.search(cleaned)
-    if match is None:
+def _resolve_extends(spec: str, from_dir: Path) -> Path | None:
+    if spec.startswith((".", "/")):
+        bases = [from_dir / spec]
+    else:
+        bases = [d / "node_modules" / spec for d in (from_dir, *from_dir.parents)]
+    for base in bases:
+        for path in (base, Path(f"{base}.json"), base / "tsconfig.json"):
+            if path.is_file():
+                return path
+    return None
+
+
+def _merge_bases(
+    extends: object, from_dir: Path, root_dir: Path, seen: frozenset[Path]
+) -> _Config:
+    """Merge the extended configs; a later one wins over an earlier one."""
+    merged = _Config()
+    specs = [extends] if isinstance(extends, str) else _string_list(extends) or []
+    for spec in specs:
+        path = _resolve_extends(spec, from_dir)
+        base = _load_config(path, root_dir, seen) if path is not None else None
+        if base is None:
+            merged = replace(merged, unresolved_extends=True)
+            continue
+        merged = _Config(
+            types=base.types if base.types is not None else merged.types,
+            include=base.include if base.include is not None else merged.include,
+            unresolved_extends=merged.unresolved_extends or base.unresolved_extends,
+        )
+    return merged
+
+
+def _load_config(
+    path: Path, root_dir: Path, seen: frozenset[Path] = frozenset()
+) -> _Config | None:
+    """Read a tsconfig with its bases; None if it is invalid or extends itself."""
+    path = path.resolve()
+    raw = _load_jsonc(path) if path not in seen else None
+    if raw is None:
         return None
-    entries = [s.strip() for s in _string_list(match.group(1))]
-    return "node" in entries
+    base = _merge_bases(raw.get("extends"), path.parent, root_dir, seen | {path})
+    options = raw.get("compilerOptions")
+    types = _string_list(options.get("types")) if isinstance(options, dict) else None
+    include = _string_list(raw.get("include"))
+    if include is not None:
+        # Patterns are relative to the config that declares them.
+        include = [
+            os.path.normpath(
+                path.parent / pattern.replace("${configDir}", str(root_dir))
+            )
+            for pattern in include
+        ]
+    return replace(
+        base,
+        types=types if types is not None else base.types,
+        include=include if include is not None else base.include,
+    )
 
 
-def _include_globs(tsconfig_text: str) -> list[str] | None:
-    cleaned = _strip_json_noise(tsconfig_text)
-    match = _INCLUDE_RE.search(cleaned)
-    if match is None:
+def _major(version: object) -> int | None:
+    match = _MAJOR_RE.search(version) if isinstance(version, str) else None
+    return int(match.group()) if match else None
+
+
+def _typescript_major(pkg_root: Path, pkg: dict[str, Any]) -> int | None:
+    """Major version of the installed TypeScript, else of the declared range."""
+    for directory in (pkg_root, *pkg_root.parents):
+        manifest = directory / "node_modules" / "typescript" / "package.json"
+        if manifest.is_file():
+            return _major((_load_jsonc(manifest) or {}).get("version"))
+    for key in ("dependencies", "devDependencies"):
+        deps = pkg.get(key)
+        if isinstance(deps, dict) and "typescript" in deps:
+            return _major(deps["typescript"])
+    return None
+
+
+def _types_includes_node(config: _Config, ts_major: int | None) -> bool | None:
+    """Whether Node types are loaded; None if an unresolved base may decide it."""
+    if config.types is not None:
+        return "node" in config.types or "*" in config.types
+    if config.unresolved_extends:
         return None
-    return _string_list(match.group(1))
+    # An unknown version counts as a current one.
+    return ts_major is not None and ts_major < _EMPTY_TYPES_DEFAULT_MAJOR
 
 
-def _file_covered(pkg_root: Path, file_path: Path, include: list[str] | None) -> bool:
-    if include is None:
-        # No include key → tsc defaults to all files; treat as covered.
-        return True
-    try:
-        rel = file_path.resolve().relative_to(pkg_root.resolve()).as_posix()
-    except ValueError:
-        return False
-    for pattern in include:
-        # tsconfig globs are relative to the config directory (≈ pkg_root here).
-        normalized = pattern.replace("**/", "").replace("**", "*")
-        if fnmatch(rel, pattern) or fnmatch(rel, normalized):
-            return True
-        # Also try basename-style **/foo
-        if fnmatch(rel, f"**/{pattern.lstrip('./')}"):
-            return True
-    return False
+def _include_regex(pattern: str) -> re.Pattern[str]:
+    """Translate an absolute tsconfig include pattern."""
+    segments = Path(pattern).as_posix().split("/")
+    if segments[-1] == "**":
+        segments.append("*")
+    elif not re.search(r"[.*?]", segments[-1]):
+        segments += ["**", "*"]  # a plain directory covers its subtree
+    regex = ""
+    for segment in segments[:-1]:
+        regex += "(?:[^/]+/)*" if segment == "**" else f"{_segment_regex(segment)}/"
+    return re.compile(regex + _segment_regex(segments[-1]))
+
+
+def _segment_regex(segment: str) -> str:
+    return re.escape(segment).replace(r"\*", "[^/]*").replace(r"\?", "[^/]")
+
+
+def _file_covered(file_path: Path, config: _Config) -> bool | None:
+    """Whether `include` covers the file; None if an unresolved base may decide it."""
+    if config.include is None:
+        # No include key: tsc takes all files of the project.
+        return None if config.unresolved_extends else True
+    target = file_path.resolve().as_posix()
+    return any(_include_regex(p).fullmatch(target) for p in config.include)
 
 
 def _result(
@@ -120,15 +221,16 @@ def _result(
 
 
 def _decide(
-    has_dep: bool, types_node: bool | None, file_in: bool | None
+    has_dep: bool, types_node: bool | None, file_in: bool | None, unresolved: bool
 ) -> tuple[str, str]:
     if not has_dep:
         return "missing_dep", "add_types_node_dep"
-    if types_node is not True:
-        # TS 6 empty default / omitted → treat as missing for Node globals path.
+    if types_node is False:
         return "missing_types", "set_types_node"
     if file_in is False:
         return "file_outside_include", "extend_include_or_node_process_import"
+    if unresolved:
+        return "unresolved_extends", "check_types_and_include_by_hand"
     return "ready", "none"
 
 
@@ -137,24 +239,31 @@ def probe(
     file_path: Path | None = None,
     tsconfig_path: Path | None = None,
 ) -> dict[str, Any]:
-    pkg_root = _find_package_root(cwd if cwd.is_dir() else cwd.parent)
+    pkg_root = _find_package_root((cwd if cwd.is_dir() else cwd.parent).resolve())
     if pkg_root is None:
         return _result("no_package_json", "resolve_package_root", has_dep=False)
 
-    has_dep = _has_types_node(_load_package(pkg_root))
+    pkg = _load_package(pkg_root)
+    has_dep = _has_types_node(pkg)
     tsconfig = _resolve_tsconfig(pkg_root, tsconfig_path)
     if tsconfig is None:
         return _result(
             "no_tsconfig", "resolve_tsconfig", has_dep=has_dep, pkg_root=pkg_root
         )
+    config = _load_config(tsconfig, tsconfig.resolve().parent)
+    if config is None:
+        return _result(
+            "invalid_tsconfig",
+            "fix_tsconfig_syntax",
+            has_dep=has_dep,
+            pkg_root=pkg_root,
+            tsconfig=tsconfig,
+        )
 
-    text = tsconfig.read_text(encoding="utf-8")
-    types_node = _types_includes_node(text)
-    file_in: bool | None = None
-    if file_path is not None:
-        file_in = _file_covered(pkg_root, file_path, _include_globs(text))
-
-    verdict, next_action = _decide(has_dep, types_node, file_in)
+    types_node = _types_includes_node(config, _typescript_major(pkg_root, pkg))
+    file_in = _file_covered(file_path, config) if file_path is not None else None
+    unresolved = types_node is None or (file_path is not None and file_in is None)
+    verdict, next_action = _decide(has_dep, types_node, file_in, unresolved)
     return _result(
         verdict,
         next_action,

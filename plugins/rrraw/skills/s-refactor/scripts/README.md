@@ -14,9 +14,9 @@ python3 skills/s-refactor/scripts/tool_seed.py crg --json <change-context-dead-c
 python3 skills/s-refactor/scripts/tool_seed.py crg --json <change-context-hotspots.json> [--repo-root .]
 ```
 
-`crg` reads **s-git** `change_context.py` `dead-code` / `hotspots` output (envelope or `--out` result): dead code → phase 7 `dead_code` (`fix` for `_private`, else `escalate_human`); functions → phase 2 `god_method`; classes ≥ 300 lines → phase 3 `god_class`.
+`crg` reads **s-git** `change_context.py` `dead-code` / `hotspots` output (envelope or `--out` result): dead code → phase 7 `dead_code` (`_private` symbols only); functions → phase 2 `god_method`; classes ≥ 300 lines → phase 3 `god_class`.
 
-**Stdout:** JSON array (`fingerprint`, `file`, `line`, `phase`, `type`, `description`, `disposition`, `auto_fixable`). Phase map aligns with `refs/packs/tools.md`.
+**Stdout:** JSON array (`fingerprint`, `file`, `line`, `phase`, `type`, `rule`, `description`). Phase map aligns with `refs/packs/tools.md`.
 
 ## `merge_assess.py`
 

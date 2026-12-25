@@ -15,6 +15,7 @@ Spawn: `subagent_type: refactor-collector`, `model` per **`refs/agent-model-clas
 | **`REFACTOR_DIR`** | yes | `.ai/refactor/<REFACTOR_ID>` (repo-relative) |
 | **`EPOCH`** | yes | Current epoch number (integer ≥ 1) |
 | **`FILES`** | yes | Newline list of repo-relative paths in scope for this pass |
+| **`JUDGED_FILES`** | yes | Newline list, subset of `FILES`: where to look for judged gains (**`finding-bar.md`**). May be empty, but the field must be there |
 | **`ASSESS_MODE`** | yes | `full` (all phases 1–8) or `phase` (single phase) |
 | **`PHASE`** | when `ASSESS_MODE: phase` | `1`–`8` |
 | **`BAND`** | optional | `tool_seed` \| `cohesion` \| `visibility` \| `polish` \| `all` — module Task only |
@@ -26,11 +27,11 @@ Spawn: `subagent_type: refactor-collector`, `model` per **`refs/agent-model-clas
 
 ## Collector output
 
-Each module/chunk `Task` returns one JSON finding array and does not write files. The orchestrator rejects duplicate `CHUNK_ID` values, writes each response to **`REFACTOR_DIR/epochs/epoch-{NNN}-assess-partial-{CHUNK_ID}.json`**, then merges with **`scripts/merge_assess.py`** (epoch-scoped) per **`refs/artifacts.md`** § Partial assess merge.
+Each module/chunk `Task` returns one JSON finding array and does not write files. The orchestrator rejects duplicate `CHUNK_ID` values, writes each response to **`REFACTOR_DIR/epochs/epoch-{NNN}-assess-partial-{CHUNK_ID}.json`**, applies **`finding-bar.md`** § No reversal, then merges with **`scripts/merge_assess.py`** (epoch-scoped) per **`refs/artifacts.md`** § Partial assess merge.
 
 Task and inline collection outputs are JSON arrays with **every** field in the **`artifacts.md`** finding shape; **`fingerprint`** is mandatory. Only the orchestrator writes partial or merged assess artifacts.
 
-**Forbidden:** skipping mandatory phase packs because tool seeds were empty; writing files; editing production source.
+**Forbidden:** skipping the LLM pass of any phase because of what the tools returned; leaving out a finding because its severity is low; writing files; editing production source.
 
 Task error, `error: <reason>`, malformed JSON, or missing expected `CHUNK_ID` dispatch association → retry that chunk once, then **AskQuestion**; do not merge an incomplete assessment.
 

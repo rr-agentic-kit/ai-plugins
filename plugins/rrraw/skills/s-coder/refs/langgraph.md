@@ -1,7 +1,7 @@
 # LangGraph Standards
 
 ## Version
-LangGraph 0.2.x+. Pin exact version.
+LangGraph 0.2.x+. Pin exact version. Load with `ai-engineer.md`, which owns the general LLM and tracing rules.
 
 ## Core Concepts — Apply Correctly
 - **State**: single typed dict shared across all nodes — define explicitly with `TypedDict`
@@ -77,10 +77,8 @@ def should_retry(state: WorkflowState) -> str:
 - Log interrupt events with context for audit trail
 
 ## Observability
-- Enable LangSmith tracing in dev/staging: `LANGSMITH_TRACING=true`
 - Log state transitions with node name, input summary, output summary
 - Track: total tokens, latency per node, tool call count, iteration count
-- Production: pipe traces to your own observability stack — not LangSmith
 
 ## Testing
 - Unit test each node function in isolation with mock state

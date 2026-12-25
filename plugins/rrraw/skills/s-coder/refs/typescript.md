@@ -145,18 +145,12 @@ catch (error: unknown) {
 
 - `Promise.allSettled` when operations are independent and partial failure is OK
 - `Promise.all` only when all-or-nothing semantics are required
-- `AbortController` + `signal` for cancellable operations and timeouts
+- `AbortController` + `signal` for cancellable operations, `AbortSignal.timeout(ms)` for timeouts
 - `using` keyword (TS 5.2+) for disposable resources: `using handle = getResource()`
 
 ```typescript
-async function fetchWithTimeout(url: string, ms: number): Promise<Response> {
-  using controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), ms);
-  try {
-    return await fetch(url, { signal: controller.signal });
-  } finally {
-    clearTimeout(id);
-  }
+function fetchWithTimeout(url: string, ms: number): Promise<Response> {
+  return fetch(url, { signal: AbortSignal.timeout(ms) });
 }
 ```
 
@@ -186,13 +180,15 @@ async function fetchWithTimeout(url: string, ms: number): Promise<Response> {
 
 ## Node types probe (implement / fix)
 
-Before adding `@types/node` or rewriting `process` imports, check in order:
+Before adding `@types/node` or rewriting `process` imports, run from the plugin root:
 
-1. Is `@types/node` already a devDependency? Is `"types": ["node"]` (or equivalent) in the active tsconfig?
-2. Is the failing file listed under that project’s `include` (or covered by a glob)? Framework-generated includes often omit root tooling configs.
-3. Only then: add `@types/node` + `types: ["node"]`, **or** add the file to `include`, **or** use `node:process` / a triple-slash reference.
+```bash
+python3 skills/s-coder/scripts/node_types_probe.py --cwd <pkg-root> --file <file.ts>
+```
 
-**Anti-trigger:** Do not treat the IDE’s stock “install `@types/node` via npm” tip as the diagnosis when step 1 already passes.
+Do what `next_action` in the output says; `ready` means that nothing is to be installed. For an `unresolved_extends` verdict, or without Python, check by hand: the `@types/node` dependency, `types` in the active tsconfig (TypeScript 6 loads no `@types` when it is omitted), then whether `include` covers the file.
+
+**Anti-trigger:** Do not treat the IDE’s stock “install `@types/node` via npm” tip as the diagnosis when the dependency is already there.
 
 ## Logging / Diagnostics
 
@@ -202,7 +198,7 @@ Before adding `@types/node` or rewriting `process` imports, check in order:
 | Redact secrets, tokens, PII from log args | Bearer tokens, passwords, raw PII in messages |
 | Low-cardinality metric labels when the stack already uses Prometheus/OTEL | Unbounded ids (`userId`, `orderId`) as label keys |
 
-Cross-language Prefer/Avoid, disposition, **CP027**–**CP029**: [`observability.md`](observability.md).
+Cross-language Prefer/Avoid, **CP027**–**CP029**: [`observability.md`](observability.md).
 
 ## Type Utilities Cheat Sheet
 

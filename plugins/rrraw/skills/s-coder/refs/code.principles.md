@@ -25,36 +25,9 @@ Cross-language principles for clean, extractable code. Language-specific pattern
 
 Prefer early returns over nested if/else. Use multi-line blocks with braces — avoid `if (condition) return x;` on one line; hard to scan.
 
-```text
-// Prefer
-if (condition) {
-  return value;
-}
-return default;
-
-// Avoid
-if (condition) return value;
-return default;
-```
-
 ### Bind repeated expressions once
 
 When the **same** function call or non-trivial expression appears in multiple branches or conditions **within one scope**, evaluate it **once** and bind to a clearly named local. Do not repeat the call “for clarity” in each branch.
-
-```text
-// Prefer
-count = count_items(output) if output is not None else 0
-if output is not None and count > 0:
-  ...
-elif count == 0:
-  ...
-
-// Avoid
-if output is not None and count_items(output) > 0:
-  ...
-elif count_items(output) == 0:
-  ...
-```
 
 Map violations to **CP031** in [`compliance-rubric.md`](compliance-rubric.md). Overlaps **CP005** when the duplicate is copy-pasted logic rather than a repeated call.
 
@@ -62,18 +35,7 @@ Map violations to **CP031** in [`compliance-rubric.md`](compliance-rubric.md). O
 
 A handler that starts **non-idempotent** async work (create, start, import, send) must not be startable again before it has settled. Two windows stay open when the control is guarded only by state that arrives later: the **request round-trip**, and the span until the first **event or snapshot** that reports the work.
 
-```text
-// Prefer
-async function start() {
-  if (starting) return
-  starting = true            // before the first await
-  try { await post() } finally { starting = false }
-}
-disabled = starting || !known || active   // "not known yet" counts as busy
-
-// Avoid
-disabled = known && active                // enabled while the request and the first snapshot are pending
-```
+The handler itself returns when the flag is set; a disabled control alone is not a guard.
 
 Map violations to **CP034** in [`compliance-rubric.md`](compliance-rubric.md). Cite the handler, the guard expression, and the window that stays open; a documented server-side dedupe or idempotent action clears it.
 
@@ -110,18 +72,9 @@ Map violations to **CP010** (duplicate delegation path), **CP026** (surface cohe
 
 ## Observability
 
-Cross-language log / metric / correlation Prefer/Avoid. Full disposition table and when-not-to-flag: [`observability.md`](observability.md). Stack details stay in language refs (Java/Spring/Python/TS/… §Logging or §Observability).
+Cross-language log / metric / correlation Prefer/Avoid. Level matrix and when-not-to-flag: [`observability.md`](observability.md). Stack details stay in language refs (Java/Spring/Python/TS/… §Logging or §Observability).
 
-### Prefer / Avoid
-
-| Prefer | Avoid | Why |
-|--------|-------|-----|
-| Project/stack established logger + established redact path when peers already use them | Second facade / `print`-only; hand-rolled mask when a redactor exists | One pipeline for levels, MDC/trace, redaction |
-| Parameterized / structured logs; redact or omit secrets/PII (fail closed) | String concat; secrets/tokens/PAN/PII in args; log raw hoping scrubbers | Searchable logs; aggregators retain raw forever |
-| Emit only actionable logs/metrics (worth-emitting + level matrix); correct levels/context on existing calls | Happy-path / duplicate / wrong-level noise; vanity or duplicate meters | Operators act on signal; fewer clear series |
-| Low-cardinality metric labels; correlation ids when stack already provides MDC/OTEL/tracing; meters on critical edges when peers already instrument | Unbounded ids as metric labels; inventing propagation or silent add/remove of `@Observed`/spans/meters in refactor | Triage and series cost; flag gaps; do not invent culture or break dashboards |
-
-Map violations to **CP027** (log hygiene / tooling / noise), **CWE-532** (secrets/PII in logs), **CP028** (missing or vanity metrics on critical boundaries), **CP029** (correlation / cardinality). **CP007** stays swallow-vs-rethrow. Refactor: hygiene on **existing** statements may `fix` (including apply existing redactor / drop local noise); missing meters/spans/new log sites or series removal → `clarify` / `escalate_human`.
+In every change: use the logger and redact path that the project already has, structured calls, no secrets or PII in log arguments (**CWE-532**), and low-cardinality metric labels.
 
 ## Code Organization
 
@@ -163,7 +116,7 @@ Prefer the **narrowest** language-legal visibility that still satisfies **proven
 
 **Stack mapping (modifiers):** Java — `private` → package-private → `protected` → `public`. Kotlin — `private` → `internal` → `public`. TypeScript — no `export` / `#`/`private` before `export`. Go — unexported (`lower`) before exported (`Upper`). Rust — private → `pub(crate)` → `pub`. Python — `_name` / module-private before public re-export.
 
-Map violations to **CP030** in [`compliance-rubric.md`](compliance-rubric.md). Refactor: narrow only with call-site evidence; published SPI / reflection / framework entry → `escalate_human`.
+Map violations to **CP030** in [`compliance-rubric.md`](compliance-rubric.md). Narrow only with call-site evidence; leave published SPI, reflection and framework entries as they are.
 
 ### When to Extract to Shared
 
@@ -181,61 +134,19 @@ Keep in feature when:
 
 **BUG**: Extracting shared code too early — now two features are coupled
 
-```
-shared/
-  OrderValidator    ← Used by orders/ and shipping/
-```
-
 **FIX**: Duplicate until 3+ features need it — each feature stays independently extractable
-
-```
-orders/
-  OrderValidator    ← Owns its validation
-shipping/
-  ShipmentValidator ← Owns its validation
-```
 
 ---
 
 **BUG**: Service layer mixing domain logic + orchestration + persistence in one method
 
-```
-createOrder(request):
-  if request.items is empty → throw validation error
-  total = sum(request.items)
-  order = save(new Order(request, total))
-  publish(OrderCreated(order))
-  return order
-```
-
-**FIX**: Domain model owns rules, service orchestrates
-
-```
-createOrder(command):
-  order = Order.create(command)   ← Validation + rules inside domain object
-  save(order)
-  publish(order.domainEvents())
-  return order
-```
+**FIX**: Domain model owns rules, service orchestrates; domain events are published after the save
 
 ---
 
 **BUG**: Pricing rules and SQL in the same service method — only integration tests can reach logic
 
-```
-calculateQuote(request):
-  discount = if request.tier == "GOLD" then 0.15 else 0.0
-  rows = jdbc.query("SELECT price FROM items WHERE id = ?", request.itemId)
-  return rows[0].price * (1 - discount)
-```
-
 **FIX**: Domain owns rules; persistence is a port — unit-test `PricingPolicy`, integration-test repository
-
-```
-calculateQuote(request):
-  price = itemRepository.findPrice(request.itemId)
-  return PricingPolicy.apply(request.tier, price)
-```
 
 Full signals, recipes, and **CP** mapping: [`testability.md`](testability.md). Map violations via that table — do not invent a separate rubric ID.
 
@@ -245,17 +156,7 @@ Design production code with **test seams** so the tester lane can place unit tes
 
 ## Comments
 
-**Comment "why", not "what"**:
-
-```
-// Good - explains reasoning
-// Exponential backoff to avoid overwhelming API during outages
-delay = BASE_DELAY * pow(2, attempt)
-
-// Bad - states the obvious
-// Multiply BASE_DELAY by 2 to the power of attempt
-delay = BASE_DELAY * pow(2, attempt)
-```
+**Comment "why", not "what"**.
 
 ### When to Comment
 - Complex algorithms (explain approach)
@@ -275,7 +176,8 @@ delay = BASE_DELAY * pow(2, attempt)
 
 Use the stack’s boundary validation mechanism once; use type-level nullness annotations for contracts; do not re-guard internally (Java: see `java.md` / `java.spring.md` when loaded).
 
-- **Trust boundaries**: API responses, database results, file reads, message payloads, environment config
+- **Trust boundaries**: API responses, database results, file reads, message payloads, user input, environment config
+- **Optional data**: check properties that are genuinely optional in the data model
 - **Internal access**: Direct access reveals bugs (null = logic error, not missing data)
 - **Anti-pattern**: Defensive checks everywhere train acceptance of undefined where it shouldn't exist
 
@@ -283,23 +185,6 @@ Use the stack’s boundary validation mechanism once; use type-level nullness an
 - Defensive checks everywhere hide which service introduced bad data
 - In distributed systems, silent undefined propagation crosses service boundaries
 - Product extraction requires clear failure points (this service failed, not upstream)
-
-Example (concept applies to any language):
-```
-// Boundary: validate once
-data = fetchFromExternal() ?? defaultValue
-
-// Internal: access normally
-result = data.property  // If null here, that's a bug to fix
-```
-
-**When to validate**:
-- External data at trust boundaries (API responses, database results, file reads, message payloads, user input)
-- Genuinely optional properties per data model
-
-**When NOT to validate**:
-- Data created/validated in current service — direct access reveals bugs faster
-- Everywhere "just in case" — trains acceptance of undefined where it shouldn't be
 
 ## Anti-Patterns
 

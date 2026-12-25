@@ -51,7 +51,7 @@ Python 3.12+ required. No legacy syntax.
 - Use `structlog` — never `print()` for application output
 - Structured logs only — key-value pairs, not free-form strings
 - Never log: passwords, tokens, API keys, PAN, CVV, PII
-- Cross-language Prefer/Avoid, disposition, **CP027**–**CP029**: [`observability.md`](observability.md)
+- Cross-language Prefer/Avoid, **CP027**–**CP029**: [`observability.md`](observability.md)
 
 ## Async
 - Prefer `asyncio` for I/O-bound work
@@ -80,7 +80,7 @@ Python 3.12+ required. No legacy syntax.
 - Dependency audit: `uv audit`
 
 ## Cross-References
-- `python.secure.md` — Python-specific security patterns
-- `secure.owasp.md` — OWASP Top 10 patterns
-- `secure.principles.md` — secrets management, PII protection
+- `skills/s-security/refs/python.secure.md` — Python-specific security patterns
+- `skills/s-security/refs/secure.owasp.md` — OWASP Top 10 patterns
+- `skills/s-security/refs/secure.principles.md` — secrets management, PII protection
 - `code.principles.md` — cross-language principles (**CP031**: bind repeated helper calls once per scope)
