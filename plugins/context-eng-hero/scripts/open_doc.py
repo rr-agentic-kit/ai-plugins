@@ -17,7 +17,7 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -61,7 +61,7 @@ def open_document(path: Path, commands: list[list[str]]) -> bool:
         if executable is None:
             continue
         try:
-            done = subprocess.run(
+            done = subprocess.run(  # nosec B603
                 [executable, *command[1:], str(path)],
                 capture_output=True,
                 check=False,
