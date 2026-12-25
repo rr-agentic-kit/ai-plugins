@@ -4,7 +4,7 @@
 
 **Load when:** Every resolve that may advance, freeze-suggest, or run `--challenge` / `--challenge deep`. Skill writers stamp attestation per [baselines.md](baselines.md).
 
-**Plugin UX SoT:** [INTENT.md](../INTENT.md) UX (user is not process-owner). This file is **runtime enforcement** — tiers, auto-close, freeze-suggest precondition — not the Spec essay.
+**Plugin UX SoT:** [INTENT.md](../../INTENT.md) UX (user is not process-owner). This file is **runtime enforcement** — tiers, auto-close, freeze-suggest precondition — not the Spec essay.
 
 **Does not:** Replace smells with challenge. Does not invent a report format for auto-reflection. Does not make challenge attestation a CI FAIL.
 
@@ -14,7 +14,7 @@
 |-------|---------|----------|--------|------------|
 | **Auto-reflection** | Every phase transition / sub-section (constant, like smells) | Goal-serve + obvious divergence | One-line / session reflection — **no** formal report | Allowed when alternatives unlikely; record reasoning |
 | **Smells** | Always-on checkers (Plan `req-smell` + Discover equivalents + goal-critical auto checks) | Most critical, fast | Inline / gate table | Same |
-| **`--challenge`** (standard) | User flag **or** skill stage-exit / pre-freeze suggest | All **relevant** load-bearing claims | Full `{stem}.challenge.report.md` | Same; founder question when ≥2 plausible alternatives (delivery per effective mode) |
+| **`--challenge`** (standard) | User flag **or** skill stage-exit / pre-freeze suggest | All **relevant** load-bearing claims | Full `_state/{stem}.challenge.report.md` | Same; founder question when ≥2 plausible alternatives (delivery per effective mode) |
 | **`--challenge deep`** | Explicit `deep` | Every detail / exhaustive | Full report + deeper attestation | Same |
 
 ```mermaid
@@ -52,7 +52,7 @@ If only one alternative is above “unlikely,” skill may close with recorded r
 |----------------|---------|
 | `ask` | `AskQuestion` |
 | `text` | Inline chat — full context, recommendation, numbered/bulleted options |
-| `auto` | Per-question heuristic ([goal-anchor.md](../../skills/rr-planner/refs/goal-anchor.md) § Question patterns): long question (>~120 chars) and/or long option label (>~60 chars) and/or ≥3 substantive options → **text**; short confirm / yes-no / ≤3 terse single-select → **AskQuestion**; multi-paragraph remediation fork → **text** always |
+| `auto` | Per-question heuristic ([goal-anchor.md](../../skills/rr-requirements/refs/goal-anchor.md) § Question patterns): long question (>~120 chars) and/or long option label (>~60 chars) and/or ≥3 substantive options → **text**; short confirm / yes-no / ≤3 terse single-select → **AskQuestion**; multi-paragraph remediation fork → **text** always |
 
 Record chosen `delivery` on each clarification and raw-history turn.
 
@@ -70,15 +70,15 @@ Do **not** run `--challenge` / re-attest / challenge `Task` while either is true
 Before spawning a challenge `Task`, drain the open set in this order:
 
 1. **Auto-close** — assumption auto-close when only one plausible alternative
-2. **Record search** — before any question, search for the answer already on disk: `raw-history/`, session-state `decisions[]` / `assumptions[]`, `decision-ledger.yaml` evidence and rationales, the other ES / MRD / BRD stems, and `docs/rr/tech.md`. The record answers it → absorb with a citation (decision `source: record` + pointer) and ask nothing. The record is silent or conflicts with itself → continue. A founder statement that conflicts with the record wins; update the record.
+2. **Record search** — before any question, search for the answer already on disk: `raw-history/`, session-state `decisions[]` / `assumptions[]`, `docs/rr/decisions.yaml` (`decided` entries), `decision-ledger.yaml` evidence and rationales, the other ES / MRD / BRD stems, and `docs/rr/inbox/tech.md`. The record answers it → absorb with a citation (decision `source: record` + pointer) and ask nothing. The record is silent or conflicts with itself → continue. A founder statement that conflicts with the record wins; update the record.
 3. **Reword** — clarify / tighten without a new AskQuestion when the gap is wording
 4. **Founder question** — only what steps 1–3 left open; ≤ `preferences.questions_per_cycle` per address cycle; delivery per **effective** `question_mode` (post-report table above — not hardcoded `AskQuestion`). Each question names what the record search found (`record searched: <sources> — silent | conflicting`). A stated founder answer is final — never re-confirm it or re-ask it later without new evidence. **Partial answer:** sub-parts the founder left unanswered become holds (or are parked per note-sessions) **silently** — never re-prompt or re-list them in later open lists unless new evidence appears or the item is a mechanical freeze blocker. If the user later volunteers the missing part, record it; do not prompt for it.
-5. **Absorb batch** — apply remediations from answers / record hits / auto-closes into docs. **Batch:** multi-doc → parallel mutators / compose `Task`; session-state via `scripts/session_state.sh` only (**read-budget:** never full-file `Read` of `session-state.json`). When an answer or record hit corrects a fact, grep the corrected term across **all** stems and `tech.md`, fix stale wording in the same batch, and log one decision — ask only when the fix needs a fact the record lacks. **Wording-only absorb** (no item added, removed, or re-parented): inline `Edit` of `{stem}.md`, mirror any changed title into `items.json`, then `sh scripts/validate_planning.sh --sync-status <phase-dir>` ([baselines.md](baselines.md)); anything that adds, removes, or re-parents items → compose `Task`.
+5. **Absorb batch** — apply remediations from answers / record hits / auto-closes into docs. **Batch:** multi-doc → parallel mutators / compose `Task`; session-state via `scripts/session_state.sh` only (**read-budget:** never full-file `Read` of `session-state.json`). When an answer or record hit corrects a fact, grep the corrected term across **all** stems and `inbox/tech.md`, fix stale wording in the same batch, and log one decision — ask only when the fix needs a fact the record lacks. **Wording-only absorb** (no item added, removed, or re-parented): inline `Edit` of `{stem}.md`, mirror any changed title into `items.json`, then `sh scripts/validate_planning.sh --sync-status <area-dir>` ([baselines.md](baselines.md)); anything that adds, removes, or re-parents items → compose `Task`.
 6. **Then** — one challenge pass (standard or deep as resolved)
 
 ### Pre-Task probe
 
-Before challenge `Task`: open founder questions = 0 **and** remediation batch applied **and** `status.yaml` digests + (when present) `slice.requirement_ids` match live files / `execute-slice.yaml` pins ([baselines.md](baselines.md) pre-challenge sync)? If no → do not spawn challenge; Next Up = drain Qs / remediations / sync ([progress.md](progress.md)).
+Before challenge `Task`: open founder questions = 0 **and** remediation batch applied **and** `status.yaml` digests + (when present) `slice.requirement_ids` match live files / `slice.yaml` pins ([baselines.md](baselines.md) pre-challenge sync)? If no → do not spawn challenge; Next Up = drain Qs / remediations / sync ([progress.md](progress.md)).
 
 ## Convergence (re-attest rules)
 
@@ -110,7 +110,7 @@ Deep is optional rigor — never required for freeze-suggest. Smell-clean alone 
 
 ## Dogfood scope filter
 
-When slice / session posture is **dogfood** (minimum usable demo — not full MVP or external-pattern slice):
+When the slice or session has **dogfood** scope (minimum usable demo — not full MVP or external-pattern slice):
 
 | Fork class | Plan action |
 |------------|-------------|
@@ -121,7 +121,7 @@ When slice / session posture is **dogfood** (minimum usable demo — not full MV
 
 Under dogfood, post-report probe **does not queue** volume/edge forks — auto-defer with report note regardless of delivery mode. Demo-blocking forks still surface per effective mode.
 
-Judgment signals: user stated dogfood / demo slice / “minimum usable”; `execute-slice.yaml` `why` or session notes cite demo scope; standing constitution marks dogfood posture.
+Judgment signals: user stated dogfood / demo slice / “minimum usable”; `pins.horizon: H1` in `slice.yaml`; its `why` or session notes cite demo scope; the constitution marks dogfood scope.
 
 ## Backward-chain
 

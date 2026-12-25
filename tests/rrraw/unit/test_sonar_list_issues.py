@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -91,7 +92,7 @@ def test_main_succeeds_with_mocked_sonar(
         return _Completed()
 
     monkeypatch.setattr(sonar_list_issues.shutil, "which", lambda _: "/bin/sonar")
-    monkeypatch.setattr(sonar_list_issues.subprocess, "run", _fake_run)
+    monkeypatch.setattr(subprocess, "run", _fake_run)
     code = sonar_list_issues.main(pull_request="14")
     assert code == 0
     out = json.loads(capsys.readouterr().out)
@@ -143,7 +144,7 @@ def test_main_auto_resolves_open_pr(
         "_open_pr_for_current_branch",
         lambda: "42",
     )
-    monkeypatch.setattr(sonar_list_issues.subprocess, "run", _fake_run)
+    monkeypatch.setattr(subprocess, "run", _fake_run)
     code = sonar_list_issues.main()
     assert code == 0
     out = json.loads(capsys.readouterr().out)
@@ -194,7 +195,7 @@ def test_scope_overall_queries_api_with_organization(
         return _completed({"paging": {"total": 1}, "issues": [_issue("k1")]})
 
     monkeypatch.setattr(sonar_list_issues.shutil, "which", lambda _: "/bin/sonar")
-    monkeypatch.setattr(sonar_list_issues.subprocess, "run", _fake_run)
+    monkeypatch.setattr(subprocess, "run", _fake_run)
     assert sonar_list_issues.main(scope="overall", lean=True) == 0
     out = json.loads(capsys.readouterr().out)["result"]
     assert [c[1:3] for c in calls] == [["api", "get"]]  # no CLI list call
@@ -215,7 +216,7 @@ def test_scope_new_code_sets_leak_period(
         return _completed({"paging": {"total": 0}, "issues": []})
 
     monkeypatch.setattr(sonar_list_issues.shutil, "which", lambda _: "/bin/sonar")
-    monkeypatch.setattr(sonar_list_issues.subprocess, "run", _fake_run)
+    monkeypatch.setattr(subprocess, "run", _fake_run)
     assert sonar_list_issues.main(scope="new-code") == 0
     assert "sinceLeakPeriod=true" in calls[0][3]
 
@@ -232,7 +233,7 @@ def test_cli_zero_is_cross_checked_via_api_without_pr_scope(
 
     monkeypatch.setattr(sonar_list_issues.shutil, "which", lambda _: "/bin/sonar")
     monkeypatch.setattr(sonar_list_issues, "_open_pr_for_current_branch", lambda: "7")
-    monkeypatch.setattr(sonar_list_issues.subprocess, "run", _fake_run)
+    monkeypatch.setattr(subprocess, "run", _fake_run)
     assert sonar_list_issues.main() == 0
     out = json.loads(capsys.readouterr().out)["result"]
     assert out["total"] == 1
@@ -252,7 +253,7 @@ def test_api_search_pages_past_one_page(
         page = "p=1" if "p=1" in cmd[3] else "p=2"
         return _completed({"paging": {"total": 3}, "issues": pages[page]})
 
-    monkeypatch.setattr(sonar_list_issues.subprocess, "run", _fake_run)
+    monkeypatch.setattr(subprocess, "run", _fake_run)
     issues, total = sonar_list_issues._run_sonar_api_search(
         project="demo_proj",
         organization=None,

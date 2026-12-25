@@ -21,7 +21,7 @@ just ci-sync
 just hooks-install
 ```
 
-**Hook time budgets:** **pre-commit ≤ 30s** wall clock (parallel jobs); **pre-push ≤ 3m**. Exceeding that means shrink `test:unit`, tighten globs, or document a worthwhile-wait exception in [`lefthook.yml`](lefthook.yml) (see s-tools lefthook ref).
+**Hook time budgets:** **pre-commit ≤ 30s** wall clock (parallel jobs), except `test-unit`, which may take up to 1m because the full unit suite runs close to 30s; **pre-push ≤ 3m**. Exceeding that means shrink `test:unit`, tighten globs, or document a worthwhile-wait exception in [`lefthook.yml`](lefthook.yml) (see s-tools lefthook ref).
 
 **pre-commit:** whitespace; YAML/JSON/actionlint on **`{staged_files}`**; **`just ruff --fix`** + **`just black`** (write, not `--check`) on staged Python with **`stage_fixed: true`** so fixes are re-staged automatically; `just test-unit {staged_files}` when product/test Python or `pyproject.toml` / `uv.lock` is in the commit (**doc-only** skips the suite). **pre-push:** verify-only Ruff/Black (`--check`) on **`{push_files}`**; full `just test` when the push includes product/test Python (doc-only push skips it).
 
@@ -66,7 +66,6 @@ Ad-hoc / plugin-scoped (dev only — not hook surface):
 ```bash
 uv run pytest tests/context-eng-hero/ -v
 uv run pytest tests/rrraw/ -v
-uv run pytest tests/product-manager/ -v
 uv run pytest tests/humanizer/ -v
 ```
 

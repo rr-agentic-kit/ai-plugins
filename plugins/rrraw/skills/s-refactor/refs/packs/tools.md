@@ -1,6 +1,6 @@
 # Refactor Collector: Tool → Phase Mapping
 
-When Checkstyle, Biome, or Spotless are configured, run them and map output to phases. Use for what they report; LLM packs for gaps (see below).
+When Checkstyle, Biome, or Spotless are configured, run them and map output to phases. Use for what they report; the LLM packs always run too (see below). Other linters of the project run in phase 8 (`pack-stack-obs.md`).
 
 **Orchestrator:** Prefer one tool pass at setup (seed buckets). Re-run on touched files after structural phases **1–5** before **6–8**. Band pack: `pack-tool-map.md`.
 
@@ -54,7 +54,7 @@ Run via **s-git** `change_context.py` (`skills/s-git/refs/change-context.md`; in
 | ---- | ----- | ----- |
 | `hotspots --min-lines 40` (Function) | **2** | `god_method` |
 | `hotspots --min-lines 300 --kind Class` | **3** | `god_class` (size only — not cohesion) |
-| `dead-code` | **7** | `dead_code`; `escalate_human` unless `_private` — graph misses reflection / DI / entry points |
+| `dead-code` | **7** | `dead_code`, `_private` symbols only — graph misses reflection / DI / entry points |
 
 **Run**: `python3 skills/s-git/scripts/change_context.py hotspots --target <scope> --min-lines 40 --out REFACTOR_DIR/seed-hotspots.json` (likewise `dead-code`, Class hotspots)
 **Output**: change-context result JSON; parse with `tool_seed.py crg`
@@ -68,10 +68,10 @@ Run via **s-git** `change_context.py` (`skills/s-git/refs/change-context.md`; in
 
 | Gap | Pack |
 |-----|------|
-| Phases 1–3, 5 when tools miss | `pack-local-struct.md` |
+| Phases 1–3, 5 after tools | `pack-local-struct.md` |
 | Phase 4 cohesion | `pack-cohesion.md` |
-| Phase 6 visibility / CP031 | `pack-visibility.md` |
+| Phase 6 visibility / CP030 | `pack-visibility.md` |
 | Phase 7 residual after unused tools | `pack-dead-docs.md` |
 | Phase 8 language + observability | `pack-stack-obs.md` |
 
-**Tool emptiness ≠ skip** mandatory packs for 4 / 6 / 7 residual / 8.
+**Tool emptiness ≠ skip:** the LLM pass is mandatory for all phases 1–8.

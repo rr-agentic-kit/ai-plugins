@@ -37,20 +37,20 @@ url = "https://github.com/google-antigravity/antigravity-cli/releases/download/1
 url_api = "https://api.github.com/repos/google-antigravity/antigravity-cli/releases/assets/869182318"
 
 [[tools.claude-code]]
-version = "2.1.345"
+version = "2.1.354"
 backend = "aqua:anthropics/claude-code"
 specifiers = ["latest"]
 
 [tools.claude-code."platforms.linux-x64"]
-checksum = "sha256:51a298e7c13d1665b51c1515db0dcd66e78b7284bc044e277a3dac49bbf6cf91"
+checksum = "sha256:cb7b59a920a550d04aae0d30a42584387b2f165ceb8443142467417b376045ec"
 checksum_source = "mise-versions"
-url = "https://github.com/anthropics/claude-code/releases/download/v2.1.345/claude-linux-x64.tar.gz"
-url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/861754876"
+url = "https://github.com/anthropics/claude-code/releases/download/v2.1.354/claude-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/917141710"
 
 [tools.claude-code."platforms.macos-arm64"]
-checksum = "sha256:f79e04f660ea956124bdbdafac5b0ac6cae0a3304b5cf59edfde029fe48a1926"
-url = "https://github.com/anthropics/claude-code/releases/download/v2.1.345/claude-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/861752644"
+checksum = "sha256:7898dccb2ed6048fa1b19dda86ade112aa1d39634ec89a5011e0ff6e928706a0"
+url = "https://github.com/anthropics/claude-code/releases/download/v2.1.354/claude-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/917137746"
 
 [[tools.cursor-agent]]
 version = "2026.12.10-bbb5732"

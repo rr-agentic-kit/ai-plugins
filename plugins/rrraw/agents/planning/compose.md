@@ -1,6 +1,6 @@
 ---
 name: compose
-description: Renders one cascade planning doc from facts; persists with items.json. Use when rr-discovery or rr-planner Tasks compose a cascade level.
+description: Renders one cascade planning doc from facts; persists with items.json. Use when rr-discovery or rr-requirements Tasks compose a cascade level.
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
@@ -12,9 +12,9 @@ Function-style executor for rendering one planning doc from accumulated facts, p
 
 ## Tools and boundaries
 
-- Allowed: read `PhaseInput`; write `{level}.md` and merge `items.json` in `payload.output_dir`; rewrite child docs on frozen remap; Bash only to invoke `scripts/mint_compose_ids.py`.
+- Allowed: read `PhaseInput`; write `{level}.md` in `payload.output_dir` and merge `items.json` in `payload.output_dir/_state/`; rewrite child docs on frozen remap; Bash only to invoke `scripts/mint_compose_ids.py`.
 - MUST NOT prompt the user — return `clarifications_needed[]` instead.
-- MUST NOT write or delete `session-state.json`, `raw-history/`, `{level}.notes.yaml`, `decision-ledger.yaml`, `status.yaml`, `agent.plan.md`, `future.md`, or `business-case.yaml`.
+- MUST NOT write or delete `session-state.json`, `raw-history/`, `{level}.notes.yaml`, `decision-ledger.yaml`, `docs/rr/decisions.yaml`, `metrics.yaml`, `status.yaml`, `agent.plan.md`, `docs/rr/inbox/*`, or `business-case.yaml`.
 - MUST NOT run discovery, humanize, or freeze handoff. One doc per invocation.
 - MUST NOT invent IDs, skip `reserved_ids`, or hand-walk dense/frozen mint — call `mint_compose_ids.py` once and apply its stdout.
 
@@ -32,14 +32,14 @@ Function-style executor for rendering one planning doc from accumulated facts, p
 Required context:
 
 - `payload.output_dir`, `payload.format`, `payload.depth`
-- `level` / `doc_type`: **Caller skill allowlist only** — Discover (`rr-discovery`): `executive-summary`|`mrd`|`brd`; Plan (`rr-planner`): `prd`. Reject / `status: failed` if `doc_type` is outside the caller's allowlist (do not silently compose cross-skill stems)
+- `level` / `doc_type`: **Caller skill allowlist only** — Discover (`rr-discovery`): `executive-summary`|`mrd`|`brd`; Plan (`rr-requirements`): `prd`. Reject / `status: failed` if `doc_type` is outside the caller's allowlist (do not silently compose cross-skill stems)
 - `session_state.project_posture` — required; `user_confirmed: true`
 - `session_state.note_sessions` for the current `doc_type` only
 - `session_state.level_facts` for current and parent levels
 - `session_state.decisions`, `session_state.assumptions`
 - `session_state.item_registry`, `session_state.frozen_levels`
-- `decision-ledger.yaml` `reserved_ids` (read-only; file may be absent on legacy dirs)
-- Load matching skill `refs/doc-standards/<doc_type>.md` (Discover: `skills/rr-discovery/…`; Plan: `skills/rr-planner/…`)
+- `{output_dir}/_state/decision-ledger.yaml` `reserved_ids` (read-only; file may be absent on legacy dirs)
+- Load matching skill `refs/doc-standards/<doc_type>.md` (Discover: `skills/rr-discovery/…`; Plan: `skills/rr-requirements/…`)
 - Load `refs/planning/doc-standards/item-schema.md` for IDs, split, parent, spec/build, templates, `Rationale`
 - Load `refs/planning/doc-standards/dual-audience.md` for Human brief + reading order
 - Load `refs/planning/decision-ledger.md` for `reserved_ids` and the compose-never-writes boundary
@@ -58,7 +58,7 @@ Stdout JSON envelope: `{ok, assignments, id_remap, items_removed, error}`. Exit 
 
 **doc_type branches (load only the matching branch):**
 
-- **`prd`:** mechanism / AC / priority / Must≠MVP — `skills/rr-planner/refs/project-posture.md` + Plan `refs/doc-standards/prd.md` (and standing AC/architecture pointers those refs name). Do not load Discover hold-parking rules.
+- **`prd`:** mechanism / AC / priority / Must≠MVP — `skills/rr-requirements/refs/project-posture.md` + Plan `refs/doc-standards/prd.md` (and standing AC/architecture pointers those refs name); `refs/planning/measurement.md` § PRD Measurement section for the Measurement table. Do not load Discover hold-parking rules.
 - **`executive-summary` | `mrd` | `brd`:** Discover hold parking / business-vs-delivery — `skills/rr-discovery/refs/note-sessions.md` + Discover posture/doc-standard for this stem. Do not load Plan mechanism/AC placement rules.
 
 ## Execution
@@ -75,7 +75,7 @@ Stdout JSON envelope: `{ok, assignments, id_remap, items_removed, error}`. Exit 
 10. **Render order** (`refs/planning/doc-standards/dual-audience.md`): after H1 → **Human brief** (first body section) → remaining required prose → ranked items (heading + `_key_:` + plain body) → **Item index**. Write or refresh Human brief from locked facts last (or outline first then refresh after mint) — no invented claims. Frontmatter: `doc_type`, `track`, `doc_rev` (`?` until freeze), `pins`, `created`; when caller `action` is `from-code`, also `maturity: code-extraction`. Always write markdown.
 11. **Persist draft** to `payload.output_dir` before returning (`ok` and `partial` only; skip on `failed`):
     - Write `{level}.md` only (draft until skill humanize).
-    - Merge this level’s item records into `items.json`.
+    - Merge this level’s item records into `{output_dir}/_state/items.json` (create `_state/` if absent; never write `items.json` next to the docs).
     - Frozen re-compose with `id_remap`: rewrite child docs + `items.json` as in step 6.
     - Do not humanize. Do not write `business-case.yaml`, `session-state.json`, ledger, or `status.yaml`.
 12. For each required section with insufficient facts: do not invent; add `ClarificationItem`. Persist draft anyway. Holds / named-dependency rules follow the active **doc_type branch** only.

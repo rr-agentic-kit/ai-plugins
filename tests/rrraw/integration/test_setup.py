@@ -52,13 +52,13 @@ GREENFIELD_ROWS = [
     ("rr directory", "created"),
     ("layout migrate", "ok"),
     ("tasks directory", "created"),
-    ("discovery directory", "created"),
-    ("plan directory", "created"),
+    ("business directory", "created"),
+    ("requirements directory", "created"),
     ("root SoT load line", "fixed"),
     ("agent.plan.md", "created"),
-    (vp.RRR_STATUS_NAME, "created"),
-    ("discovery status.yaml", "created"),
-    ("plan status.yaml", "created"),
+    ("summary status.yaml", "created"),
+    ("business status.yaml", "created"),
+    ("requirements status.yaml", "created"),
     ("cascade format", "ok"),
     ("cascade versioning", "ok"),
 ]
@@ -85,7 +85,7 @@ def greenfield(tmp_path: Path, capsys: object) -> Setup:
 def test_setup_greenfield_smoke(greenfield: Setup) -> None:
     assert greenfield.code == 0
     assert (greenfield.root / "docs").is_dir()
-    assert (greenfield.rr / vp.RRR_STATUS_NAME).is_file()
+    assert (greenfield.rr / "status.yaml").is_file()
 
 
 def test_setup_greenfield_reports_exactly_the_setup_sections(
@@ -104,7 +104,13 @@ def test_setup_greenfield_section_status(
 
 @pytest.mark.parametrize(
     "relative",
-    ["docs", "docs/rr", "docs/rr/tasks", "docs/rr/0.1/discovery", "docs/rr/0.1/plan"],
+    [
+        "docs",
+        "docs/rr",
+        "docs/rr/tasks",
+        "docs/rr/0.1/business",
+        "docs/rr/0.1/requirements",
+    ],
 )
 def test_setup_greenfield_creates_directory(greenfield: Setup, relative: str) -> None:
     assert (greenfield.root / relative).is_dir()
@@ -113,10 +119,10 @@ def test_setup_greenfield_creates_directory(greenfield: Setup, relative: str) ->
 @pytest.mark.parametrize(
     "relative",
     [
-        f"docs/rr/{vp.RRR_STATUS_NAME}",
+        "docs/rr/status.yaml",
         "docs/rr/agent.plan.md",
-        "docs/rr/0.1/discovery/status.yaml",
-        "docs/rr/0.1/plan/status.yaml",
+        "docs/rr/0.1/business/_state/status.yaml",
+        "docs/rr/0.1/requirements/_state/status.yaml",
     ],
 )
 def test_setup_greenfield_creates_file(greenfield: Setup, relative: str) -> None:
@@ -124,8 +130,8 @@ def test_setup_greenfield_creates_file(greenfield: Setup, relative: str) -> None
 
 
 def test_setup_greenfield_creates_no_cascade_docs(greenfield: Setup) -> None:
-    discovery = greenfield.rr / "0.1" / "discovery"
-    plan = greenfield.rr / "0.1" / "plan"
+    discovery = greenfield.rr / "0.1" / "business"
+    plan = greenfield.rr / "0.1" / "requirements"
     present = [
         path.name
         for phase, stems in ((discovery, vp.DISCOVERY_STEMS), (plan, vp.PLAN_STEMS))
@@ -141,6 +147,10 @@ def test_setup_greenfield_creates_no_cascade_docs(greenfield: Setup) -> None:
     [
         ".github/workflows/rrr-validate-planning.yml",
         "docs/rr/future.md",
+        "docs/rr/inbox",
+        "docs/rr/slices",
+        "docs/rr/decisions.yaml",
+        "docs/rr/0.1/solution",
         "AGENTS.md",
     ],
 )
@@ -162,7 +172,7 @@ def test_setup_greenfield_agent_plan_matches_template(greenfield: Setup) -> None
 
 
 def test_setup_greenfield_rrr_status_payload(greenfield: Setup) -> None:
-    summary, issues = vp.load_status(greenfield.rr / vp.RRR_STATUS_NAME)
+    summary, issues = vp.load_status(greenfield.rr / "status.yaml")
     assert not issues
     assert summary is not None
     assert (summary["phase"], str(summary["track"])) == ("discovery", "0.1")
@@ -172,25 +182,29 @@ def test_setup_greenfield_rrr_status_payload(greenfield: Setup) -> None:
 
 
 @pytest.mark.parametrize(
-    ("phase", "stems"),
-    [("discovery", vp.DISCOVERY_STEMS), ("plan", vp.PLAN_STEMS)],
+    ("area", "stems"),
+    [("business", vp.DISCOVERY_STEMS), ("requirements", vp.PLAN_STEMS)],
 )
 def test_setup_greenfield_phase_status_levels_unfrozen(
-    greenfield: Setup, phase: str, stems: tuple[str, ...]
+    greenfield: Setup, area: str, stems: tuple[str, ...]
 ) -> None:
-    status, _ = vp.load_status(greenfield.rr / "0.1" / phase / "status.yaml")
+    status, _ = vp.load_status(greenfield.rr / "0.1" / area / "_state" / "status.yaml")
     assert status is not None
     assert set(status["levels"]) == set(stems)
     assert {row["rev"] for row in status["levels"].values()} == {"?"}
 
 
-@pytest.mark.parametrize("phase", ["discovery", "plan"])
-def test_setup_greenfield_phase_status_mint_hash_valid(
-    greenfield: Setup, phase: str
+@pytest.mark.parametrize(
+    ("area", "owner"),
+    [("business", "rr-discovery"), ("requirements", "rr-requirements")],
+)
+def test_setup_greenfield_area_status_has_owner_and_valid_mint_hash(
+    greenfield: Setup, area: str, owner: str
 ) -> None:
-    status, _ = vp.load_status(greenfield.rr / "0.1" / phase / "status.yaml")
+    status, _ = vp.load_status(greenfield.rr / "0.1" / area / "_state" / "status.yaml")
     assert status is not None
     assert status["mint_hash"] == vp.compute_mint_hash(status)
+    assert status["owner"] == owner
 
 
 def test_setup_does_not_create_missing_sot(tmp_path: Path, capsys: object) -> None:
@@ -211,7 +225,7 @@ def stub_migration(tmp_path: Path, capsys: object) -> Setup:
 
 
 def _migrated_frontmatter(setup: Setup) -> dict[str, object]:
-    doc = setup.rr / "0.1" / "discovery" / "executive-summary.md"
+    doc = setup.rr / "0.1" / "business" / "executive-summary.md"
     return vp.parse_frontmatter(doc.read_text(encoding="utf-8"))
 
 
@@ -241,7 +255,9 @@ def test_setup_stub_migration_backfills_canonical_frontmatter(
 
 
 def test_setup_stub_migration_mints_unfrozen_level(stub_migration: Setup) -> None:
-    status, _ = vp.load_status(stub_migration.rr / "0.1" / "discovery" / "status.yaml")
+    status, _ = vp.load_status(
+        stub_migration.rr / "0.1" / "business" / "_state" / "status.yaml"
+    )
     assert status is not None
     assert status["levels"]["executive-summary"]["rev"] == "?"
 
@@ -267,10 +283,10 @@ def test_setup_from0_when_only_statuses(tmp_path: Path, capsys: object) -> None:
     (tmp_path / "CLAUDE.md").write_text("# Project\n", encoding="utf-8")
     invoke_setup(tmp_path, capsys)
     rr = tmp_path / "docs" / "rr"
-    assert (rr / vp.RRR_STATUS_NAME).is_file()
+    assert (rr / "status.yaml").is_file()
     assert (rr / "agent.plan.md").is_file()
-    assert not vp.has_cascade_docs(rr / "0.1" / "discovery")
-    assert not vp.has_cascade_docs(rr / "0.1" / "plan")
+    assert not vp.has_cascade_docs(rr / "0.1" / "business")
+    assert not vp.has_cascade_docs(rr / "0.1" / "requirements")
 
 
 def test_setup_integer_revs_from_existing_status(
@@ -300,12 +316,12 @@ def test_setup_integer_revs_from_existing_status(
     (tmp_path / "CLAUDE.md").write_text("# Project\n", encoding="utf-8")
     code, _ = invoke_setup(tmp_path, capsys)
     assert code == 0
-    migrated = tmp_path / "docs" / "rr" / "0.1" / "discovery"
+    migrated = tmp_path / "docs" / "rr" / "0.1" / "business"
     fm = vp.parse_frontmatter(
         (migrated / "executive-summary.md").read_text(encoding="utf-8")
     )
     assert fm["doc_rev"] == 2
-    reloaded, _ = vp.load_status(migrated / "status.yaml")
+    reloaded, _ = vp.load_status(migrated / "_state" / "status.yaml")
     assert reloaded is not None
     assert reloaded["levels"]["executive-summary"]["rev"] == 2
     assert str(reloaded["track"]) == "0.1"
@@ -324,9 +340,10 @@ def test_setup_fills_challenge_on_legacy_status(tmp_path: Path, capsys: object) 
     (tmp_path / "CLAUDE.md").write_text("# Project\n", encoding="utf-8")
     code, _ = invoke_setup(tmp_path, capsys)
     assert code == 0
-    migrated = tmp_path / "docs" / "rr" / "0.1" / "discovery"
-    reloaded, _ = vp.load_status(migrated / "status.yaml")
+    migrated = tmp_path / "docs" / "rr" / "0.1" / "business"
+    reloaded, _ = vp.load_status(migrated / "_state" / "status.yaml")
     assert reloaded is not None
     assert reloaded["challenge"] == {}
     assert reloaded["next_challenge"] == {}
     assert reloaded["mint_hash"] == recorded
+    assert reloaded["owner"] == "rr-discovery"

@@ -1,136 +1,109 @@
 # rr-planner
 
-Flag-driven **Plan**: honest Effort + buildable slice handoff from a frozen `business-case.yaml`. Human index only — runtime is [SKILL.md](SKILL.md) + [refs/](refs/).
+The **How** phase: turns a frozen slice into a plan that a builder can follow task by task. It also plans a single task from an idea, a request or an incident.
 
 ## Why
 
-Specify what to build after Discover proved the bet — with system judgment in the same sitting so RICE Effort is trustworthy and Execute does not invent mechanism or cost-driving UX shape. Refuse Effort-without-architecture, Effort without cost-driver cites, requirement-table shrink-to-ship, smell-fail AC, sprint ceremony, silent PRD inventiveness when BRD is not frozen, and **silent full-load of fat plan docs**. **Success** = raises the odds the builder reaches the frozen Discover objective / OMTM — Effort honesty + pin-complete kernel are necessary preconditions, not the finish line. Freeze only when further Plan work stops moving that likelihood and no open standing red flag / Discover-reopen blocks it — **not** product-doc section coverage or smell-clean ceremony.
+A frozen slice says what to build. If building starts right there, the first person or agent to open an editor also picks the library, the screen flow and the order of work, usually without telling anyone.
+
+This skill settles those questions first and writes the answers down. It has done its job when `rr-builder` can start the first task and finds every decision it needs on record.
 
 ## What
 
-Owns Plan Q&A, PRD compose/change, standing **constitution** (always-load INDEX; Plan-owned tech + global UX baseline), on-demand **tech ADRs** (`architecture.md`), feature deltas (decision-lite mechanism, Effort drivers, UX-shape), WWAS AC, selection status, slice freeze (`execute-slice.yaml`), research, technical challenge (pre-mortem + red-team), and **context-budget detect / `--optimize`**. Discover (ES→MRD→BRD + business-case) is `rr-discovery`. Cascade `.md` persists only after `skills/rr-discovery/refs/compose-prose.md` → `humanizer:humanizer`.
+It checks the stack, compares libraries, plans the UI structure with `s-ux`, and cuts the work into ordered tasks with `s-prepare`. For the first slice with a UI it also plans the foundation: design tokens with neutral values, a component kit, an app shell, a component workbench and one function for analytics events. A product that is already live also gets a feature flag with a kill switch.
 
-**Context budget:** `scripts/context_budget.sh` (tiktoken soft≥5k / hard≥8k). Dual-runtime plugin hooks (Cursor `hooks/cursor.json` + Claude `hooks/hooks.json`) inject soft/hard attention receipts when plan docs grow or the prompt mentions `rr-planner`. Skill detect after `standing` and before research/challenge; hard → `CONTEXT_BUDGET_EXCEEDED` + scoped load — not auto-rewrite. SoT: [refs/context-budget.md](refs/context-budget.md). Monorepo hook authoring: `.agents/hooks.md`.
+It does not change requirements, choose colors or fonts, or write application code.
 
-**Explicitly no traditional sprints** (no capacity/velocity theater). Sequencing language: **slice / phase / selected requirements**. Release/version bundling of frozen slices is a later Plan add-on — not this skill’s inventiveness.
+### Work that comes in between
 
-**Out of scope:** Execute prepare/implement / ship-check / ticket writing — builder (**s-prepare**, **s-coder**). Plan has no separate tech-planning ceremony; thin tech ADRs may complete at prepare.
+Not everything starts with a whole slice. A planned change or an urgent fix becomes one task, planned to the same standard and added to the open slice. When the requirement behind it is not in the docs yet, `--intake` has `rr-requirements` add it first. If the frozen slice does not cover the requirement, you are asked whether it goes into this slice or a later one. A bug that nobody disputes needs no requirement: the fix is planned, and you are told which acceptance criterion is missing.
+
+After an incident, `--protect` looks for what would have limited the damage: a flag, a kill switch, an alert, a rollback plan, and handling of repeated requests and of old data. It shows what exists and what is missing, and asks before it adds tasks to a slice that is already running. A kill switch that is needed today does not have to wait for the rest of the slice.
+
+When people have seen a version and commented on it, `--replan` goes through the comments one by one. Tasks that nobody started yet can change. Finished work stays as it is. If a comment asks for something else there, that becomes a new task. `--replan` also reads what failed when `rr-builder` checked the finished slice, and plans the fixes. The same happens when a requirement changes after its task was started.
+
+### Verification
+
+The last stage checks the finished plan before anyone builds from it. A script does the mechanical part: every requirement has a task, no two tasks wait for each other, the brief is short enough, and no task rests on a decision that should already be settled. The skill then reads the plan for what a script cannot judge, such as whether each foundation part really exists in the code.
+
+Problems are repaired in at most two rounds. What is left after that is listed for you. Tasks written before this format existed are only partly checked, and you are told which ones.
+
+You can run the script yourself, from the project root:
+
+```bash
+sh <plugin>/scripts/validate_planning.sh --delivery-plan slice-001
+```
+
+It changes nothing. It prints JSON and exits with 0 only when everything was checked and nothing is wrong. [check.md](refs/check.md) explains each code.
 
 ## Actions
 
-| id | outcome | pick when |
-|----|---------|-----------|
-| `setup` | docs/ framework bootstrap | Shared setup |
-| `prd` | Compose PRD + standing Plan path | Entry gate passed |
-| `change` | Patch PRD / delta / AC section | `--change` + section + target |
-| `intake` | Situate + docs absorb + cohesion/challenge + select; open-task sync; **no code** | `--intake` / idea / coverage / “build X” needing Plan |
-| `freeze-slice` | Mint `execute-slice.yaml` + stamp slice | Selected requirements + standard challenge clear or risk-accept (smell-clean alone insufficient) + Effort drivers |
-| `research` | Cited findings on existing docs (scoped load) | Post-compose |
-| `challenge` | Technical pre-mortem + red-team (**standard**; add `deep` for exhaustive) | Prefer Plan targets; compact parent summary |
-| `optimize` | Suggest rewrite/split/refile alternatives for soft/hard docs | `--optimize` / NL context budget |
-
-`--resume` is a **selector** (continue Plan checkpoint), not a primary action — [input-resolution.md](refs/input-resolution.md).
+| Action | Outcome | Pick when |
+|--------|---------|-----------|
+| *(no flag)* | The whole plan: assess, shape, prepare, check | A slice is frozen and you want to build it |
+| `--assess` | `solution-brief.md`: stack fit, what to build or buy, patterns to follow | You want to know early whether the stack fits. No frozen slice needed |
+| `--shape` | UI structure and the state of each foundation part | You want to see the UI plan before tasks exist. No frozen slice needed |
+| `--prepare` | `brief.md` and the tasks of the slice | A decision was settled, or the slice was frozen again with other requirements |
+| `--decisions` | Settled entries in the decision backlog | You want to see what has to be decided now |
+| `--intake` | From an idea to one planned task, with the docs updated on the way | You have an idea and want a task, not code yet |
+| `--feature` | One planned task | The requirement exists and you want to see the task before anyone builds it |
+| `--adhoc` | The same, for something urgent | A fix cannot wait for the next slice |
+| `--protect` | Guardrail tasks, or a list of them | Something broke in production |
+| `--replan` | Changed tasks, and comments marked with what became of them | You showed a version and got feedback |
 
 ## When
 
 ### Use when
 
-- Frozen BRD + `business-case.yaml` exist and you need Plan (`--prd`, `--change`, `--intake`, `--freeze-slice`)
-- Absorb an ad-hoc idea / requirement / “build X” into docs+selection before builder code (`--intake`)
-- Research or challenge **Plan** docs (`--research`, `--challenge`) with scoped load
-- Plan docs hit soft/hard token tiers (`--optimize`) or ambient hook attention
-- Shared `--setup` or continue a paused Plan session (`--resume` selector) — `--setup` does **not** install host planning CI
+- `rr-requirements` has frozen a slice
+- You are choosing between a library and your own code
+- A frozen slice changed and its tasks no longer match
+- You want a single task planned, but not built
 
 ### Avoid when
 
-- Problem, market, viability, ideation, beachhead → `rr-discovery`
-- Starting Plan without freeze + handoff (entry gate)
-- Asking for sprint planning / velocity as Plan process
-- Asking this skill to invent a release/version plan this pass
-- Asking this skill to code / run `--feature` / `--adhoc` — Next Up peer **rr-builder** after stages 1–4
-- Expecting silent auto-rewrite of fat docs without AskQuestion
-- Expecting the host repo’s Actions to validate planning docs — plugin-runtime only
+- You only want to add or change requirements: `rr-requirements`
+- You want to build. For a single task, `rr-builder --feature` plans it with this skill and then builds it
+- You want a usability check of an existing UI: `s-ux`
 
 ## Philosophy
 
-- **Goal-likelihood over ceremony** — Plan succeeds when it raises builder→Discover-objective odds; freeze is a gate when marginal Plan work stops moving that likelihood — not the north-star
-- **Layered scrutiny** — Auto-reflection → smells → `--challenge` (standard) → `--challenge deep` (`refs/planning/challenge-layers.md`); smell-clean ≠ challenged
-- **Honest Effort** — Dual-lens sitting; `_effort_:` only with same-sitting Decision + Effort drivers (UX cost drivers when UI-facing)
-- **Buildable handoff** — Constraints cite deltas; pins + `delta_paths` exist; draft ≠ missing standing law; constitution + deltas beat fat PRD dumps
-- **Context budget** — tiktoken detect; constitution-primary always-load; architecture = tech ADRs only; `--optimize` suggest→AskQuestion→apply
-- **Full scope honesty + thin selection** — `_status_:` never deletes the requirement table; entry gate = frozen BRD + valid `business-case.yaml`
-- **Nature reflection** — Reflect on product nature → derive expectations for this project → elicit; do not wait for a founder dump or dump a universal checklist
+- **Ask late, and only what matters.** You are asked about a choice when it is due now and expensive to reverse. Everything else gets a default that you can change.
+- **Something usable early.** UI work is cut by the steps a person takes, from screen to data. The first task after the foundation is a thin path through the whole system.
+- **What exists wins.** A live product keeps its component kit, tokens and tools.
+- **One place per fact.** The two briefs sum up and cite. When they differ from a decision or a requirement, the decision or requirement is right.
+- **A choice of yours stays yours.** If nobody can answer, the decision stays open. The tasks that do not need it are still written, but building starts only when it is settled.
 
 ## UX
 
-Process-ownership (user is not process-owner): `INTENT.md` UX. Skill-local chrome below.
-
 ### Invoke
 
-Flags (`--setup` / `--prd` / `--change` / `--intake` / `--freeze-slice` / `--research` / `--challenge` / `--challenge deep` / `--optimize` / …) or clear Plan NL; bare invoke never silent-composes without entry gate.
-
-### Intake
-
-Status-first (`rrr-status` → phase `status.yaml` + session-state **via** `scripts/session_state.sh view`); resolve emits payload before Plan body. Entry gate also reads discovery freeze + handoff. `--intake` loads `refs/planning/intake.md` + [intake-absorb.md](refs/intake-absorb.md). Solid-subset Plan body on draft Discover allowed when cited subset is load-bearing-stable — freeze mint still needs frozen parents ([input-resolution.md](refs/input-resolution.md)).
+`/rr-planner`, with at most one action flag, or a plain request. `--feature`, `--adhoc` and `--prepare` also take `--task <id>` for a task that exists.
 
 ### Clarify
 
-AskQuestion on entry-gate fail, vague posture/`domain_context`, binding panel `hold`, smell-fail AC, missing freeze fields, optimize alternative pick, or **risk-accept** — do not invent. Cap stays `questions_per_cycle`.
+Questions come as two or three options with a recommendation, at most three questions at a time. If someone else has to decide, you get a short text to send to that person.
 
 ### Output
 
-PRD + standing constitution/deltas (+ tech ADRs on demand) + WWAS AC + selection status; slice freeze kernel when requested; research/challenge reports (standard/deep only); optimize apply after confirm; cascade prose only after humanize.
+Markdown files under `docs/rr/`: one solution brief per track, one brief per slice, and the numbered tasks. In a project without `docs/rr/`, a single task goes to `.ai/tasks/` instead. A second run updates only what changed.
 
 ### Close
 
-Session-state + status stamps written. **Next Up** per `refs/planning/progress.md`: after `--intake` stages 1–4 PASS → peer **rr-builder** `--feature` (default) or `--adhoc` (urgent) for mint/detail/code (never Plan code; SKILL entry only); offer slice freeze only after standard challenge clear (or risk-accept) + auto-reflection / red-flag / Discover-reopen check ([cascade.md](refs/cascade.md), [execute-handoff.md](refs/execute-handoff.md)); after hard budget → `--optimize`; after freeze → Execute (future); after compose → research/challenge or goal-likelihood gap work — **not** freeze-by-default after smell-clean. Do not incentivize skip.
-
-## Technique index
-
-| Technique | Ref |
-|-----------|-----|
-| Cascade / Plan gates | [refs/cascade.md](refs/cascade.md) |
-| Context budget / optimize | [refs/context-budget.md](refs/context-budget.md) |
-| Project posture | [refs/project-posture.md](refs/project-posture.md) |
-| Goal anchor / clarify | [refs/goal-anchor.md](refs/goal-anchor.md) |
-| Note sessions | [refs/note-sessions.md](refs/note-sessions.md) |
-| Expert panel / Gate 7 | [refs/expert-panel.md](refs/expert-panel.md) |
-| Domain routing | [refs/domain-routing.md](refs/domain-routing.md) |
-| Blind spots | [refs/blind-spots.md](refs/blind-spots.md) |
-| Coach / Fast interview | [refs/plan-interview.md](refs/plan-interview.md) |
-| Nature expectation method | [refs/nature-expectation-packs.md](refs/nature-expectation-packs.md) |
-| RICE / RIC / on-demand lenses | [refs/prioritization-lens.md](refs/prioritization-lens.md) |
-| Same-sitting system design | [refs/system-design.md](refs/system-design.md) |
-| Decision-lite / supersede | [refs/decision-lite.md](refs/decision-lite.md) |
-| Constitution (standing law) | [refs/doc-standards/constitution.md](refs/doc-standards/constitution.md) |
-| Architecture (tech ADRs) | [refs/doc-standards/architecture.md](refs/doc-standards/architecture.md) |
-| Feature deltas | [refs/doc-standards/feature-delta.md](refs/doc-standards/feature-delta.md) |
-| WWAS + smell gate | [refs/req-smell.md](refs/req-smell.md) |
-| Intake pipeline (shared) | `refs/planning/intake.md` + [refs/intake-absorb.md](refs/intake-absorb.md) |
-| Slice freeze kernel | [refs/execute-handoff.md](refs/execute-handoff.md) |
-| Technical challenge | [refs/challenge-method.md](refs/challenge-method.md) |
-| Research method | [refs/research-method.md](refs/research-method.md) |
-| Pre-save proactivity | [refs/proactivity.md](refs/proactivity.md) |
+You get the files, the assumed defaults and one next step. That is `rr-builder` when the checks pass, or the open decisions with the tasks they block. Nothing is committed: `rr-builder` commits the plan on the branch of the first task it builds.
 
 ## Constraints
 
-- **Invoke:** Manual `@rr-planner` / slash — `disable-model-invocation: true`; outcome-first description
-- **Gates:** Entry gate (frozen BRD + handoff); humanize before cascade `.md` persist; Effort requires standing record + Effort drivers this pass; smell-fail / hollow kernel blocks freeze; hard context budget blocks full-load (`CONTEXT_BUDGET_EXCEEDED`)
-- **Paths:** Plugin-root relative only — no `..` in skill/ref markdown
-- **Dual-runtime:** Hooks + scripts ship for Cursor and Claude; document any parity gap
-- **Eval-first:** Fix FAIL audit ids only; preserve Plan outcome (no redesign)
-
-## Design notes
-
-- **Goal-likelihood vs ceremony** — Freeze when marginal Plan work stops moving builder→OMTM odds; smell-clean / section coverage alone never unlocks freeze-suggest
-- **Constitution-primary vs fat PRD** — Always-load INDEX + on-demand deltas/ADRs; refuse corpus dump under hard context budget
-- **Suggest-not-auto-rewrite** — `--optimize` and hard-budget paths propose alternatives → AskQuestion → apply; never silent path rewrite
+- Manual only (`disable-model-invocation: true`)
+- The default flow, `--prepare` and `--replan` need a frozen slice; `--assess` and `--shape` need a PRD
+- `--intake`, `--feature`, `--adhoc` and `--protect` also work without `docs/rr/`, and do not create it
+- At most one action per run, and at most two repair rounds in the check
+- Never edits the PRD, `slice.yaml`, the constitution or source code, and never changes a version
+- The library scan needs web access. Without it, the candidates are marked `unverified`
 
 ## Notes
 
-- Selectors and depth: [refs/input-resolution.md](refs/input-resolution.md)
-- **Version law (Shared):** `refs/planning/baselines.md` — flow skills only; no skill-local version stubs. Non-loaders: humanize, git helpers, rr-test. Index: `refs/planning/README.md`
-- Shared ledger / items / setup: plugin `refs/planning/` (link there directly — no skill stubs)
-- Technique refs above are skill-local under `skills/rr-planner/refs/`
-- `docs/agent.plan.md` is tripwire only — refuse non-patch; route here or `rr-discovery`
-- Lexicon: plugin `GLOSSARY.md` / `ACRONYMS.md` — context budget, DEC, ADR narrowed, spine = constitution
+- Runtime: [SKILL.md](SKILL.md) and [refs/](refs/)
+- File layout: `refs/planning/output-formats.md`
+- When to ask, and the decision backlog: `refs/planning/decision-horizons.md`
+- `rr-builder` does not plan. When a plan is missing or out of date it stops and sends you here

@@ -1,12 +1,12 @@
 # Planning pairing (always on)
 
-This file is a **tripwire only** — not the planner and not a version mint. Pairing, unlock, and version mint live in flow skills `rr-discovery` (Discover) and `rr-planner` (Plan); future Execute uses the same Shared law. Version SoT: plugin `refs/planning/baselines.md` (no skill-local copies).
+This file is a **tripwire only** — not the planner and not a version mint. Pairing, unlock, and version mint live in flow skills `rr-discovery` (Discover) and `rr-requirements` (Plan); future Execute uses the same Shared law. Version SoT: plugin `refs/planning/baselines.md` (no skill-local copies).
 
-Read `rrr-status.yaml` in this directory for a one-line glance (`phase`, `track`, `docs`, `product`, `next`, `summary`). Operational pins/digests live in `{track}/discovery/status.yaml` and `{track}/plan/status.yaml` — load the phase file before freeze, pin, or challenge work.
+Read `status.yaml` in this directory for a one-line glance (`phase`, `track`, `docs`, `product`, `next`, `summary`). Operational pins/digests live in `{track}/business/_state/status.yaml` and `{track}/requirements/_state/status.yaml` — load the area file before freeze, pin, or challenge work.
 
 When present, read `docs/GLOSSARY.md` and `docs/ACRONYMS.md` for project domain terms (silent skill harvest — do not AskQuestion about lexicon).
 
-Patches to the current track are allowed. Any non-patch version change (`track`, major/minor, open-next, unfreeze, frozen `rev` / pins) — **stop** and load skill `rr-discovery` or `rr-planner` as appropriate. Do not classify or mint here. Do not edit those fields by hand (plugin `validate_planning` fails `HAND_BUMP`).
+Patches to the current track are allowed. Any non-patch version change (`track`, major/minor, open-next, unfreeze, frozen `rev` / pins) — **stop** and load skill `rr-discovery` or `rr-requirements` as appropriate. Do not classify or mint here. Do not edit those fields by hand (plugin `validate_planning` fails `HAND_BUMP`).
 
 Do not delete this file.
 

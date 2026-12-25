@@ -50,7 +50,7 @@ flowchart TD
 | **greenfield** | BRD Must = committed business objectives for this session. Should/Could = negotiable. Won't = never. | BRD Must = signed objectives — do not re-cut. Should/Could = post-v1. New Must requires explicit scope-change decision. |
 | **existing** | Same BRD cut rules, but shipped behavior is **ES constraint / non-goal**, not a PRD feature to build. | BRD Must = signed remainder. Discovery is gaps + v1+. Do not re-litigate shipped or signed Must. |
 
-Won't = never. Deferred work → `later.md` or ES Horizons. Do not use Won't for "later."
+Won't = never. Deferred work → `inbox/later.md` or ES Horizons. Do not use Won't for "later."
 
 Compose and challenge read `session_state.project_posture`.
 
@@ -66,7 +66,7 @@ Record a candidate with `source: inferred`. Do not write `user_confirmed: true`.
 |--------|------|
 | Git history / substantial `src` / app manifests (`package.json`, `pom.xml`, `*.csproj`, etc.) | `existing` |
 | Empty or scaffold-only tree | `greenfield` |
-| Existing `docs/plan/` with frozen PRD or a named contract | `signed_v1` candidate |
+| Existing `docs/rr/{track}/requirements/` with frozen PRD or a named contract | `signed_v1` candidate |
 
 Stop after two checks. Do not inventory the codebase — **except** when `action` is `from-code` (then inventory is the research pass; still confirm posture separately).
 

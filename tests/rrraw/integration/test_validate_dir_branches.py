@@ -51,15 +51,23 @@ def _discovery_files() -> dict[str, str]:
     return {name: text for name, text in VALID_FILES.items() if name != "prd.md"}
 
 
-def _write_track(root: Path, *, with_discovery: bool) -> Path:
+def _write_track(
+    root: Path,
+    *,
+    with_discovery: bool,
+    names: tuple[str, str] = ("business", "requirements"),
+) -> Path:
     track = root / "docs" / "rr" / "0.1"
     if with_discovery:
-        write_planning(track / "discovery", _discovery_files())
-    return write_planning(track / "plan", {"prd.md": VALID_FILES["prd.md"]})
+        write_planning(track / names[0], _discovery_files())
+    return write_planning(track / names[1], {"prd.md": VALID_FILES["prd.md"]})
 
 
-def test_plan_dir_resolves_prd_parent_through_discovery_sibling(tmp_path: Path):
-    plan = _write_track(tmp_path, with_discovery=True)
+@pytest.mark.parametrize("names", [("business", "requirements"), ("discovery", "plan")])
+def test_plan_dir_resolves_prd_parent_through_discovery_sibling(
+    tmp_path: Path, names: tuple[str, str]
+):
+    plan = _write_track(tmp_path, with_discovery=True, names=names)
     issues = vp.validate_dir(plan)
     assert error_codes(issues) == set(), [i.format() for i in issues]
 

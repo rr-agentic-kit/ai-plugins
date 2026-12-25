@@ -44,7 +44,7 @@ Run on the written paths, in order. A gate FAIL → Edit those paths in place an
 ## Independent verify gate (`auto` only)
 
 - **Outcome:** Written paths graded by executors that did not write them — in `auto` no human reads the result before Next Up. Manual mode skips this gate: the user reviews the close packet and the git diff.
-- **Done when:** Spawn `executors/compliance.md` + `executors/opportunity.md` in one turn as `generalPurpose` Tasks (prompts from `templates/improve-compliance-task.template.md` + `templates/improve-opportunity-task.template.md`; `lean_out` under `.ai/learning/ce-verify/<run-id>/`; `scope` = the written `file:line` ranges, or whole files on create). Then run `seed_apply_plan.py .ai/learning/ce-verify/<run-id>` (add `--force` on re-verify cycles): PASS = both lanes empty.
+- **Done when:** Spawn `executors/compliance.md` + `executors/opportunity.md` in one turn as `generalPurpose` Tasks (prompts from `templates/improve-compliance-task.template.md` + `templates/improve-opportunity-task.template.md`; `lean_out` under `.ai/learning/ce-verify/<run-id>/`; `scope` = the written `file:line` ranges, or whole files on create). Then run `seed_apply_plan.py .ai/learning/ce-verify/<run-id>` (add `--force` on re-verify cycles): PASS = both lanes empty and no confirmed defect in `clarifications` or `findings_narrative`.
 
 ## Close packet
 

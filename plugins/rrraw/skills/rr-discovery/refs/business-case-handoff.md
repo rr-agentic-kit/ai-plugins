@@ -1,6 +1,6 @@
 # business-case-handoff
 
-**Owner:** Compact frozen handoff contract — `business-case.yaml` — that Plan (`rr-planner`) consumes. Not a cascade doc dump.
+**Owner:** Compact frozen handoff contract — `business-case.yaml` — that Plan (`rr-requirements`) consumes. Not a cascade doc dump.
 
 **Load when:** After BRD Gates 1–7 pass and the skill is ready to freeze discovery; also when validating Plan entry or repairing a missing handoff.
 
@@ -14,7 +14,7 @@ After **BRD** completes Gates 1–7 with verdict `proceed` or `proceed-with-cond
 2. Write `{output_dir}/business-case.yaml` with required fields below.
 3. Stamp `status.yaml` / session: `discovery_complete: true` (and digest pins as baselines require).
 4. Require conditional artifacts on disk if those techniques ran ([ideation.md](ideation.md), [interview-method.md](interview-method.md)).
-5. **Next Up:** Plan (`rr-planner`) — do not compose PRD inside Discover. Skill **auto-suggests** Plan only when load-bearing stems are standard-clear or risk-accepted (`refs/planning/challenge-layers.md`, `refs/planning/progress.md`). Quality veto: no freeze-by-say-so over open challenge debt without risk-accept.
+5. **Next Up:** Plan (`rr-requirements`) — do not compose PRD inside Discover. Skill **auto-suggests** Plan only when load-bearing stems are standard-clear or risk-accepted (`refs/planning/challenge-layers.md`, `refs/planning/progress.md`). Quality veto: no freeze-by-say-so over open challenge debt without risk-accept.
 
 If Gate 7 is `hold` / `pivot` / `kill` → **do not** mint `discovery_complete`. Follow expert-panel verdict ladder.
 
@@ -22,9 +22,9 @@ If Gate 7 is `hold` / `pivot` / `kill` → **do not** mint `discovery_complete`.
 
 | Field | Source | Notes |
 |-------|--------|-------|
-| `track` | phase `status.yaml` | Shared `major.minor` at freeze — stamp from status |
-| `docs` | phase `status.yaml` | Docs line after freeze mint (incl. patch++) |
-| `product` | phase `status.yaml` | Product line at handoff (often still `?`) |
+| `track` | `business/_state/status.yaml` | Shared `major.minor` at freeze — stamp from status |
+| `docs` | `business/_state/status.yaml` | Docs line after freeze mint (incl. patch++) |
+| `product` | `business/_state/status.yaml` | Product line at handoff (often still `?`) |
 | `vision` | executive-summary | One durable vision statement |
 | `problem` | executive-summary | Who / severity × frequency / cost of inaction |
 | `premises` | what-must-be-true + claim-class | List; each ties to ledger evidence or explicit `hold` |
@@ -47,7 +47,9 @@ If Gate 7 is `hold` / `pivot` / `kill` → **do not** mint `discovery_complete`.
 | `artifact_refs` | session | Paths to conditional artifacts if present |
 | `ledger_pins` | decision-ledger | Reserved rationale/evidence ids Plan must not recycle |
 
-Version stamps (`track` / `docs` / `product`) must match Discover phase status at mint. Do not invent a parallel SemVer — `refs/planning/baselines.md`.
+`north_star`, `input_metrics` and `omtm` are also **names**: `metrics.yaml` and `slice.yaml` cite their exact text. Changing the text after Plan has started → run `rr-requirements --measure` (`refs/planning/measurement.md` § Names and the chain).
+
+Version stamps (`track` / `docs` / `product`) must match the `business/` status at mint. Do not invent a parallel SemVer — `refs/planning/baselines.md`.
 
 ### `stakeholders` shape
 
@@ -75,7 +77,7 @@ Omit keys for techniques that never ran. If a technique **ran** and the file is 
 
 ### `ledger_pins`
 
-List stable ids (`r-…`, evidence ids) that Plan must not recycle. Source of truth remains `decision-ledger.yaml` — pins are the handoff snapshot.
+List stable ids (`r-…`, evidence ids) that Plan must not recycle. Source of truth remains `_state/decision-ledger.yaml` — pins are the handoff snapshot.
 
 ## Freeze failure conditions
 

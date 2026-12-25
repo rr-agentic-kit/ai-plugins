@@ -6,7 +6,13 @@ from typing import Any
 
 import emit
 from errors import GlabError
-from glab import GLAB_LIST_PAGE_SIZE, GLAB_SINGLE_PAGE, GlabClient, default_glab
+from glab import (
+    GLAB_LIST_PAGE_SIZE,
+    GLAB_SINGLE_PAGE,
+    GlabClient,
+    default_glab,
+    graphql_paginate,
+)
 from mr_common import project_path as _project_path
 from mr_common import resolve_mr_iid as _resolve_mr_iid
 
@@ -110,26 +116,15 @@ def _findings_from_graphql(data: Any) -> dict[str, Any] | None:
 def _fetch_findings(
     glab: GlabClient, project_path: str, pipeline_iid: str
 ) -> dict[str, Any]:
-    all_nodes: list[dict[str, Any]] = []
-    after: str | None = None
-    count = 0
-    while True:
-        data = glab.graphql(
-            _SECURITY_QUERY,
-            variables={"fullPath": project_path, "iid": pipeline_iid, "after": after},
-        )
-        findings = _findings_from_graphql(data)
-        if findings is None:
-            return {"count": 0, "nodes": [], "blocking_count": 0, "blocking_nodes": []}
-        count = findings.get("count", 0)
-        nodes = findings.get("nodes") or []
-        all_nodes.extend(nodes)
-        page_info = findings.get("pageInfo") or {}
-        if not page_info.get("hasNextPage"):
-            break
-        after = page_info.get("endCursor")
-        if not after:
-            break
+    all_nodes, last_page = graphql_paginate(
+        glab,
+        _SECURITY_QUERY,
+        extract=_findings_from_graphql,
+        variables={"fullPath": project_path, "iid": pipeline_iid},
+    )
+    if last_page is None:
+        return {"count": 0, "nodes": [], "blocking_count": 0, "blocking_nodes": []}
+    count = last_page.get("count", 0)
     blocking_nodes = [node for node in all_nodes if is_blocking(node)]
     return {
         "count": count,

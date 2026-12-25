@@ -40,7 +40,7 @@ Record the turn in raw-history with `source: panel` (`refs/planning/output-forma
 
 ## Claim classes and evidence loop
 
-Discovery search is budgeted by **claim class**, not a flat cap of 2. Plan research (`rr-planner`) stays the broad post-composition pass.
+Discovery search is budgeted by **claim class**, not a flat cap of 2. Plan research (`rr-requirements`) stays the broad post-composition pass.
 
 | Class | What | Budget |
 |-------|------|--------|

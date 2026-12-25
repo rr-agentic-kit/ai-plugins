@@ -22,13 +22,13 @@ Base envelope passed to every agent (via Task prompt + JSON block).
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `payload` | `NormalizedPayload` | From `skills/rr-planner/refs/input-resolution.md` |
+| `payload` | `NormalizedPayload` | From `skills/rr-requirements/refs/input-resolution.md` |
 | `phase` | string | Current agent phase name |
 | `level` | string | Cascade level (`executive-summary`, `mrd`, `brd`, `prd`) or null for research/challenge |
 | `epoch` | integer | 1-based; 1 for single-shot flows |
 | `round` | integer | Clarification iteration counter within a level (informational; no cap) |
 | `prior_outputs` | object | Keyed by phase name; prior structured outputs in chains |
-| `session_state` | object | Accumulated facts, decisions, assumptions, `item_registry`, `frozen_levels`, `project_posture`, `note_sessions` from `skills/rr-planner/refs/cascade.md` |
+| `session_state` | object | Accumulated facts, decisions, assumptions, `item_registry`, `frozen_levels`, `project_posture`, `note_sessions` from `skills/rr-requirements/refs/cascade.md` |
 
 ### PhaseOutput
 
@@ -47,7 +47,7 @@ Base envelope passed to every agent (via Task prompt + JSON block).
 | `status` | `ok` \| `partial` \| `failed` | Completion state |
 | `data` | object | Phase-specific contract (below) |
 | `summary` | string | One-line human summary |
-| `artifacts` | string[] | Paths **this agent** wrote this invocation. Compose: the cascade doc, `items.json`, rewritten child docs. Research/challenge: empty — skill persists those reports. |
+| `artifacts` | string[] | Paths **this agent** wrote this invocation. Compose: the cascade doc, `_state/items.json`, rewritten child docs. Research/challenge: empty — skill persists those reports. |
 
 ### PhaseError
 
@@ -83,7 +83,7 @@ Agents **never** prompt the user directly. They return `clarifications_needed[]`
 |----------------|---------|
 | `ask` | `AskQuestion` (≤ `preferences.questions_per_cycle` per address cycle) |
 | `text` | Inline chat — full question prose, context, recommendation, numbered/bulleted options |
-| `auto` | Per-question: skill picks `delivery` (`ask` \| `text`) via heuristic in [goal-anchor.md](../../skills/rr-planner/refs/goal-anchor.md) § Question patterns |
+| `auto` | Per-question: skill picks `delivery` (`ask` \| `text`) via heuristic in [goal-anchor.md](../../skills/rr-requirements/refs/goal-anchor.md) § Question patterns |
 
 Record chosen `delivery` on each surfaced clarification and raw-history turn. Loop until list is empty or user says done.
 
@@ -99,7 +99,7 @@ Record chosen `delivery` on each surfaced clarification and raw-history turn. Lo
 
 ### compose
 
-Compose **must** persist `{level}.md` and merge this level into `items.json`, then return a slim receipt. Compose PhaseOutput must never include `doc_content`, `items[]`, or a document body; a fat receipt means the contract failed.
+Compose **must** persist `{level}.md` and merge this level into `_state/items.json`, then return a slim receipt. Compose PhaseOutput must never include `doc_content`, `items[]`, or a document body; a fat receipt means the contract failed.
 
 ```json
 {
@@ -129,7 +129,7 @@ Item identity, closed `_key_:` markdown, spec/status: [doc-standards/item-schema
 
 `artifacts[]` on the envelope lists paths this agent wrote (`doc_path`, `items.json`, rewritten child docs).
 
-Execution (posture required, notes ingest, sidecar prune): `skills/rr-planner/refs/project-posture.md`, `skills/rr-planner/refs/note-sessions.md`. Must≠MVP / MoSCoW legend: `skills/rr-planner/refs/project-posture.md`. `reserved_ids` / ledger read-only: [decision-ledger.md](decision-ledger.md). Item records: [doc-standards/item-schema.md](doc-standards/item-schema.md).
+Execution (posture required, notes ingest, sidecar prune): `skills/rr-requirements/refs/project-posture.md`, `skills/rr-requirements/refs/note-sessions.md`. Must≠MVP / MoSCoW legend: `skills/rr-requirements/refs/project-posture.md`. `reserved_ids` / ledger read-only: [decision-ledger.md](decision-ledger.md). Item records: [doc-standards/item-schema.md](doc-standards/item-schema.md).
 
 | `status` | When |
 |----------|------|
@@ -166,10 +166,30 @@ Execution (posture required, notes ingest, sidecar prune): `skills/rr-planner/re
 | `refinement_signals` | Suggested doc updates (skill/user applies via re-discover) |
 | `clarifications_needed` | Blocking gaps that research cannot resolve without user input |
 
+**Method inject (orchestrator):**
+
+| Caller | `payload.research_scope` | `payload.method_ref` | Also in the payload |
+|--------|--------------------------|----------------------|---------------------|
+| rr-requirements | absent or `market` | absent: `skills/rr-requirements/refs/research-method.md` | — |
+| rr-planner | `library_scan` | `skills/rr-planner/refs/assess.md` | `needs[]` (`{ "need", "feature", "constraints" }`), `stack[]` (names with versions) |
+
+A `library_scan` returns one finding per need. `topic` is the need, `affected_docs` is `["solution-brief"]`, `refinement_signals[].doc_ref` is `solution-brief.md § Build or buy`, and `impact` says what the finding does to the choice the caller expected: `extends` when it expected none. Each finding also has:
+
+```json
+"options": [{
+  "name": "library, service or \"build it\"",
+  "covers": "", "works_with": "", "maintained": "", "license": "", "weight": "", "way_out": "",
+  "size": "S|M|L|XL",
+  "recommended": true
+}]
+```
+
+A value nobody could check is `"unverified"`. The skill turns the options into a pick-from-options question or a default; the agent decides nothing.
+
 | `status` | When |
 |----------|------|
-| `ok` | No new material findings this invocation; no blocking clarifications |
-| `partial` | Unresolved clarifications remain |
+| `ok` | No new material findings this invocation; no blocking clarifications. `library_scan`: every need has a finding |
+| `partial` | Unresolved clarifications remain, or a `library_scan` ran without web search |
 | `failed` | No docs to evaluate or research scope error |
 
 ### challenge
@@ -221,7 +241,7 @@ Execution (posture required, notes ingest, sidecar prune): `skills/rr-planner/re
 | `findings[].doc_ref` | Human locator (`prd.md § 3.2`). Keep even when `doc` is set. |
 | `findings[].fix_action` | `reword` · `refile` · `demote` · `add_constraint` · `park_notes` · `park_later` · `flag_risk` · `scope_change`. Per-lens × per-level fences in blind-spots.md. `demote`/`scope_change` are recommendations — user confirms before ledger write. |
 | `findings[].fix_level` | Level/artifact that should absorb the fix. |
-| `findings[].target_artifact` | `doc` \| `notes` \| `later`. Park actions set this; inline doc edits use `doc`. |
+| `findings[].target_artifact` | `doc` \| `notes` \| `later` \| `backlog` (Plan only: the skill adds or corrects an entry in `docs/rr/decisions.yaml`). Park actions set this; inline doc edits use `doc`. |
 | `findings[].paired_finding_id` | When fix ≠ symptom doc, id for the orchestrator-mirrored stub in the partner report. |
 | `findings[].legal_risk_tier` | Optional. `green` \| `yellow` \| `gray` \| `red` — T6-1 shape under `assumption_debt`/`economic`. |
 | `findings[].litigation_cost_benefit` | Optional. T6-1 litigation cost/benefit note, independent of legal merit. |
@@ -231,14 +251,14 @@ Execution (posture required, notes ingest, sidecar prune): `skills/rr-planner/re
 | `clarifications_needed` | Questions that block severity assessment. Discover stems: only questions passing the Clarification probe ([challenge-method.md](../../skills/rr-discovery/refs/challenge-method.md)) |
 | `docs_reviewed` | Target doc scanned this invocation (`.md` filename) |
 | `self_check_meta` | Counts from mandatory pre-return self-check (`grounding` · `level_fit` · `action_fit` · `non_duplicate` · `distance` · `candor`). Failures dropped or downgraded before persist. |
-| `parent_summary` | **Compact reviewer contract for the parent skill** — verdict + top finding ids + kill-assumptions only. Full narrative lives in `{stem}.challenge.report.md`. Parent must not re-ingest the full report body into chat. |
+| `parent_summary` | **Compact reviewer contract for the parent skill** — verdict + top finding ids + kill-assumptions only. Full narrative lives in `_state/{stem}.challenge.report.md`. Parent must not re-ingest the full report body into chat. |
 
 **Method inject (orchestrator):**
 
 | Caller / target | Inject into Task prompt |
 |-----------------|-------------------------|
 | Discover (`executive-summary` \| `mrd` \| `brd`) | `skills/rr-discovery/refs/challenge-method.md` |
-| Plan (`prd` \| `architecture` \| feature deltas / AC) | `skills/rr-planner/refs/challenge-method.md` (technical pre-mortem **and** red-team) |
+| Plan (`prd` \| `architecture` \| feature deltas / AC) | `skills/rr-requirements/refs/challenge-method.md` (technical pre-mortem **and** red-team) |
 
 Input (on `PhaseInput.payload`, not in this `data` object): `static_validation` = `{ "status": "passed|failed|skipped", "errors": [] }` from `validate_planning.sh`. `PhaseInput.level` = target stem. Static vs judgment: [success-criteria.md](success-criteria.md).
 
@@ -252,4 +272,4 @@ Input (on `PhaseInput.payload`, not in this `data` object): `static_validation` 
 
 ## NormalizedPayload reference
 
-Shape and field rules: `skills/rr-planner/refs/input-resolution.md`. Embedded as `PhaseInput.payload`. Includes `route` (`from-0` / `resume` / `continue-discover` / `start-change` / `continue-change` / `continue-next-track` / `ask`) and `--change` selectors `change_section` / `change_target`.
+Shape and field rules: `skills/rr-requirements/refs/input-resolution.md`. Embedded as `PhaseInput.payload`. Includes `route` (`from-0` / `resume` / `continue-discover` / `start-change` / `continue-change` / `continue-next-track` / `ask`) and `--change` selectors `change_section` / `change_target`.

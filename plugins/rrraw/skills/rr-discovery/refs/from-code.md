@@ -29,7 +29,7 @@ Thorough pass under Discover scope only. `--input` may name a research root (dir
 
 Reflect before compose:
 
-1. Outcome vs mechanism — park mechanism in `tech.md`; Discover owns problem/market/viability framing.
+1. Outcome vs mechanism — park mechanism in `inbox/tech.md`; Discover owns problem/market/viability framing.
 2. Discover vs Plan — features, RICE, stories → notes / Plan; do not mint PRD here.
 3. Best framing of the bet given evidence — weak sections stay thin or `hold`.
 
@@ -91,7 +91,7 @@ Accepting reverse as-is without shaping leaves maturity at `code-extraction` (fr
 ## Non-goals
 
 - Code review, tickets, implementation advice
-- Plan PRD / RICE / stories (`rr-planner`)
+- Plan PRD / RICE / stories (`rr-requirements`)
 - Polish interview to “complete” reverse docs
 - Auto-promotion to `ready` or freeze from reverse alone
-- `rr-planner --from-code` (separate plan)
+- `rr-requirements --from-code` (separate plan)

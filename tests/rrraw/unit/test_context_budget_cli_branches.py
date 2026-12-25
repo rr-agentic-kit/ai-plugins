@@ -132,6 +132,14 @@ def test_measure_file_non_markdown_returns_empty_list(tmp_path: Path) -> None:
     assert measure_file(target) == []
 
 
+def test_measure_file_uppercase_extension_is_markdown(tmp_path: Path) -> None:
+    target = tmp_path / "NOTES.MD"
+    target.write_text("hello\n", encoding="utf-8")
+    reports = measure_file(target)
+    assert reports is not None
+    assert [report["tokens"] for report in reports] == [count_tokens("hello\n")]
+
+
 def test_measure_file_unreadable_markdown_returns_none(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -317,7 +325,7 @@ def test_run_hook_mode_end_to_end_soft_plan_file(
         "rrraw context budget: plan doc(s) need attention "
         "(tiktoken cl100k_base; soft≥5k hard≥8k):\n"
         f"- {target.resolve()}: {count_tokens(text)} tokens (soft) — "
-        "needs attention; consider rr-planner --optimize"
+        "needs attention; consider rr-requirements --optimize"
     )
     assert capsys.readouterr().out == json.dumps(emit_payload("cursor", message)) + "\n"
 
@@ -351,7 +359,7 @@ def test_main_no_mode_is_parser_error_naming_required_group(
         main([])
     assert exc.value.code == 2
     assert (
-        "one of the arguments --file --plan-dir --hook is required"
+        "one of the arguments --file --plan-dir --hook --pack is required"
         in capsys.readouterr().err
     )
 

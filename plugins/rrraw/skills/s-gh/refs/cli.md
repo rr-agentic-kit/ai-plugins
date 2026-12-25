@@ -13,9 +13,9 @@ gh pr edit --title "..." --body-file .ai/ci/pr-mr-body.md
 gh pr edit --base BASE
 gh pr edit --add-label v::patch
 gh pr ready [<number> | <url> | <branch>]
-gh pr merge [<number> | <url> | <branch>]
-gh pr merge [<number> | <url> | <branch>] --squash
-gh pr checks
+gh pr merge [<number> | <url> | <branch>] (--merge | --squash | --rebase)
+gh pr checks [<number>] [--watch]
+gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed
 gh pr review --approve
 gh pr review --request-changes --body "..."
 gh run list --branch "$BRANCH" --limit 1
@@ -35,7 +35,7 @@ Default ship create always includes `--draft` and `--base` from `mr-add-prefligh
 | Flag | Merge | Squash | Wait CI on base | Local pull base |
 |------|-------|--------|-----------------|-----------------|
 | `--pull` | — | — | — | yes |
-| `--merge` | `gh pr merge <PR#>` | — | — | — |
+| `--merge` | `gh pr merge <PR#>` + allowed strategy flag ([merge.md](merge.md)) | — | — | — |
 | `--smerge` | — | `gh pr merge <PR#> --squash` | — | — |
 | `--merge-pull` | default merge | — | `gh run watch` on base | yes |
 | `--smerge-pull` | — | `--squash` | `gh run watch` on base | yes |

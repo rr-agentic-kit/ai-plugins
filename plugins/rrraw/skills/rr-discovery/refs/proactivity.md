@@ -2,7 +2,7 @@
 
 **Owner:** Active panel loop during discovery — auto-reflection, search-vs-research split, reflect triggers, and write-time pre-save.
 
-**Load when:** Reflect/explore trigger fires during inline discovery (not during post-composition Plan research (`rr-planner`)). **Also** at write-time pre-save reflection (after stage-exit blind-spots + Gate 7 + success-criteria; all depths; files already on disk). Pre-save does not replace stage-exit blind-spots or Gate 7.
+**Load when:** Reflect/explore trigger fires during inline discovery (not during post-composition Plan research (`rr-requirements`)). **Also** at write-time pre-save reflection (after stage-exit blind-spots + Gate 7 + success-criteria; all depths; files already on disk). Pre-save does not replace stage-exit blind-spots or Gate 7.
 
 Panel seats, verdict ladder, claim classes, evidence loop, and owe-an-alternative: [expert-panel.md](expert-panel.md). Sweep and ledger writes: `refs/planning/decision-ledger.md`. Pre-save block: that ledger's open-queue / binding `hold`/`kill` rule.
 
@@ -73,7 +73,7 @@ This is thinner than discovery-time Gate 5 and does **not** re-run the blind-spo
 4. **Max one fix cycle** — re-compose affected levels once if the user supplies fixes (compose overwrites files). Do not loop.
 5. Then skill writes `session-state.json` only.
 
-Do not invent mechanism-level detail during pre-save of an earlier level — park it in `tech.md`. Do not spawn the challenge agent.
+Do not invent mechanism-level detail during pre-save of an earlier level — park it in `inbox/tech.md`. Do not spawn the challenge agent.
 
 ## Output to session state
 

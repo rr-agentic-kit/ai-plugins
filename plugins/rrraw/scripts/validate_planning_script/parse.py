@@ -22,6 +22,7 @@ from .constants import (
     INLINE_KEY_RE,
     KANO_VALUES,
     KIND_VALUES,
+    LEGACY_EFFORT_VALUES,
     LIST_META_RE,
     META_SPLIT_RE,
     MOSCOW_VALUES,
@@ -225,6 +226,40 @@ def _parse_inline_body_block(
     return index
 
 
+def _parse_list_meta_entry(
+    lines: list[str],
+    index: int,
+    item_id: str,
+    issues: list[Issue],
+    *,
+    migrate: bool,
+) -> tuple[dict[str, str], int]:
+    if not migrate:
+        issues.append(
+            Issue.error(
+                "STALE_FORMAT",
+                "list-meta (- **Key:**) is stale; run validate_planning.sh --rewrite",
+                item_id,
+            )
+        )
+    return _parse_list_meta_block(lines, index, item_id, issues, migrate=migrate)
+
+
+def _parse_inline_meta_entry(
+    lines: list[str],
+    index: int,
+    item_id: str,
+    issues: list[Issue],
+    *,
+    migrate: bool,
+) -> tuple[dict[str, str], int]:
+    meta, meta_errors = parse_inline_meta_line(lines[index])
+    _record_meta_errors(meta_errors, item_id, issues)
+    index = _skip_blanks(lines, index + 1)
+    index = _parse_inline_body_block(lines, index, item_id, issues, migrate=migrate)
+    return meta, index
+
+
 def _parse_item_metadata(
     lines: list[str],
     index: int,
@@ -236,33 +271,14 @@ def _parse_item_metadata(
     if index >= len(lines):
         issues.append(
             Issue.error(
-                "MALFORMED_META",
-                f"missing metadata line under {item_id}",
-                item_id,
+                "MALFORMED_META", f"missing metadata line under {item_id}", item_id
             )
         )
         return {}, index
     if LIST_META_RE.match(lines[index]):
-        if not migrate:
-            issues.append(
-                Issue.error(
-                    "STALE_FORMAT",
-                    "list-meta (- **Key:**) is stale; "
-                    "run validate_planning.sh --rewrite",
-                    item_id,
-                )
-            )
-        meta, index = _parse_list_meta_block(
-            lines, index, item_id, issues, migrate=migrate
-        )
-        return meta, index
+        return _parse_list_meta_entry(lines, index, item_id, issues, migrate=migrate)
     if INLINE_KEY_RE.match(lines[index].strip()) or META_SPLIT_RE.search(lines[index]):
-        meta, meta_errors = parse_inline_meta_line(lines[index])
-        _record_meta_errors(meta_errors, item_id, issues)
-        index += 1
-        index = _skip_blanks(lines, index)
-        index = _parse_inline_body_block(lines, index, item_id, issues, migrate=migrate)
-        return meta, index
+        return _parse_inline_meta_entry(lines, index, item_id, issues, migrate=migrate)
     issues.append(
         Issue.error(
             "MALFORMED_META",
@@ -418,6 +434,20 @@ def _validate_enum_field(
         )
 
 
+def _validate_effort(item_id: str, meta: dict[str, str], issues: list[Issue]) -> None:
+    value = _null_or_value(meta.get("effort", ""))
+    if value not in LEGACY_EFFORT_VALUES:
+        _validate_enum_field(item_id, meta, "effort", EFFORT_VALUES, "effort", issues)
+        return
+    issues.append(
+        Issue.warn(
+            "EFFORT_LEGACY",
+            f"effort {value} is an old point value; use S|M|L|XL on the next re-score",
+            item_id,
+        )
+    )
+
+
 def _validate_item_enums(
     item_id: str, meta: dict[str, str], issues: list[Issue]
 ) -> None:
@@ -448,13 +478,49 @@ def _validate_item_enums(
     _validate_enum_field(
         item_id, meta, "confidence", CONFIDENCE_VALUES, "confidence", issues
     )
-    _validate_enum_field(item_id, meta, "effort", EFFORT_VALUES, "effort", issues)
+    _validate_effort(item_id, meta, issues)
     _validate_enum_field(item_id, meta, "status", STATUS_VALUES, "status", issues)
     _validate_enum_field(item_id, meta, "priority", PRIORITY_VALUES, "priority", issues)
 
 
 def _optional_meta_value(meta: dict[str, str], key: str) -> str | None:
     return _null_or_value(meta[key]) if key in meta else None
+
+
+_OPTIONAL_ITEM_FIELDS: tuple[tuple[str, str], ...] = (
+    ("parent", "parent"),
+    ("status", "status"),
+    ("priority", "priority"),
+    ("tag", "tag"),
+    ("moscow", "moscow"),
+    ("kano", "kano"),
+    ("goal_type", "goal-type"),
+    ("reach", "reach"),
+    ("impact", "impact"),
+    ("confidence", "confidence"),
+    ("effort", "effort"),
+    ("supersedes", "supersedes"),
+    ("superseded_by", "superseded-by"),
+    ("rationale", "rationale"),
+)
+
+
+def _extract_optional_fields(
+    item_id: str, meta: dict[str, str], issues: list[Issue]
+) -> dict[str, str | None]:
+    fields = {
+        attr: _optional_meta_value(meta, key) for attr, key in _OPTIONAL_ITEM_FIELDS
+    }
+    rationale = fields["rationale"]
+    if rationale is not None and not RATIONALE_RE.match(rationale):
+        issues.append(
+            Issue.error(
+                "INVALID_VALUE",
+                f"rationale must match r-NNN, got {rationale!r}",
+                item_id,
+            )
+        )
+    return fields
 
 
 def _item_from_meta(
@@ -465,61 +531,24 @@ def _item_from_meta(
     source_file: str,
     issues: list[Issue],
 ) -> Item:
-    doc = PREFIX_TO_DOC[prefix]
     for key in REQUIRED_KEYS:
         if key not in meta:
             issues.append(
                 Issue.error("MISSING_KEY", f"missing required key {key}", item_id)
             )
     _validate_item_enums(item_id, meta, issues)
-    kind = meta.get("kind", "")
-    spec = meta.get("spec", "")
-    parent = _optional_meta_value(meta, "parent")
-    status = _optional_meta_value(meta, "status")
-    priority = _optional_meta_value(meta, "priority")
-    tag = _optional_meta_value(meta, "tag")
-    moscow = _optional_meta_value(meta, "moscow")
-    kano = _optional_meta_value(meta, "kano")
-    goal_type = _optional_meta_value(meta, "goal-type")
-    reach = _optional_meta_value(meta, "reach")
-    impact = _optional_meta_value(meta, "impact")
-    confidence = _optional_meta_value(meta, "confidence")
-    effort = _optional_meta_value(meta, "effort")
-    supersedes = _optional_meta_value(meta, "supersedes")
-    superseded_by = _optional_meta_value(meta, "superseded-by")
-    rationale = _optional_meta_value(meta, "rationale")
-    if rationale is not None and not RATIONALE_RE.match(rationale):
-        issues.append(
-            Issue.error(
-                "INVALID_VALUE",
-                f"rationale must match r-NNN, got {rationale!r}",
-                item_id,
-            )
-        )
+    fields = _extract_optional_fields(item_id, meta, issues)
     return Item(
         id=item_id,
         title=title,
         prefix=prefix,
-        doc=doc,
-        parent=parent,
-        kind=kind,
-        spec=spec,
-        status=status,
-        priority=priority,
-        tag=tag,
-        goal_type=goal_type,
-        reach=reach,
-        impact=impact,
-        confidence=confidence,
-        effort=effort,
-        moscow=moscow,
-        kano=kano,
-        supersedes=supersedes,
-        superseded_by=superseded_by,
-        rationale=rationale,
+        doc=PREFIX_TO_DOC[prefix],
+        kind=meta.get("kind", ""),
+        spec=meta.get("spec", ""),
         source_file=source_file,
         raw_keys=set(meta),
         raw_meta=dict(meta),
+        **fields,
     )
 
 

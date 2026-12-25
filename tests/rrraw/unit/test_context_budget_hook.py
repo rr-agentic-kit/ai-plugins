@@ -102,7 +102,16 @@ def test_soft_file_claude_emit(soft_plan_file: Path) -> None:
     assert "word word word" not in hso["additionalContext"]
 
 
-def test_prompt_without_rr_planner_silent(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "please refactor the auth module",
+        "pip install -r requirements.txt",
+        "run /pm-planner --prd",
+        "run /rr-builder",
+    ],
+)
+def test_prompt_without_plan_skill_silent(tmp_path: Path, prompt: str) -> None:
     plan = tmp_path / "docs" / "rr" / "0.1" / "plan"
     plan.mkdir(parents=True)
     (plan / "constitution.md").write_text(_pad_to_tokens(SOFT), encoding="utf-8")
@@ -110,7 +119,7 @@ def test_prompt_without_rr_planner_silent(tmp_path: Path) -> None:
         runtime="cursor",
         stdin_text=json.dumps(
             {
-                "prompt": "please refactor the auth module",
+                "prompt": prompt,
                 "cwd": str(tmp_path),
                 "workspace_roots": [str(tmp_path)],
             }
@@ -120,7 +129,33 @@ def test_prompt_without_rr_planner_silent(tmp_path: Path) -> None:
     assert out is None
 
 
-def test_prompt_with_rr_planner_resolves_plan_dir(tmp_path: Path) -> None:
+@pytest.mark.parametrize("prompt", ["run /rr-planner --assess", "RR-Planner please"])
+def test_prompt_with_rr_planner_reports(tmp_path: Path, prompt: str) -> None:
+    solution = tmp_path / "docs" / "rr" / "0.1" / "solution"
+    solution.mkdir(parents=True)
+    seen: list[Path] = []
+
+    def capture(path: Path) -> list[dict[str, Any]]:
+        seen.append(path)
+        return _soft_report(path / "solution-brief.md")
+
+    out = run_hook(
+        runtime="cursor",
+        stdin_text=json.dumps(
+            {
+                "prompt": prompt,
+                "cwd": str(tmp_path),
+                "workspace_roots": [str(tmp_path)],
+            }
+        ),
+        measure_plan_dir_fn=capture,
+    )
+    assert out is not None
+    assert [path.resolve() for path in seen] == [solution.resolve()]
+    assert "solution-brief.md" in json.loads(out)["additional_context"]
+
+
+def test_prompt_with_rr_requirements_resolves_plan_dir(tmp_path: Path) -> None:
     plan = tmp_path / "docs" / "rr" / "0.1" / "plan"
     plan.mkdir(parents=True)
     (plan / "constitution.md").write_text("x\n", encoding="utf-8")
@@ -132,7 +167,7 @@ def test_prompt_with_rr_planner_resolves_plan_dir(tmp_path: Path) -> None:
 
     action = resolve_action(
         {
-            "prompt": "run rr-planner standing",
+            "prompt": "run rr-requirements standing",
             "cwd": str(tmp_path),
             "workspace_roots": [str(tmp_path)],
         }
@@ -144,7 +179,7 @@ def test_prompt_with_rr_planner_resolves_plan_dir(tmp_path: Path) -> None:
         runtime="cursor",
         stdin_text=json.dumps(
             {
-                "prompt": "run /rr-planner --optimize",
+                "prompt": "run /rr-requirements --optimize",
                 "cwd": str(tmp_path),
                 "workspace_roots": [str(tmp_path)],
             }
@@ -154,6 +189,28 @@ def test_prompt_with_rr_planner_resolves_plan_dir(tmp_path: Path) -> None:
     assert raw is not None
     assert seen and seen[0].resolve() == plan.resolve()
     assert "soft" in json.loads(raw)["additional_context"]
+
+
+@pytest.mark.parametrize(
+    ("doc", "hint"),
+    [
+        ("0.1/requirements/prd.md", "consider rr-requirements --optimize"),
+        ("0.1/solution/architecture.md", "consider rr-requirements --optimize"),
+        ("0.1/solution/solution-brief.md", "ask rr-planner to shorten it"),
+        ("slices/slice-001/brief.md", "ask rr-planner to shorten it"),
+        ("0.1/solution/ux/structure.md", "ask s-ux to shorten it"),
+        ("0.1/solution/ux/inventory.md", "ask s-ux to shorten it"),
+        ("0.1/requirements/journeys.md", "ask s-ux to shorten it"),
+        ("slices/slice-001/ux-flow.md", "ask s-ux to shorten it"),
+    ],
+)
+def test_attention_message_names_who_shortens_the_file(doc: str, hint: str) -> None:
+    path = f"/repo/docs/rr/{doc}"
+    message = attention_message([{"path": path, "tokens": 6000, "tier": "soft"}])
+    assert message is not None
+    assert message.splitlines()[1:] == [
+        f"- {path}: 6000 tokens (soft) — needs attention; {hint}"
+    ]
 
 
 def test_attention_message_skips_ok() -> None:

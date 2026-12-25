@@ -21,7 +21,14 @@ def write_planning(
     write_json: bool = True,
     status: dict[str, Any] | None = None,
 ) -> Path:
+    """Write docs plus state files.
+
+    State lands in ``_state/`` when ``root`` is a current area directory, and next
+    to the docs otherwise (the legacy shape the validator still reads).
+    """
     root.mkdir(parents=True, exist_ok=True)
+    state = root / "_state" if root.name in vp.AREA_DIRS else root
+    state.mkdir(exist_ok=True)
     payload = files if files is not None else VALID_FILES
     for name, content in payload.items():
         (root / name).write_text(content, encoding="utf-8")
@@ -39,20 +46,20 @@ def write_planning(
                     parsed, _ = vp.parse_markdown(text, name, migrate=True)
                 collected.extend(parsed)
             items = [item.to_record() for item in collected]
-        (root / "items.json").write_text(
+        (state / "items.json").write_text(
             json.dumps({"items": items}, indent=2) + "\n", encoding="utf-8"
         )
     if session is not None:
-        (root / "session-state.json").write_text(
+        (state / "session-state.json").write_text(
             json.dumps(session, indent=2) + "\n", encoding="utf-8"
         )
     if ledger is not None:
-        (root / "decision-ledger.yaml").write_text(ledger, encoding="utf-8")
+        (state / "decision-ledger.yaml").write_text(ledger, encoding="utf-8")
     if status is not None:
         payload_status = dict(status)
         if "mint_hash" not in payload_status:
             payload_status["mint_hash"] = vp.compute_mint_hash(payload_status)
-        vp.write_status_yaml(root / "status.yaml", payload_status)
+        vp.write_status_yaml(state / "status.yaml", payload_status)
     return root
 
 
@@ -120,7 +127,7 @@ PRD_RICE_DEFAULTS = {
     "reach": "40% of monthly active users",
     "impact": "2",
     "confidence": "medium",
-    "effort": "5",
+    "effort": "M",
 }
 
 

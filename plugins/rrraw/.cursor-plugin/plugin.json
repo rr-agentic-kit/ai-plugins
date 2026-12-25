@@ -1,8 +1,8 @@
 {
   "name": "rrraw",
   "displayName": "RRRaw",
-  "version": "0.3.0-rc-17",
-  "description": "Discover (ES→BRD + business-case) + Plan (PRD+) + build/test/review + local git + forge-agnostic CI",
+  "version": "1.0.0-rc-20",
+  "description": "From idea to delivered code: discovery (ES→BRD + business-case), requirements (PRD+), build planning, build/test/review with UX checks, local git, forge-agnostic CI",
   "license": "Unlicense",
   "keywords": [
     "discovery",
@@ -30,9 +30,11 @@
   "skills": [
     "./skills/rr-main/",
     "./skills/rr-discovery/",
+    "./skills/rr-requirements/",
     "./skills/rr-planner/",
     "./skills/rr-builder/",
     "./skills/s-prepare/",
+    "./skills/s-ux/",
     "./skills/s-coder/",
     "./skills/s-tester/",
     "./skills/s-security/",

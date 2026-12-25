@@ -17,17 +17,25 @@ from .checks import (
     check_unique_and_ids,
     load_items_json,
 )
-from .constants import DOC_METHOD, LEDGER_NAME
+from .constants import (
+    DOC_METHOD,
+    ITEMS_NAME,
+    LEDGER_NAME,
+    REQUIREMENTS_DIR,
+    SESSION_STATE_NAME,
+)
+from .decisions import check_decisions
 from .ledger import check_rationale, load_ledger
+from .metrics import check_metrics
 from .models import Issue, Item
 from .parse import parse_planning_dir
 from .workspace import (
-    PLAN_DIR,
     check_baselines,
     check_execute_slice,
     check_plan_entry,
     discovery_dir_for,
     phase_name,
+    state_path,
 )
 
 
@@ -58,8 +66,8 @@ def _check_json_priority_methods(json_rows: list[dict[str, Any]]) -> list[Issue]
 
 
 def _discovery_parent_items(planning_dir: Path, doc_format: str | None) -> list[Item]:
-    """Discovery-phase items merged so Plan-level parent resolution sees them."""
-    if phase_name(planning_dir) != PLAN_DIR:
+    """Business-area items merged so PRD parent resolution sees them."""
+    if phase_name(planning_dir) != REQUIREMENTS_DIR:
         return []
     discovery = discovery_dir_for(planning_dir)
     if discovery is None:
@@ -75,6 +83,22 @@ def _reserved_ids(ledger: Any) -> dict[str, Any] | None:
     return reserved if isinstance(reserved, dict) else None
 
 
+def _run_item_checks(
+    plan_md_items: list[Item],
+    md_items: list[Item],
+    ledger: dict[str, Any] | None,
+) -> list[Issue]:
+    issues: list[Issue] = []
+    issues.extend(check_unique_and_ids(plan_md_items))
+    issues.extend(check_kind_and_children(plan_md_items))
+    issues.extend(check_parents(md_items))
+    issues.extend(check_numbering(plan_md_items, _reserved_ids(ledger)))
+    issues.extend(check_required_fields(plan_md_items))
+    issues.extend(check_status(plan_md_items))
+    issues.extend(check_rationale(plan_md_items, ledger))
+    return issues
+
+
 def validate_dir(
     planning_dir: Path,
     *,
@@ -84,28 +108,21 @@ def validate_dir(
 ) -> list[Issue]:
     del depth  # ready leaves need a real rank at every depth; kept for CLI contract
     md_items, issues = parse_planning_dir(planning_dir, doc_format=doc_format)
-    if any(issue.code in {"UNSUPPORTED_FORMAT", "STALE_FORMAT"} for issue in issues):
+    format_blocked = any(
+        issue.code in {"UNSUPPORTED_FORMAT", "STALE_FORMAT"} for issue in issues
+    )
+    issues.extend(check_decisions(planning_dir))
+    issues.extend(check_metrics(planning_dir))
+    if format_blocked:
         return issues
-    # Plan-level cascade walks cross-doc parents into the sibling discovery
-    # dir (PRD → ES/BRD). Merge discovery items so parent resolution sees the
-    # frozen parents; discovery parse issues are Discover-owned (validated at
-    # Discover) and must not leak into plan validation. Rationale resolution
-    # stays scoped to items authored in this phase dir (each phase owns its
-    # ledger); merged discovery items resolve against the discovery ledger.
     plan_md_items = list(md_items)
     md_items.extend(_discovery_parent_items(planning_dir, doc_format))
-    ledger, ledger_issues = load_ledger(planning_dir / LEDGER_NAME)
+    ledger, ledger_issues = load_ledger(state_path(planning_dir, LEDGER_NAME))
     issues.extend(ledger_issues)
-    json_rows, json_issues = load_items_json(planning_dir / "items.json")
+    json_rows, json_issues = load_items_json(state_path(planning_dir, ITEMS_NAME))
     issues.extend(json_issues)
-    issues.extend(check_unique_and_ids(plan_md_items))
-    issues.extend(check_kind_and_children(plan_md_items))
-    issues.extend(check_parents(md_items))
-    issues.extend(check_numbering(plan_md_items, _reserved_ids(ledger)))
-    issues.extend(check_required_fields(plan_md_items))
-    issues.extend(check_status(plan_md_items))
-    issues.extend(check_rationale(plan_md_items, ledger))
-    registry = _load_registry(planning_dir / "session-state.json")
+    issues.extend(_run_item_checks(plan_md_items, md_items, ledger))
+    registry = _load_registry(state_path(planning_dir, SESSION_STATE_NAME))
     issues.extend(check_revive(plan_md_items, registry))
     issues.extend(check_baselines(planning_dir, plan_md_items))
     issues.extend(check_execute_slice(planning_dir))

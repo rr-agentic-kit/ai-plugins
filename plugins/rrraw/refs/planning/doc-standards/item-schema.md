@@ -23,7 +23,7 @@ Every numbered item has `id`, `parent`, `kind`, `spec`. Ranking fields depend on
 | `reach` | PRD story/feature leaves | Percentage string with named denominator (e.g. `40% of monthly active users`) |
 | `impact` | PRD story/feature leaves | `0.25` \| `0.5` \| `1` \| `2` \| `3` |
 | `confidence` | PRD story/feature leaves | `low` \| `medium` \| `high` |
-| `effort` | PRD feature leaves only | Fibonacci `1` \| `2` \| `3` \| `5` \| `8` \| `13` — **same-sitting** with architecture for that capability (spine and/or feature delta) before score is real; see Effort provenance |
+| `effort` | PRD feature leaves only | `S` \| `M` \| `L` \| `XL`, with stated assumptions; see Effort provenance |
 | `rationale` | ranked leaves | `r-\d{3,}` pointer into `refs/planning/decision-ledger.md`. Optional on containers. Required once the leaf has a real rank/score value. Never emit `_rationale_: —`. |
 | `supersedes` / `superseded-by` | optional | Replacement pair (both ends or neither). JSON field remains `superseded_by`. |
 
@@ -36,7 +36,7 @@ Containers stay unmarked (no MoSCoW / Kano). Index tables show the level’s nat
 - Continuous among **siblings** (`1, 2, 3` — no gaps at compose). Children of item 3 are `3.1`, `3.2`, … not new top-level numbers.
 - Unique across the cascade because of the prefix (`PRD-3` ≠ `BRD-3`).
 - Max depth **2** inside a document (`n.m`). Deeper means the parent is not a real grouping — split the parent into siblings.
-- **Freeze / remap** (when IDs freeze, append-only inserts, re-compose rewrite): `skills/rr-planner/refs/cascade.md`. This ref owns ID shape, sibling density, and max depth.
+- **Freeze / remap** (when IDs freeze, append-only inserts, re-compose rewrite): `skills/rr-requirements/refs/cascade.md`. This ref owns ID shape, sibling density, and max depth.
 
 Rejected: one global `1…N` across all four docs. Rejected: semantic names (`exec-vision`) — not continuous, do not nest.
 
@@ -81,7 +81,7 @@ Declared per level. Native priority method is a property of the **document type*
 | executive-summary | `ES` | MoSCoW on functional deliverables only | Why now, success metrics, functional deliverables, constraints (optional `tag`), non-goals, horizons (optional) | **Human brief**, posture, vision, problem, what-must-be-true, viability verdict |
 | mrd | `MRD` | Kano | Customer needs | **Human brief**, market overview, TAM/SAM/SOM (or internal cost-of-inaction), target segments (`**Primary:**` / `**Secondary:**`), competitors, trends, risks |
 | brd | `BRD` | MoSCoW | Objectives, rules, dependencies | **Human brief**, stakeholders (buyer / user / approver in the section), business risks (impact × likelihood bullets) |
-| prd | `PRD` | RICE / RIC / goal-type + requirement P1–P3 | Goals (`primary`/`support`), stories (RIC), features (RICE), requirement leaves (`priority` + `status`), out-of-scope (no score) | **Human brief**, shape, product overview, user personas (named in story bodies), WWAS AC |
+| prd | `PRD` | RICE / RIC / goal-type + requirement P1–P3 | Goals (`primary`/`support`), stories (RIC), features (RICE), requirement leaves (`priority` + `status`), out-of-scope (no score) | **Human brief**, shape, product overview, user personas (named in story bodies), measurement, WWAS AC |
 
 ES functional deliverables are Must-only in practice. ES constraints may carry optional `tag`. MRD segments state primary/secondary in the section (not a rank, not an id). MRD/BRD risks state impact × likelihood in the section. PRD `status` / `priority` are manual leaf fields — not derived from children.
 
@@ -102,11 +102,28 @@ Do not apply one ranking system to the whole cascade. No 1–5. **No P-tags exce
 - **executive-summary — MoSCoW on functional deliverables only.** Posture, vision, problem, what-must-be-true, and viability verdict are **prose** (no `ES-*` id). Why now, success metrics, constraints, non-goals, and horizons are ranked leaves **without** MoSCoW. Functional deliverables are Must-only in practice (MoSCoW rank). Constraints may carry optional `_tag_:` (`regulatory`, `capacity`, `quality`, `technical`, …).
 - **mrd — Kano on needs** (`basic` / `performance` / `delighter`). Why: market needs are about satisfaction-if-present vs dissatisfaction-if-absent; MoSCoW flattens delighters into Could.
 - **brd — MoSCoW on objectives, rules, and dependencies.** Compliance/contractual rules are Must. Why: business-negotiation language for cutting scope. MoSCoW legend: Discover `skills/rr-discovery/refs/project-posture.md`.
-- **prd — RICE/RIC backlog + requirement priority + selection.** Goals: `_goal-type_: primary | support`. Stories: RIC (`reach`, `impact`, `confidence` — no `effort`). Features: full RICE (`reach`, `impact`, `confidence`, `effort` Fibonacci 1,2,3,5,8,13). Requirement leaves: `_priority_: P1|P2|P3` plus optional `_status_:` (`deferred` \| `selected` \| `in_progress` \| `delivered`). Out-of-scope: no RICE. Composed score not stored. Cross-doc parent: ≥1 ES **or** ≥1 BRD (C2-7). Plan mechanism/AC lives in standing architecture + feature deltas + WWAS AC — **not** root `tech.md` (`refs/planning/output-formats.md`). Discover may still park early mechanism notes in `tech.md`.
+- **prd — RICE/RIC backlog + requirement priority + selection.** Goals: `_goal-type_: primary | support`. Stories: RIC (`reach`, `impact`, `confidence` — no `effort`). Features: full RICE (`reach`, `impact`, `confidence`, `effort` `S`/`M`/`L`/`XL`). Requirement leaves: `_priority_: P1|P2|P3` plus optional `_status_:` (`deferred` \| `selected` \| `in_progress` \| `delivered`). Out-of-scope: no RICE. Composed score not stored. Cross-doc parent: ≥1 ES **or** ≥1 BRD (C2-7). AC lives in the PRD (WWAS); decided mechanism in standing architecture + feature deltas; undecided mechanism in `docs/rr/decisions.yaml` — **not** `docs/rr/inbox/tech.md` (`refs/planning/output-formats.md`). Discover may still park early mechanism notes in `inbox/tech.md`.
 
 ### Effort provenance (PRD features)
 
-`_effort_:` is real only when an architecture decision for that capability exists **in the same Plan pass** (standing spine update and/or `docs/rr/{track}/plan/deltas/<feature-id>.md`) **and** that same-sitting entry cites **Effort drivers** (2–5 bullets naming what made Effort = N — tech and/or UX cost drivers). UI-facing features also need **UX-shape** (or explicit `n/a` + reason for pure backend) before Effort is trustworthy for ranking. Refuse Effort-without-architecture. Refuse Effort unless delta/spine cites Effort drivers. Happy-Path / coding-only Effort is invalid. Fibonacci remains a relative size, not sprint capacity. See Plan `skills/rr-planner/refs/system-design.md` and `skills/rr-planner/refs/doc-standards/feature-delta.md`.
+`_effort_:` is a relative size, not days and not sprint capacity.
+
+| Size | Rough anchor |
+|------|--------------|
+| `S` | One surface, a pattern the product already has |
+| `M` | Several surfaces, or one integration |
+| `L` | Many surfaces, a first-of-its-kind integration, or a data migration |
+| `XL` | Too big to size well: propose a split first |
+
+Every size states the 1–4 assumptions it rests on, in the feature body (or in the feature delta when one exists):
+
+```markdown
+Effort assumptions: the existing payment adapter covers guests; no new admin screen.
+```
+
+No architecture decision, delta or UX-shape is needed to set a size. When an assumption turns out wrong, re-size the feature. How to find assumptions: `skills/rr-requirements/refs/system-design.md`. Whether they are present and good is judgment, never a script FAIL.
+
+**Old point values:** PRDs may still hold `1, 2, 3, 5, 8, 13`. Read `1`–`2` as `S`, `3`–`5` as `M`, `8` as `L`, `13` as `XL`. The validator accepts them with the warning `EFFORT_LEGACY`, and `--rewrite` leaves them alone. New and re-scored features use letters.
 
 ## Spec (agreement axis)
 
@@ -139,7 +156,7 @@ Discovery defaults new items to `idea`. Moving to `draft` means “we are specif
 
 ### Example mapping
 
-- Feature scored, approved: `PRD-4.1 spec:ready _reach_: 60% of MAU | _impact_: 2 | _confidence_: medium | _effort_: 5`. Story still fuzzy: `PRD-4.2 spec:draft`. Container `PRD-4 spec:draft`.
+- Feature scored, approved: `PRD-4.1 spec:ready _reach_: 60% of MAU | _impact_: 2 | _confidence_: medium | _effort_: M`. Story still fuzzy: `PRD-4.2 spec:draft`. Container `PRD-4 spec:draft`.
 - Selected requirement: `PRD-4.1.1 spec:ready _priority_: P1 | _status_: selected` (full set kept; siblings may stay `_status_: deferred`).
 - Shipped leaf: `PRD-4.1.1 … _status_: delivered` (manual marker).
 - ES consent constraint: `ES-5 spec:ready _tag_: regulatory` (no MoSCoW).
@@ -164,7 +181,7 @@ Heading:
 Metadata — one line immediately under the heading. Keys are hyphenated (`_if-present_`, `_superseded-by_`), not snake_case, so wrapping `_key_:` renders as one italic span.
 
 ```
-_parent_: PRD-3 | _kind_: leaf | _spec_: ready | _reach_: 60% of MAU | _impact_: 2 | _confidence_: medium | _effort_: 5 | _rationale_: r-014
+_parent_: PRD-3 | _kind_: leaf | _spec_: ready | _reach_: 60% of MAU | _impact_: 2 | _confidence_: medium | _effort_: M | _rationale_: r-014
 ```
 
 Split segments on `\s+\|\s+(?=_[a-z][a-z0-9-]*_:)` so effect text may contain `|`. FAIL if a segment is not `_key_: value` or the key is unknown/duplicate.
@@ -258,18 +275,22 @@ As a guest, I can complete checkout without an account so that first purchase is
 
 ```markdown
 #### PRD-3: Guest checkout
-_parent_: BRD-2 | _kind_: leaf | _spec_: ready | _reach_: 40% of first-time visitors | _impact_: 2 | _confidence_: medium | _effort_: 5 | _rationale_: r-014
+_parent_: BRD-2 | _kind_: leaf | _spec_: ready | _reach_: 40% of first-time visitors | _impact_: 2 | _confidence_: medium | _effort_: M | _rationale_: r-014
 
 Enable checkout without account creation for first-time buyers.
+
+Effort assumptions: the existing payment adapter covers guests; no new admin screen.
 ```
 
 ### Leaf — PRD feature (RICE + selection)
 
 ```markdown
 #### PRD-3: Guest checkout
-_parent_: BRD-2 | _kind_: leaf | _spec_: ready | _reach_: 40% of first-time visitors | _impact_: 2 | _confidence_: medium | _effort_: 5 | _status_: selected | _rationale_: r-014
+_parent_: BRD-2 | _kind_: leaf | _spec_: ready | _reach_: 40% of first-time visitors | _impact_: 2 | _confidence_: medium | _effort_: M | _status_: selected | _rationale_: r-014
 
 Enable checkout without account creation for first-time buyers.
+
+Effort assumptions: the existing payment adapter covers guests; no new admin screen.
 ```
 
 ### Leaf — PRD requirement (P-priority + selection)

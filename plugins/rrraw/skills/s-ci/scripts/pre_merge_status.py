@@ -95,40 +95,42 @@ def _review_blockers(reviews: dict[str, Any]) -> list[str]:
     return []
 
 
-def assemble_verdict(snapshot: dict[str, Any]) -> dict[str, Any]:
-    """Build verdict envelope from a collected snapshot (pure; unit-testable)."""
-    pipeline = dict(snapshot.get("pipeline") or {})
-    if not pipeline and snapshot.get("checks"):
-        pipeline = dict(snapshot["checks"])
-    pipe_status = str(pipeline.get("status") or "").lower()
-
+def _collect_blockers(
+    snapshot: dict[str, Any],
+    pipe_status: str,
+    security: dict[str, Any],
+    unresolved: int,
+    reviews: dict[str, Any],
+) -> list[str]:
     blockers = _pipeline_blockers(pipe_status)
-
     if snapshot.get("has_conflicts"):
         blockers.append("has_conflicts")
-
-    security = snapshot.get("security") or {}
     if security.get("merge_blocked"):
         blockers.append("security_merge_blocked")
-
-    unresolved = int(snapshot.get("unresolved_threads") or 0)
     if unresolved > 0:
         blockers.append(f"unresolved_threads:{unresolved}")
-
-    reviews = snapshot.get("reviews") or {}
     blockers.extend(_review_blockers(reviews))
-
     detailed = str(
         snapshot.get("detailed_merge_status") or snapshot.get("merge_status") or ""
     ).lower()
     merge_blocker = _merge_status_blocker(detailed, blockers)
     if merge_blocker:
         blockers.append(merge_blocker)
+    return blockers
 
+
+def assemble_verdict(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Build verdict envelope from a collected snapshot (pure; unit-testable)."""
+    pipeline = dict(snapshot.get("pipeline") or snapshot.get("checks") or {})
+    pipe_status = str(pipeline.get("status") or "").lower()
+    security = snapshot.get("security") or {}
+    unresolved = int(snapshot.get("unresolved_threads") or 0)
+    reviews = snapshot.get("reviews") or {}
+    blockers = _collect_blockers(snapshot, pipe_status, security, unresolved, reviews)
     result: dict[str, Any] = {
         "verdict": "ready" if not blockers else "blocked",
         "blockers": blockers,
-        "pipeline": pipeline if pipeline else {"status": "unknown"},
+        "pipeline": pipeline or {"status": "unknown"},
         "security": {
             "merge_blocked": bool(security.get("merge_blocked")),
             "status": security.get("status") or "",
@@ -167,6 +169,22 @@ def _pipeline_snapshot(mr: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _format_reviews_summary(
+    required: Any, left: Any, approved: bool | None, mr: dict[str, Any]
+) -> str:
+    parts: list[str] = []
+    if isinstance(required, int):
+        parts.append(f"required={required}")
+    if isinstance(left, int):
+        parts.append(f"left={left}")
+    if approved:
+        parts.append("approved")
+    reviewers = mr.get("reviewers") or []
+    if isinstance(reviewers, list) and reviewers:
+        parts.append(f"reviewers={len(reviewers)}")
+    return ", ".join(parts) if parts else "unknown"
+
+
 def _reviews_snapshot(
     glab: GlabClient, mr_iid: str, mr: dict[str, Any]
 ) -> dict[str, Any]:
@@ -183,21 +201,11 @@ def _reviews_snapshot(
     if left is None and isinstance(required, int):
         got = len(approved_by) if isinstance(approved_by, list) else 0
         left = max(required - got, 0)
-    summary_parts: list[str] = []
-    if isinstance(required, int):
-        summary_parts.append(f"required={required}")
-    if isinstance(left, int):
-        summary_parts.append(f"left={left}")
-    if approved:
-        summary_parts.append("approved")
-    reviewers = mr.get("reviewers") or []
-    if isinstance(reviewers, list) and reviewers:
-        summary_parts.append(f"reviewers={len(reviewers)}")
     return {
         "approvals_required": required,
         "approvals_left": left,
         "approved": approved,
-        "summary": ", ".join(summary_parts) if summary_parts else "unknown",
+        "summary": _format_reviews_summary(required, left, approved, mr),
     }
 
 

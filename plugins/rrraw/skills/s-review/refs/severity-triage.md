@@ -2,7 +2,7 @@
 
 **Audience:** **s-review** step 7; any session surfacing blocker-tier findings before merge, fix, or POST.
 
-**Lane bindings:** When challenging, **`Read`** that lane's `refs/severity-triage.md` under **s-coder**, **s-tester**, or **s-security**.
+**Lane bindings:** When challenging, **`Read`** that lane's `refs/severity-triage.md` under **s-coder**, **s-tester**, or **s-security**; for `ux`, [ux-lane.md](ux-lane.md) § Challenge.
 
 **Consumers use `keep` dispositions only.** Unchallenged challengeable rows → **Stopped:** `unchallenged report`.
 
@@ -36,7 +36,7 @@ Dispositions: `keep` | `demote→Suggestion` | `drop (FP)` only.
 ## Orchestrator duties (step 7)
 
 1. For every lane that produced challengeable rows.
-2. **`Read`** this file + lane `refs/severity-triage.md` + [maintenance-hunk-exclusion.md](maintenance-hunk-exclusion.md).
+2. **`Read`** this file + the lane's binding ref (§ Lane index) + [maintenance-hunk-exclusion.md](maintenance-hunk-exclusion.md).
 3. Record disposition; persist **`{assess-stem}-challenge.md`**.
 4. **MUST NOT** proceed to merge, fix, or **`--ci`** POST until sidecars exist.
 5. Downstream uses **`keep` only**.
@@ -48,3 +48,4 @@ Dispositions: `keep` | `demote→Suggestion` | `drop (FP)` only.
 | code | `skills/s-coder/refs/severity-triage.md` |
 | test | `skills/s-tester/refs/severity-triage.md` |
 | security | `skills/s-security/refs/severity-triage.md` |
+| ux | [ux-lane.md](ux-lane.md) § Challenge: Critical rows only, never `demote` |

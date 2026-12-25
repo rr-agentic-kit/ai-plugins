@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/rr-agentic-kit/ai-plugins/plugins/rrraw/refs/planning/schemas/items.schema.json",
-  "title": "rr-planner item registry",
+  "title": "rr-requirements item registry",
   "type": "object",
   "required": ["items"],
   "additionalProperties": false,
@@ -60,7 +60,7 @@
         },
         "effort": {
           "type": "string",
-          "enum": ["1", "2", "3", "5", "8", "13"]
+          "enum": ["S", "M", "L", "XL", "1", "2", "3", "5", "8", "13"]
         },
         "supersedes": { "type": "string" },
         "superseded_by": { "type": "string" },

@@ -75,7 +75,7 @@ AskQuestion (or text mode with the same options) on path, action, type, invoke, 
 
 ### Output
 
-Stage banners per action; PASS/FAIL evidence tables; named FAIL report (with written paths) when write gates fail.
+Stage banners per action; PASS/FAIL evidence tables; named FAIL report (with written paths) when write gates fail. A plan or handover to decide on opens in the editor first, and the question states its path.
 
 ### Close
 
@@ -104,7 +104,7 @@ Stage banners per action; PASS/FAIL evidence tables; named FAIL report (with wri
 
 ## Notes
 
-- Scripts and run lines: SKILL **Scripts** (`scripts/audit_static.py`, `scripts/seed_apply_plan.py`, `scripts/render_ce_report.py`; schemas + Jinja under `refs/templates/reports/`)
+- Scripts and run lines: SKILL **Scripts** (`scripts/audit_static.py`, `scripts/seed_apply_plan.py`, `scripts/render_ce_report.py`, `scripts/open_doc.py`; schemas + Jinja under `refs/templates/reports/`)
 - Spec contracts: `refs/readme-spec.md`, `refs/lexicon-spec.md`
 - Clarify + delivery channels: `refs/questioning.md`; flags: `refs/params.md`; autonomy + gate skips: `refs/auto-policy.md`
 - Executors: `refs/design/inline-executor.md`, `refs/executors/`

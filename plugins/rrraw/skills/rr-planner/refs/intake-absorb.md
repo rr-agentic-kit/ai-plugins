@@ -1,63 +1,64 @@
 # intake-absorb (planner)
 
-**Audience:** `rr-planner` when `payload.action: intake`. Wrapper over shared `refs/planning/intake.md` for stages **1–4** only.
+**Audience:** `rr-planner` when `payload.action: intake`. Wrapper over shared `refs/planning/intake.md`. Prefer continue stages **1→6** in-session when unblocked: from an idea to one planned task.
 
-**Does not:** Code; mint execute beyond stub sync; run `--feature` / `--adhoc`; `Read` builder `refs/*`; waive stage 3 cohesion/challenge.
+**Does not:** Skip stages 2–6 to reach code; thin-patch Plan docs; `Read` rr-requirements `refs/*`; invent `docs/rr/` in non_rr. Write code: that is stage 7, **rr-builder**.
 
 ## Flow
 
 ```
 Read refs/planning/intake.md
   → situate (stage 1)
-  → docs absorb (stage 2)
-  → challenge / impact if needed (stage 3)
-  → select / slice posture (stage 4)
-  → sync open-task stubs (registry / thin {NNNN} placeholders when selection minted)
-  → stop before code; Next Up builder stages 5–7
+  → if stages 2–4 not PASS: peer-invoke skills/rr-requirements/SKILL.md
+       with purpose (--intake / --change / --challenge)
+       via Task sub-agent OR parent-inline Read SKILL.md + purpose
+  → after 2–4 PASS: mint (stage 5) + detail (stage 6)
+  → stop; Next Up rr-builder --feature (default) or --adhoc (urgent) for stage 7
 ```
 
-## Stages
+## Stage ownership
 
-| Stage | Planner work |
-|-------|----------------|
-| **1 Situate** | Match class + evidence; report stage reached / first block |
-| **2 Docs absorb** | PRD (± WWAS) + feature-delta when mechanism/Effort/UX-shape required; selection `_status_`. Prefer `--change` / dual-lens paths already owned by Plan when Effort sitting needed. |
-| **3 Challenge / impact** | If not cohesive with frozen Discover or standing constitution/ADR → cheaper-first + challenge / Discover reopen / baselines Ask / risk-accept. **Block** advance until resolved. Mark downstream impact per `refs/planning/baselines.md`. |
-| **4 Select / slice** | Requirement selected or open-slice posture consistent; no shrink-table. **Frozen slice gate:** if `status.slice.freeze_status=frozen` (or equivalent) and the absorb would (a) mint/sync an open-slice task, (b) pin/change `execute-slice.yaml`, or (c) extend the freeze requirement set → **Ask** before advancing: include on **current slice** \| park for **next cut** \| **docs-only** (Plan docs OK; no task/kernel pin). Block open-task sync and kernel edits until answered. |
+| Stage | Planner behavior |
+|-------|------------------|
+| **1 Situate** | Match class; report stage reached / first block |
+| **2–4 Docs / challenge / select** | **Peer rr-requirements only** — invoke `skills/rr-requirements/SKILL.md` with purpose. Do **not** thin-absorb Plan internals or load rr-requirements refs. |
+| **5–6 Mint + detail** | After 2–4 PASS — [mint.md](mint.md) from its step 2. A stub that rr-requirements wrote in stage 4 keeps its id |
+| **7 Code** | Not here. Offer **rr-builder** |
 
-## Open-task sync
+## Peer invoke
 
-After stages 2–4 PASS (or when docs already covered and only stubs lag):
+When Plan work is needed: **Task** `skills/rr-requirements/SKILL.md` **or** parent-inline `Read` that SKILL + purpose payload; let rr-requirements Procedure resolve its own refs. Shared law only: `refs/planning/intake.md`.
 
-- **Gate:** when a frozen slice exists, open-task sync and kernel pins run **only** after stage-4 Ask answered **current slice** (or founder already named the slice). **Next cut** / **docs-only** → do not mint under the frozen `slice_id`; do not patch `execute-slice.yaml`.
-- Ensure selected leaves map to open-slice task stubs under `docs/rr/tasks/{slice_id}/` when a slice exists **and** inclusion was confirmed (thin Goal citing PRD/delta ids — not full prepare L2 unless user asks).
-- Do **not** invent a phantom slice or run prepare/coder.
-- Do **not** treat cascade gaps as “builder will put it in the task body.”
-- Do **not** load builder `refs/feature.md` / `adhoc.md` — peer-invoke builder SKILL when execute readiness needs mint/detail/code.
+- Its interview asks the user, and a `Task` cannot. Read it in this session when a question is likely.
+- When it returns, go on with the next stage here. Its own Next Up does not end this run.
 
-## Peer invoke (builder work)
+## Entry bias
 
-When task situate / mint/detail / code readiness is needed beyond stub sync: **Invoke** `skills/rr-builder/SKILL.md` with purpose (`--intake` for situate/5–6, or `--feature` / `--adhoc` when ready) via **Task** sub-agent **or** parent-inline `Read` of that **SKILL.md** + purpose. Let builder Procedure resolve its refs. Shared law only: `refs/planning/intake.md`.
+Prefer one-session walk when additive and unblocked. On stage-3 judgment → peer rr-requirements/rr-discovery; resume only after return + stages complete.
+
+**non_rr:** collapse to situate → mint → detail; never invent `docs/rr/`; no rr-requirements peer needed for Plan cascade.
 
 ## Next Up
 
-| Outcome | Offer |
-|---------|-------|
-| Docs/challenge/select still blocked | Legal pipeline moves only (`refs/planning/intake.md` Next Up table) |
-| Stages 1–4 PASS; task missing or thin | peer `rr-builder --intake` or `--feature` (builder owns 5–7) |
-| Stages 1–4 PASS; task ready | peer `rr-builder --feature` (default) or `--adhoc` (urgent) or orchestrate `--task` |
+AskQuestion = legal pipeline moves only (`refs/planning/intake.md`). Never “skip docs / skip challenge / code now.”
 
-**Anti-flip:** Never auto-code. Never AskQuestion “skip to implement.” Never `Read` builder refs to perform execute work. Never silent-include on a frozen slice (task/kernel/freeze-set) without the stage-4 Ask.
+| Block | Offer |
+|-------|-------|
+| Docs gap / product decision / cohesion | peer `rr-requirements` `--intake` / `--change` / `--challenge` |
+| Discover reopen | `rr-discovery` |
+| The idea stays in the docs or goes into the next slice | Nothing to mint. A slice is being built → `rr-planner --prepare` once. Else when its slice is frozen: `rr-planner` |
+| More than one task | `rr-planner --prepare` |
+| Ready 1–6 | `rr-builder --feature --task {id}` (default) or `--adhoc --task {id}` (urgent) |
 
 ## Done-when
 
-- Situate report emitted
-- Stages 2–4 complete or first blocking stage named with Next Up
-- Open-task stubs synced when applicable
-- No application source edits; no `--feature` / `--adhoc` run inside planner
+- Situate + first blocking stage reported
+- Either stopped at a blocking stage with clear Next Up, or stages 1–6 PASS and the task handed over per [mint.md](mint.md) § Return
+- No code: application source is unchanged
+- No planner-owned Plan patching (recording a How decision is not: `refs/planning/intake.md` § Anti-triggers)
 
 ## Non-goals
 
-- Stages 5–7 (builder via peer SKILL)
-- Silent unfreeze / invent Discover parents
-- non_rr `docs/rr/` invent (route builder collapsed pipeline instead)
+- Obligation-only cascade substitute for Plan absorb
+- Thin docs absorb that bypasses rr-requirements Procedure
+- Auto-coding past open challenge/impact

@@ -1,11 +1,12 @@
-"""Walk plan dirs and resolve linked markdown/yaml docs."""
+"""Walk requirements/solution areas and resolve linked markdown/yaml docs."""
 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
-from .constants import LINK_EXTS, is_plan_markdown
+from .constants import LINK_EXTS, area_roots, is_plan_markdown
 
 _MD_LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 _BARE_PATH = re.compile(
@@ -18,16 +19,28 @@ _BARE_PATH = re.compile(
 def _read_text(path: Path) -> str | None:
     try:
         return path.read_text(encoding="utf-8")
-    except OSError:
+    except OSError, UnicodeDecodeError:
         return None
 
 
-def collect_plan_markdown(plan_dir: Path) -> list[Path]:
-    """All `.md` under plan_dir (recursive), sorted."""
+OnError = Callable[[OSError], None]
+
+
+def collect_plan_markdown(
+    plan_dir: Path, on_error: OnError | None = None
+) -> list[Path]:
+    """All `.md` under plan_dir (recursive), sorted.
+
+    A folder that cannot be listed goes to ``on_error``; without it, it is skipped.
+    """
     if not plan_dir.is_dir():
         return []
-    found = sorted(p for p in plan_dir.rglob("*.md") if p.is_file())
-    return found
+    return sorted(
+        folder / name
+        for folder, _, names in plan_dir.walk(on_error=on_error)
+        for name in names
+        if name.endswith(".md") and (folder / name).is_file()
+    )
 
 
 def extract_linked_paths(text: str, base: Path) -> list[Path]:
@@ -54,9 +67,9 @@ def extract_linked_paths(text: str, base: Path) -> list[Path]:
     return out
 
 
-def _include_linked(linked: Path, plan_dir: Path) -> bool:
-    """Keep linked docs under plan_dir, plan markdown, or .md under docs/rr."""
-    if linked.is_relative_to(plan_dir) or is_plan_markdown(linked):
+def _include_linked(linked: Path, roots: list[Path]) -> bool:
+    """Keep linked docs under a walk root, area markdown, or .md under docs/rr."""
+    if any(linked.is_relative_to(root) for root in roots) or is_plan_markdown(linked):
         return True
     if linked.suffix.lower() != ".md":
         return False
@@ -64,10 +77,12 @@ def _include_linked(linked: Path, plan_dir: Path) -> bool:
     return "/docs/rr/" in linked.as_posix().lower()
 
 
-def collect_plan_and_linked(plan_dir: Path) -> list[Path]:
-    """Plan markdown plus explicitly linked docs under/near the plan tree."""
-    plan_dir = plan_dir.resolve()
-    files = collect_plan_markdown(plan_dir)
+def collect_plan_and_linked(
+    plan_dir: Path, on_error: OnError | None = None
+) -> list[Path]:
+    """Markdown of the track's areas plus explicitly linked docs near them."""
+    roots = area_roots(plan_dir.resolve())
+    files = [path for root in roots for path in collect_plan_markdown(root, on_error)]
     seen = set(files)
     queue = list(files)
     while queue:
@@ -78,7 +93,7 @@ def collect_plan_and_linked(plan_dir: Path) -> list[Path]:
         for linked in extract_linked_paths(text, current):
             if linked in seen:
                 continue
-            if not _include_linked(linked, plan_dir):
+            if not _include_linked(linked, roots):
                 continue
             seen.add(linked)
             files.append(linked)

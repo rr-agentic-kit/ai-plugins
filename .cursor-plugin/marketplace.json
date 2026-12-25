@@ -23,7 +23,7 @@
     {
       "name": "rrraw",
       "source": "plugins/rrraw",
-      "description": "Discover (ES\u2192BRD + business-case) + Plan (PRD+) + build/test/review + local git + forge-agnostic CI.",
+      "description": "From idea to delivered code: discovery (ES\u2192BRD + business-case), requirements (PRD+), build planning, build/test/review with UX checks, local git, forge-agnostic CI.",
       "category": "developer-tools",
       "keywords": [
         "discovery",
@@ -60,19 +60,6 @@
         "docs",
         "prose",
         "readability"
-      ]
-    },
-    {
-      "name": "product-manager",
-      "source": "plugins/product-manager",
-      "description": "PM-only Discover (ES→MRD→BRD + business case) and Plan (PRD+, product constitution, product slice brief). No code, stack or architecture.",
-      "category": "productivity",
-      "keywords": [
-        "product-management",
-        "discovery",
-        "planning",
-        "prd",
-        "business-case"
       ]
     }
   ]

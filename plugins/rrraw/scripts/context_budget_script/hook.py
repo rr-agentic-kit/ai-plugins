@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from . import HARD_THRESHOLD, SOFT_THRESHOLD
-from .constants import is_plan_markdown
+from .constants import AREA_NAMES, is_plan_markdown
+from .tokenize import TokenizerError
 
 MeasureFileFn = Callable[[Path], list[dict[str, Any]]]
 MeasurePlanDirFn = Callable[[Path], list[dict[str, Any]]]
@@ -19,7 +20,10 @@ _MESSAGE_CAP = 10_000
 _TRUNCATION_RESERVE = 100  # room for the truncation suffix
 _PLAN_WALK_UP_DEPTH = 8
 _DOCS_RR_WALK_UP_DEPTH = 12
-_PLANNER_RE = re.compile(r"rr-planner|/rr-planner", re.I)
+# Skills that load the requirements/ and solution/ docs of a track.
+_PLAN_SKILLS_RE = re.compile(r"rr-(?:requirements|planner)", re.I)
+_PLANNER_DOCS = frozenset({"solution-brief.md", "brief.md"})
+_UX_DOCS = frozenset({"journeys.md", "ux-flow.md"})
 
 
 @dataclass(frozen=True)
@@ -45,17 +49,16 @@ def parse_hook_payload(raw: str) -> dict[str, Any] | None:
     return data
 
 
-def _prompt_mentions_planner(prompt: str) -> bool:
-    return bool(_PLANNER_RE.search(prompt or ""))
+def _prompt_mentions_plan_skill(prompt: str) -> bool:
+    return bool(_PLAN_SKILLS_RE.search(prompt))
 
 
 def _enclosing_plan_dir(cur: Path) -> Path | None:
-    """Walk up from cur looking for a plan/ dir inside a discovery/docs/rr tree."""
+    """Walk up from cur to the requirements/, solution/ or legacy plan/ dir."""
     for _ in range(_PLAN_WALK_UP_DEPTH):
         norm = cur.as_posix().replace("\\", "/").lower()
-        if cur.name == "plan" and (
-            (cur.parent / "discovery").exists() or "/docs/rr/" in norm
-        ):
+        legacy_sibling = cur.name == "plan" and (cur.parent / "discovery").exists()
+        if cur.name in AREA_NAMES and (legacy_sibling or "/docs/rr/" in norm):
             return cur
         if cur.parent == cur:
             break
@@ -65,14 +68,14 @@ def _enclosing_plan_dir(cur: Path) -> Path | None:
 
 def _first_track_plan(candidate: Path) -> Path | None:
     for track in sorted(candidate.iterdir()):
-        plan = track / "plan"
-        if plan.is_dir():
-            return plan
+        for name in AREA_NAMES:
+            if (track / name).is_dir():
+                return track / name
     return None
 
 
 def _docs_rr_plan_dir(cur: Path) -> Path | None:
-    """Walk up from cur looking for docs/rr/<track>/plan."""
+    """Walk up from cur looking for the first track area to measure."""
     for _ in range(_DOCS_RR_WALK_UP_DEPTH):
         candidate = cur / "docs" / "rr"
         if candidate.is_dir():
@@ -129,10 +132,6 @@ def _workspace_roots(data: dict[str, Any]) -> list[str]:
     )
     if isinstance(roots, str):
         roots = [roots]
-    if not roots:
-        cwd = data.get("cwd")
-        if cwd:
-            roots = [cwd]
     return [str(r) for r in roots]
 
 
@@ -142,7 +141,7 @@ def resolve_action(data: dict[str, Any]) -> Action | None:
         return FileAction(path=Path(file_path))
 
     prompt = _extract_prompt(data)
-    if not prompt or not _prompt_mentions_planner(prompt):
+    if not prompt or not _prompt_mentions_plan_skill(prompt):
         return None
 
     plan: Path | None = None
@@ -157,6 +156,15 @@ def resolve_action(data: dict[str, Any]) -> Action | None:
     return PlanDirAction(path=plan)
 
 
+def _size_hint(path: Path) -> str:
+    """Name who shortens the file: ``--optimize`` skips files of other skills."""
+    if path.name in _PLANNER_DOCS:
+        return "ask rr-planner to shorten it"
+    if path.name in _UX_DOCS or path.parent.name == "ux":
+        return "ask s-ux to shorten it"
+    return "consider rr-requirements --optimize"
+
+
 def attention_message(files: list[dict[str, Any]]) -> str | None:
     lines: list[str] = []
     for f in files:
@@ -167,7 +175,7 @@ def attention_message(files: list[dict[str, Any]]) -> str | None:
         tokens = f.get("tokens", "?")
         lines.append(
             f"- {path}: {tokens} tokens ({tier}) — needs attention; "
-            "consider rr-planner --optimize"
+            f"{_size_hint(Path(path))}"
         )
     if not lines:
         return None
@@ -223,7 +231,7 @@ def _default_measure_plan_dir(path: Path) -> list[dict[str, Any]]:
     return result if result is not None else []
 
 
-def _silent(runtime: str) -> str | None:
+def silent_output(runtime: str) -> str | None:
     return "{}" if runtime == "antigravity" else None
 
 
@@ -240,6 +248,20 @@ def _skip_antigravity_followup(runtime: str, data: dict[str, Any]) -> bool:
         return False
 
 
+def _measure_action(
+    action: FileAction | PlanDirAction,
+    *,
+    runtime: str,
+    measure_file_fn: MeasureFileFn | None,
+    measure_plan_dir_fn: MeasurePlanDirFn | None,
+) -> tuple[list[dict[str, Any]], str | None]:
+    file_fn = measure_file_fn or _default_measure_file
+    plan_fn = measure_plan_dir_fn or _default_measure_plan_dir
+    if isinstance(action, FileAction):
+        return file_fn(action.path), ("PostToolUse" if runtime == "claude" else None)
+    return plan_fn(action.path), ("UserPromptSubmit" if runtime == "claude" else None)
+
+
 def run_hook(
     *,
     runtime: str,
@@ -251,28 +273,21 @@ def run_hook(
     if runtime not in ("cursor", "claude", "antigravity"):
         return None
     data = parse_hook_payload(stdin_text)
-    if data is None:
-        return _silent(runtime)
-    if _skip_antigravity_followup(runtime, data):
-        return _silent(runtime)
+    if data is None or _skip_antigravity_followup(runtime, data):
+        return silent_output(runtime)
     action = resolve_action(data)
     if action is None:
-        return _silent(runtime)
-
-    file_fn = measure_file_fn or _default_measure_file
-    plan_fn = measure_plan_dir_fn or _default_measure_plan_dir
-
+        return silent_output(runtime)
     try:
-        if isinstance(action, FileAction):
-            files = file_fn(action.path)
-            hook_event = "PostToolUse" if runtime == "claude" else None
-        else:
-            files = plan_fn(action.path)
-            hook_event = "UserPromptSubmit" if runtime == "claude" else None
-    except OSError:
-        return _silent(runtime)
-
+        files, hook_event = _measure_action(
+            action,
+            runtime=runtime,
+            measure_file_fn=measure_file_fn,
+            measure_plan_dir_fn=measure_plan_dir_fn,
+        )
+    except OSError, TokenizerError:
+        return silent_output(runtime)
     message = attention_message(files)
     if message is None:
-        return _silent(runtime)
+        return silent_output(runtime)
     return json.dumps(emit_payload(runtime, message, hook_event=hook_event))

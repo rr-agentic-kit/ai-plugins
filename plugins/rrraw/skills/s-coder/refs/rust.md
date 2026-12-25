@@ -1,793 +1,165 @@
 # Rust Patterns
 
-Idiomatic Rust patterns for error handling, async, modules, and type safety.
+Rust rules for production code, mostly choices that `rustc`, default Clippy and tests let through. Checked on 2026-12-24 with Rust and Clippy 1.100, tokio 1.55.
+
+Tauri commands, state, tray and windows: [`tauri-v2.md`](tauri-v2.md). Tests: `skills/s-tester/refs/rust-test.md`.
 
 ## Stack Reference
 
-| Component | Tool | Purpose |
-|-----------|------|---------|
-| Error handling (library) | `thiserror` | Typed, recoverable errors |
-| Error handling (app) | `anyhow` | Contextual error chains |
-| Async runtime | `tokio` | All async code |
-| Serialization | `serde` | JSON, config, IPC |
-| Logging | `tracing` | Structured, async-aware |
+What the project already uses wins. For a new choice:
 
----
+| Component | Tool |
+|-----------|------|
+| Errors a caller matches on (libraries, domain) | `thiserror` |
+| Errors that are only reported (CLI, application boundary) | `anyhow` |
+| Async runtime | `tokio` |
+| Serialization | `serde` |
+| Logging | `tracing` |
 
-## 1. Error Handling
+## 1. Before You Write
 
-### Library Code: `thiserror`
+Most compile errors of coding agents in real Rust repositories are names and APIs that do not exist there, not borrow errors. Look them up first.
 
-Use `thiserror` for errors that callers need to match on. Define one error enum per module/feature.
+- **Project limits:** read the `Cargo.toml` of the crate and of the workspace for `edition`, `rust-version`, `[features]` and `[workspace.dependencies]`. Use no language feature or `std` API newer than `rust-version`.
+- **API of a crate:** before the first call, find the signature at the version in `Cargo.lock`: an existing call in the repo, else the source in `~/.cargo/registry/src/*/<crate>-<version>/`. Do not write it from memory; paths and signatures change between versions.
+- **Types of the repo:** open the definition before using a field, method or constructor.
+- **Name not found:** check the module path, a Cargo feature that is off, and a trait that is not imported or whose bounds are not met, before you switch to another API or crate.
+- **New crate:** only when neither `std` nor a dependency of the workspace does the job. Many crate names that models invent are really `std` modules or near-misses of a real name. Run `cargo info <name>` and check that the repository and the description are the project you mean; that a name exists proves nothing. Add it with `cargo add`, and name the new crate and its reason in the result.
+
+## 2. Do Not Silence the Compiler
+
+Each "Avoid" below compiles, and default Clippy does not report it.
+
+| Situation | Prefer | Avoid |
+|-----------|--------|-------|
+| Borrow or move error (E0382, E0499, E0502, E0505, E0507) | Reorder, end the borrow earlier, take `&T` in the callee, `mem::take` / `Option::take`, `split_at_mut` | `.clone()` of data that does not need two owners (`Arc::clone` is fine) |
+| Lifetime error (E0515, E0597, E0621) | Return an owned value; elide lifetimes; name one only for a real relation between input and output | `Box::leak`, a `'static` bound, one `'a` shared by unrelated parameters |
+| Trait bound not met (E0277) | Fix the type at the call; bound a public function only by what its body uses | Extra bounds on a public function |
+| Future is not `Send` | Drop the guard or the non-`Send` value before `.await`; add `Send + Sync` to the trait | `unsafe impl Send` |
+| Integer types differ (E0308) | `T::try_from(x)?`, or `From` when it cannot fail | A narrowing `as`, which truncates |
+| Arithmetic on money, quantities, sizes or outside input | `checked_*`, or `saturating_*` when clamping is the rule | Plain `+` `-` `*`: release builds wrap silently |
+| Parsing or a lookup fails | Return the error; use a default only when the spec says that absent means that default | `unwrap_or_default()` / `unwrap_or(…)` on invalid input (**CWE-20**) |
+| `Result` is not used | Handle it, return it, or log it with context | `let _ = …`, `.ok()` (**CP007**) |
+| Lint warning | Fix it; else `#[expect(lint, reason = "…")]` on the smallest item (Rust 1.81+) | `#[allow]` on a module or crate |
+
+**`unsafe`:** only for FFI or a measured need, never to get past a borrow or `Send` error. Keep the block minimal behind a safe function, with a `// SAFETY:` comment that says why each precondition holds.
+
+## 3. Check Loop
+
+- **While editing:** `cargo check -p <crate> --all-targets` after each coherent edit, before you build more on it. Fix the first error first; later ones often follow from it.
+- **Before you finish:** the commands of the project (`justfile`, mise tasks, CI). Without any: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets`, `cargo test --workspace`.
+- `cargo test` with `--all-targets` skips doc tests.
+- Add no new warnings. Add `-D warnings` only when the project does; it also fails on old ones.
+- When the change touches `#[cfg(feature = …)]`, check with the feature on and off. `--all-features` only when no features exclude each other.
+- Say which checks passed, which failed and which did not run.
+
+## 4. Error Handling
+
+- One error enum per feature with `thiserror`. `#[from]` when the source alone explains the failure; named fields plus `#[source]` when context such as a path is needed.
+- With `anyhow`, add `.context("…")`, or `.with_context(|| format!(…))` when the message is built; `bail!` and `ensure!` for early exits.
+- Keep the source error. No `Result<T, String>` and no `map_err(|e| e.to_string())` below the outermost boundary.
+- No `unwrap()` in production. `expect("…")` only for an invariant that the code guarantees; the message names the invariant.
+
+## 5. Async
+
+- **Own it first:** one owner or a channel before shared state. `Arc<Mutex<T>>` only when several tasks really change the same data; `Arc<T>` when they only read it.
+- **Locks:** do the I/O first, then lock. Clippy reports a `std` guard held across `.await`, but not a tokio one. If the decision depends on the state from before the I/O, check it again after locking. Use `std::sync::Mutex` when no `.await` happens under the lock.
+- **Blocking:** `tokio::fs` instead of `std::fs`; `spawn_blocking` for blocking calls and heavy CPU work, with a limit on how many run at once.
+- **Fixed set of futures:** `tokio::try_join!`. **A collection:** always with a limit, never `join_all` or one `spawn` per item:
 
 ```rust
-use thiserror::Error;
-
-#[derive(Debug, Error)]
-pub enum ArtifactError {
-    #[error("artifact not found: {0}")]
-    NotFound(String),
-    
-    #[error("invalid metadata: {0}")]
-    InvalidMetadata(String),
-    
-    #[error("git operation failed")]
-    Git(#[from] git2::Error),
-    
-    #[error("IO error: {path}")]
-    Io {
-        path: String,
-        #[source]
-        source: std::io::Error,
-    },
-}
+stream::iter(ids)
+    .map(|id| source.get(id))
+    .buffered(8) // keeps the order; `buffer_unordered` does not
+    .try_collect()
+    .await
 ```
 
-- `#[from]` for automatic conversion from underlying errors
-- `#[source]` to preserve error chain without `From` impl
-- Named fields for context (`path`, `id`, etc.)
-
-### Application Code: `anyhow`
-
-Use `anyhow` at application boundaries (CLI, Tauri commands) where you need context but don't need typed matching.
+- **Every spawned task** has an owner that keeps its `JoinHandle` (or a `JoinSet`), a place where its error goes, and a way to stop:
 
 ```rust
-use anyhow::{Context, Result};
-
-fn sync_artifacts(repo_url: &str) -> Result<()> {
-    let repo = clone_repo(repo_url)
-        .context("failed to clone artifact repository")?;
-    
-    let metadata = parse_metadata(&repo)
-        .with_context(|| format!("failed to parse metadata from {}", repo_url))?;
-    
-    Ok(())
-}
-```
-
-- `context()` for static messages
-- `with_context(|| ...)` for dynamic messages (avoids allocation if no error)
-- `bail!("message")` for early returns with error
-- `ensure!(condition, "message")` for assertions
-
-### Never Use `unwrap()` in Production
-
-```rust
-// Bad: panics on None/Err
-let value = map.get("key").unwrap();
-
-// Good: propagate error
-let value = map.get("key").ok_or_else(|| ArtifactError::NotFound("key".into()))?;
-
-// Good: with expect (only when truly impossible)
-let value = map.get("key").expect("key was validated in constructor");
-
-// Good: provide default
-let value = map.get("key").unwrap_or(&default);
-```
-
----
-
-## 2. Async Patterns
-
-### Async Function Guidelines
-
-```rust
-// Prefer async fn over manual Future
-async fn fetch_artifact(id: &str) -> Result<Artifact> {
-    // ...
-}
-
-// Use join! for parallel independent operations
-async fn fetch_all(ids: &[String]) -> Result<Vec<Artifact>> {
-    let futures: Vec<_> = ids.iter().map(|id| fetch_artifact(id)).collect();
-    let results = futures::future::join_all(futures).await;
-    results.into_iter().collect()
-}
-
-// Use spawn for concurrent background tasks
-fn start_sync_task(state: Arc<AppState>) {
+fn start_sync(stop: CancellationToken) -> JoinHandle<()> {
     tokio::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(300));
         loop {
-            if let Err(e) = sync_artifacts(&state).await {
-                tracing::error!("sync failed: {:#}", e);
+            tokio::select! {
+                () = stop.cancelled() => break,
+                _ = tick.tick() => {}
             }
-            tokio::time::sleep(Duration::from_secs(300)).await;
+            if let Err(e) = sync_artifacts().await {
+                tracing::error!(error = ?e, "sync failed");
+            }
         }
-    });
-}
-```
-
-### Avoid Blocking in Async
-
-```rust
-// Bad: blocks the async runtime
-async fn read_large_file(path: &Path) -> Result<Vec<u8>> {
-    std::fs::read(path).map_err(Into::into)  // Blocking!
-}
-
-// Good: use tokio's async fs
-async fn read_large_file(path: &Path) -> Result<Vec<u8>> {
-    tokio::fs::read(path).await.map_err(Into::into)
-}
-
-// Good: spawn_blocking for CPU-bound work
-async fn parse_large_json(data: Vec<u8>) -> Result<Metadata> {
-    tokio::task::spawn_blocking(move || {
-        serde_json::from_slice(&data).map_err(Into::into)
     })
-    .await?
 }
 ```
 
----
+`select!` drops the branches that lose. Await work that must not stop halfway outside of it, as above.
 
-## 3. Module Organization
-
-### Feature-Based Structure
+## 6. Module Organization
 
 ```
-crates/core/src/
-  artifacts/
-    mod.rs           # Public API, re-exports
-    sync.rs          # Git clone, pull operations
-    metadata.rs      # JSON parsing, validation
-    error.rs         # ArtifactError enum
-  ai_tools/
-    mod.rs
-    detection.rs
-    installation.rs
-    error.rs
-  lib.rs             # Crate root, public exports
+crates/artifacts/src/
+  lib.rs             # public API: `pub use`
+  sync/
+    mod.rs           # private `mod` lines, re-exports
+    clone.rs
+    error.rs         # SyncError
 ```
 
-### Module Visibility
+Submodules are private (`mod x;`); the parent re-exports what callers need. Widen from private to `pub(crate)` to `pub` only for a real caller (**CP030**).
 
-```rust
-// lib.rs - expose public API only
-pub mod artifacts;
-pub mod ai_tools;
+A `#[cfg(test)] mod` is the last item of its file (S9045). This holds for files in `tests/` too. Clippy stays silent when a `#[test]` function follows the module, so look for it yourself.
 
-// Re-export commonly used types
-pub use artifacts::{Artifact, ArtifactError};
-pub use ai_tools::{AiTool, detect_ai_tools};
+## 7. Type Safety
 
-// artifacts/mod.rs - internal organization
-mod sync;
-mod metadata;
-mod error;
-
-// Public API
-pub use error::ArtifactError;
-pub use metadata::Artifact;
-
-pub async fn list_artifacts(repo: &Repository) -> Result<Vec<Artifact>, ArtifactError> {
-    sync::ensure_updated(repo).await?;
-    metadata::parse_all(repo)
-}
-```
-
----
-
-## 4. Type Safety
-
-### Newtype Pattern
-
-Prevent mixing up IDs, paths, and other stringly-typed values:
+- Newtypes for ids, paths and units that could be mixed up. When a value can be invalid, the only way in is fallible, so that no unchecked value exists:
 
 ```rust
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ArtifactId(String);
+pub struct ArtifactId(String); // private field
 
-impl ArtifactId {
-    pub fn new(id: impl Into<String>) -> Self {
-        Self(id.into())
+impl TryFrom<String> for ArtifactId {
+    type Error = ArtifactError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        if value.is_empty() {
+            return Err(ArtifactError::InvalidId(value));
+        }
+        Ok(Self(value))
     }
-    
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-// Now these can't be confused
-fn get_artifact(id: ArtifactId) -> Result<Artifact> { ... }
-fn get_tool(id: ToolId) -> Result<AiTool> { ... }
-```
-
-### State Machines with Enums
-
-Make invalid states unrepresentable:
-
-```rust
-// Bad: boolean flags allow invalid combinations
-struct Sync {
-    is_running: bool,
-    is_paused: bool,  // What if both true?
-    error: Option<String>,
-}
-
-// Good: enum enforces valid states
-enum SyncState {
-    Idle,
-    Running { started_at: Instant },
-    Paused { progress: usize },
-    Failed { error: ArtifactError },
-    Completed { artifacts: Vec<Artifact> },
 }
 ```
 
----
+- `From` only when the conversion cannot fail.
+- States that exclude each other are one enum, with the data of each state in its variant: `Running { started_at }`, `Failed { error }`. Not several `bool` and `Option` fields.
 
-## 5. Traits and Composition
+## 8. Traits
 
-### Trait-Based Abstraction
+- Start with a concrete type. Add a trait for a second implementation or a test seam ([`testability.md`](testability.md)).
+- Native `async fn` in a trait does not work with `dyn`. Use `#[async_trait]` for `Box<dyn Trait>`, native `async fn` for generics.
+- A trait object that crosses `tokio::spawn` or a Tauri command needs `Send + Sync` on the trait:
 
 ```rust
-// Define behavior, not inheritance
 #[async_trait]
-pub trait ArtifactSource {
-    async fn list(&self) -> Result<Vec<Artifact>, ArtifactError>;
+pub trait ArtifactSource: Send + Sync {
     async fn get(&self, id: &ArtifactId) -> Result<Artifact, ArtifactError>;
 }
-
-// Implement for different sources
-pub struct GitSource { repo: Repository }
-pub struct LocalSource { path: PathBuf }
-
-#[async_trait]
-impl ArtifactSource for GitSource {
-    async fn list(&self) -> Result<Vec<Artifact>, ArtifactError> {
-        // Git-specific implementation
-    }
-}
 ```
 
-### Composition Over Inheritance
+- Some types are `Send` but not `Sync`, such as `git2::Repository`. Put them in a `std::sync::Mutex`, or let one blocking task own them.
 
-```rust
-// Compose capabilities
-pub struct ArtifactManager {
-    source: Box<dyn ArtifactSource>,
-    cache: Cache,
-    logger: tracing::Span,
-}
+## 9. Logging with Tracing
 
-impl ArtifactManager {
-    pub async fn get_cached(&self, id: &ArtifactId) -> Result<Artifact> {
-        if let Some(artifact) = self.cache.get(id) {
-            return Ok(artifact);
-        }
-        let artifact = self.source.get(id).await?;
-        self.cache.insert(id.clone(), artifact.clone());
-        Ok(artifact)
-    }
-}
-```
+Cross-language Prefer/Avoid, **CP027**–**CP029**: [`observability.md`](observability.md).
 
----
+- Values go in fields, not in the message: `debug!(id = %artifact.id, "processed artifact")`.
+- `#[instrument]` records every argument: `skip` large and secret ones. Declare a field that is filled in later as `fields(count = tracing::field::Empty)`.
+- For an `anyhow` error use `?e` or `format!("{e:#}")`; `%e` prints only the outermost message.
 
-## 6. Logging with Tracing
+## 10. Closures
 
-Cross-language Prefer/Avoid, disposition, **CP027**–**CP029**: [`observability.md`](observability.md).
-
-### Structured Logging
-
-```rust
-use tracing::{debug, error, info, instrument, warn};
-
-#[instrument(skip(repo), fields(artifact_count))]
-pub async fn sync_artifacts(repo: &Repository) -> Result<Vec<Artifact>> {
-    info!("starting artifact sync");
-    
-    let artifacts = fetch_all(repo).await?;
-    tracing::Span::current().record("artifact_count", artifacts.len());
-    
-    for artifact in &artifacts {
-        debug!(id = %artifact.id, name = %artifact.name, "processed artifact");
-    }
-    
-    info!("sync complete");
-    Ok(artifacts)
-}
-```
-
-### Error Logging
-
-```rust
-// Log error with full context
-if let Err(e) = sync_artifacts(&repo).await {
-    error!(error = ?e, "sync failed");  // ?e for Debug format
-    // or
-    error!(error = %e, "sync failed");  // %e for Display format
-}
-```
-
----
-
-## 7. Tauri Patterns
-
-Tauri-specific patterns for desktop apps.
-
-### IPC Commands
-
-```rust
-use tauri::State;
-
-#[tauri::command]
-async fn list_artifacts(state: State<'_, AppState>) -> Result<Vec<Artifact>, String> {
-    state.core
-        .list_artifacts()
-        .await
-        .map_err(|e| format!("{:#}", e))
-}
-```
-
-**Key rules**:
-- Return `Result<T, String>` - Tauri serializes errors as strings
-- Use `State<'_, T>` for shared state access
-- Mark `async` for any I/O operations
-- Use `{:#}` format for error chains (includes causes)
-
-### Command with Parameters
-
-```rust
-#[tauri::command]
-async fn get_artifact(
-    id: String,
-    state: State<'_, AppState>,
-) -> Result<Artifact, String> {
-    let artifact_id = ArtifactId::new(&id);
-    state.core
-        .get_artifact(&artifact_id)
-        .await
-        .map_err(|e| format!("{:#}", e))
-}
-```
-
-### Registering Commands
-
-```rust
-fn main() {
-    tauri::Builder::default()
-        .manage(AppState::new())
-        .invoke_handler(tauri::generate_handler![
-            list_artifacts,
-            get_artifact,
-            sync_artifacts,
-        ])
-        .run(tauri::generate_context!())
-        .expect("error running tauri application");
-}
-```
-
-### State Management
-
-```rust
-use std::sync::Arc;
-use tokio::sync::RwLock;
-
-pub struct AppState {
-    pub core: Arc<AppCore>,
-    pub config: Arc<RwLock<AppConfig>>,
-    pub sync_status: Arc<RwLock<SyncStatus>>,
-}
-
-impl AppState {
-    pub fn new() -> Self {
-        Self {
-            core: Arc::new(AppCore::new()),
-            config: Arc::new(RwLock::new(AppConfig::default())),
-            sync_status: Arc::new(RwLock::new(SyncStatus::Idle)),
-        }
-    }
-}
-```
-
-### System Tray
-
-```rust
-use tauri::{
-    CustomMenuItem, Manager, SystemTray, SystemTrayEvent, SystemTrayMenu,
-    SystemTrayMenuItem,
-};
-
-fn create_tray() -> SystemTray {
-    let menu = SystemTrayMenu::new()
-        .add_item(CustomMenuItem::new("open", "Open Workbench"))
-        .add_native_item(SystemTrayMenuItem::Separator)
-        .add_item(CustomMenuItem::new("sync", "Sync Now"))
-        .add_native_item(SystemTrayMenuItem::Separator)
-        .add_item(CustomMenuItem::new("quit", "Quit"));
-    
-    SystemTray::new().with_menu(menu)
-}
-
-fn handle_tray_event(app: &tauri::AppHandle, event: SystemTrayEvent) {
-    match event {
-        SystemTrayEvent::LeftClick { .. } => {
-            if let Some(window) = app.get_window("main") {
-                window.show().unwrap();
-                window.set_focus().unwrap();
-            }
-        }
-        SystemTrayEvent::MenuItemClick { id, .. } => match id.as_str() {
-            "open" => {
-                if let Some(window) = app.get_window("main") {
-                    window.show().unwrap();
-                    window.set_focus().unwrap();
-                }
-            }
-            "sync" => {
-                let app = app.clone();
-                tauri::async_runtime::spawn(async move {
-                    if let Err(e) = trigger_sync(&app).await {
-                        eprintln!("Sync failed: {:#}", e);
-                    }
-                });
-            }
-            "quit" => {
-                app.exit(0);
-            }
-            _ => {}
-        },
-        _ => {}
-    }
-}
-```
-
-### Multi-Window
-
-```rust
-use tauri::{Manager, WindowBuilder, WindowUrl};
-
-#[tauri::command]
-async fn open_settings(app: tauri::AppHandle) -> Result<(), String> {
-    // Check if window already exists
-    if let Some(window) = app.get_window("settings") {
-        window.set_focus().map_err(|e| e.to_string())?;
-        return Ok(());
-    }
-    
-    // Create new window
-    WindowBuilder::new(&app, "settings", WindowUrl::App("settings.html".into()))
-        .title("Settings")
-        .inner_size(600.0, 400.0)
-        .resizable(false)
-        .build()
-        .map_err(|e| e.to_string())?;
-    
-    Ok(())
-}
-```
-
-### Events
-
-```rust
-#[tauri::command]
-async fn start_long_operation(window: Window) -> Result<(), String> {
-    for progress in 0..=100 {
-        window.emit("progress", progress)
-            .map_err(|e| e.to_string())?;
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    Ok(())
-}
-```
-
-### Typed Error Responses
-
-```rust
-use serde::Serialize;
-
-#[derive(Serialize)]
-pub struct CommandError {
-    pub code: String,
-    pub message: String,
-}
-
-impl From<ArtifactError> for CommandError {
-    fn from(e: ArtifactError) -> Self {
-        match &e {
-            ArtifactError::NotFound(id) => CommandError {
-                code: "NOT_FOUND".into(),
-                message: format!("Artifact '{}' not found", id),
-            },
-            ArtifactError::Git(_) => CommandError {
-                code: "GIT_ERROR".into(),
-                message: "Git operation failed".into(),
-            },
-            _ => CommandError {
-                code: "UNKNOWN".into(),
-                message: format!("{:#}", e),
-            },
-        }
-    }
-}
-
-#[tauri::command]
-async fn get_artifact(
-    id: String,
-    state: State<'_, AppState>,
-) -> Result<Artifact, CommandError> {
-    state.core
-        .get_artifact(&ArtifactId::new(&id))
-        .await
-        .map_err(Into::into)
-}
-```
-
----
-
-## 8. Testing Patterns
-
-### Unit Tests (In-Module)
-
-```rust
-// src/artifacts/metadata.rs
-
-pub fn parse_metadata(json: &str) -> Result<Artifact, ArtifactError> {
-    // implementation
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parse_metadata_valid_json_returns_artifact() {
-        // Arrange
-        let json = r#"{"name": "test-skill", "version": "1.0.0"}"#;
-        
-        // Act
-        let result = parse_metadata(json);
-        
-        // Assert
-        assert!(result.is_ok());
-        let artifact = result.unwrap();
-        assert_eq!(artifact.name, "test-skill");
-    }
-
-    #[test]
-    fn parse_metadata_invalid_json_returns_error() {
-        let json = "not valid json";
-        
-        let result = parse_metadata(json);
-        
-        assert!(matches!(result, Err(ArtifactError::InvalidMetadata(_))));
-    }
-}
-```
-
-- `#[cfg(test)]` compiles tests only in test mode
-- `use super::*` imports parent module
-- Arrange-Act-Assert structure
-- Test both happy path and error paths
-
-### Integration Tests
-
-```
-crates/core/
-  src/
-    lib.rs
-  tests/
-    integration.rs
-    fixtures/
-      valid-artifact.json
-```
-
-```rust
-// tests/integration.rs
-use core::{ArtifactSource, GitSource};
-
-#[tokio::test]
-async fn git_source_lists_artifacts_from_repo() {
-    let source = GitSource::new("https://github.com/test/artifacts.git")
-        .await
-        .expect("failed to create source");
-    
-    let artifacts = source.list().await.expect("failed to list");
-    
-    assert!(!artifacts.is_empty());
-}
-```
-
-### Async Tests
-
-```rust
-#[tokio::test]
-async fn fetch_artifact_returns_data() {
-    let result = fetch_artifact("test-id").await;
-    assert!(result.is_ok());
-}
-
-// With timeout
-#[tokio::test(flavor = "multi_thread")]
-async fn sync_completes_within_timeout() {
-    let result = tokio::time::timeout(
-        Duration::from_secs(5),
-        sync_artifacts(),
-    ).await;
-    
-    assert!(result.is_ok(), "sync timed out");
-}
-```
-
-### Parameterized Tests with rstest
-
-```rust
-use rstest::rstest;
-
-#[rstest]
-#[case("1.0.0", true)]
-#[case("1.0", true)]
-#[case("invalid", false)]
-#[case("", false)]
-fn version_validation(#[case] input: &str, #[case] expected: bool) {
-    assert_eq!(is_valid_version(input), expected);
-}
-
-// With fixtures
-#[fixture]
-fn test_artifact() -> Artifact {
-    Artifact {
-        id: ArtifactId::new("test"),
-        name: "Test Artifact".into(),
-        version: "1.0.0".into(),
-    }
-}
-
-#[rstest]
-fn artifact_has_valid_id(test_artifact: Artifact) {
-    assert!(!test_artifact.id.as_str().is_empty());
-}
-```
-
-### Mocking with mockall
-
-```rust
-use mockall::{automock, predicate::*};
-
-#[automock]
-#[async_trait]
-pub trait ArtifactSource {
-    async fn list(&self) -> Result<Vec<Artifact>, ArtifactError>;
-    async fn get(&self, id: &ArtifactId) -> Result<Artifact, ArtifactError>;
-}
-
-#[tokio::test]
-async fn manager_uses_source_to_fetch() {
-    let mut mock = MockArtifactSource::new();
-    
-    mock.expect_get()
-        .with(eq(ArtifactId::new("test")))
-        .times(1)
-        .returning(|_| Ok(Artifact::default()));
-    
-    let manager = ArtifactManager::new(Box::new(mock));
-    let result = manager.get(&ArtifactId::new("test")).await;
-    
-    assert!(result.is_ok());
-}
-```
-
-### Test Fixtures
-
-```rust
-pub fn fixture_path(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join("fixtures")
-        .join(name)
-}
-
-pub fn load_fixture(name: &str) -> String {
-    std::fs::read_to_string(fixture_path(name))
-        .expect("failed to load fixture")
-}
-
-#[test]
-fn parse_fixture_file() {
-    let json = load_fixture("valid-artifact.json");
-    let result = parse_metadata(&json);
-    assert!(result.is_ok());
-}
-```
-
-### Temporary Directories
-
-```rust
-use tempfile::TempDir;
-
-#[test]
-fn writes_to_temp_directory() {
-    let temp = TempDir::new().expect("failed to create temp dir");
-    let path = temp.path().join("output.json");
-    
-    write_artifact(&path, &artifact).expect("failed to write");
-    
-    assert!(path.exists());
-    // temp dir cleaned up when dropped
-}
-```
-
-### Error Testing
-
-```rust
-#[test]
-fn returns_not_found_for_missing_artifact() {
-    let result = get_artifact(&ArtifactId::new("nonexistent"));
-    
-    match result {
-        Err(ArtifactError::NotFound(id)) => {
-            assert_eq!(id, "nonexistent");
-        }
-        _ => panic!("expected NotFound error"),
-    }
-}
-
-// Using matches! macro
-#[test]
-fn returns_validation_error_for_invalid_input() {
-    let result = validate_artifact(&invalid_artifact);
-    
-    assert!(matches!(result, Err(ArtifactError::InvalidMetadata(_))));
-}
-```
-
-### Test Commands
-
-```bash
-# Run all tests
-cargo test
-
-# Run tests in specific crate
-cargo test -p core
-
-# Run only unit tests (no integration tests)
-cargo test --lib
-
-# Run specific integration test file
-cargo test --test integration
-
-# Run tests matching pattern
-cargo test artifact
-
-# Show output from passing tests
-cargo test -- --nocapture
-
-# Run ignored tests
-cargo test -- --ignored
-```
-
-### Coverage
-
-```bash
-# Install cargo-tarpaulin
-cargo install cargo-tarpaulin
-
-# Run coverage
-cargo tarpaulin --out Html
-
-# Ignore test code in coverage
-cargo tarpaulin --ignore-tests --out Html
-```
+- A closure that only calls one method on its argument is written as the path of the method (S1612): `.and_then(OsStr::to_str)`, `.map(ToString::to_string)`, `.map_or_else(default, Path::to_path_buf)`.
+- **`Result::ok` and a crate alias:** when the file imports its own `Result<T>`, the alias fixes the error type and the call fails with E0631 or E0599. Name the type of the items: `.filter_map(std::io::Result::ok)`.
+- Keep the closure when the path does not compile because the call relies on auto-deref.
+- **Find them:** `cargo clippy -p <crate> --all-targets -- -W clippy::redundant_closure_for_method_calls`. The lint is off by default and its help line names the path to use. It misses `|n| n.to_str()` on an `Option<&OsStr>`, so also search for `.to_str())`.

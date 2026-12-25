@@ -51,11 +51,6 @@ _SUGGESTED_PROMPTS: dict[str, list[str]] = {
         "Polish this README or announcement into direct human-read prose",
         "Audit this document for AI writing tells and tighten the phrasing",
     ],
-    "product-manager": [
-        "Run PM discovery to validate a product problem and draft the BRD",
-        "Create a PRD and product slice brief from our frozen business case",
-        "Challenge our current product spec for market and viability blind spots",
-    ],
 }
 
 
@@ -244,11 +239,7 @@ def validate_plugins_with_agy(
     return errors
 
 
-def main(
-    argv: list[str] | None = None,
-    repo_root: Path = REPO_ROOT,
-    run: AgyRunner = _run_agy,
-) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify only; no writes")
     parser.add_argument(
@@ -256,35 +247,50 @@ def main(
         action="store_true",
         help="also run `agy plugin validate --json` on every catalog plugin",
     )
-    args = parser.parse_args(argv)
+    return parser
+
+
+def _sync_manifests(repo_root: Path, *, check: bool) -> int:
+    stale = stale_files(repo_root)
+    if check:
+        for path in stale:
+            print(
+                f"antigravity manifest stale/missing: {path.relative_to(repo_root)}",
+                file=sys.stderr,
+            )
+        if stale:
+            print("run: uv run python scripts/antigravity_plugins.py", file=sys.stderr)
+            return 1
+        return 0
+    expected = expected_files(repo_root)
+    for path in stale:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(expected[path], encoding="utf-8")
+        print(f"wrote {path.relative_to(repo_root)}")
+    return 0
+
+
+def _run_cli_validation(repo_root: Path, run: AgyRunner) -> int:
+    cli_errors = validate_plugins_with_agy(repo_root, run=run)
+    for err in cli_errors:
+        print(f"antigravity validate: {err}", file=sys.stderr)
+    if cli_errors:
+        return 1
+    print("All Antigravity plugin manifests validated successfully.")
+    return 0
+
+
+def main(
+    argv: list[str] | None = None,
+    repo_root: Path = REPO_ROOT,
+    run: AgyRunner = _run_agy,
+) -> int:
+    args = _build_parser().parse_args(argv)
     try:
-        stale = stale_files(repo_root)
-        if args.check:
-            for path in stale:
-                rel = path.relative_to(repo_root)
-                print(
-                    f"antigravity manifest stale/missing: {rel}",
-                    file=sys.stderr,
-                )
-            if stale:
-                print(
-                    "run: uv run python scripts/antigravity_plugins.py",
-                    file=sys.stderr,
-                )
-                return 1
-        else:
-            expected = expected_files(repo_root)
-            for path in stale:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(expected[path], encoding="utf-8")
-                print(f"wrote {path.relative_to(repo_root)}")
+        if _sync_manifests(repo_root, check=args.check) != 0:
+            return 1
         if args.validate_cli:
-            cli_errors = validate_plugins_with_agy(repo_root, run=run)
-            for err in cli_errors:
-                print(f"antigravity validate: {err}", file=sys.stderr)
-            if cli_errors:
-                return 1
-            print("All Antigravity plugin manifests validated successfully.")
+            return _run_cli_validation(repo_root, run)
     except (OSError, KeyError, ValueError) as exc:
         print(f"antigravity_plugins: {exc}", file=sys.stderr)
         return 1

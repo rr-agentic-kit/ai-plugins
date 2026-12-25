@@ -4,20 +4,21 @@ Principles for JPA entity design, fetch strategies, and transaction boundaries. 
 
 ## Fetch Strategy
 
-### Avoid Lazy Loading by Default
+### EAGER for Everything That Is Used
 
-Prefer **EAGER** or **explicit fetch joins** when the association is used in most code paths. Lazy loading causes N+1 queries, `LazyInitializationException` outside transactions, and hidden performance costs.
+| Association | Fetch |
+|-------------|-------|
+| Will be used, single or list | **EAGER** |
+| Optional single field (not a list) that callers often do not need | LAZY is allowed |
+| List or other collection | **Never LAZY**: reading it per parent is N+1, and the larger the list, the worse. A large list that callers do not need stays out of the entity; query it with `Pageable` |
 
-**Lazy is acceptable only when**:
+Set `fetch` explicitly: JPA defaults `@OneToMany` and `@ManyToMany` to LAZY.
 
-1. **Usage < 70%** — The association is accessed in fewer than 70% of call sites. If most callers need it, fetch it eagerly or via join.
-2. **Depth ≥ 2** — The association is nested (e.g. `order.getItems().get(0).getProduct()`). Loading at 2+ levels deep can stay lazy; loading at depth 1 (direct child) should usually be eager or fetched explicitly.
-
-**Rule of thumb**: If you traverse the association in > 70% of usages, or it's a direct child (depth 1), avoid `FetchType.LAZY` — use EAGER, `@EntityGraph`, or `JOIN FETCH` in the query.
+**EAGER alone does not prevent N+1 in JPQL and derived queries.** Hibernate runs the query, then loads each eager association with extra selects. Fetch it in the query (`JOIN FETCH`, `@EntityGraph`), or put `@Fetch(FetchMode.SUBSELECT)` on the collection, which loads it for all parents in one extra query. In a paged query use `@BatchSize` on the collection instead: with `JOIN FETCH` on a collection, Hibernate reads all rows and pages in memory.
 
 ### Caller-Controlled Fetch
 
-Prefer one repository method that accepts an `EntityGraph` or fetch-spec parameter — the caller decides what to load. Avoid multiple `findById`, `findByIdWithItems`, `findByIdWithItemsAndShipments` variants. Example: `Optional<Order> findById(Long id, EntityGraph<Order> graph)` — caller passes `EntityGraphs.from(Order.class).addAttributeNodes("items").build()` when items are needed.
+For the optional fields that stay LAZY, prefer one repository method that accepts an `EntityGraph` or fetch-spec parameter — the caller decides what to load on top of the eager fields. Avoid multiple `findById`, `findByIdWithCoupon`, `findByIdWithCouponAndInvoice` variants. Pass the graph as a load graph (`jakarta.persistence.loadgraph`): a fetch graph treats every attribute that it does not name as LAZY.
 
 ### Transaction Boundaries
 
@@ -27,7 +28,7 @@ Prefer one repository method that accepts an `EntityGraph` or fetch-spec paramet
 ## Query Performance
 
 - **Unbounded queries**: Never use `findAll()` for list endpoints — use `Pageable` or `LIMIT`. Even for lookup tables assumed small, add an explicit limit (e.g. 100–200) so unexpected volume growth won't break the service.
-- **Cartesian products**: `JOIN FETCH` at most one collection per query. Multiple collections in one query multiply rows (order × items × products). Use separate queries or `@EntityGraph` subgraphs.
+- **Cartesian products**: `JOIN FETCH` at most one collection per query. Multiple collections in one query multiply rows (order × items × products). Load the others with `@Fetch(FetchMode.SUBSELECT)` or separate queries.
 - **Count queries**: Use `repository.count()` or `SELECT COUNT(...)` — never load entities just to get `.size()`.
 - **Open Session in View**: Set `spring.jpa.open-in-view=false`. Default `true` masks N+1 in controllers and couples view layer to persistence.
 
@@ -47,8 +48,8 @@ Prefer one repository method that accepts an `EntityGraph` or fetch-spec paramet
 
 | Prefer | Avoid |
 |--------|-------|
-| EAGER or explicit fetch for associations used in > 70% of paths | LAZY on direct children used in most paths |
-| `JOIN FETCH` / `@EntityGraph` for read-only queries | N+1 from lazy collections |
+| EAGER for every association that is used | LAZY on anything but an optional single field |
+| `JOIN FETCH`, `@EntityGraph` or `FetchMode.SUBSELECT` in queries | N+1 from lazy collections, or from EAGER without a fetch in the query |
 | One method with `EntityGraph` parameter — caller controls fetch | Multiple `findByIdWithX`, `findByIdWithY` variants |
 | `@Transactional(readOnly = true)` on read methods | Accessing lazy associations outside transaction |
 | Projections / DTOs for list/display queries | Loading full entity graphs for display |
@@ -65,9 +66,9 @@ Prefer one repository method that accepts an `EntityGraph` or fetch-spec paramet
 
 **BUG**: LAZY association on `User.roles` — every auth call needs roles, so it's used 100% of the time.
 
-**FIX**: Use EAGER, or `@Transactional(readOnly = true)` with explicit `transactionManager` if keeping LAZY for other reasons.
+**FIX**: Use EAGER.
 
-**BUG**: No `@Transactional` on service method that calls `user.getRoles()` — `LazyInitializationException` when session closes.
+**BUG**: No `@Transactional` on service method that reads an optional LAZY field (`user.getAvatar()`) — `LazyInitializationException` when session closes.
 
 **FIX**: Add `@Transactional(transactionManager = "appTransactionManager", readOnly = true)` to the service method.
 
@@ -77,7 +78,7 @@ Prefer one repository method that accepts an `EntityGraph` or fetch-spec paramet
 
 **BUG**: `SELECT o FROM Order o JOIN FETCH o.items JOIN FETCH o.shipments` — cartesian product (orders × items × shipments rows).
 
-**FIX**: Fetch at most one collection per query. Use separate queries or `@EntityGraph` with distinct subgraphs.
+**FIX**: Fetch at most one collection per query. Load the second one with `@Fetch(FetchMode.SUBSELECT)` or a separate query.
 
 **BUG**: `@Query("SELECT * FROM users WHERE name = '" + name + "'", nativeQuery = true)` — SQL injection.
 

@@ -1,6 +1,6 @@
 # Plan-stage knowledge allowlist
 
-**Audience:** `rr-builder` orchestrate **plan** stage only. Fixed Read set — do **not** dump s-coder/s-tester full Required Knowledge or language matrices.
+**Audience:** `rr-builder` orchestrate **plan** stage only. Fixed Read set, after the context pack ([context-pack.md](context-pack.md)) — do **not** dump s-coder/s-tester full Required Knowledge or language matrices.
 
 ## Always Read
 
@@ -17,6 +17,7 @@
 | When | Read |
 |------|------|
 | Task cites architecture / ADR / layered seams (AR-relevant) | [../../s-coder/refs/architecture.md](../../s-coder/refs/architecture.md) |
+| Task sends events | `refs/planning/measurement.md` § Names and the chain; `skills/s-coder/refs/instrumentation.md` |
 | Step verify needs deterministic fixtures / seed rules | [../../s-tester/refs/determinism.md](../../s-tester/refs/determinism.md) |
 
 ## Do not load on plan

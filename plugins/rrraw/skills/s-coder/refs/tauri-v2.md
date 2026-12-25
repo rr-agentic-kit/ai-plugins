@@ -1,6 +1,6 @@
-# Tauri v2 — React Frontend
+# Tauri v2
 
-Tauri-specific patterns for desktop apps. For general React: see `react-18.md`.
+Tauri-specific patterns for desktop apps: the frontend (§1–§7, React) and the Rust side (§8). For general Rust: see `rust.md`. For general React: see `react-18.md`.
 For data fetching: see `react-query.md` (REST) or `react-apollo.md` (GraphQL).
 
 ---
@@ -43,30 +43,42 @@ async function tauriCall<TResponse, TRequest = void>(
 }
 ```
 
-Tauri errors arrive as **strings from Rust** — parse before use:
+The error arrives as the Rust error type serializes: an object for a `Serialize` struct (§8), a string for `Result<T, String>` and for Tauri's own errors. Handle both:
 
 ```typescript
+function isApiError(e: unknown): e is ApiError {
+  return typeof e === 'object' && e !== null
+    && 'code' in e && typeof e.code === 'string'
+    && 'message' in e && typeof e.message === 'string';
+}
+
 function parseCommandError(e: unknown): ApiError {
-  if (typeof e === 'string') {
-    try { return JSON.parse(e); }
-    catch { return { code: 'TAURI_ERROR', message: e }; }
+  if (isApiError(e)) {
+    return e;
   }
-  return { code: 'UNKNOWN', message: String(e) };
+  if (typeof e !== 'string') {
+    return { code: 'UNKNOWN', message: String(e) };
+  }
+  try {
+    const parsed: unknown = JSON.parse(e);
+    if (isApiError(parsed)) {
+      return parsed;
+    }
+  } catch {
+    // Not JSON: the string is the message
+  }
+  return { code: 'TAURI_ERROR', message: e };
 }
 ```
 
 ### With TanStack Query
 
-Use `tauriCall` as `queryFn`/`mutationFn`. See `react-query.md` for patterns.
+`tauriCall` resolves also on failure, so wrap it in `unwrap` (`react-18.md`) in a `queryFn` or `mutationFn`. See `react-query.md` for patterns.
 
 ```typescript
 const { data } = useQuery({
   queryKey: artifactKeys.detail(id),
-  queryFn: () => tauriCall<Artifact>('get_artifact', { id }),
-  select: (result) => {
-    if (result.error) throw new Error(result.error.message);
-    return result.data;
-  },
+  queryFn: () => unwrap(tauriCall<Artifact>('get_artifact', { id })),
 });
 ```
 
@@ -77,15 +89,13 @@ const { data } = useQuery({
 Tauri events bridge Rust ↔ JS and support multi-window broadcast.
 
 ```typescript
-import { listen, emit, UnlistenFn } from '@tauri-apps/api/event';
+import { listen, emit } from '@tauri-apps/api/event';
 
 function useTauriEvent<T>(event: string, handler: (payload: T) => void) {
   useEffect(() => {
-    let unlisten: UnlistenFn | undefined;
-    listen<T>(event, (e) => handler(e.payload)).then((fn) => {
-      unlisten = fn;
-    });
-    return () => { unlisten?.(); };
+    const unlisten = listen<T>(event, (e) => handler(e.payload));
+    // Through the promise: also cleans up when the unmount comes before listen() resolves
+    return () => { unlisten.then((fn) => fn()); };
   }, [event, handler]);
 }
 
@@ -115,11 +125,8 @@ function useWindowFocus() {
 
   useEffect(() => {
     const window = getCurrentWindow();
-    let unlisten: UnlistenFn | undefined;
-    window.onFocusChanged(({ payload }) => {
-      setFocused(payload);
-    }).then((fn) => { unlisten = fn; });
-    return () => { unlisten?.(); };
+    const unlisten = window.onFocusChanged(({ payload }) => setFocused(payload));
+    return () => { unlisten.then((fn) => fn()); };
   }, []);
 
   return focused;
@@ -145,15 +152,19 @@ Desktop apps persist to SQLite/filesystem through Rust commands — not `localSt
 
 ```typescript
 async function loadLayout(): Promise<WorkspaceLayout> {
-  const result = await tauriCall<string>('get_layout');
-  if (result.error) return DEFAULT_LAYOUT;
-  return JSON.parse(result.data);
+  const json = await unwrap(tauriCall<string | null>('get_layout'));
+  if (json === null) {
+    return DEFAULT_LAYOUT; // nothing saved yet
+  }
+  return WorkspaceLayoutSchema.parse(JSON.parse(json)); // Zod
 }
 
 async function saveLayout(layout: WorkspaceLayout): Promise<void> {
   await invoke('save_layout', { layout: JSON.stringify(layout) });
 }
 ```
+
+Let a failed load reach the caller. Falling back to the default without a word hides the error, and the next save overwrites the stored layout.
 
 ---
 
@@ -167,7 +178,7 @@ async function saveLayout(layout: WorkspaceLayout): Promise<void> {
 | `getCurrentWebviewWindow()` for window-scoped events | `getCurrentWindow()` for events (wrong API) |
 | Rust commands for persistence (SQLite, files) | `localStorage`/`IndexedDB` for important data |
 | `LazyStore` from plugin-store for key-value | Rolling custom config file handling |
-| Structured error JSON from Rust commands | Untyped string errors |
+| `Serialize` error struct with `code` and `message` from Rust commands | `Result<T, String>` |
 | `tauriCall` wrapper + TanStack Query | Raw `invoke()` + `useState`/`useEffect` |
 
 ## 7. Common Mistakes
@@ -179,12 +190,8 @@ useEffect(() => {
   listen('update', handler);
 }, []);
 
-// FIX: await and cleanup
-useEffect(() => {
-  let unlisten: UnlistenFn | undefined;
-  listen('update', handler).then((fn) => { unlisten = fn; });
-  return () => { unlisten?.(); };
-}, [handler]);
+// FIX: the hook from §3, with a stable handler (useCallback)
+useTauriEvent('update', handler);
 ```
 
 ### Using v1 import paths
@@ -210,4 +217,84 @@ import { readTextFile } from '@tauri-apps/plugin-fs';
     "shell:default"
   ]
 }
+```
+
+---
+
+## 8. Rust Side
+
+Checked on 2026-12-24 with tauri 2.13. The v1 names below do not compile in v2 with its stable features:
+
+| v1 | v2 |
+|----|-----|
+| `SystemTray`, `SystemTrayEvent` | `tauri::tray::{TrayIconBuilder, TrayIconEvent}`, Cargo feature `tray-icon` |
+| `CustomMenuItem`, `SystemTrayMenu` | `tauri::menu::{MenuItem, Menu}` |
+| `WindowBuilder`, `WindowUrl` | `WebviewWindowBuilder`, `WebviewUrl` |
+| `app.get_window(…)` | `app.get_webview_window(…)`, with `use tauri::Manager` |
+| `window.emit(…)` without an import | `use tauri::Emitter`; to listen, `use tauri::Listener` |
+
+### Commands
+
+Keep commands thin: convert the input, call the core crate, convert the error.
+
+```rust
+#[derive(Debug, Serialize)]
+pub struct CommandError {
+    code: &'static str,
+    message: String,
+}
+
+impl From<ArtifactError> for CommandError {
+    fn from(e: ArtifactError) -> Self {
+        let code = match &e {
+            ArtifactError::NotFound(_) => "NOT_FOUND",
+            ArtifactError::Git => "GIT_ERROR",
+        };
+        Self { code, message: e.to_string() }
+    }
+}
+
+#[tauri::command]
+async fn get_artifact(id: String, state: State<'_, AppState>) -> Result<Artifact, CommandError> {
+    Ok(state.core.get_artifact(&id).await?)
+}
+```
+
+- `async` for any I/O. An `async` command that borrows, such as `State<'_, T>`, must return a `Result`.
+- `message` reaches the UI: log the source chain in Rust, send only what the user may see.
+- A command in `lib.rs` must not be `pub` (E0255). In a module of its own it must be visible to the `generate_handler!` call (E0603).
+- List every command in one `generate_handler![…]`; a second `invoke_handler` call replaces the first.
+
+### State
+
+- `.manage(AppState { … })` without an outer `Arc`; Tauri shares it already. Put a `std::sync::Mutex` only around fields that change; a tokio one only when the lock must live across `.await`.
+- `State<'_, Wrong>` compiles and fails at runtime. The type must be exactly the one passed to `manage`, such as `Mutex<Config>` and not `Config`.
+- `State` cannot move into a spawned task. Move the `AppHandle` and call `app.state::<AppState>()` inside.
+
+### Windows and Tray
+
+- Create windows in an `async` command: in a synchronous command or an event handler it deadlocks on Windows. Look for the window with `get_webview_window(label)` first and focus it when it exists.
+- Build the tray in `setup`. Handle window errors there too, not with `unwrap()`:
+
+```rust
+let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
+let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+let menu = Menu::with_items(app, &[&open, &quit])?;
+
+let mut tray = TrayIconBuilder::new()
+    .menu(&menu)
+    .on_menu_event(|app, event| match event.id.as_ref() {
+        "open" => {
+            // show_main: get_webview_window("main"), then show()? and set_focus()?
+            if let Err(e) = show_main(app) {
+                tracing::error!(error = %e, "cannot show the main window");
+            }
+        }
+        "quit" => app.exit(0),
+        _ => {}
+    });
+if let Some(icon) = app.default_window_icon() {
+    tray = tray.icon(icon.clone());
+}
+tray.build(app)?;
 ```

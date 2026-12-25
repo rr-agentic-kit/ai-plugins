@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "rrraw",
   "displayName": "RRRaw",
-  "version": "0.3.0-rc-17",
-  "description": "Discover (ES→BRD + business-case) + Plan (PRD+) + build/test/review + local git + forge-agnostic CI",
+  "version": "1.0.0-rc-20",
+  "description": "From idea to delivered code: discovery (ES→BRD + business-case), requirements (PRD+), build planning, build/test/review with UX checks, local git, forge-agnostic CI",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Run discovery on a new product idea and draft the business case",

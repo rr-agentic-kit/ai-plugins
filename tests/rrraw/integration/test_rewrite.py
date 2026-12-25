@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
+import pytest
 import validate_planning_script as vp
 from helpers import (
     OLD_CHALLENGE_REPORT,
@@ -18,6 +20,7 @@ from helpers import (
     error_codes,
     write_planning,
 )
+from validate_planning_script import workspace as ws
 from validate_planning_script.rewrite import rewrite_planning_dir, rewrite_yaml_to_md
 
 
@@ -89,7 +92,7 @@ def test_rewrite_yaml_to_md_item_index_prd_rice_column():
     assert "| ID | Parent | Spec | RICE |" in lines
     assert "| PRD-1 | BRD-1 | draft | — |" in lines
     assert (
-        "| PRD-1.1 | PRD-1 | ready | 40% of monthly active users / 2 / medium / 5 |"
+        "| PRD-1.1 | PRD-1 | ready | 40% of monthly active users / 2 / medium / M |"
         in lines
     )
 
@@ -231,7 +234,7 @@ _parent_: MRD-1 | _kind_: leaf | _spec_: ready | _moscow_: Must
 Guest shopper.
 
 ## PRD-1: Guest checkout
-_parent_: BRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: 5
+_parent_: BRD-1 | _kind_: leaf | _spec_: ready | _reach_: 40% of monthly active users | _impact_: 2 | _confidence_: medium | _effort_: M
 
 > As a guest, I can complete checkout without an account.
 """,
@@ -384,13 +387,15 @@ def _split_challenge(tmp_path: Path) -> int:
 def test_rewrite_split_challenge_report_removes_monolith(tmp_path: Path):
     assert _split_challenge(tmp_path) == 0
     assert not (tmp_path / "challenge-report.md").exists()
-    assert (tmp_path / "prd.challenge.report.md").is_file()
-    assert (tmp_path / "executive-summary.challenge.report.md").is_file()
+    assert (tmp_path / "_state" / "prd.challenge.report.md").is_file()
+    assert (tmp_path / "_state" / "executive-summary.challenge.report.md").is_file()
 
 
 def test_rewrite_split_challenge_report_prd_file(tmp_path: Path):
     _split_challenge(tmp_path)
-    prd_report = (tmp_path / "prd.challenge.report.md").read_text(encoding="utf-8")
+    prd_report = (tmp_path / "_state" / "prd.challenge.report.md").read_text(
+        encoding="utf-8"
+    )
     assert "doc: prd" in prd_report
     assert "depth: deep" in prd_report
     assert "## bs-001 (high)" in prd_report
@@ -400,9 +405,9 @@ def test_rewrite_split_challenge_report_prd_file(tmp_path: Path):
 
 def test_rewrite_split_challenge_report_executive_summary_file(tmp_path: Path):
     _split_challenge(tmp_path)
-    es_report = (tmp_path / "executive-summary.challenge.report.md").read_text(
-        encoding="utf-8"
-    )
+    es_report = (
+        tmp_path / "_state" / "executive-summary.challenge.report.md"
+    ).read_text(encoding="utf-8")
     assert "doc: executive-summary" in es_report
     assert "scanned_digest: sha256:deadbeef" in es_report
     assert "## bs-002 (medium)" in es_report
@@ -421,3 +426,109 @@ def test_rewrite_archives_frd_into_tech_md(tmp_path: Path):
     assert "## Archived from frd.md" in tech
     assert "Guest checkout API" in tech
     assert "Payment tokenization" in tech
+
+
+def test_old_effort_points_survive_rewrite_and_exit_zero(tmp_path: Path, capsys):
+    prd = VALID_FILES["prd.md"].replace("_effort_: M", "_effort_: 13")
+    files = {**VALID_FILES, "prd.md": prd}
+    write_planning(tmp_path, files)
+    assert vp.main([str(tmp_path), "--rewrite"]) == 0
+    assert "_effort_: 13" in (tmp_path / "prd.md").read_text(encoding="utf-8")
+    capsys.readouterr()
+    assert vp.main([str(tmp_path)]) == 0
+    assert "WARN [EFFORT_LEGACY]" in capsys.readouterr().out
+
+
+# --- content the canonical form has no place for ---------------------------
+
+
+_OWN_KEYS_YAML = (
+    "title: Shop\nvision: precious paragraph\nowner_team: checkout\n"
+    "links:\n  board: B-1\n  tags: [a, b]\nmaturity: draft\nversion: 1\n"
+    "items:\n  PRD-1:\n    title: Solo\n    Parent: —\n    Kind: leaf\n"
+    "    Spec: ready\n    body: Solo body.\n"
+)
+
+
+def _frontmatter(path: Path) -> dict[str, Any]:
+    return ws.parse_frontmatter(path.read_text(encoding="utf-8"))
+
+
+def test_yaml_conversion_keeps_own_top_level_keys(tmp_path: Path):
+    (tmp_path / "prd.yaml").write_text(_OWN_KEYS_YAML, encoding="utf-8")
+    assert not error_codes(rewrite_planning_dir(tmp_path))
+    assert not (tmp_path / "prd.yaml").exists()
+    assert _frontmatter(tmp_path / "prd.md") == {
+        "vision": "precious paragraph",
+        "owner_team": "checkout",
+        "links": {"board": "B-1", "tags": ["a", "b"]},
+        "maturity": "draft",
+    }
+
+
+def test_yaml_conversion_keeps_top_level_ids_next_to_items():
+    source = f"{_OWN_KEYS_YAML}PRD-9:\n  title: Stray\n"
+    text, issues = rewrite_yaml_to_md(source, "prd.yaml")
+    assert not issues
+    assert ws.parse_frontmatter(text)["PRD-9"] == {"title": "Stray"}
+
+
+def test_yaml_ids_used_as_items_stay_out_of_the_frontmatter():
+    source = "note: kept\nPRD-1:\n  title: Solo\n  Kind: leaf\n  Spec: ready\n"
+    text, _ = rewrite_yaml_to_md(source, "prd.yaml")
+    assert ws.parse_frontmatter(text) == {"note": "kept"}
+
+
+@pytest.mark.parametrize(
+    ("line", "code"),
+    [
+        ("    Budget: 40k\n", "UNKNOWN_KEY"),
+        ("    kind: node\n", "DUPLICATE_KEY"),
+        ("  PRD-x:\n    title: Bad id\n", "INVALID_ID"),
+    ],
+)
+def test_yaml_with_unplaceable_item_content_is_not_converted(
+    tmp_path: Path, line: str, code: str
+):
+    source = _OWN_KEYS_YAML + line
+    (tmp_path / "prd.yaml").write_text(source, encoding="utf-8")
+    codes = error_codes(rewrite_planning_dir(tmp_path))
+    assert {code, "REWRITE_SKIPPED"} <= codes
+    assert (tmp_path / "prd.yaml").read_text(encoding="utf-8") == source
+    assert not (tmp_path / "prd.md").exists()
+
+
+@pytest.mark.parametrize(
+    ("meta", "code"),
+    [
+        ("_parent_: — | _kind_: leaf | _spec_: ready | _budget_: 40k", "UNKNOWN_KEY"),
+        ("- **Parent:** —\n- **Due date:** May", "UNKNOWN_KEY"),
+        ("- **Parent:** —\nloose words", "MALFORMED_META"),
+        ("_parent_: — | _spec_: idea | _spec_: ready", "DUPLICATE_KEY"),
+    ],
+)
+def test_markdown_with_unplaceable_meta_is_left_unchanged(
+    tmp_path: Path, meta: str, code: str
+):
+    source = f"# PRD\n\n## Release phasing\n\nOld plan.\n\n## PRD-1: Solo\n{meta}\n"
+    prd = tmp_path / "prd.md"
+    prd.write_text(source, encoding="utf-8")
+    assert {code, "REWRITE_SKIPPED"} <= error_codes(rewrite_planning_dir(tmp_path))
+    assert prd.read_text(encoding="utf-8") == source
+
+
+def test_old_exec_summary_with_unplaceable_meta_is_left_unchanged(tmp_path: Path):
+    source = "# ES\n\n## ES-1: Speed\n_parent_: — | _moscow_: Should | _budget_: 40k\n"
+    es = tmp_path / "executive-summary.md"
+    es.write_text(source, encoding="utf-8")
+    issues = rewrite_planning_dir(tmp_path)
+    assert "REWRITE_SKIPPED" in error_codes(issues)
+    assert not any(issue.code == "MIGRATE_ES_SHAPE" for issue in issues)
+    assert es.read_text(encoding="utf-8") == source
+
+
+def test_unplaceable_meta_keeps_the_yaml_next_to_the_markdown(tmp_path: Path):
+    (tmp_path / "prd.md").write_text("## PRD-1: Solo\n_budget_: 40k\n", "utf-8")
+    (tmp_path / "prd.yaml").write_text(_OWN_KEYS_YAML, encoding="utf-8")
+    rewrite_planning_dir(tmp_path)
+    assert (tmp_path / "prd.yaml").read_text(encoding="utf-8") == _OWN_KEYS_YAML

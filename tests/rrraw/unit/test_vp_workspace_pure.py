@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -61,7 +61,7 @@ def test_planning_doc_path_returns_resolved_in_dir_path(tmp_path: Path) -> None:
     assert ws.planning_doc_path(planning, "prd") == planning.resolve() / "prd.md"
     assert (
         ws.challenge_report_path(planning, "prd")
-        == planning.resolve() / "prd.challenge.report.md"
+        == planning.resolve() / "_state" / "prd.challenge.report.md"
     )
 
 
@@ -336,3 +336,27 @@ def test_ensure_doc_frontmatter_missing_keys_without_mismatch_is_created() -> No
 )
 def test_is_frozen_rev(rev: object, expected: bool) -> None:
     assert ws.is_frozen_rev(rev) is expected
+
+
+# --- keys a person added to the frontmatter -------------------------------------
+
+
+_OWN_KEYS = {"reviewers": ["Ana", "Õie"], "epic": {"id": 7}, "due": date(2027, 1, 5)}
+
+
+def test_ensure_doc_frontmatter_keeps_own_keys_and_drops_the_stub() -> None:
+    own = "reviewers: [Ana, Õie]\nepic: {id: 7}\ndue: 2027-01-05\n"
+    text = f"---\n{own}version: 1\ntraces_from: brd\n---\n# Body\n"
+    new_text, outcome = ws.ensure_doc_frontmatter(text, "prd", None)
+    assert outcome == "fixed"
+    fm = ws.parse_frontmatter(new_text)
+    assert {key: fm[key] for key in _OWN_KEYS} == _OWN_KEYS
+    assert not {"version", "traces_from"} & fm.keys()
+    assert new_text.endswith("---\n# Body\n")
+
+
+def test_ensure_doc_frontmatter_with_own_keys_is_stable() -> None:
+    text = "---\nnote: |\n  two\n  lines\nepic: {id: 7}\n---\n# Body\n"
+    once, _ = ws.ensure_doc_frontmatter(text, "prd", None)
+    assert ws.parse_frontmatter(once)["note"] == "two\nlines\n"
+    assert ws.ensure_doc_frontmatter(once, "prd", None) == (once, "ok")

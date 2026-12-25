@@ -16,7 +16,6 @@ from gitutil import (
     fetch_remote_branches,
     merge_base_refs,
     remote_ref,
-    repo_root,
     require_worktree,
 )
 from glab import GlabClient, default_glab
@@ -53,11 +52,6 @@ def _handler(args: argparse.Namespace) -> int:
     return main(mr_ref=args.mr_ref)
 
 
-def _build_scope(merge_base: str, head_ref: str, repo: str) -> dict[str, Any]:
-    del repo
-    return {"paths": diff_name_only(merge_base, head_ref)}
-
-
 def _normalize_mr_labels(labels: list[Any] | None) -> list[str]:
     if not labels:
         return []
@@ -67,12 +61,12 @@ def _normalize_mr_labels(labels: list[Any] | None) -> list[str]:
 
 
 def _ci_scope_result(
-    mr: dict[str, Any], *, merge_base: str, head_ref: str, repo: str
+    mr: dict[str, Any], *, merge_base: str, head_ref: str
 ) -> dict[str, Any]:
     allowlist = diff_name_only(merge_base, head_ref)
     ref_range = f"{merge_base}..{head_ref}"
     label_names = _normalize_mr_labels(mr.get("labels"))
-    scope = _build_scope(merge_base, head_ref, repo)
+    scope = {"paths": allowlist}
 
     return {
         "mr_iid": str(mr.get("iid", "")),
@@ -95,7 +89,6 @@ def _ci_scope_result(
 def _run_ci_scope_preflight(mr_ref: str | None, glab: GlabClient) -> dict[str, Any]:
     require_worktree()
     _auth_check(glab)
-    repo = repo_root()
     mr = _resolve_open_mr(glab, mr_ref)
 
     source = str(mr["source_branch"])
@@ -106,7 +99,7 @@ def _run_ci_scope_preflight(mr_ref: str | None, glab: GlabClient) -> dict[str, A
     target_ref = remote_ref(DEFAULT_REMOTE, target)
     merge_base = merge_base_refs(target_ref, head_ref)
 
-    return _ci_scope_result(mr, merge_base=merge_base, head_ref=head_ref, repo=repo)
+    return _ci_scope_result(mr, merge_base=merge_base, head_ref=head_ref)
 
 
 def main(*, mr_ref: str | None = None, glab: GlabClient | None = None) -> int:

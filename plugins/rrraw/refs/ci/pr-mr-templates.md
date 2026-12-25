@@ -51,6 +51,8 @@ Closes #N
 - <Removed capability>
 ```
 
+A PR/MR of a planned task can have `## UX` and `## Metrics` between the Summary and the `---`: § UX and Metrics. Every other one has just the parts above.
+
 ### Summary (reviewers) — content contract
 
 **Goal:** a reviewer who has not read the ticket or plan can open the PR and know **what they are reviewing** — the problem, the intended effect, and the approach worth scrutinizing. Not a diff narration or plan paste. Write **3–6 short sentences** in plain English.
@@ -75,11 +77,47 @@ Closes #N
 - Bad: `Adds ci_url.py and updates github_backend to parse host from run URLs; tests cover GitHub and GitLab.`
 - Good: `Reviewers were jumping between forge CLIs to open a failed run. This PR gives one URL helper so debug-pipeline can deep-link from either host. We kept parsing forge-agnostic so s-ci does not fork on URL shape.`
 
+### UX and Metrics
+
+Only for a PR/MR that belongs to a task. That is the one the caller names; else the branch is `feat/{NNNN}-…` and exactly one file `docs/rr/tasks/**/{NNNN}.md` or `.ai/tasks/**/{NNNN}.md` exists. Two such files → ask which one; nobody can answer → leave the sections out and say in the chat that the task is not settled. No task → neither section, no line, no remark about it.
+
+| Section | Only when the task has | Content |
+|---------|------------------------|---------|
+| **UX** | **Experience** or **Stories** that is not `n/a` | The last line of `{NNNN}.ux-validate.md` beside the task file, word for word: `PASS`, `FAIL` or `NOT CHECKED`. No report yet, or it no longer holds (`skills/rr-builder/refs/ux-validate.md` § Scope, **Same source**: its commands print a file that counts, or the commit is unknown) → `not run yet`. Then the stories by name |
+| **Metrics** | **Emits** that is not `n/a` | A table of the events and the KPIs they feed, both from **Emits**. Event `none` → its data source |
+
+```markdown
+## UX
+
+ux-validate: NOT CHECKED
+
+- `Pattern/PaymentForm/Error`
+- `Pattern/PaymentForm/Offline`
+
+## Metrics
+
+| Event | KPI |
+|-------|-----|
+| `checkout_completed` | kpi-guest-completion, kpi-repeat-guardrail |
+| none: orders table | kpi-repeat-guardrail |
+
+not checked: Experience and Stories (no browser in this session)
+
+---
+```
+
+- **Only what this PR/MR contains:** list the stories and events that its diff adds or changes. When it holds one step of the task, that is what the step plan names; the KPIs come from the task, and so does everything when an older step plan has no such sections. The diff has no UI of the task → no UX section. It has none of the rows of **Emits** → no Metrics section; a row `none` counts when this PR/MR builds its data source or relies on it.
+- **The verdict covers the whole task.** The PR/MR that carries `{NNNN}.task-validate.md` has the UX section also when its own diff has no UI. One of an earlier step says `ux-validate: not run yet (it runs once, after the last step)`.
+- **Links and screenshots** only with an address the reviewer can open, such as a published workbench. Take the address from the docs of the repo or the checks of this PR/MR; none there → names only. Never a path under `.ai/`: those files are not committed. Do not upload or commit a screenshot to get an address: it can show personal data.
+- **`not checked:`** — the newest validate report of the task (`{NNNN}.task-validate.md`, else that of the step) has such a line → repeat it unchanged, once, as the last line above the `---`, also when neither section is there. An empty line stays between the two, or Markdown makes a heading of it and the fold is gone. Without a `---` block it is the last line of the description. It has a credential, data of a person or an internal address in it → correct the report first.
+- These are facts, not prose: the Summary humanize gate leaves them alone.
+
 Headings below `---` follow [Keep a Changelog](https://keepachangelog.com/): **Added**, **Changed**, **Fixed**, **Removed**, **Deprecated**, **Security**. Omit empty sections.
 
 | Content | Above `---` | Below `---` |
 |--------|-------------|-------------|
 | Motivation, choice rationale, issue links, `Closes #N` | Yes | |
+| UX verdict and stories, events and KPIs, `not checked:` | Yes, with a task | No |
 | User-visible API/CLI/behaviour | | Yes |
 | Internal refactor, tests, CI-only | Optional | No |
 
@@ -112,7 +150,7 @@ Forge upsert uses the active skill **Default PR ship** or **Default MR ship** ro
 On every `--create-*` / `--update-*` / `--add-*` / prose PR/MR upsert:
 
 1. Evidence vs ship base (`result.base_branch` from `mr-add-preflight`, or user/handoff base): `git diff --name-only` and `git diff --stat` for `<base>...HEAD` (fetch base if stale). Batch with preflight when possible. Done: name-only + stat in hand.
-2. Always author a **new** title + description from that evidence (Title + Description above). Overwrite `.ai/ci/pr-mr-title.txt` + `.ai/ci/pr-mr-body.md` when writing disk. Stop: body claims paths outside the name-only list.
+2. Always author a **new** title + description from that evidence (Title + Description above; with a task also § UX and Metrics). Overwrite `.ai/ci/pr-mr-title.txt` + `.ai/ci/pr-mr-body.md` when writing disk. Stop: body claims paths outside the name-only list.
 3. **Anti-trigger:** Never reuse a prior disk draft on a new ship invoke — existing `.ai/ci/pr-mr-*` is not authority to skip authoring.
 4. **Only exception:** continuing after skill `--draft` **I'll edit** in the same gate — re-read user-edited disk files; do not regenerate.
 

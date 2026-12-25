@@ -118,6 +118,30 @@ def stage_plugin_dir(src: Path, dst: Path) -> Path:
     return dst
 
 
+def _assert_antigravity_installed(
+    repo: Path, plugins: list[str], raw_list: str
+) -> None:
+    data = json.loads(raw_list)
+    _require(isinstance(data, list), "agy plugin list --json did not return a list")
+    by_name = {
+        str(e.get("name")): e for e in data if isinstance(e, dict) and e.get("name")
+    }
+    missing = [p for p in plugins if p not in by_name]
+    _require(not missing, f"not installed after install: {', '.join(missing)}")
+    for plugin in plugins:
+        entry = by_name[plugin]
+        _require(bool(entry.get("enabled")), f"plugin {plugin} installed disabled")
+        _require(
+            len(entry.get("skills") or []) > 0,
+            f"plugin {plugin} installed with 0 skills",
+        )
+        if (repo / "plugins" / plugin / "hooks.json").is_file():
+            _require(
+                len(entry.get("hooks") or []) > 0,
+                f"plugin {plugin} installed with 0 hooks",
+            )
+
+
 def e2e_antigravity(
     repo: Path,
     run: Runner,
@@ -133,21 +157,7 @@ def e2e_antigravity(
         staged = stage_plugin_dir(repo / "plugins" / plugin, stage_root / plugin)
         run([agy_bin, "plugin", "install", str(staged)], env)
     raw = run([agy_bin, "plugin", "list", "--json"], env)
-    data = json.loads(raw)
-    _require(isinstance(data, list), "agy plugin list --json did not return a list")
-    by_name = {
-        str(e.get("name")): e for e in data if isinstance(e, dict) and e.get("name")
-    }
-    missing = [p for p in plugins if p not in by_name]
-    _require(not missing, f"not installed after install: {', '.join(missing)}")
-    for plugin in plugins:
-        entry = by_name[plugin]
-        _require(bool(entry.get("enabled")), f"plugin {plugin} installed disabled")
-        skills = entry.get("skills") or []
-        _require(len(skills) > 0, f"plugin {plugin} installed with 0 skills")
-        if (repo / "plugins" / plugin / "hooks.json").is_file():
-            hooks = entry.get("hooks") or []
-            _require(len(hooks) > 0, f"plugin {plugin} installed with 0 hooks")
+    _assert_antigravity_installed(repo, plugins, raw)
     print(
         f"antigravity: {name} staged; "
         f"installed {len(plugins)} plugins: {', '.join(plugins)}"

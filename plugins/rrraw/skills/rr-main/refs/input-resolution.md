@@ -2,7 +2,7 @@
 
 **Audience:** Every `rr-main` invocation. Normalize bare / NL / flags into one action payload before load/answer/handoff.
 
-Shared: [`../../refs/shared/params.md`](../../refs/shared/params.md) · [`../../refs/shared/auto-policy.md`](../../refs/shared/auto-policy.md).
+Shared: [`refs/shared/params.md`](../../../refs/shared/params.md) · [`refs/shared/auto-policy.md`](../../../refs/shared/auto-policy.md).
 
 ## Declared defaults
 

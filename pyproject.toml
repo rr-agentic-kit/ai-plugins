@@ -1,6 +1,6 @@
 [project]
 name = "ai-plugins-dev"
-version = "0.3.0-rc-17"
+version = "1.0.0-rc-20"
 description = "Development and test tooling for the ai-plugins marketplace repository"
 requires-python = ">=3.14"
 dependencies = [
@@ -31,8 +31,6 @@ pythonpath = [
     "plugins/context-eng-hero/scripts",
     "plugins/rrraw/scripts",
     "tests/rrraw",
-    "plugins/product-manager/scripts",
-    "tests/product-manager",
 ]
 
 [tool.ruff]
@@ -45,7 +43,6 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/rrraw/**" = ["E501"]
-"tests/product-manager/**" = ["E501"]
 # Skill CLI usage lines / help strings often exceed 88 intentionally.
 "plugins/*/skills/*/scripts/**" = ["E501"]
 
@@ -55,11 +52,10 @@ target-version = ["py314"]
 
 [tool.mypy]
 python_version = "3.14"
-mypy_path = "plugins/context-eng-hero/scripts:plugins/rrraw/scripts:plugins/product-manager/scripts"
+mypy_path = "plugins/context-eng-hero/scripts:plugins/rrraw/scripts"
 files = [
     "plugins/context-eng-hero/scripts",
     "plugins/rrraw/scripts",
-    "plugins/product-manager/scripts",
 ]
 explicit_package_bases = true
 warn_return_any = true

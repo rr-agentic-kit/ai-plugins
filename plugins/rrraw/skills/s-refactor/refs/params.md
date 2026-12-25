@@ -81,7 +81,7 @@ Empty branch diff → clarify once (path or `all`). Empty resolved path/all scop
 |-----------|------------|
 | Empty MR diff after one clarify declined | Stop `No files to refactor` |
 | Single module split when scope > 50 files | Split per artifacts.md |
-| Sonar seed row disposition | fix-disposition.md § Sonar seed |
+| Sonar seed row | fix-rules.md § Sonar seed rows |
 
 ## Manual ask posture
 
@@ -93,7 +93,7 @@ AskQuestion once on empty MR diff (path or `all`); confirm before `--push`; mate
 |------|-------|---------|
 | `--sonar-seed PATH` | `sonar_seed: PATH` | JSON `{repo-relative path: [{key, rule, line}]}` from **s-ci** `--fix --sonar` (`CODE_SMELL` rows). Seed paths **replace** MR scope resolution and count as explicit targets (test files allowed); positional `paths…` may narrow further |
 
-**INVALID:** missing or unparseable file → stop: `invalid --sonar-seed`. Seed rows enter the epoch-1 manifest as `fix` items (**`refs/fix-disposition.md`** § Sonar seed rows).
+**INVALID:** missing or unparseable file → stop: `invalid --sonar-seed`. Seed rows enter the epoch-1 manifest as pending items (**`refs/fix-rules.md`** § Sonar seed rows).
 
 ## Worktree
 

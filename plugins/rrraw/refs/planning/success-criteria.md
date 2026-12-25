@@ -13,7 +13,7 @@ Planning docs are **not ready to freeze/accept** until static checks pass and ju
 Run from plugin root:
 
 ```bash
-sh scripts/validate_planning.sh <output-dir>
+sh scripts/validate_planning.sh <output-dir>   # the area dir, e.g. docs/rr/0.1/business
 ```
 
 `--challenge` static pass runs this script. Challenge agent does **not** re-check refs if the script ran.
@@ -29,9 +29,11 @@ sh scripts/validate_planning.sh <output-dir>
 - `spec == ready` ⇒ real rank present (`—` does not count); cross-doc parent `ready` (same-doc container exempt)
 - md `_key_:` headers vs `items.json` drift
 - Ranked-leaf `Rationale` present and resolving when `decision-ledger.yaml` exists (`LEDGER_MISSING` is a warning and skips these checks)
-- When `status.yaml` exists: `PARENT_UNFROZEN`, `STALE_PIN`, `REV_WHILE_OPEN`, `HAND_BUMP` ([baselines.md](baselines.md)). Do **not** FAIL major/minor policy, `NEXT_LOCKED`, or `CURRENT_NOT_PATCH`. Independent product/docs patches are valid. `future.md` and `agent.plan.md` are not script input. **Plugin-runtime** `validate_planning.sh` (skill-invoked) is the authoritative fail-closed path — host CI is out of scope ([setup.md](setup.md)).
+- When `docs/rr/decisions.yaml` exists: format and cross-checks, `DECISIONS_*` ([decision-horizons.md](decision-horizons.md) § Validator surface). Every area run checks the whole file
+- When `requirements/metrics.yaml` exists: format and cross-checks, `METRICS_*` ([measurement.md](measurement.md) § Validator surface). Only a run on `requirements/` checks it
+- When `status.yaml` exists: `PARENT_UNFROZEN`, `STALE_PIN`, `REV_WHILE_OPEN`, `HAND_BUMP` ([baselines.md](baselines.md)). Do **not** FAIL major/minor policy, `NEXT_LOCKED`, or `CURRENT_NOT_PATCH`. Independent product/docs patches are valid. `inbox/*` and `agent.plan.md` are not script input. **Plugin-runtime** `validate_planning.sh` (skill-invoked) is the authoritative fail-closed path — host CI is out of scope ([setup.md](setup.md)).
 
-Schema: [schemas/items.schema.json](schemas/items.schema.json).
+Schemas: [schemas/items.schema.json](schemas/items.schema.json), [schemas/decisions.schema.json](schemas/decisions.schema.json), [schemas/metrics.schema.json](schemas/metrics.schema.json).
 
 Parent walk (no skips):
 
@@ -93,7 +95,7 @@ Vague terms (any level — do not restate per-level Gherkin done-when here):
 - No conflicting facts across levels (per cascade inheritance rules).
 - Decision log in `session-state.json` complete for all user-facing choices (`project_posture` confirmed; `scope_change` / `note_routed` when those paths ran).
 - Verbatim Q&A for those choices is in `raw-history/` (not a substitute for the decision log).
-- No leftover `partial` notes on frozen levels ([note-sessions.md](../../skills/rr-planner/refs/note-sessions.md)).
+- No leftover `partial` notes on frozen levels ([note-sessions.md](../../skills/rr-requirements/refs/note-sessions.md)).
 
 ## Criterion: Decision traceability
 
@@ -112,7 +114,7 @@ Each composed doc passes its doc-standard **done-when** checklist. Do not restat
 | executive-summary | [doc-standards/executive-summary.md](../../skills/rr-discovery/refs/doc-standards/executive-summary.md) |
 | mrd | [doc-standards/mrd.md](../../skills/rr-discovery/refs/doc-standards/mrd.md) |
 | brd | [doc-standards/brd.md](../../skills/rr-discovery/refs/doc-standards/brd.md) |
-| prd | [doc-standards/prd.md](../../skills/rr-planner/refs/doc-standards/prd.md) |
+| prd | [doc-standards/prd.md](../../skills/rr-requirements/refs/doc-standards/prd.md) |
 
 ## Gate output
 

@@ -1,7 +1,6 @@
 ---
 name: s-tester
 description: s-tester — flag-driven test excellence via refs/executors/*; also via rr-builder --tester or review test lane.
-disable-model-invocation: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash(python3 skills/s-tester/scripts/*), Task, AskUserQuestion, AskQuestion, TodoWrite
 ---
 
@@ -66,6 +65,8 @@ Multi-phase chain exit rules and orchestration gates: [refs/determinism.md](refs
 | [shared-heuristics.md](refs/shared-heuristics.md) | Cross-phase verdict rules (assess, identify-missing, flaky) |
 | [production-fidelity.md](refs/production-fidelity.md) | On-demand fidelity/isolation probes when extract/install/… signals present |
 | [guard-predicates.md](refs/guard-predicates.md) | On-demand guard-predicate probes when a changed guard is in scope |
+| [emit-tests.md](refs/emit-tests.md) | On-demand: tests of product events, when the diff or the task has some |
+| [story-tests.md](refs/story-tests.md) | On-demand: tests on workbench stories, when the diff changes a component or a story and the repo has a workbench, or the task has **Stories** that are not `n/a` |
 | [init-mode.md](refs/init-mode.md) | `--init` workflow, question/suggestion protocol, completion criteria |
 | [claude-md-schema.md](refs/claude-md-schema.md) | `CLAUDE.md` section contract and idempotent patch rules |
 | [report-template.md](refs/report-template.md) | Human layout notes — scaffolding SoT is schema + render script |
@@ -75,6 +76,7 @@ Multi-phase chain exit rules and orchestration gates: [refs/determinism.md](refs
 | [test-types.md](refs/test-types.md) | Pyramid and test-type evaluation |
 | [java-test.md](refs/java-test.md) | Java/JUnit patterns |
 | [python-test.md](refs/python-test.md) | pytest patterns |
+| [rust-test.md](refs/rust-test.md) | cargo test patterns |
 | [react-test.md](refs/react-test.md) | React Testing Library |
 | [vue-test.md](refs/vue-test.md) | Vue Test Utils |
 | [playwright.md](refs/playwright.md) | E2E Playwright |

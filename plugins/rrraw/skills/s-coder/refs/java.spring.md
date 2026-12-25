@@ -8,12 +8,15 @@
 ## Project Structure
 ```
 src/main/java/
-├── application/       # Use cases / application services
-├── domain/            # Entities, value objects, domain services, ports
-├── infrastructure/    # Adapters: JPA, HTTP clients, messaging
-└── api/               # Controllers, request/response DTOs
+├── orders/                # One package per feature
+│   ├── api/               # Controllers, request/response DTOs
+│   ├── application/       # Use cases / application services
+│   ├── domain/            # Entities, value objects, domain services, ports
+│   └── infrastructure/    # Adapters: JPA, HTTP clients, messaging
+├── users/                 # Same four layers
+└── shared/                # Cross-cutting concerns only
 ```
-Domain layer has zero Spring dependencies. Infrastructure depends on domain, never reverse.
+An existing project keeps the layout it has. Domain layer has zero Spring dependencies. Infrastructure depends on domain, never reverse.
 
 ## Configuration
 
@@ -51,7 +54,7 @@ Domain layer has zero Spring dependencies. Infrastructure depends on domain, nev
 - Use Spring Data JPA repositories — no raw `EntityManager` unless performance-justified
 - Never use `@Query` with string concatenation — use named params `:param` or `?1`
 - Use `@Transactional` at service layer — never on repository methods directly
-- Fetch strategy: see `orm-principles.md` — avoid lazy when usage &gt; 70% or depth 1
+- Fetch strategy: see `orm-principles.md` — EAGER for what is used, never a LAZY list
 - Use database migrations: Flyway (preferred) or Liquibase — never `ddl-auto=update` in production
 - Use projections or DTOs for read-only queries — never load full entities for display
 
@@ -62,12 +65,12 @@ Domain layer has zero Spring dependencies. Infrastructure depends on domain, nev
 - Correlate logs with trace IDs via Micrometer Tracing (Brave/OTEL)
 - Never expose sensitive data through Actuator endpoints
 - Prefer low-cardinality meter tags; avoid unbounded ids as label keys
-- Cross-language Prefer/Avoid, disposition, **CP027**–**CP029**: [`observability.md`](observability.md) — refactor may hygiene existing logs only; never silent-add `@Observed`/meters
+- Cross-language Prefer/Avoid, **CP027**–**CP029**: [`observability.md`](observability.md) — refactor may hygiene existing logs only; never silent-add `@Observed`/meters
 
 ## Virtual Threads (Spring Boot 3.2+)
 - Enable: `spring.threads.virtual.enabled=true`
 - No thread pool tuning needed for I/O-bound work — virtual threads handle it
-- Avoid `synchronized` blocks on virtual threads — use `ReentrantLock`
+- JDK 21–23: no I/O inside `synchronized` on virtual threads — use `ReentrantLock`. Since 24 it no longer pins
 
 ## Testing
 - `@SpringBootTest` only for full integration tests — use slices for unit tests

@@ -10,16 +10,19 @@ This file is **validator input** — unlike `{level}.notes.yaml`. `validate_plan
 
 | Concern | Owner |
 |---------|-------|
-| Unclear vs ambiguous input; clarify-before-assume; nuance; goal re-anchor; `decisions[]` / `assumptions[]` in `session-state.json` | [goal-anchor.md](../../skills/rr-planner/refs/goal-anchor.md) |
+| Unclear vs ambiguous input; clarify-before-assume; nuance; goal re-anchor; `decisions[]` / `assumptions[]` in `session-state.json` | [goal-anchor.md](../../skills/rr-requirements/refs/goal-anchor.md) |
 | Evidence records, rationale graph, `flips_when`, burial, reserved ids, re-decision queue | This ref |
+| What to decide, by when, who decides, and the outcome: `docs/rr/decisions.yaml` | [decision-horizons.md](decision-horizons.md) |
 
 Do not put rationale bodies, evidence claims, or `flips_when` in the decision log. Log `type: rationale` / `re_decision` / `revival` / `viability_verdict` as the human-facing pointer (`text` may cite `r-014`); the graph lives here.
+
+The ledger holds **why**: evidence and the rationale graph, per area. The backlog holds **what, when, who and the outcome**, once per project. A backlog entry points here with `rationale_ref: {area}#r-NNN`; the ledger never points back, and neither file copies the other.
 
 Compose never writes this file — same boundary that keeps it out of `session-state.json` and the notes sidecars.
 
 ## File
 
-Always YAML. Path: `{output-dir}/decision-ledger.yaml`. Skill creates it at first rationale mint (typically ES premise test). Missing file → validator `WARN [LEDGER_MISSING]`; rationale checks skipped (legacy dirs). Once present, the skill always writes it and the validator enforces fully.
+Always YAML. Path: `{output_dir}/_state/decision-ledger.yaml`. Skill creates it at first rationale mint (typically ES premise test). Missing file → validator `WARN [LEDGER_MISSING]`; rationale checks skipped (legacy dirs). Once present, the skill always writes it and the validator enforces fully.
 
 ```yaml
 version: 1
@@ -70,7 +73,7 @@ Sequencing: the rationale is minted **during discovery at the moment the decisio
 | When | User (or binding panel) accepts, rejects, postpones, or pivots a ranked leaf |
 | Who writes | Skill. Compose reads `r-*` from `level_facts` and prints the closed key; it does not mint |
 | Required fields | `decision`, `subject`, `seat`, `because`, `depends_on` (may be empty list only if `flips_when` has an `event`), `flips_when` (≥1), `condition_strength`, `status: live` |
-| `seat` | Roster id from [expert-panel.md](../../skills/rr-planner/refs/expert-panel.md) (e.g. `growth-investor`, `domain-practitioner`) |
+| `seat` | Roster id from [expert-panel.md](../../skills/rr-requirements/refs/expert-panel.md) (e.g. `growth-investor`, `domain-practitioner`) |
 | Never | Invent `r-*` at compose time; point a ranked leaf at an id not yet in this file |
 
 `decision` gives the sense of `flips_when`: the same list **invalidates** an `accept` and **revives** a `reject`. One list, both directions.
@@ -108,10 +111,10 @@ Walk `depends_on` **backward** from changed evidence. Enqueue the rationale's `s
 
 ### Triggers (always all four)
 
-1. After every evidence round ([expert-panel.md](../../skills/rr-planner/refs/expert-panel.md) evidence loop; also research findings that write evidence records).
+1. After every evidence round ([expert-panel.md](../../skills/rr-requirements/refs/expert-panel.md) evidence loop; also research findings that write evidence records).
 2. On cascade **level entry**.
 3. On `--resume`.
-4. At **pre-save** ([proactivity.md](../../skills/rr-planner/refs/proactivity.md)).
+4. At **pre-save** ([proactivity.md](../../skills/rr-requirements/refs/proactivity.md)).
 
 Open queue or unresolved binding `hold`/`kill` blocks freeze and pre-save persist of `final_status: ok`.
 

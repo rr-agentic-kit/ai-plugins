@@ -1,7 +1,7 @@
 # Java 25 Standards
 
 ## Version
-Java 25 (LTS, Sep 2025). Builds on 21 with module imports, flexible constructors, scoped values finalized, and AOT improvements.
+Java 25 (LTS, Sep 2025). Builds on 21 with module imports, flexible constructors, scoped values finalized, and AOT improvements. Checked on 2026-12-25.
 
 ## Java 25 Features — Use These
 - **Module import declarations** (JEP 511) — `import module java.base;` imports all public packages
@@ -28,11 +28,11 @@ Java 25 (LTS, Sep 2025). Builds on 21 with module imports, flexible constructors
 | Prefer | Avoid |
 |--------|-------|
 | `import module java.base;` for utility classes | Long import lists for `java.util.*`, `java.io.*`, etc. |
-| `ScopedValue.runWhere(KEY, val, task)` | `ThreadLocal` with virtual threads (memory leak risk) |
+| `ScopedValue.where(KEY, val).run(task)` (`runWhere` was removed in 24) | `ThreadLocal` with virtual threads (memory leak risk) |
 | `ScopedValue.orElse(default)` (non-null default) | `ScopedValue.orElse(null)` — throws `IllegalArgumentException` in 25 |
 | Flexible constructor: validate before `super()` | Workaround static factory just to validate args |
 | `-XX:+UseCompactObjectHeaders` | Default headers when memory-constrained |
-| `-XX:+UseShenandoahGC` for low-latency | Shenandoah without generational (old mode) |
+| `-XX:+UseShenandoahGC -XX:ShenandoahGCMode=generational` for low latency | `-XX:+UseShenandoahGC` alone — not generational |
 | KDF API for key derivation | Manual HMAC-based key derivation |
 | ML-KEM-768/1024 for new key encapsulation | RSA key exchange (not quantum-resistant) |
 | ML-DSA-65/87 for new digital signatures | RSA/ECDSA only (plan migration timeline) |
@@ -52,20 +52,23 @@ String val = TENANT.isBound() ? TENANT.get() : null;
 String val = TENANT.orElse("default-tenant");
 ```
 
-### Flexible constructors — still can't read `this` before super()
+### Flexible constructors — can assign own fields, can't read `this` before super()
 ```java
 class Child extends Parent {
+    private final int id;
+
     Child(String name) {
         // OK: validate args, compute values before super()
         if (name == null) throw new IllegalArgumentException("name required");
         var normalized = name.strip().toLowerCase();
+        this.id = 0;           // OK: own field without an initializer
         super(normalized);
     }
 
     Child(int id) {
-        // COMPILE ERROR: can't access this.field before super()
-        this.id = id; // not allowed
-        super(id);
+        this.id = id;
+        log(this.id);          // COMPILE ERROR: reads this before super()
+        super("child-" + id);
     }
 }
 ```
@@ -87,12 +90,10 @@ CompletableFuture<B> b = CompletableFuture.supplyAsync(() -> fetchB(), executor)
 CompletableFuture.allOf(a, b).join();
 ```
 
-### Virtual thread pinning (still applies from 21)
-```java
-// synchronized still pins virtual threads in 25
-// Use ReentrantLock for any block that does I/O
-// Run with -Djdk.tracePinnedThreads=short to detect
-```
+### Virtual thread pinning — `synchronized` no longer pins
+Since 24 (JEP 491) a virtual thread releases its carrier in `synchronized` and `Object.wait()`. Do not rewrite `synchronized` to `ReentrantLock` for that reason.
+
+Native frames on the stack and class initialization still pin. Detect it with the JFR event `jdk.VirtualThreadPinned`; `-Djdk.tracePinnedThreads` was removed.
 
 ## Not Available in 25 (Don't Generate)
 - Value classes / value objects — still Valhalla EA, not in any JDK release
@@ -104,7 +105,8 @@ CompletableFuture.allOf(a, b).join();
 
 | Area | Change |
 |------|--------|
-| `ScopedValue` | Finalized — update `orElse(null)` calls |
+| `ScopedValue` | Finalized — update `orElse(null)`, `runWhere` and `callWhere` calls |
+| Pinning | Drop `-Djdk.tracePinnedThreads`; `ReentrantLock` only for its own features |
 | Constructors | Can now validate/compute before `super()` — simplify static factory workarounds |
 | Imports | `import module java.base;` reduces boilerplate in utility-heavy files |
 | GC | Evaluate Generational Shenandoah alongside ZGC for latency-sensitive services |

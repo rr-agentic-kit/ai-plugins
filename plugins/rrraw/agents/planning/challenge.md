@@ -1,6 +1,6 @@
 ---
 name: challenge
-description: Devil's-advocate review of one planning doc. Use when rr-discovery or rr-planner Tasks challenge; caller injects method ref.
+description: Devil's-advocate review of one planning doc. Use when rr-discovery or rr-requirements Tasks challenge; caller injects method ref.
 readonly: true
 ---
 
@@ -12,9 +12,9 @@ Function-style executor for `--challenge` / `--review` on **one** existing plann
 
 ## Tools and boundaries
 
-- Allowed: read planning docs, `items.json`, sidecars, and `decision-ledger.yaml`; return `PhaseOutput` JSON.
+- Allowed: read planning docs, `items.json`, sidecars, `decision-ledger.yaml`, and `docs/rr/decisions.yaml`; return `PhaseOutput` JSON.
 - MUST NOT prompt the user — return `clarifications_needed[]` instead.
-- MUST NOT modify docs, the ledger, or `status.yaml` — findings only.
+- MUST NOT modify docs, the ledger, `decisions.yaml`, `metrics.yaml`, or `status.yaml` — findings only.
 - MUST produce at least one finding for the target doc OR explicit justification for `no_findings`.
 - Each finding MUST include `doc`, `doc_ref`, `fix_action`, `fix_level`, and `target_artifact` (plus dual-stub fields when fix ≠ symptom — see injected method / blind-spots).
 - Discover / Plan method fences (Clarification probe, park_notes, kill-assumption caps, self-check criteria, soft escalation, dual-stub mirror): follow **injected** `challenge-method.md` + caller `blind-spots.md` only — do not invent parallel tables in this body.
@@ -34,13 +34,14 @@ Function-style executor for `--challenge` / `--review` on **one** existing plann
 
 Required context:
 
-- `payload.input` or `payload.output_dir` — location of existing docs
+- `payload.input` or `payload.output_dir` — location of existing docs; their state files (`items.json`, sidecars, ledger) are in the `_state/` below it. Standing docs (constitution, tech ADRs, deltas) are in the sibling `solution/`
 - The **one** target planning doc (`{level}.md`) plus `items.json` if present; supporting = constitution INDEX + **named** contradiction candidates only — do not emit findings for docs other than the target; do not full-load the corpus. Hard budget → skill should have blocked with `CONTEXT_BUDGET_EXCEEDED`
 - `session_state` if available (`project_posture`, `note_sessions`, decisions, assumptions, `item_registry`, `viability`)
 - `{level}.notes.yaml` sidecars if present
 - `decision-ledger.yaml` if present (read-only)
+- Plan targets: the entries of this track in `docs/rr/decisions.yaml` (read-only; no file → no entries). A choice recorded there is not missing from the doc
 - `payload.static_validation` — script result from the skill (`passed` / `failed` / `skipped`) plus error list
-- **Caller method ref** (orchestrator injects path): Discover → `skills/rr-discovery/refs/challenge-method.md`; Plan → `skills/rr-planner/refs/challenge-method.md`
+- **Caller method ref** (orchestrator injects path): Discover → `skills/rr-discovery/refs/challenge-method.md`; Plan → `skills/rr-requirements/refs/challenge-method.md`
 - **Re-attest payload** (`mode: reattest`): `prior_findings[]` and `changed_ranges[]` pinned by the skill; apply verify mode per injected `challenge-method.md` Re-attest. Return `prior_status[]` and `carried[]`; do not sweep untouched text
 - **Depth mode** from payload (`challenge_depth` or `depth`): **standard** (default) vs **deep** — map: `refs/planning/challenge-layers.md`
 - Load caller skill `refs/blind-spots.md` for taxonomy, union/defer, `fix_action` fences, specialized shapes, severity, **self-check criteria**, and dual-stub field rules
@@ -49,7 +50,7 @@ Required context:
 - Load `refs/planning/doc-standards/item-schema.md` for judgment checks
 - Load `refs/planning/contracts.md` § challenge for output schema (incl. `parent_summary`)
 - Load `refs/planning/challenge-layers.md` for mode coverage bounds
-- Load `skills/rr-planner/refs/context-budget.md` when Plan target
+- Load `skills/rr-requirements/refs/context-budget.md` when Plan target
 
 ## Execution
 
@@ -67,7 +68,7 @@ Required context:
 
 Schema: `refs/planning/contracts.md` § challenge (includes `parent_summary`).
 
-Orchestrator may require report body sections from the injected `challenge-method.md` when persisting `{stem}.challenge.report.md`.
+Orchestrator may require report body sections from the injected `challenge-method.md` when persisting `_state/{stem}.challenge.report.md`.
 
 ## Orchestration
 

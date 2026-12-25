@@ -1,121 +1,92 @@
-# Feature mode (planned stages 5–7 runner)
+# Feature mode (stage 7 for one task)
 
-**Audience:** `rr-builder` when `payload.mode: feature`. **SoT** for pipeline preflight → detect → branch ensure → mint → detail → task-scoped run → hard stop at task-validate. Reuses prepare mint templates + [slice-pipeline.md](slice-pipeline.md) — **do not** fork a second stage matrix. [adhoc.md](adhoc.md) thin-wraps this file with urgency bias only.
+**Audience:** `rr-builder` when `payload.mode: feature`. Has one task planned by **rr-planner**, settles its branch, then builds it to task-validate. [adhoc.md](adhoc.md) is the same with another framing.
 
-**Not:** plan-stage [feature-branch.md](feature-branch.md) (per-step `feat/{NNNN}-{step}-*`); product Feature delta / rr-planner Plan; full-slice `--slice`; intake/docs authoring (`refs/planning/intake.md` stages 2–4).
+**Not:** minting or detailing a task, or settling its design (**rr-planner**); the branch of a single step ([feature-branch.md](feature-branch.md)); a whole slice (`--slice`); requirements and docs (**rr-requirements**).
 
-**Pipeline role:** Stages **5–7 runner** for **planned** work — Plan already has (or just absorbed) the surface. Code only after shared intake stages **1–6 PASS** on rr. If stages **2–4 FAIL** → stop and Next Up `--intake` / peer planner — do **not** build.
+**Pipeline role:** stage 7 of `refs/planning/intake.md`. Stages 5 and 6 run in **rr-planner**, which also refuses when stages 2–4 have not passed. This mode writes no task file and no summary row of its own; stage 7 only updates cursor fields and Verify checkboxes.
 
 ## Flow
 
 ```
-situate + pipeline preflight (stages 1–4)
-  → if FAIL: stop → Next Up --intake / peer planner SKILL
-  → AskQuestion origin if branch not task-dedicated
-  → mint / ensure task (rr vs .ai) when stage 5 missing
-  → detail Goal/Steps when stage 6 thin
-  → set cursor on task
-  → run slice-pipeline with scope=task until task-validate PASS
-  → stop (no slice-validate / delivered)
+1 plan the task   → rr-planner SKILL, --feature
+2 can it be built? → blocked, closed or waiting: ask, or stop
+3 branch          → feat/{NNNN}-{short-desc}
+4 plan on branch  → same plan here? commit it
+5 run loop        → slice-pipeline with scope=task, until task-validate
 ```
 
-## Pipeline preflight
+## Procedure
 
-Load `refs/planning/intake.md`. Run situate; report **stage reached** and **first blocking stage**.
+1. **plan the task** — First `git status --porcelain`. Open files of another started task, its code, step plan or cursor → they must not travel with this branch. Ask: commit them on its branch now (recommended), or stop. Nobody can answer → stop. Then spawn one `Task` (`generalPurpose`; model class `author`, `refs/agent-model-classes.md`) with the prompt of § Prompt. No `Task` tool → Read `skills/rr-planner/SKILL.md` in this session with the same purpose; it asks the user itself. When it is finished, go on with step 2: its Next Up does not end this run. Do not mint or detail a task yourself from the refs of that skill. Done: the return block is in `payload.feature`.
+2. **can it be built?** — First match wins:
 
-| `project_kind` | Gate |
-|----------------|------|
-| `rr` | Stages **2–4** must PASS (docs absorb + cohesion/challenge clear or risk-accepted + select/slice posture). Stages **5–6** may be ensured in this mode (mint + detail). Stage **7** = run loop below. |
-| `non_rr` | Collapsed pipeline: situate → mint → detail → code. **Never** invent `docs/rr/`. |
+   | The block has | Do |
+   |---------------|----|
+   | `blocked`, with `questions` | Ask them (Delivery channels of SKILL.md), then step 1 again with the answers. Nobody can answer → stop with the questions |
+   | `blocked`, without | Stop. Name `blocked_by` and `next_up`. Build nothing |
+   | `state: closed` | Its PR still waits ([slice-pipeline.md](slice-pipeline.md) § Cursor algorithm, first bullet) → steps 3 to 5, with only that left. Else say that it is built, and stop |
+   | `waits_for` is not empty | Stop: these tasks have to be built first. Name them and `next_up` |
+   | `state: started`, and the task file has `pipeline_granularity: task` | Stop: a Task run started it, and this mode does not read that cursor. Name `rr-builder --task {id}` |
+   | Anything else | Not started → [slice-pipeline.md](slice-pipeline.md) § Decision gate. No stop there → go on |
 
-**Refuse and route** when rr stages 2–4 FAIL (docs gap, open cohesion/challenge block, unaddressed impact, no selection/open-slice posture). Do **not** treat missing Plan truth as task-body obligations. Peer Plan work → invoke `skills/rr-planner/SKILL.md` with purpose (`--intake` / `--change` / `--challenge`) — do **not** `Read` planner `refs/*`.
+   Done: the task can be built now, or the run stopped before any branch.
+3. **branch** — § Branch ensure. Done: HEAD is settled.
+4. **plan on this branch** — [slice-pipeline.md](slice-pipeline.md) § Branch and plan. Compare with the `inputs_sum` of the return block, not with the one in `task-summary.md`: that one speaks for the whole slice. Done: the task on this branch is the one that was planned, and its files are committed, unless git ignores them.
+5. **run loop** — The block in the ledger ([run-ledger.md](run-ledger.md)), the pack ([context-pack.md](context-pack.md)), then § Run loop. Done: task-validate PASS or hard FAIL.
 
-## Detect (`project_kind`)
+**Resume in another session:** the same call with `--task {id}`. Step 1 compares a started task and does not change it; the cursor continues where it stopped.
 
-| Signal | `project_kind` |
-|--------|----------------|
-| `docs/rr/` present (prefer `docs/rr/rrr-status.yaml` when present) | `rr` |
-| else | `non_rr` |
+Close with § Finish of [run-ledger.md](run-ledger.md): the result of the build, the planner's `assumed` defaults and `slice_findings`, and the command for each of `more_tasks`: they are planned, not built, and only on this branch until it is merged.
 
-**Never** create `docs/rr/` under `--feature`.
+## Prompt
 
-### Artifact root
+The `Task` knows nothing of this run. Give it:
 
-| `project_kind` | `artifact_root` | Notes |
-|----------------|-----------------|-------|
-| `rr` | `docs/rr/tasks/{slice_id}/` | Mint into open slice; Plan docs/deltas already absorbed under stages 2–4 — **not** deferred as task obligations |
-| `non_rr` | `.ai/tasks/{feature_id}/` | Mirror task + step sidecars; **no** project-root process/control files under `docs/rr/` |
+- `PLUGIN_ROOT` and `REPO_ROOT`, absolute. Paths under `skills/`, `refs/` and `scripts/` start at the first; `docs/rr/`, `.ai/` and every command at the second.
+- Read `skills/rr-planner/SKILL.md` and run it with the purpose `--feature`.
+- The request in the user's words, `--task {id}` and `slice_id` when known.
+- It runs in a `Task`: it cannot ask, returns its questions, and ends with the return block of that skill.
+- On a second call also the whole block of the first one, and the answer to each question by its `id`.
 
-Scratch stays `.ai/review/<runId>/`, `.ai/refactor/<runId>/` regardless of `project_kind`.
+## Artifact root
 
-When `payload.feature.artifact_root` is set, durable sidecars resolve under that root — see [slice-pipeline.md](slice-pipeline.md) path abstraction, [plan-schema.md](plan-schema.md), [task-validate.md](task-validate.md).
-
-### Open slice (rr only)
-
-Read current track/slice from `rrr-status.yaml` / prepare cursor / existing `docs/rr/tasks/{slice_id}/`.
-
-| State | Action |
-|-------|--------|
-| Open slice exists | Mint into `docs/rr/tasks/{slice_id}/` (do **not** mint outside the open slice) |
-| rr-project but no open slice | AskQuestion once: pick existing slice dir \| stop — do **not** invent a phantom slice |
-| `non_rr` | Skip slice selection; use `feature_id` under `.ai/tasks/` |
+`artifact_root` comes from the return block: `docs/rr/tasks/{slice_id}/` on `rr`, `.ai/tasks/{feature_id}/` on `non_rr`. All durable sidecars resolve under it ([slice-pipeline.md](slice-pipeline.md) § Artifact root). This mode never creates `docs/rr/`. Scratch stays in `.ai/review/<runId>/` and `.ai/refactor/<runId>/`.
 
 ## Branch ensure (task-level)
 
-Distinct from per-step [feature-branch.md](feature-branch.md). Run **before** mint commit of work / before plan.
+Runs after step 2, because the name needs the task id. Distinct from the per-step [feature-branch.md](feature-branch.md).
 
-**Name:** `feat/{NNNN}-{short-desc}` (task-dedicated; no step token).
+**Name:** `feat/{NNNN}-{short-desc}` (task-dedicated; no step token). `{short-desc}` is kebab-case from the task Goal, only `[a-z0-9-]`, at most 6 words. Nothing else from the request reaches a command line.
 
 | Predicate | Action |
 |-----------|--------|
-| HEAD already matches task-dedicated name for this feature (`feat/{NNNN}-{short-desc}`) or engineer confirmed Stay | No-op |
-| else | AskQuestion **origin**: `origin/main` \| `origin/master` \| **current branch** → `git checkout -b feat/{NNNN}-{short-desc}` from chosen base |
+| HEAD already matches `feat/{NNNN}-*` of this task, or the engineer confirmed Stay | No-op |
+| A branch `feat/{NNNN}-*` of this task exists elsewhere | `git checkout` it, when its name passes [feature-branch.md](feature-branch.md) § Name. The state on this branch counts: step 4 reads it again |
+| else | AskQuestion **origin**: `origin/main` \| `origin/master` \| **current branch** → `git checkout --no-track -b feat/{NNNN}-{short-desc} {base}` |
 
-Dirty tree: carry uncommitted work onto the new branch, or warn per plan-stage pattern — do **not** silent-create without origin AskQuestion when HEAD is not already task-dedicated.
+- **Recommend an origin and say why.** `git fetch`, then `git diff --name-only {origin} HEAD` lists what differs there. Recommend the **current branch** in two cases, and say that this PR then builds on the one of that branch, when it has one. Neither holds → the default branch.
+  - The summary, this task or a report of a task it depends on is listed, or the PR of such a task is still open: the plan or that code is not on that origin yet. HEAD does not have the commits of that PR either → recommend its branch instead.
+  - An uncommitted file is listed, often `registry.yaml` or the summary: git refuses that origin. To build on it, switch before planning: whoever wants that stops this run.
+- Step 1 committed the work of another task → the origin is the commit before that one, instead of the current branch. Git refuses it → the current branch; say that the unfinished work is then part of this one.
+- Uncommitted work comes along, the planner's files included. Say which other paths come with it.
+- Origin is a branch with an open PR → `Ship.base: prior_open_pr`.
+- Afterwards the plan stage treats `feat/{NNNN}-*` as **Stay**: one branch for the task, no new one per step.
 
-Wire Delivery channels (AskQuestion + text fallback). After branch settled, plan-stage step ensure treats `feat/{NNNN}-*` as Stay-friendly (do not force step rename unless engineer asks).
+## Run loop
 
-## Mint (stage 5) + detail (stage 6)
-
-Gate: missing intent/desc → one AskQuestion or stop. On rr, only after stages 2–4 PASS.
-
-### rr
-
-1. Allocate id via `skills/s-prepare/refs/task-template.md` (`docs/rr/tasks/registry.yaml` / max-id under `docs/rr/tasks/`).
-2. Write `{NNNN}.md` under the open slice’s `artifact_root` with **Goal** from user intent; **Steps** grain via prepare grain rules (thin L2 — enough to run plan→…→task-validate).
-3. Body shape + frontmatter cursor fields per task-template. **Obligations cite** absorbed PRD/delta/AC paths — do not invent missing Plan cascade as task-body substitutes for stages 2–4.
-
-### non_rr
-
-1. Choose `feature_id` (kebab from title; unique under `.ai/tasks/`).
-2. Allocate `{NNNN}` via local mini-registry or max-id under `.ai/tasks/` only (same monotonic rule, scoped to that tree).
-3. Write `{NNNN}.md` + later sidecars under `.ai/tasks/{feature_id}/` with the same body shape as task-template.
-4. Follow host conventions from project docs / `AGENTS.md` / code — **never** create `docs/rr/`.
-
-Set cursor on the minted (or detailed) task (`builder_stage` ready for first step **plan**, `step_index: 0`, step done flags false).
-
-## Run loop (stage 7)
-
-1. Set `payload.drive` default `auto` (allow `--manual`); force `payload.scope: task`.
-2. Delegate to [slice-pipeline.md](slice-pipeline.md) with cursor on the task and durable paths under `artifact_root`.
-3. **Hard stop** after task-validate done-when (PASS or hard FAIL) — **never** advance to slice-validate or delivered.
-
-Incompatible with lane flags and with `--slice` / `--next` / `--step` (scope forced to task). Mutually exclusive with `--intake` and `--adhoc`. See [input-resolution.md](input-resolution.md).
+1. `payload.drive` defaults to `auto`; `--manual` is allowed. `payload.scope` is forced to `task`.
+2. Follow [slice-pipeline.md](slice-pipeline.md) with the cursor on the task and paths under `artifact_root`. Skip steps 1 and 2 of its cursor algorithm: step 1 above has done that for this task, and the rest of the slice does not matter here.
+3. **Hard stop** after task-validate, PASS or FAIL, and after its pr-validate when a tip was pushed. Never slice-validate or delivered, and no preview checkpoints.
 
 ## Done-when
 
-- Pipeline preflight PASS (rr: stages 2–4; non_rr: collapsed) or explicit stop + Next Up intake/planner
-- `project_kind` + `artifact_root` resolved without inventing `docs/rr/` in non_rr repos
-- Task minted/detailed under the correct root (open slice when rr + open)
-- Task branch settled (dedicated name or confirmed Stay)
-- Pipeline stopped at task-validate PASS or hard FAIL — no slice-validate / delivered
+- The task can be built and the branch is settled, or the run stopped with what blocks it and who can resolve it
+- The plan that was built is the one on this branch
+- Stopped at task-validate PASS or hard FAIL
 
 ## Non-goals
 
-- Auto-creating `docs/rr/` via `--feature`
-- Code-first / docs-later / obligation-only cascade on rr
-- Running slice-validate / delivered on this path
-- Forking a second pipeline (reuse slice-pipeline stages)
-- Replacing per-step feature-branch ensure (still runs at plan; Stay-friendly on `feat/{NNNN}-*`)
-- Skipping intake when stages 2–4 incomplete
-- Thin-patching Plan docs inside this mode (Plan absorb → peer planner SKILL entry)
+- Code first and docs later, or requirements that only live in a task body
+- Building on a plan that was returned as `blocked`, or before the tasks it waits for
+- A second stage matrix next to [slice-pipeline.md](slice-pipeline.md)

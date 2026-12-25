@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -21,6 +22,7 @@ from .constants import (
     META_SPLIT_RE,
     NATIVE_INDEX_COL,
     NULL_SENTINELS,
+    STUB_FRONTMATTER_KEYS,
 )
 from .models import Issue, Item
 from .parse import (
@@ -44,6 +46,12 @@ from .workspace import (
 )
 
 _YAML_SUFFIX = ".yaml"
+# Parse errors about content the canonical form has no place for.
+_LOSSY_CODES = frozenset(
+    {"DUPLICATE_KEY", "INVALID_ID", "INVALID_YAML", "MALFORMED_META", "UNKNOWN_KEY"}
+)
+# Top-level yaml keys that become the heading, the items or the generated index.
+_RENDERED_KEYS = frozenset({"title", "items", "item_index"})
 _ALLOWED_PLANNING_NAMES = frozenset(
     {f"{stem}.md" for stem in DOC_STEMS}
     | {f"{stem}{_YAML_SUFFIX}" for stem in DOC_STEMS}
@@ -237,6 +245,15 @@ def _render_item_index(items: list[Item], stem: str, out: list[str]) -> None:
     out.append("")
 
 
+def _yaml_front(data: dict[Any, Any], items_map: dict[Any, Any]) -> dict[Any, Any]:
+    """Frontmatter for a converted doc: known keys first, then every other key."""
+    front = {key: data[key] for key in FRONTMATTER_KEYS if key in data}
+    skip = _RENDERED_KEYS | STUB_FRONTMATTER_KEYS
+    if not isinstance(data.get("items"), dict):
+        skip |= items_map.keys()
+    return front | {k: v for k, v in data.items() if k not in front and k not in skip}
+
+
 def rewrite_yaml_to_md(text: str, source_file: str) -> tuple[str, list[Issue]]:
     try:
         data = yaml.safe_load(text)
@@ -254,7 +271,7 @@ def rewrite_yaml_to_md(text: str, source_file: str) -> tuple[str, list[Issue]]:
     for raw_id, raw in items_map.items():
         if isinstance(raw, dict) and raw.get("body") is not None:
             bodies[str(raw_id)] = str(raw["body"]).strip("\n")
-    front = {key: data[key] for key in FRONTMATTER_KEYS if key in data}
+    front = _yaml_front(data, items_map)
     stem = Path(source_file).stem
     title = _yaml_scalar(data.get("title", "")) or stem
     out: list[str] = []
@@ -267,12 +284,30 @@ def rewrite_yaml_to_md(text: str, source_file: str) -> tuple[str, list[Issue]]:
     return "\n".join(out), issues
 
 
+def _loses_content(issues: list[Issue]) -> bool:
+    return any(issue.code in _LOSSY_CODES for issue in issues)
+
+
+def _md_would_lose_content(text: str, source_file: str) -> bool:
+    return _loses_content(rewrite_markdown(text, source_file)[1])
+
+
+def _left_unchanged(name: str) -> Issue:
+    return Issue.error(
+        "REWRITE_SKIPPED",
+        f"{name} left unchanged, a rewrite would lose content: "
+        "fix its other errors, then run --rewrite again",
+    )
+
+
 def _rewrite_md_file(root: Path, stem: str) -> list[Issue]:
     md_name = _planning_basename(stem)
     yaml_name = _planning_basename(stem, suffix=_YAML_SUFFIX)
     md_path = resolve_within_root(root / md_name, root)
     text = md_path.read_text(encoding="utf-8")
     new_text, parse_issues = rewrite_markdown(text, md_name)
+    if _loses_content(parse_issues):
+        return [*parse_issues, _left_unchanged(md_name)]
     if new_text != text:
         _write_under_dir(root, md_name, new_text)
     _unlink_under_dir(root, yaml_name)
@@ -285,12 +320,10 @@ def _rewrite_yaml_file(root: Path, stem: str) -> list[Issue]:
     yaml_path = resolve_within_root(root / yaml_name, root)
     text = yaml_path.read_text(encoding="utf-8")
     new_text, parse_issues = rewrite_yaml_to_md(text, yaml_name)
-    if not any(
-        issue.severity == "error" and issue.code == "INVALID_YAML"
-        for issue in parse_issues
-    ):
-        _write_under_dir(root, md_name, new_text)
-        _unlink_under_dir(root, yaml_name)
+    if _loses_content(parse_issues):
+        return [*parse_issues, _left_unchanged(yaml_name)]
+    _write_under_dir(root, md_name, new_text)
+    _unlink_under_dir(root, yaml_name)
     return parse_issues
 
 
@@ -300,7 +333,7 @@ def rewrite_planning_dir(planning_dir: Path, *, empty_ok: bool = False) -> list[
         safe_dir = resolve_planning_dir(planning_dir)
     except ValueError as exc:
         return [Issue.error("PATH_OUTSIDE_ROOT", str(exc))]
-    issues.extend(migrate_planning_shapes(safe_dir))
+    issues.extend(migrate_planning_shapes(safe_dir, _md_would_lose_content))
     found = False
     for stem in DOC_STEMS:
         md_path = planning_doc_path(safe_dir, stem)

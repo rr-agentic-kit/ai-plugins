@@ -5,16 +5,44 @@ from __future__ import annotations
 
 import contextlib
 import re
-import shutil
-import subprocess
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import NoReturn
 
 from packaging.version import Version
 
 from ci_release_control import parse_hotfix_branch, parse_release_branch
+from release_runners import (
+    GhError as GhError,
+)
+from release_runners import (
+    GhRunner as GhRunner,
+)
+from release_runners import (
+    GitError as GitError,
+)
+from release_runners import (
+    GitRunner as GitRunner,
+)
+from release_runners import (
+    _sanitize_git_argv as _sanitize_git_argv,
+)
+from release_runners import (
+    die as die,
+)
+from release_runners import (
+    emit as emit,
+)
+from release_runners import (
+    require_gh as require_gh,
+)
+
+# Re-exports: used through this module, not inside it.
+__all__ = [
+    "_sanitize_git_argv",
+    "emit",
+    "require_gh",
+]
 
 RELEASE_PREFIX = "release/"
 HOTFIX_PREFIX = "hotfix/"
@@ -29,24 +57,6 @@ RESERVED_BRANCH_PREFIXES = (RELEASE_PREFIX, HOTFIX_PREFIX)
 RESERVED_PR_HEADS = frozenset({"HEAD", "master", "main"})
 
 WORKFLOW = "release-control.yml"
-
-
-class GhError(RuntimeError):
-    """``gh`` subprocess failed."""
-
-
-class GitError(RuntimeError):
-    """``git`` subprocess failed."""
-
-
-def die(message: str, *, prog: str = "release_branches", code: int = 1) -> NoReturn:
-    print(f"{prog}: {message}", file=sys.stderr)
-    raise SystemExit(code)
-
-
-def emit(*lines: str) -> None:
-    for line in lines:
-        print(line)
 
 
 def validate_release_branch_name(
@@ -107,6 +117,17 @@ def lowest_open_release(
     return ordered[0]
 
 
+def _prompt_release_branch(ordered: list[str], input_fn: Callable[[str], str]) -> str:
+    print("Multiple release trains open. Select base:", file=sys.stderr)
+    for index, branch in enumerate(ordered, start=1):
+        print(f"  {index}) {branch}", file=sys.stderr)
+    while True:
+        choice = input_fn(f"Choice [1-{len(ordered)}]: ")
+        if choice.isdigit() and 1 <= int(choice) <= len(ordered):
+            return ordered[int(choice) - 1]
+        print("Invalid choice.", file=sys.stderr)
+
+
 def pick_release_branch(
     branches: Sequence[str],
     explicit: str | None = None,
@@ -133,18 +154,7 @@ def pick_release_branch(
             f"(non-interactive). open: {open_list}",
             prog=prog,
         )
-
-    print("Multiple release trains open. Select base:", file=sys.stderr)
-    for index, branch in enumerate(ordered, start=1):
-        print(f"  {index}) {branch}", file=sys.stderr)
-
-    while True:
-        choice = input_fn(f"Choice [1-{len(ordered)}]: ")
-        if choice.isdigit():
-            picked = int(choice)
-            if 1 <= picked <= len(ordered):
-                return ordered[picked - 1]
-        print("Invalid choice.", file=sys.stderr)
+    return _prompt_release_branch(ordered, input_fn)
 
 
 def is_reserved_branch_name(name: str) -> bool:
@@ -159,115 +169,7 @@ def is_reserved_pr_head(head: str) -> bool:
     return any(head.startswith(prefix) for prefix in RESERVED_BRANCH_PREFIXES)
 
 
-class GhRunner:
-    def __init__(self, repo: str | None = None) -> None:
-        self._default_repo = repo
-
-    def run(self, args: Sequence[str], *, repo: str | None = None) -> str:
-        cmd = ["gh"]
-        effective_repo = repo if repo is not None else self._default_repo
-        if effective_repo:
-            cmd.extend(["--repo", effective_repo])
-        cmd.extend(args)
-        result = subprocess.run(cmd, capture_output=True, text=True, check=False)
-        if result.returncode != 0:
-            detail = result.stderr.strip() or result.stdout.strip()
-            raise GhError(detail or f"gh exited {result.returncode}")
-        return result.stdout.rstrip("\n")
-
-
-_ALLOWED_GIT_SUBCOMMANDS_MAP = {
-    name: name
-    for name in (
-        "branch",
-        "cat-file",
-        "checkout",
-        "fetch",
-        "ls-remote",
-        "push",
-        "rev-parse",
-        "show-ref",
-    )
-}
-_ALLOWED_GIT_SUBCOMMANDS = frozenset(_ALLOWED_GIT_SUBCOMMANDS_MAP)
-
-# Only flags used by in-repo GitRunner call sites (CWE-88 / S8705).
-_ALLOWED_GIT_FLAGS_MAP = {
-    name: name
-    for name in (
-        "--",
-        "-b",
-        "-e",
-        "-f",
-        "-u",
-        "--abbrev-ref",
-        "--exit-code",
-        "--heads",
-        "--no-track",
-        "--quiet",
-        "--verify",
-    )
-}
-# Branch names, remotes, refs, rev:path, and globs like release/*.
-_SAFE_GIT_VALUE = re.compile(
-    r"^(?:HEAD(?::[^\x00\s]+)?|[A-Za-z0-9][A-Za-z0-9._/@%+*:~^-]*)$"
-)
-
-
-def _sanitize_git_argv(args: Sequence[str]) -> list[str]:
-    """Build argv from allowlists so LLM-supplied tokens cannot inject options."""
-    if not args:
-        raise GitError("empty git argv")
-    subcommand = args[0]
-    if subcommand not in _ALLOWED_GIT_SUBCOMMANDS:
-        raise GitError(f"disallowed git subcommand: {subcommand!r}")
-    # Map through allowlists so tokens are allowlist-derived, not caller-tainted.
-    safe: list[str] = [_ALLOWED_GIT_SUBCOMMANDS_MAP[subcommand]]
-    for arg in args[1:]:
-        if not arg or "\x00" in arg or "\n" in arg or "\r" in arg or " " in arg:
-            raise GitError(f"unsafe git argument: {arg!r}")
-        if arg.startswith("-"):
-            if arg not in _ALLOWED_GIT_FLAGS_MAP:
-                raise GitError(f"disallowed git flag: {arg!r}")
-            safe.append(_ALLOWED_GIT_FLAGS_MAP[arg])
-            continue
-        match = _SAFE_GIT_VALUE.fullmatch(arg)
-        if match is None:
-            raise GitError(f"unsafe git argument: {arg!r}")
-        safe.append(match.group(0))
-    return safe
-
-
-class GitRunner:
-    def run(self, args: Sequence[str], *, cwd: Path) -> str:
-        safe_args = _sanitize_git_argv(args)
-        git_bin = shutil.which("git")
-        if git_bin is None:
-            raise GitError("git not found on PATH")
-        cmd = [git_bin, "-C", str(cwd.resolve()), *safe_args]
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, check=False, shell=False
-        )
-        if result.returncode != 0:
-            detail = result.stderr.strip() or result.stdout.strip()
-            raise GitError(detail or f"git exited {result.returncode}")
-        return result.stdout.rstrip("\n")
-
-
-def require_gh(gh: GhRunner, *, prog: str = "release") -> None:
-    if not shutil.which("gh"):
-        die("gh not found on PATH", prog=prog)
-    try:
-        gh.run(["auth", "status", "-h", "github.com"])
-    except GhError:
-        die("gh not authenticated (gh auth login)", prog=prog)
-
-
-def list_release_branches(
-    gh: GhRunner,
-    git: GitRunner,
-    repo_root: Path,
-) -> list[str]:
+def _list_release_branches_via_gh(gh: GhRunner) -> list[str]:
     try:
         output = gh.run(
             [
@@ -278,11 +180,19 @@ def list_release_branches(
                 r'.[] | select(.name | test("^release/[0-9]+\\.[0-9]+\\.0$")) | .name',
             ]
         )
-        names = [line for line in output.splitlines() if line.strip()]
-        if names:
-            return names
     except GhError:
-        pass  # fall through to git ls-remote when gh API is unavailable
+        return []
+    return [line for line in output.splitlines() if line.strip()]
+
+
+def list_release_branches(
+    gh: GhRunner,
+    git: GitRunner,
+    repo_root: Path,
+) -> list[str]:
+    via_gh = _list_release_branches_via_gh(gh)
+    if via_gh:
+        return via_gh
 
     try:
         output = git.run(["ls-remote", "--heads", "origin", "release/*"], cwd=repo_root)
@@ -363,4 +273,3 @@ def workflow_ref_for(
         return lowest
 
     die(f"no branch has .github/workflows/{WORKFLOW}; pass --ref <branch>", prog=prog)
-    raise AssertionError("unreachable")

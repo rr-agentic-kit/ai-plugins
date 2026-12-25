@@ -1,16 +1,14 @@
 # Java 21 Standards
 
 ## Version
-Java 21 (LTS). Major release: virtual threads, pattern matching for switch, and record patterns all finalized.
+Java 21 (LTS). Major release: virtual threads, pattern matching for switch, and record patterns all finalized. Checked on 2026-12-25.
 
 ## Java 21 Features — Use These
 - **Virtual threads** (JEP 444) — `Thread.ofVirtual().start()`, lightweight threads for I/O-bound work
 - **Pattern matching for switch** (JEP 441) — exhaustive switch with type patterns, guarded patterns
 - **Record patterns** (JEP 440) — deconstruct records in switch and instanceof
 - **Sequenced collections** (JEP 431) — `SequencedCollection`, `SequencedSet`, `SequencedMap` with `getFirst()`, `getLast()`, `reversed()`
-- **Structured concurrency** (preview) — `StructuredTaskScope` for fan-out/fan-in
-- **Scoped values** (preview) — `ScopedValue` replaces `ThreadLocal` for virtual threads
-- **Generational ZGC** (JEP 439) — default ZGC mode, better throughput
+- **Generational ZGC** (JEP 439) — better throughput; opt-in in 21, default since 23
 
 ## Prefer / Avoid
 
@@ -24,11 +22,11 @@ Java 21 (LTS). Major release: virtual threads, pattern matching for switch, and 
 | `list.getFirst()` / `list.getLast()` | `list.get(0)` / `list.get(list.size() - 1)` |
 | `list.reversed()` | `Collections.reverse(new ArrayList<>(list))` |
 | `sealed` + exhaustive switch (no default) | Default branch on sealed types (hides missing cases) |
-| `-XX:+UseZGC` (generational by default) | `-XX:+UseZGC -XX:-ZGenerational` unless benchmarked |
+| `-XX:+UseZGC -XX:+ZGenerational` | `-XX:+UseZGC` alone — not generational in 21 |
 
 ## Common Mistakes
 
-### Virtual threads + synchronized = pinning
+### Virtual threads + synchronized = pinning (21–23, fixed in 24)
 ```java
 // BUG: virtual thread pins to carrier thread inside synchronized
 synchronized (lock) {
@@ -63,9 +61,8 @@ try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
 // BAD: millions of virtual threads × ThreadLocal = OOM
 private static final ThreadLocal<ExpensiveObject> cache = ThreadLocal.withInitial(...);
 
-// FIX: use ScopedValue (preview) or pass context explicitly
-private static final ScopedValue<RequestContext> CTX = ScopedValue.newInstance();
-ScopedValue.runWhere(CTX, context, () -> handleRequest());
+// FIX: pass context explicitly, share expensive objects (ScopedValue is final only in 25)
+handleRequest(context);
 ```
 
 ### Exhaustive switch on sealed type — forgetting new subtypes

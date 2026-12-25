@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import validate_planning_script as vp
 import yaml
 from helpers import VALID_FILES, error_codes, write_planning
@@ -144,6 +145,9 @@ MINIMAL_EXECUTE_SLICE: dict = {
         "requirement_ids": ["PRD-3.1"],
         "parents": ["PRD-3"],
         "delta_paths": ["deltas/PRD-3.md"],
+        "horizon": "H1",
+        "posture": "greenfield",
+        "metrics": ["checkout completion rate"],
         "architecture_rev": "draft",
         "ac_refs": ["prd.md § Guest checkout AC"],
     },
@@ -181,7 +185,7 @@ def test_execute_slice_passes_with_delta_file(tmp_path: Path) -> None:
         yaml.safe_dump(MINIMAL_EXECUTE_SLICE, sort_keys=False),
         encoding="utf-8",
     )
-    assert error_codes(vp.check_execute_slice(tmp_path)) == set()
+    assert vp.check_execute_slice(tmp_path) == []
 
 
 def test_execute_slice_rejects_path_escape(tmp_path: Path) -> None:
@@ -195,3 +199,24 @@ def test_execute_slice_rejects_path_escape(tmp_path: Path) -> None:
     )
     issues = vp.check_execute_slice(tmp_path)
     assert "EXECUTE_SLICE_DELTA_PATH" in error_codes(issues)
+
+
+@pytest.mark.parametrize(
+    ("scope_pins", "expected"),
+    [
+        ({}, ("warning", "EXECUTE_SLICE_LEGACY_PINS")),
+        (
+            {"horizon": "B1", "posture": "greenfield", "metrics": []},
+            ("error", "EXECUTE_SLICE_PINS"),
+        ),
+    ],
+)
+def test_unmigrated_execute_slice_checks_the_scope_pins(
+    tmp_path: Path, scope_pins: dict, expected: tuple[str, str]
+) -> None:
+    kernel = {**MINIMAL_EXECUTE_SLICE, "pins": {"delta_paths": [], **scope_pins}}
+    (tmp_path / vp.EXECUTE_SLICE_NAME).write_text(
+        yaml.safe_dump(kernel), encoding="utf-8"
+    )
+    issues = vp.check_execute_slice(tmp_path)
+    assert [(i.severity, i.code) for i in issues] == [expected]

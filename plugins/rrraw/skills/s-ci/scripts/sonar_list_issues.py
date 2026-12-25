@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import shutil
-import subprocess
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, urlencode
 
 import emit
 from errors import GhError, GitError, GlabError
@@ -17,36 +14,37 @@ from forge import detect
 from gh import default_gh
 from gitutil import current_branch, open_mr_iid_for_branch, repo_root
 from glab import default_glab
+from sonar_api import _PAGE_SIZE as _PAGE_SIZE
+from sonar_api import _fetch_issues as _fetch_issues
+from sonar_api import _run_sonar_api_search as _api_search
+from sonar_reshape import (
+    _PROJECT_KEY_RE,
+    _PROPS_NAME,
+    SonarError,
+    _discover_properties_files,
+    _project_key_from_properties,
+    _property,
+)
+from sonar_reshape import _normalize_issue as _normalize_issue
+from sonar_reshape import lean_reshape as lean_reshape
+
+# Re-exports: used through this module, not inside it.
+__all__ = [
+    "_normalize_issue",
+]
 
 COMMAND = "sonar-list-issues"
-_PROJECT_KEY_RE = re.compile(r"^[a-zA-Z0-9_\-\.:]+$")
 _BRANCH_RE = re.compile(r"^[a-zA-Z0-9_\-\./]+$")
-_PROPS_NAME = "sonar-project.properties"
-_PROPS_GLOB_DEPTH = ("*", "*/*", "*/*/*")
 _ORG_RE = re.compile(r"^[a-zA-Z0-9_\-\.]+$")
 _SCOPES = ("overall", "new-code")
-_PAGE_SIZE = 500
-_MAX_PAGES = 20
 
 
-class SonarError(Exception):
-    def __init__(self, message: str, *, code: str = "sonar_error") -> None:
-        super().__init__(message)
-        self.code = code
+def _run_sonar_api_search(**kwargs: Any) -> tuple[list[dict[str, Any]], int]:
+    kwargs.setdefault("page_size", _PAGE_SIZE)
+    return _api_search(**kwargs)
 
 
-def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    parser = subparsers.add_parser(
-        COMMAND,
-        help="List SonarQube issues (machine JSON; wrap sonarqube-cli)",
-        description=(
-            "Result keys: project, total, issues[]; optional pull_request, branch. "
-            "With --lean: by_file map (key/rule/severity/type/line), issues omitted. "
-            "Default scope: open PR/MR for current branch; --scope overall|new-code "
-            "queries the whole project via the Sonar API (organization from "
-            "sonar.organization)"
-        ),
-    )
+def _add_scope_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "-p",
         "--project",
@@ -69,6 +67,21 @@ def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) 
             "new-code = since the project's new-code period"
         ),
     )
+
+
+def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    parser = subparsers.add_parser(
+        COMMAND,
+        help="List SonarQube issues (machine JSON; wrap sonarqube-cli)",
+        description=(
+            "Result keys: project, total, issues[]; optional pull_request, branch. "
+            "With --lean: by_file map (key/rule/severity/type/line), issues omitted. "
+            "Default scope: open PR/MR for current branch; --scope overall|new-code "
+            "queries the whole project via the Sonar API (organization from "
+            "sonar.organization)"
+        ),
+    )
+    _add_scope_arguments(parser)
     parser.add_argument(
         "--organization",
         help="Sonar organization (default: sonar.organization in properties)",
@@ -96,68 +109,6 @@ def _handler(args: argparse.Namespace) -> int:
         scope=args.scope,
         organization=args.organization,
     )
-
-
-def lean_reshape(result: dict[str, Any]) -> dict[str, Any]:
-    """Collapse full issues[] into by_file lean rows (no message dump)."""
-    by_file: dict[str, list[dict[str, Any]]] = {}
-    for issue in result.get("issues") or []:
-        if not isinstance(issue, dict):
-            continue
-        path = str(issue.get("file") or "")
-        row = {
-            "key": issue.get("key"),
-            "rule": issue.get("rule"),
-            "severity": issue.get("severity"),
-            "type": issue.get("type"),
-            "line": issue.get("line"),
-        }
-        by_file.setdefault(path, []).append(row)
-    lean: dict[str, Any] = {
-        "project": result.get("project"),
-        "total": result.get("total"),
-        "by_file": by_file,
-    }
-    if result.get("pull_request") is not None:
-        lean["pull_request"] = result["pull_request"]
-    if result.get("branch") is not None:
-        lean["branch"] = result["branch"]
-    for field in ("scope", "source", "organization"):
-        if result.get(field) is not None:
-            lean[field] = result[field]
-    return lean
-
-
-def _property(props: Path, name: str) -> str | None:
-    prefix = f"{name}="
-    for line in props.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if stripped.startswith(prefix):
-            return stripped.split("=", 1)[1].strip()
-    return None
-
-
-def _project_key_from_properties(props: Path) -> str | None:
-    key = _property(props, "sonar.projectKey")
-    if key is None:
-        return None
-    if _PROJECT_KEY_RE.fullmatch(key):
-        return key
-    raise SonarError(
-        f"invalid project key in properties: {key!r}", code="invalid_project"
-    )
-
-
-def _discover_properties_files(root: Path) -> list[Path]:
-    found: list[Path] = []
-    root_props = root / _PROPS_NAME
-    if root_props.is_file():
-        found.append(root_props)
-    for pattern in _PROPS_GLOB_DEPTH:
-        for path in sorted(root.glob(f"{pattern}/{_PROPS_NAME}")):
-            if path.is_file() and path not in found:
-                found.append(path)
-    return found
 
 
 def _resolve_project_key(explicit: str | None) -> str:
@@ -207,27 +158,6 @@ def _resolve_organization(explicit: str | None, project: str) -> str | None:
         if key == project:
             return org
     return found[0][1] if found else None
-
-
-def _component_file(component: str, project: str) -> str:
-    prefix = f"{project}:"
-    if component.startswith(prefix):
-        return component[len(prefix) :]
-    return component
-
-
-def _normalize_issue(raw: dict[str, Any], project: str) -> dict[str, Any]:
-    component = str(raw.get("component") or "")
-    return {
-        "key": raw.get("key"),
-        "rule": raw.get("rule"),
-        "severity": raw.get("severity"),
-        "type": raw.get("type"),
-        "file": _component_file(component, project),
-        "line": raw.get("line"),
-        "message": raw.get("message"),
-        "status": raw.get("status") or raw.get("issueStatus"),
-    }
 
 
 def _open_pr_for_current_branch() -> str:
@@ -291,146 +221,6 @@ def _resolve_scope(
     return _open_pr_for_current_branch(), None
 
 
-def _parse_issues_payload(
-    stdout: str, project: str
-) -> tuple[list[dict[str, Any]], int]:
-    try:
-        payload = json.loads(stdout)
-    except json.JSONDecodeError as exc:
-        raise SonarError(
-            f"sonar stdout not JSON: {exc}", code="sonar_parse_error"
-        ) from exc
-
-    raw_issues = payload.get("issues") if isinstance(payload, dict) else None
-    if not isinstance(raw_issues, list):
-        raise SonarError("sonar JSON missing issues[]", code="sonar_parse_error")
-
-    issues = [
-        _normalize_issue(item, project) for item in raw_issues if isinstance(item, dict)
-    ]
-    total = (
-        payload.get("paging", {}).get("total") if isinstance(payload, dict) else None
-    )
-    if not isinstance(total, int):
-        total = len(issues)
-    return issues, total
-
-
-def _run_sonar_list(
-    *,
-    project: str,
-    pull_request: str | None,
-    branch: str | None,
-    statuses: str,
-) -> tuple[list[dict[str, Any]], int]:
-    cmd = [
-        "sonar",
-        "list",
-        "issues",
-        "-p",
-        project,
-        "--format",
-        "json",
-        "--statuses",
-        statuses,
-    ]
-    if pull_request:
-        cmd.extend(["--pull-request", str(pull_request)])
-    if branch:
-        cmd.extend(["--branch", branch])
-
-    completed = subprocess.run(
-        cmd,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if completed.returncode != 0:
-        detail = (
-            completed.stderr or completed.stdout or ""
-        ).strip() or "sonar list issues failed"
-        raise SonarError(detail, code="sonar_cli_failed")
-    return _parse_issues_payload(completed.stdout, project)
-
-
-def _run_sonar_api_search(
-    *,
-    project: str,
-    organization: str | None,
-    pull_request: str | None,
-    branch: str | None,
-    new_code: bool,
-    statuses: str,
-) -> tuple[list[dict[str, Any]], int]:
-    """`/api/issues/search` with organization + paging (CLI list cannot set the org)."""
-    params: dict[str, str] = {
-        "componentKeys": project,
-        "ps": str(_PAGE_SIZE),
-        "statuses": statuses,
-    }
-    if organization:
-        params["organization"] = organization
-    if pull_request:
-        params["pullRequest"] = str(pull_request)
-    if branch:
-        params["branch"] = branch
-    if new_code:
-        params["sinceLeakPeriod"] = "true"
-    issues: list[dict[str, Any]] = []
-    total = 0
-    for page in range(1, _MAX_PAGES + 1):
-        query = urlencode({**params, "p": str(page)}, quote_via=quote)
-        endpoint = f"/api/issues/search?{query}"
-        completed = subprocess.run(
-            ["sonar", "api", "get", endpoint],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-        if completed.returncode != 0:
-            detail = (
-                completed.stderr or completed.stdout or ""
-            ).strip() or "sonar api issues search failed"
-            raise SonarError(detail, code="sonar_cli_failed")
-        page_issues, total = _parse_issues_payload(completed.stdout, project)
-        issues.extend(page_issues)
-        if not page_issues or len(issues) >= total:
-            break
-    return issues, total
-
-
-def _fetch_issues(
-    api_args: dict[str, Any],
-    *,
-    scope: str | None,
-    pull_request: str | None,
-    branch: str | None,
-) -> tuple[list[Any], int, str]:
-    """Return (issues, total, source) choosing CLI vs API per scope."""
-    if scope:
-        # Whole-project scopes go straight to the API: `sonar list issues` cannot set
-        # the organization or new-code period; on an org mismatch it returns total=0.
-        issues, total = _run_sonar_api_search(**api_args)
-        return issues, total, "api"
-    issues, total = _run_sonar_list(
-        project=api_args["project"],
-        pull_request=pull_request,
-        branch=branch,
-        statuses=api_args["statuses"],
-    )
-    # `sonar list issues` can return total=0 while /api/issues/search still has OPEN
-    # findings (CLI auth org != project org; observed SonarCloud). Never trust a CLI
-    # zero: cross-check once via the API with the project's organization.
-    if total == 0:
-        try:
-            api_issues, api_total = _run_sonar_api_search(**api_args)
-        except SonarError:
-            return issues, total, "cli"
-        if api_total > 0:
-            return api_issues, api_total, "api"
-    return issues, total, "cli"
-
-
 def _run_sonar(
     *,
     project: str,
@@ -454,11 +244,9 @@ def _run_sonar(
         "new_code": scope == "new-code",
         "statuses": statuses,
     }
-
     issues, total, source = _fetch_issues(
         api_args, scope=scope, pull_request=pull_request, branch=branch
     )
-
     result: dict[str, Any] = {
         "project": project,
         "total": total,
@@ -466,12 +254,13 @@ def _run_sonar(
         "scope": scope or ("pr" if pull_request else "branch"),
         "source": source,
     }
-    if organization:
-        result["organization"] = organization
-    if pull_request:
-        result["pull_request"] = str(pull_request)
-    if branch:
-        result["branch"] = branch
+    for key, val in (
+        ("organization", organization),
+        ("pull_request", str(pull_request) if pull_request else None),
+        ("branch", branch),
+    ):
+        if val:
+            result[key] = val
     return result
 
 

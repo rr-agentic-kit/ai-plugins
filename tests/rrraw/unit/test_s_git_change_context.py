@@ -17,6 +17,8 @@ FIXTURES = ROOT / "tests" / "rrraw" / "fixtures" / "change_context"
 sys.path.insert(0, str(SCRIPTS))
 
 import change_context  # noqa: E402
+import change_context_core  # noqa: E402
+import change_context_views  # noqa: E402
 
 REPO = "/repo"
 BIN = "/bin/crg"
@@ -485,16 +487,16 @@ def test_callers_by_symbol(
 def test_callers_symbol_forms(tmp_path: Path) -> None:
     (tmp_path / "pkg").mkdir()
     (tmp_path / "pkg" / "m.py").write_text("", encoding="utf-8")
-    assert change_context._engine_symbol(tmp_path, "pkg/m.py::fn") == (
+    assert change_context_views._engine_symbol(tmp_path, "pkg/m.py::fn") == (
         "callers_of",
         f"{tmp_path / 'pkg/m.py'}::fn",
     )
-    assert change_context._engine_symbol(tmp_path, "pkg/m.py") == (
+    assert change_context_views._engine_symbol(tmp_path, "pkg/m.py") == (
         "importers_of",
         "pkg/m.py",
     )
-    assert change_context._engine_symbol(tmp_path, "fn") == ("callers_of", "fn")
-    assert change_context._engine_symbol(tmp_path, "/abs/x.py::fn") == (
+    assert change_context_views._engine_symbol(tmp_path, "fn") == ("callers_of", "fn")
+    assert change_context_views._engine_symbol(tmp_path, "/abs/x.py::fn") == (
         "callers_of",
         "/abs/x.py::fn",
     )
@@ -642,7 +644,7 @@ def test_hotspot_filters(
     target: str, files: list[str], paths: list[str], expected: list[str | None]
 ) -> None:
     t = change_context.Target(target, files)
-    assert change_context._hotspot_filters(t, paths) == expected
+    assert change_context_views._hotspot_filters(t, paths) == expected
 
 
 def test_rename_preview(engine_bin: None, capsys: pytest.CaptureFixture[str]) -> None:
@@ -739,7 +741,7 @@ def test_usage_error_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
     ],
 )
 def test_is_test_path(path: str, expected: bool) -> None:
-    assert change_context.is_test_path(path) is expected
+    assert change_context_core.is_test_path(path) is expected
 
 
 def test_normalizer_edges(tmp_path: Path) -> None:
@@ -749,7 +751,7 @@ def test_normalizer_edges(tmp_path: Path) -> None:
     assert norm.path(None) is None
     assert norm.qualified(None) is None
     assert norm.qualified(f"{tmp_path}/a.py::f") == "a.py::f"
-    assert change_context._symbols(norm, ["plain"], 5) == ["plain"]
+    assert change_context_views._symbols(norm, ["plain"], 5) == ["plain"]
 
 
 def test_run_cmd_executes() -> None:

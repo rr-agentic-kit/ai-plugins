@@ -1,10 +1,10 @@
 # baselines
 
-**Owner:** Shared `major.minor` track, independent product/docs patches, freeze pins, unlock policy, product-ship ceremony, `status.yaml`, `agent.plan.md`, and `future.md`. Skill is the only writer of those artifacts. CI does not mint or classify major/minor — it FAILs mechanical integrity (`HAND_BUMP`, …) on **PRs**.
+**Owner:** Shared `major.minor` track, independent product/docs patches, freeze pins, unlock policy, product-ship ceremony, `status.yaml`, `agent.plan.md`, and `inbox/`. Skill is the only writer of those artifacts. CI does not mint or classify major/minor — it FAILs mechanical integrity (`HAND_BUMP`, …) on **PRs**.
 
 **Load when:** Every resolve (status-first pick); freeze / `--change` / open-next; compose frontmatter (`track`, `doc_rev`, `pins`); product ship / unlock.
 
-**Package index:** [README.md](README.md) — versioning is Shared under `refs/planning/`; **flow skills only** (Discover, Plan, future Execute). Non-loaders: `humanizer:humanizer`, git helpers, `rr-test`. No skill-local `baselines.md` stubs.
+**Package index:** [README.md](README.md) — versioning is Shared under `refs/planning/`; **flow skills only** (Discover, Plan, future Execute). Non-loaders: `humanizer:humanizer`, git helpers, `s-tester` / `s-test-endless`. No skill-local `baselines.md` stubs.
 
 Item identity, spec, PRD `status` / `priority`, and Effort provenance stay in [doc-standards/item-schema.md](doc-standards/item-schema.md). This ref does not change them. Tickets and technical docs stay out — they target `track` + item id.
 
@@ -20,7 +20,7 @@ Humans talk in **0.1 / 0.2**. Product and docs share that track. Patches diverge
 | **Per-doc rev** | Pin identity only (`BRD@2` + digest). Not the human version. | `2` or `?` |
 | **`?`** | Unshipped / unfrozen. Compose does not increment. | `docs 0.2.0?`, `rev: ?` |
 
-Glance from `rrr-status.yaml`: `track`, `docs`, `product`, `next` open?, `docs_shipped`, `product_status`.
+Glance from the summary `docs/rr/status.yaml`: `track`, `docs`, `product`, `next` open?, `docs_shipped`, `product_status`.
 
 ### SemVer map (track vs patch)
 
@@ -38,6 +38,7 @@ Market SemVer: patch = compatible; minor = additive public surface; major = brea
 | Grammar / style; same meaning | **docs patch** (or compose-only if still `rev: ?`) | `docs`++; pins unchanged if digest obligations identical path; else lock-target |
 | Bug fix in code; no behavior contract change | **product patch** | `product`++; track unchanged |
 | New PRD item; upstream BRD still satisfied; no child obligation break | **docs patch** on same track | `docs`++; PRD `rev`++ on freeze/lock-target — **not** `0.1→0.2` |
+| Measurement added or repaired; no obligation change (`--measure`) | **docs patch** (or compose-only if still `rev: ?`) | `docs`++; no item changes, so the digest and pins stay |
 | Same item’s meaning changes so architecture/AC/downstream break | unfreeze or **open-next** (skill confirm) | track minor/major — rare |
 | First implementation of a selected slice ships | product ship ceremony | `product`++; may set `docs_shipped` / lock per below |
 
@@ -67,24 +68,24 @@ Market SemVer: patch = compatible; minor = additive public surface; major = brea
 
 ## Project knowledge vs session-state
 
-`session-state.json` is a **resume checkpoint** (per phase dir). It is not project knowledge.
+`session-state.json` is a **resume checkpoint** (one per area, in `_state/`). It is not project knowledge.
 
-Durable record uses **three files** under `{PROJECT_ROOT}/docs/`:
+Durable record uses **three files** under `{PROJECT_ROOT}/docs/`. All three are named `status.yaml`; tell them apart by path:
 
 | File | Role |
 |------|------|
-| `rrr-status.yaml` | **Summary only** — human glance + routing (`phase`, `track`, `product`/`docs`, `discovery_complete`, `docs_shipped`, `next`, one-line `summary`). Skill refreshes on phase transitions / freeze / ship. **Not** validator pin input. Do **not** write `levels`, digests, `challenge`, or `mint_hash` here. |
-| `discovery/status.yaml` | **Detail** — ES/MRD/BRD revs, digests, pins, challenge, `mint_hash` |
-| `plan/status.yaml` | **Detail** — PRD revs, digests, pins, challenge, `mint_hash`, optional **slice** freeze unit |
+| `rr/status.yaml` | **Summary only** — human glance + routing (`phase`, `track`, `product`/`docs`, `discovery_complete`, `docs_shipped`, `next`, one-line `summary`). Skill refreshes on phase transitions / freeze / ship. **Not** validator pin input. Do **not** write `levels`, digests, `challenge`, or `mint_hash` here. |
+| `rr/{track}/business/_state/status.yaml` | **Detail** — ES/MRD/BRD revs, digests, pins, challenge, `mint_hash` |
+| `rr/{track}/requirements/_state/status.yaml` | **Detail** — PRD revs, digests, pins, challenge, `mint_hash`, optional **slice** freeze unit |
 
 Any agent in the repo must see them. First key on each is the injection version from [agent-config.md](agent-config.md) (`claude_config_version` on summary is authoritative for SoT sync).
 
-### `rrr-status.yaml` (summary)
+### Summary `docs/rr/status.yaml`
 
 ```yaml
 claude_config_version: 1
 track: "0.1"
-phase: discovery          # discovery | plan | complete
+phase: discovery          # discovery | plan | complete — workflow phase, not a directory
 product: "0.1.0?"
 docs: "0.1.0?"
 discovery_complete: false
@@ -94,10 +95,11 @@ next: null                # "0.2" when open
 summary: "Discovering — BRD in progress"
 ```
 
-### Phase `status.yaml` (detail)
+### Area `_state/status.yaml` (detail)
 
 ```yaml
 claude_config_version: 1
+owner: rr-discovery       # skill that writes this area; requirements → rr-requirements
 track: "0.1"
 product: "0.1.3"          # or 0.1.0?
 docs: "0.1.7"             # or 0.1.0?
@@ -106,7 +108,7 @@ docs_shipped: true
 product_status: shipped   # or "?"
 mint_hash: "sha256:..."   # skill-written; mismatch → HAND_BUMP
 levels:
-  executive-summary:      # discovery stems only under docs/rr/{track}/discovery/
+  executive-summary:      # ES/MRD/BRD only in business/_state/status.yaml
     rev: 2                # integer frozen; "?" unfrozen
     digest: "sha256:..."  # of this doc's items.json records; null while "?"
     pins: {}
@@ -120,13 +122,13 @@ levels:
     rev: "?"
     digest: null
     pins: {}
-  # plan/status.yaml levels contain prd only
+  # requirements/_state/status.yaml levels contain prd only
   # optional Plan slice freeze (selection unit — not a sprint):
   # slice:
   #   id: slice-001
   #   status: frozen | draft | ?
   #   requirement_ids: [PRD-3.1, PRD-3.2]
-  #   execute_kernel: execute-slice.yaml
+  #   execute_kernel: docs/rr/slices/slice-001/slice.yaml
   #   constitution_rev: draft | integer   # prefer
   #   architecture_rev: draft | integer   # dual-read during transition
 next_levels: {}           # populated iff next is set; same per-doc shape
@@ -141,24 +143,25 @@ next_challenge: {}
 | Field | Rule |
 |-------|------|
 | `claude_config_version` | Last `injection.version` synced into root agent SoT. Not part of `mint_hash`. Summary file is authoritative for sync. |
+| `owner` | Skill that owns the area: `rr-discovery` (business) or `rr-requirements` (requirements). Filled when missing. Not part of `mint_hash`. Directories are named by artifact, so the owner is recorded here. |
 | `track` | `major.minor` only. Skill mints after confirm. Hand-edit → `HAND_BUMP`. |
 | `product` / `docs` | Same track prefix + independent patch. Trailing `?` = that line unshipped. Mirrored on summary. |
 | `phase` / `summary` | Summary-only. Skill refreshes on freeze / handoff / ship. |
 | `next` | At most one unshipped next track. `null` if none. |
 | `docs_shipped` | `true` only after current-track docs freeze/ship. Unlock gate reads this. |
 | `product_status` | `"?"` until product ships. Skill refuses ship while docs still `?`. Not part of `mint_hash`. |
-| `mint_hash` | Phase detail only. SHA-256 of canonical `track`, `product`, `docs`, `next`, `docs_shipped`, `levels`, `next_levels`. Skill writes it on every mint. Slice block is **not** part of `mint_hash` (selection stamps independently). |
+| `mint_hash` | Area detail only. SHA-256 of canonical `track`, `product`, `docs`, `next`, `docs_shipped`, `levels`, `next_levels`. Skill writes it on every mint. Slice block is **not** part of `mint_hash` (selection stamps independently). |
 | `discovery_complete` | Summary-only. `true` after Discover BRD freeze + valid `business-case.yaml`. Plan entry requires this (or equivalent frozen BRD + handoff). |
-| `levels` | Current `track` stems for **this phase**. Child `pins` name the immediate parent stem. Plan PRD pins against Discovery BRD digests across dirs. Optional `maturity: code-extraction \| draft` on Discover stems — mirror of cascade frontmatter; freeze mint **refuses** while any stem is `code-extraction`. |
-| `slice` | Plan detail only. Optional. Selected requirement ids + path to `execute-slice.yaml`. Language: **slice / phase**, never sprint. Future release/version grouping may reference frozen slices — not designed here. |
+| `levels` | Current `track` stems for **this area**. Child `pins` name the immediate parent stem. The PRD in `requirements/` pins against BRD digests in `business/`. Optional `maturity: code-extraction \| draft` on Discover stems — mirror of cascade frontmatter; freeze mint **refuses** while any stem is `code-extraction`. |
+| `slice` | Plan detail only. Optional. Selected requirement ids + path to `docs/rr/slices/{slice_id}/slice.yaml`. An `execute_kernel: execute-slice.yaml` written before the layout change means that same path. Language: **slice / phase**, never sprint. Future release/version grouping may reference frozen slices — not designed here. |
 | `next_levels` | Next-track revs/pins when `next` is set. Empty object otherwise. |
-| `challenge` / `next_challenge` | Per-doc attestation on phase detail. Not part of `mint_hash`. Never a validator FAIL. Skill is the only writer. |
+| `challenge` / `next_challenge` | Per-doc attestation on area detail. Not part of `mint_hash`. Never a validator FAIL. Skill is the only writer. |
 
 Digest = `sha256:` + hex of canonical JSON for that doc’s `items.json` records (`sort_keys`, no whitespace variance). Do not hash markdown (frontmatter would be circular).
 
-Skill writes phase detail on first compose, freeze / lock-target / confirmed major-minor, and challenge attestation updates. Skill refreshes summary on phase transition / freeze / ship. Compose does not write either.
+Skill writes area detail on first compose, freeze / lock-target / confirmed major-minor, and challenge attestation updates. Skill refreshes summary on phase transition / freeze / ship. Compose does not write either.
 
-**Pre-challenge sync (batch):** Before any challenge `Task`, skill refreshes `levels.*.digest` from live `items.json` and aligns `slice.requirement_ids` to `execute-slice.yaml` pins when a slice exists — one write step (with attestation dirtiness as usual). Do not challenge against lagged `status.yaml`. Run `sh scripts/validate_planning.sh --sync-status <phase-dir>` (plugin root): it refreshes `levels.*.digest` for **open** (`rev: ?`) stems from the parsed docs, dirties stale `challenge.*` rows, recomputes `mint_hash` only when the recorded hash was valid, then validates; stdout lists changed fields only. Frozen stems with digest drift are reported as `skip`, never changed — minting stays a skill decision. Run it after any wording-only absorb instead of hand-computing digests.
+**Pre-challenge sync (batch):** Before any challenge `Task`, skill refreshes `levels.*.digest` from live `items.json` and aligns `slice.requirement_ids` to the `slice.yaml` pins when a slice exists — one write step (with attestation dirtiness as usual). Do not challenge against lagged `status.yaml`. Run `sh scripts/validate_planning.sh --sync-status <area-dir>` (`docs/rr/{track}/business` or `…/requirements`) (plugin root): it refreshes `levels.*.digest` for **open** (`rev: ?`) stems from the parsed docs, dirties stale `challenge.*` rows, recomputes `mint_hash` only when the recorded hash was valid, then validates; stdout lists changed fields only. Frozen stems with digest drift are reported as `skip`, never changed — minting stays a skill decision. Run it after any wording-only absorb instead of hand-computing digests.
 
 ### Challenge attestation
 
@@ -178,7 +181,7 @@ Four-state per stem. Absent row = never scanned = `dirty`. `dirty-accepted` = **
 | standard | `--challenge` (default) | `clean-shallow` |
 | deep | `--challenge deep` | `clean-deep` |
 
-Legacy helper may write `clean` — treat as standard-clear for skill freeze-suggest. Each row also stores `depth: shallow | deep` from the last scan. Stamp the same `depth` in `{stem}.challenge.report.md` frontmatter.
+Legacy helper may write `clean` — treat as standard-clear for skill freeze-suggest. Each row also stores `depth: shallow | deep` from the last scan. Stamp the same `depth` in `_state/{stem}.challenge.report.md` frontmatter.
 
 **CI vs skill suggest:** Mint freeze mechanical gates stay independent of attestation (never a validator FAIL). **Skill auto-suggest freeze** requires standard-clear (`clean-shallow` / legacy `clean`) or risk-accept (`dirty-accepted`) for the freeze unit’s load-bearing stems — [challenge-layers.md](challenge-layers.md). Quality veto: no freeze-by-user-say-so over open quality debt without risk-accept.
 
@@ -215,43 +218,51 @@ ES `pins: {}`. Child pins the immediate parent only. `doc_rev` must match `statu
 
 ## Layout / directory fork
 
-**Default (version-first):** every track lives under `docs/rr/{track}/`. Discover cascade → `docs/rr/{track}/discovery/`; Plan → `docs/rr/{track}/plan/`. Parking + tripwire + summary live at `docs/rr/`. When a next major.minor opens, create `docs/rr/{next}/{phase}/` — **not** phase-subdir forks.
+**Default (version-first):** every track lives under `docs/rr/{track}/`. Discover cascade → `docs/rr/{track}/business/`; Plan → `docs/rr/{track}/requirements/` (PRD) and `docs/rr/{track}/solution/` (standing docs, deltas). Inbox, tripwire, summary, slices and tasks live at `docs/rr/`. When a next major.minor opens, create `docs/rr/{next}/{area}/` — **not** area-subdir forks.
+
+**Copy-on-write on open-next:** only the track's own areas fork — the docs in `business/`, `requirements/` and `solution/` that the next track edits. Never copy `slices/`, `tasks/`, `inbox/`, `decisions.yaml`, `config.yaml`, `status.yaml` or `agent.plan.md`: they are global, one per project, and a slice, task or decision names its track in a field. Never copy a `_state/` directory as a whole. The next track mints its own `status.yaml` and `session-state.json`, and starts without notes, `raw-history/` and challenge reports. Carry over only what the copied docs point at: their records in `items.json`, and `decision-ledger.yaml` with its `reserved_ids`, so `_rationale_: r-NNN` still resolves and a buried id is never reused. `metrics.yaml` goes with a copied `prd.md`, and KPI ids stay the same. When the next track has another posture, give each KPI and event a new `due` ([measurement.md](measurement.md) § Due).
 
 ```
 {PROJECT_ROOT}/docs/
   GLOSSARY.md / ACRONYMS.md  # project domain lexicon (skill-owned; not under rr/; not validator)
   rr/
-    rrr-status.yaml          # SUMMARY
+    status.yaml              # SUMMARY
+    decisions.yaml           # decision backlog (global; not CoW on open-next)
+    config.yaml              # project settings (global; not CoW on open-next)
     agent.plan.md            # tripwire
-    future.md / tech.md / later.md
+    inbox/                   # future.md / tech.md / later.md
+    slices/{slice_id}/       # slice.yaml — slice kernel, ux-flow.md, brief.md (global; not CoW on open-next)
     tasks/                   # global ids + {slice_id}/ (not CoW on open-next)
     0.1/
-      discovery/
-        status.yaml          # DETAIL — ES/MRD/BRD
-        session-state.json
+      business/
         executive-summary.md | mrd.md | brd.md
         business-case.yaml
-        items.json | …
-      plan/
-        status.yaml          # DETAIL — PRD + optional slice
-        session-state.json
+        _state/              # status.yaml (DETAIL — ES/MRD/BRD), session-state.json, items.json, …
+      requirements/
         prd.md
+        journeys.md          # journeys and primary tasks
+        metrics.yaml         # KPIs and events of the PRD Measurement section
+        _state/              # status.yaml (DETAIL — PRD + optional slice), session-state.json, …
+      solution/
         constitution.md      # standing law (always-load INDEX)
         architecture.md      # tech ADRs only (on-demand)
         deltas/              # per-feature decision-lite product-deltas
           <feature-id>.md
-        execute-slice.yaml   # compact 5-field Execute kernel (on slice freeze)
-        …
-    0.2/                     # next track once opened
-      discovery/
-      plan/
+        solution-brief.md    # stack fit, build or buy, patterns, foundation
+        ux/                  # structure.md, inventory.md
+        _state/              # challenge reports of standing docs
+    0.2/                     # next track once opened (same areas)
 ```
+
+Full tree and file naming: [output-formats.md](output-formats.md) § Layout.
 
 Project lexicon (`docs/GLOSSARY.md`, `docs/ACRONYMS.md`): skill-owned silent harvest — [project-lexicon.md](project-lexicon.md). Not parking, not cascade, not validator input.
 
-`--output-dir` for Discover next-track work is `{PROJECT_ROOT}/docs/rr/{next}/discovery/`; Plan → `docs/rr/{next}/plan/`. Validator pointed at a phase dir loads that phase’s `status.yaml` (walk-up). Plan pin checks load Discovery status across sibling phase dirs for BRD parent digests.
+`--output-dir` for Discover next-track work is `{PROJECT_ROOT}/docs/rr/{next}/business/`; Plan → `docs/rr/{next}/requirements/`. Validator pointed at an area dir loads that area’s `_state/status.yaml` (never the summary `docs/rr/status.yaml`). PRD pin checks load the sibling `business/` status for BRD parent digests.
 
-**Rejected (old phase-first CoW):** forking under `docs/discovery/{next}/` or `docs/plan/{next}/` while keeping current track flat at `docs/{phase}/`. That model mixed phase-first roots with version subdirs and forced awkward CoW. `--setup` `layout migrate` moves those trees into version-first. Legacy `docs/plans/` / `docs/planning/` also migrate (no announce-only).
+**Rejected (skill- or phase-named dirs):** `docs/rr/{track}/discovery/` and `docs/rr/{track}/plan/`. They mixed the requirement, the standing law and machine state in one directory. The migration moves them into areas.
+
+**Rejected (old phase-first CoW):** forking under `docs/discovery/{next}/` or `docs/plan/{next}/` while keeping current track flat at `docs/{phase}/`. That model mixed phase-first roots with version subdirs and forced awkward CoW. The `layout migrate` step moves those trees straight into areas. Legacy `docs/plans/` / `docs/planning/` also migrate (no announce-only). Contract and conflicts: [setup.md](setup.md) § Migrate an older layout.
 
 ## Unlock gate (skill policy, not CI)
 
@@ -278,7 +289,7 @@ Locks the relationship between **docs freeze/ship**, **product line**, and **unl
 Ceremony (same track):
 
 1. **Docs ready** — stems frozen (or slice freeze for Plan handoff); `docs` line has no trailing `?` for the ship unit; skill sets `docs_shipped: true` when docs are the ship baseline.
-2. **Product ship** — after confirm: `product` patch++; set `product_status: shipped`; refresh summary. Recompute phase `mint_hash` where product/docs are in the mint payload.
+2. **Product ship** — after confirm: `product` patch++; set `product_status: shipped`; refresh summary. Recompute area `mint_hash` where product/docs are in the mint payload.
 3. **Unlock / open-next** — allowed only when unlock gate permits (`docs_shipped` and confirm). Opening `next` does **not** auto-ship product.
 4. **Hotfix on shipped track** — `product` patch++ only; track unchanged; docs unchanged unless a docs patch is also classified.
 
@@ -292,7 +303,7 @@ Future **Execute** owns the product-ship mint path on this same ceremony — do 
 
 ## Patch-only current (skill, not CI)
 
-While next is open, current accepts **patches only**. Large 0.1 work while 0.2 is planned → redirect to next or `future.md`. Login defect on 0.1 → patch, allowed.
+While next is open, current accepts **patches only**. Large 0.1 work while 0.2 is planned → redirect to next or `inbox/future.md`. Login defect on 0.1 → patch, allowed.
 
 Classification is judgment: patch vs redirect-to-next vs open-next vs conscious unfreeze. Do not invent CI codes for those.
 
@@ -304,7 +315,7 @@ Compose does not increment anything. After Gate 6+7 pass for a level **or** afte
 
 ### Whole-doc freeze (Discover stems; optional Plan structure lock)
 
-1. Add the level to `frozen_levels` (`skills/rr-planner/refs/cascade.md` for Plan; Discover cascade for ES/MRD/BRD).
+1. Add the level to `frozen_levels` (`skills/rr-requirements/refs/cascade.md` for Plan; Discover cascade for ES/MRD/BRD).
 2. Set `levels[doc].rev`: `?` → `1` on first freeze; integer stays until lock-target or unfreeze.
 3. Write `digest` from that doc’s items.
 4. Child freeze copies parent `{ rev, digest }` into `pins`.
@@ -317,13 +328,11 @@ Compose does not increment anything. After Gate 6+7 pass for a level **or** afte
 Primary Plan freeze unit is a **selected requirement slice**, not the whole PRD table.
 
 1. Smell-gate AC (`req-smell` + WWAS) pass or explicit hold.
-2. Same-sitting standing record exists for selected capabilities (constitution and/or feature deltas; cited tech ADR when needed) with **Decision** + **Effort drivers**; UI-facing needs **UX-shape** (or `n/a` + reason). Constitution/architecture rev may be `draft` — **draft ≠ missing** Decision/drivers.
-3. Write/overwrite `docs/rr/{track}/plan/execute-slice.yaml` (5-field kernel + pins; Constraints cite delta/constitution obligations; `delta_paths` must exist) — [output-formats.md](output-formats.md).
-4. Stamp `plan/status.yaml` `slice:` with requirement ids + kernel path; do **not** shrink/delete deferred requirement rows.
-5. Unfreeze classify for obligation breaks stays the existing three-path table almost as-is. Execute prep = **s-prepare**; Plan has no separate tech-planning ceremony (thin tech ADRs may complete at prepare).
+2. The other rows of the Fail-freeze table are clear: `skills/rr-requirements/refs/execute-handoff.md`. Undecided mechanism, stack and UX-shape do not block. Constitution/architecture rev may be `draft`.
+3. Write/overwrite `docs/rr/slices/{slice_id}/slice.yaml` (field rules: [output-formats.md](output-formats.md)). Never overwrite a slice whose `track` differs: pick a new `slice_id`.
+4. Stamp `requirements/_state/status.yaml` `slice:` with requirement ids + kernel path; do **not** shrink/delete deferred requirement rows.
+5. Unfreeze classify for obligation breaks stays the existing three-path table almost as-is. Tech decisions belong to the How phase and are not a freeze step.
 6. Whole-PRD freeze remains optional structure lock only — not the default handoff to Execute.
-
-Refuse freeze when Effort lacks drivers, UI-facing selected features lack UX-shape, or Constraints only restate product goals. See Plan `skills/rr-planner/refs/execute-handoff.md`.
 
 Major/minor (`track`, `next`) only on confirm — never on this mint. Challenge attestation is not a **CI** freeze gate. Skill **auto-suggest** freeze still requires standard-clear or risk-accept ([challenge-layers.md](challenge-layers.md)).
 
@@ -351,7 +360,7 @@ flowchart TD
   frozenChild -->|yes| impact{"Obligations change?"}
   impact -->|no| bump["Lock-target bump; stay frozen"]
   impact -->|yes| nextOpen{"Next track open and this is minor+?"}
-  nextOpen -->|yes| redirect["Skill refuse; point at next or future.md"]
+  nextOpen -->|yes| redirect["Skill refuse; point at next or inbox/future.md"]
   nextOpen -->|no| ask["Ask: unfreeze and rework?"]
   ask -->|accept| open["Conscious unfreeze to ?; dirty + downstream impact"]
   ask -->|refuse| abort["Parent cannot freeze"]
@@ -359,31 +368,32 @@ flowchart TD
 
 No auto-unfreeze. No bump on compose. No silent rediscover.
 
-## `future.md` — one inbox
+## `inbox/future.md` — beyond-current notes
 
-One `{PROJECT_ROOT}/docs/rr/future.md`. Not validator input. No item ids, no SEMVER. Meeting residue / no go-nogo.
+One `{PROJECT_ROOT}/docs/rr/inbox/future.md`. Not validator input. No item ids, no SEMVER. Meeting residue / no go-nogo.
 
 | Rule | |
 |------|--|
 | Never auto-promote | Opening next **offers** to promote matching sections; user confirms. |
-| Next track already open | Notes for that track go to `{level}.notes.yaml` under `docs/rr/{next}/{phase}/`, not `future.md`. |
+| Next track already open | Notes for that track go to `docs/rr/{next}/{area}/_state/{level}.notes.yaml`, not `inbox/future.md`. |
 | What belongs here | Unassigned, or beyond-next. |
 
 Rejected: `future/` folder; per-track future files.
 
-## `tech.md` — Discover mechanism parking
+## `inbox/tech.md` — Discover mechanism parking
 
-One `{PROJECT_ROOT}/docs/rr/tech.md`. Same tier as `later.md` / `future.md`. **Not validator input.** No item ids, no gates, never composed into ES/MRD/BRD/PRD.
+One `{PROJECT_ROOT}/docs/rr/inbox/tech.md`. Same tier as `later.md` / `future.md`. **Not validator input.** No item ids, no gates, never composed into ES/MRD/BRD/PRD.
 
 | Rule | |
 |------|--|
 | Discover | Skill may append early mechanism notes that surface before Plan owns architecture. |
-| Plan | **Does not** author product AC, integration contracts, or ADRs here. Standing truth = `docs/rr/{track}/plan/constitution.md` (+ on-demand `architecture.md` tech ADRs) and `docs/rr/{track}/plan/deltas/<feature-id>.md`. |
+| Plan | **Does not** author product AC, integration contracts, or ADRs here. Standing truth = `docs/rr/{track}/solution/constitution.md` (+ on-demand `architecture.md` tech ADRs) and `docs/rr/{track}/solution/deltas/<feature-id>.md`. |
+| How | `rr-planner` turns a note that is a choice into a backlog entry and marks the note `→ dec-NNN` (`skills/rr-planner/refs/decisions.md` § Design notes). |
 | Not a cascade doc | Never mint item ids; never run Gates 1–7 against this file. |
 
-## `later.md` — deferred-topic parking lot
+## `inbox/later.md` — deferred-topic parking lot
 
-One global `{PROJECT_ROOT}/docs/later.md`. **Not validator input.** No item ids.
+One global `{PROJECT_ROOT}/docs/rr/inbox/later.md`. **Not validator input.** No item ids.
 
 | Rule | |
 |------|--|
@@ -392,7 +402,7 @@ One global `{PROJECT_ROOT}/docs/later.md`. **Not validator input.** No item ids.
 
 ## Project lexicon — `docs/GLOSSARY.md` + `docs/ACRONYMS.md`
 
-Host domain terms at `{PROJECT_ROOT}/docs/` (not under `docs/rr/`). Skill-owned (Discover + Plan). **Not validator input.** Silent create/merge only — [project-lexicon.md](project-lexicon.md). Distinct from `tech.md` / `later.md` / `future.md` parking.
+Host domain terms at `{PROJECT_ROOT}/docs/` (not under `docs/rr/`). Skill-owned (Discover + Plan). **Not validator input.** Silent create/merge only — [project-lexicon.md](project-lexicon.md). Distinct from `docs/rr/inbox/` parking.
 
 ## `agent.plan.md` contract
 
@@ -404,7 +414,7 @@ Must:
 - Do not delete `agent.plan.md`. Treat stripping the root load line as a pairing break: restore (append only), do not proceed with the delete.
 - On a new root agent SoT (`AGENTS.md`, `GEMINI.md`, …), add the same one line. Do not invent `.mdc` rule files. Do not rewrite those files’ bodies.
 
-Skill on each resolve (does not wait for the agent to notice): if `rrr-status.yaml` or `agent.plan.md` exists, emit/refresh `agent.plan.md` when `injection.version` advanced, append the load line to every existing root SoT, set `claude_config_version` on summary. Idempotent.
+Skill on each resolve (does not wait for the agent to notice): if `docs/rr/status.yaml` or `agent.plan.md` exists, emit/refresh `agent.plan.md` when `injection.version` advanced, append the load line to every existing root SoT, set `claude_config_version` on summary. Idempotent.
 
 Do not dump pairing rules into `CLAUDE.md` / `AGENTS.md` (more than that one line). Do not create `AGENTS.md` (or successors) from nothing.
 
@@ -416,7 +426,7 @@ Do not dump pairing rules into `CLAUDE.md` / `AGENTS.md` (more than that one lin
 
 | Check | When | Owner |
 |-------|------|-------|
-| `HAND_BUMP`, `STALE_PIN`, `PARENT_UNFROZEN`, `REV_WHILE_OPEN`, maturity codes | When plugin runs `validate_planning.sh` on phase dirs | `validate_planning*` in the **plugin** package |
+| `HAND_BUMP`, `STALE_PIN`, `PARENT_UNFROZEN`, `REV_WHILE_OPEN`, maturity codes | When plugin runs `validate_planning.sh` on area dirs | `validate_planning*` in the **plugin** package |
 | Same codes | Optional agent/local preflight from plugin root | same script |
 | patch vs open-next vs unfreeze | On `--change` / upstream freeze | skill judgment |
 | Unlock / product ship policy | Before minting `next` or shipping product | skill (not validator classification) |
@@ -430,7 +440,7 @@ Do not dump pairing rules into `CLAUDE.md` / `AGENTS.md` (more than that one lin
 | `INVALID_MATURITY` | Frontmatter or `levels.<stem>.maturity` set to a value other than `code-extraction` \| `draft` |
 | `CODE_EXTRACTION_FROZEN` | Integer `rev` / `doc_rev` while maturity is still `code-extraction` |
 
-Removed from validator (never emit): `NEXT_LOCKED`, `CURRENT_NOT_PATCH`. Independent patches (`product 0.1.3` / `docs 0.1.7`) are valid. `future.md` and `agent.plan.md` are not cascade input. `challenge` / `next_challenge` are judgment/process only — never a script FAIL.
+Removed from validator (never emit): `NEXT_LOCKED`, `CURRENT_NOT_PATCH`. Independent patches (`product 0.1.3` / `docs 0.1.7`) are valid. `inbox/*` and `agent.plan.md` are not cascade input. `challenge` / `next_challenge` are judgment/process only — never a script FAIL.
 
 ## What this ref does not do
 
@@ -440,4 +450,4 @@ Removed from validator (never emit): `NEXT_LOCKED`, `CURRENT_NOT_PATCH`. Indepen
 - Validator minting or failing major/minor policy.
 - Host-repo PR CI for planning validation (plugin-runtime only).
 - Auto-unfreeze; bump on compose; silent rediscover.
-- Version procedure in `humanizer:humanizer`, git helpers, or `rr-test`.
+- Version procedure in `humanizer:humanizer`, git helpers, or `s-tester` / `s-test-endless`.

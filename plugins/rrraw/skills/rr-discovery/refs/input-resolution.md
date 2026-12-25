@@ -2,7 +2,7 @@
 
 **Owner:** Normalize raw flags and natural-language intent into a canonical discovery payload before any agent invocation.
 
-**Scope:** `rr-discovery` only. Plan actions (`--prd`, `--research`, PRD compose) belong to `rr-planner` — do not invent them here.
+**Scope:** `rr-discovery` only. Plan actions (`--prd`, `--research`, PRD compose) belong to `rr-requirements` — do not invent them here.
 
 Shared schemas and freeze rules: `refs/planning/contracts.md`, `refs/planning/baselines.md`, `refs/planning/output-formats.md`, `refs/planning/setup.md`. Load the shared package directly.
 
@@ -53,10 +53,10 @@ When no primary flag is present, do not emit a payload yet. Run **NL intent fall
 
 | Flag / intent | Resolution |
 |---------------|------------|
-| `--prd` | `OUT_OF_SCOPE` — cite `rr-planner` (Plan: PRD+). Do not expand cascade to PRD. |
-| `--research` | `OUT_OF_SCOPE` — cite `rr-planner`. Discovery challenge is `--challenge` / `--review` only. |
-| NL: product requirements, PRD, features, RICE, stories | `OUT_OF_SCOPE` → `rr-planner` unless a discovery primary is already present |
-| NL: market research phase, competitor deep-dive as post-compose research | `OUT_OF_SCOPE` → `rr-planner --research` |
+| `--prd` | `OUT_OF_SCOPE` — cite `rr-requirements` (Plan: PRD+). Do not expand cascade to PRD. |
+| `--research` | `OUT_OF_SCOPE` — cite `rr-requirements`. Discovery challenge is `--challenge` / `--review` only. |
+| NL: product requirements, PRD, features, RICE, stories | `OUT_OF_SCOPE` → `rr-requirements` unless a discovery primary is already present |
+| NL: market research phase, competitor deep-dive as post-compose research | `OUT_OF_SCOPE` → `rr-requirements --research` |
 
 ## Project root
 
@@ -65,14 +65,14 @@ When no primary flag is present, do not emit a payload yet. Run **NL intent fall
 1. `git rev-parse --show-toplevel` if the working tree is a git repo.
 2. Else workspace / current working directory root.
 
-Default `output_dir` = `{PROJECT_ROOT}/docs/rr/{track}/discovery/` (track from `docs/rr/rrr-status.yaml`, default `0.1`). `--output-dir` always wins. When phase `status.yaml.next` is set and the route is `continue-next-track` (or `--target` names that track), set `output_dir` to `{PROJECT_ROOT}/docs/rr/{next}/discovery/` unless `--output-dir` was explicit. Summary `rrr-status.yaml`, `agent.plan.md`, `future.md`, `tech.md`, and `later.md` stay in `{PROJECT_ROOT}/docs/rr/`; phase detail under `docs/rr/{track}/discovery/` (`refs/planning/baselines.md`).
+Default `output_dir` = `{PROJECT_ROOT}/docs/rr/{track}/business/` (track from `docs/rr/status.yaml`, default `0.1`). `--output-dir` always wins. When `next` in the area `status.yaml` is set and the route is `continue-next-track` (or `--target` names that track), set `output_dir` to `{PROJECT_ROOT}/docs/rr/{next}/business/` unless `--output-dir` was explicit. Summary `status.yaml`, `agent.plan.md` and `inbox/` stay in `{PROJECT_ROOT}/docs/rr/`; area detail under `docs/rr/{track}/business/_state/` (`refs/planning/baselines.md`).
 
 ## Shared selectors
 
 | Selector | Values | Default |
 |----------|--------|---------|
 | `--input` | file path or directory | null (conversation context; for `from-code`, research root defaults to `PROJECT_ROOT`) |
-| `--output-dir` | directory path | `{PROJECT_ROOT}/docs/rr/{track}/discovery/` |
+| `--output-dir` | directory path | `{PROJECT_ROOT}/docs/rr/{track}/business/` |
 | `--format` | `md` | `md` |
 | `--depth` | `shallow`, `standard`, `deep` | `standard` |
 | `--text-mode` | _(flag, no value)_ | off — questions use `AskQuestion` |
@@ -84,7 +84,7 @@ Default `output_dir` = `{PROJECT_ROOT}/docs/rr/{track}/discovery/` (track from `
 
 `--format yaml` and `--format json` are not plan-document formats. Do **not** alias either to md. Emit `UNSUPPORTED_FORMAT`.
 
-Allowed JSON on disk (not selected by `--format`): `items.json` and `session-state.json`. Agent `Task` payloads stay JSON (internal). `payload.format` stays `"md"`. Durable project knowledge is `docs/rr/rrr-status.yaml` (summary) + `docs/rr/{track}/discovery/status.yaml` (detail); skill-owned — `refs/planning/baselines.md`. `business-case.yaml` is YAML handoff — [business-case-handoff.md](business-case-handoff.md).
+Allowed JSON on disk (not selected by `--format`): `items.json` and `session-state.json`. Agent `Task` payloads stay JSON (internal). `payload.format` stays `"md"`. Durable project knowledge is `docs/rr/status.yaml` (summary) + `docs/rr/{track}/business/_state/status.yaml` (detail); skill-owned — `refs/planning/baselines.md`. `business-case.yaml` is YAML handoff — [business-case-handoff.md](business-case-handoff.md).
 
 ### Question mode
 
@@ -120,8 +120,8 @@ Confirm-once (same pattern as [project-posture.md](project-posture.md)): on firs
 
 | Flag | Behavior |
 |------|----------|
-| `--resume` | Project `session-state.json` via `scripts/session_state.sh view` from `--output-dir`; continue from `checkpoint.current_level`; append Q&A to `raw_history_path`. Route: `resume`. Full-file `Read` of the checkpoint is a procedure fail. |
-| Auto-resume | If `session-state.json` exists in `--output-dir` and user says "continue" / "resume" in NL → treat as `--resume` |
+| `--resume` | Project `session-state.json` via `scripts/session_state.sh view` from `{output_dir}/_state/`; continue from `checkpoint.current_level`; append Q&A to `raw_history_path`. Route: `resume`. Full-file `Read` of the checkpoint is a procedure fail. |
+| Auto-resume | If `session-state.json` exists in `{output_dir}/_state/` and user says "continue" / "resume" in NL → treat as `--resume` |
 
 `--resume` = continue-open. It does not start `--change` and does not rediscover from 0.
 
@@ -141,22 +141,20 @@ After payload emit, the skill **classifies** (judgment — not CI):
 | Classify as | When |
 |-------------|------|
 | **patch** | Obligation-preserving on current (defect, lock-target, docs patch). Allowed while next is open. |
-| **redirect-to-next** | Minor+ on current while `next` is open → refuse; point at next or `future.md`. |
+| **redirect-to-next** | Minor+ on current while `next` is open → refuse; point at next or `inbox/future.md`. |
 | **open-next** | Current docs shipped, no next, user wants minor+ → confirm, then mint `next` as `{track+minor}.0?`. Refuse if current docs still `?`. |
 | **unfreeze** | Obligations break, no next (or patch-sized). Ask. Never auto-unfreeze. |
 
 Unlock / patch-only-current: `refs/planning/baselines.md`. Do **not** emit `NEXT_LOCKED` or `CURRENT_NOT_PATCH`.
 
-### Legacy path fallback
+### Older layout check
 
-Only when `output_dir` is the **default** (`{PROJECT_ROOT}/docs/rr/{track}/discovery/`) and resume is requested:
+Runs on every invocation with the **default** `output_dir`, before any write. An explicit `--output-dir` skips it.
 
-1. If `{PROJECT_ROOT}/docs/rr/{track}/discovery/session-state.json` exists → use it.
-2. Else if `{PROJECT_ROOT}/docs/discovery/session-state.json` exists → **once**: set `output_dir` there, tell the user to run `--setup` (layout migrate to `docs/rr/`), do **not** copy.
-3. Else if `{PROJECT_ROOT}/docs/plans/session-state.json` or `docs/planning/session-state.json` exists → same one-shot announce; prefer `--setup` migrate.
-4. Else `MISSING_CHECKPOINT`.
-
-Explicit `--output-dir` skips this fallback.
+1. No path of the older-layout list in `refs/planning/setup.md` § Migrate an older layout exists → continue.
+2. Otherwise run that section's procedure: dry run, show the moves, confirm, migrate. Never copy files by hand, never write to an older directory, never create a new-layout file next to an unmigrated one.
+3. Migrated → re-read status and continue the requested action. Declined, or conflicts left → report and stop. `--status` is read-only, so it may report from the older layout and name the pending migration.
+4. `--resume` and still no `{output_dir}/_state/session-state.json` → `MISSING_CHECKPOINT`.
 
 ### Depth normalization
 
@@ -220,13 +218,13 @@ Match is token-aware, not naive substring: `review` does not match `code review`
 
 ### Status report
 
-`action: status` is read-only: **no** compose, **no** challenge `Task`, no doc or session-state writes. Read `status.yaml` + `sh scripts/session_state.sh view --path {output_dir}/session-state.json` (never full-file `Read`), then report:
+`action: status` is read-only: **no** compose, **no** challenge `Task`, no doc or session-state writes. Read `{output_dir}/_state/status.yaml` + `sh scripts/session_state.sh view --path {output_dir}/_state/session-state.json` (never full-file `Read`), then report:
 
 1. Frozen levels (rev per stem)
 2. Challenge verdict per stem (attestation stamp + open finding count)
 3. Freeze blockers (mechanical gates, partial notes, open premise-critical findings)
 4. Open owner questions — **discovery-scope only**: each passes the Clarification probe ([challenge-method.md](challenge-method.md)); unanswered sub-parts already recorded as holds are not re-asked (`refs/planning/challenge-layers.md` founder-question step)
-5. Delivery-level holds as **one line**: count + pointer to `docs/rr/{track}/plan/prd.notes.yaml` — never the list
+5. Delivery-level holds as **one line**: count + pointer to `docs/rr/{track}/requirements/_state/prd.notes.yaml` — never the list
 
 Next Up per `refs/planning/progress.md`.
 
@@ -244,7 +242,7 @@ If the utterance matches a **When not to use** class below → `OUT_OF_SCOPE`. D
 | Artifact-type advice | Asking whether something should be a skill, command, agent, rule, or workflow — unless they asked to discover that product as a venture |
 | Launch / GTM execution | Launch calendar, campaign plan, battlecard, growth-loop execution |
 
-On `OUT_OF_SCOPE`: return `PhaseError` with `message` citing SKILL **When not to use**, and that they may pass `--discover` (or a level flag) for Discover, or load `rr-planner` for Plan/research.
+On `OUT_OF_SCOPE`: return `PhaseError` with `message` citing SKILL **When not to use**, and that they may pass `--discover` (or a level flag) for Discover, or load `rr-requirements` for Plan/research.
 
 ### Posture hints (not an action)
 
@@ -273,11 +271,11 @@ NL tokens `greenfield`, `brownfield`, `existing`, `signed v1` **seed** the [proj
 
 ## Status-first routing
 
-Load `docs/rr/rrr-status.yaml` (glance; fall back to legacy `docs/rrr-status.yaml`), then `{output_dir}/status.yaml` (or `{PROJECT_ROOT}/docs/rr/{track}/discovery/status.yaml` when `output_dir` is a next-track phase dir). For checkpoint: run `sh scripts/session_state.sh view --path {output_dir}/session-state.json` (preset `resume`) — **never** `Read` the whole `session-state.json` into context. Pick **one** route. Do not start posture until this pick is done. Missing file → no checkpoint (`MISSING_CHECKPOINT` when `--resume`).
+Run the **Older layout check** above first. Load `docs/rr/status.yaml` (glance), then `{output_dir}/_state/status.yaml` (or `{PROJECT_ROOT}/docs/rr/{track}/business/_state/status.yaml` when `output_dir` is a next-track area dir). For checkpoint: run `sh scripts/session_state.sh view --path {output_dir}/_state/session-state.json` (preset `resume`) — **never** `Read` the whole `session-state.json` into context. Pick **one** route. Do not start posture until this pick is done. Missing file → no checkpoint (`MISSING_CHECKPOINT` when `--resume`).
 
 | `payload.route` | When |
 |-----------------|------|
-| `from-0` | No cascade `{stem}.md` for discovery stems. Greenfield discover **or** `--from-code` with empty stems. Summary / phase `status.yaml` / `agent.plan.md` alone do **not** count as in-progress. |
+| `from-0` | No cascade `{stem}.md` for discovery stems. Greenfield discover **or** `--from-code` with empty stems. Summary / area `status.yaml` / `agent.plan.md` alone do **not** count as in-progress. |
 | `resume` | `--resume`, or NL continue, or checkpoint `paused` / `in_progress` with pending work. Promote `code-extraction` → `draft` when continue-shaping ([from-code.md](from-code.md)). |
 | `continue-discover` | Cascade `{stem}.md` exists AND current-track discovery levels still `rev: ?` (unfrozen). Continue the open cascade. |
 | `start-change` | `--change` (or NL change) and no in-flight change checkpoint. |
@@ -295,7 +293,7 @@ Classify patch vs redirect-to-next vs open-next vs unfreeze per `--change` above
 {
   "action": "discover",
   "input": null,
-  "output_dir": "{PROJECT_ROOT}/docs/rr/0.1/discovery/",
+  "output_dir": "{PROJECT_ROOT}/docs/rr/0.1/business/",
   "format": "md",
   "depth": "standard",
   "challenge_depth": "standard",
@@ -363,7 +361,7 @@ Stop immediately; do not invoke agents. Return `PhaseError` with code below.
 | `CONFLICTING_FLAGS` | Mutually exclusive flags (e.g. `--discover` + `--challenge`) |
 | `INVALID_INPUT_PATH` | `--input` path does not exist |
 | `MISSING_DOCS` | `--challenge` with no docs in input or output-dir |
-| `MISSING_CHECKPOINT` | `--resume` but no `session-state.json` in `--output-dir` (after old-dir fallback) |
+| `MISSING_CHECKPOINT` | `--resume` but no `session-state.json` in `{output_dir}/_state/` (after the older layout check) |
 | `CHANGE_MISSING_SELECTORS` | `--change` (or NL change) without both section and target |
 | `UNSUPPORTED_FORMAT` | Format not `md` (including `yaml` and `json`) |
 | `UNSUPPORTED_DEPTH` | Depth not in allowed set |

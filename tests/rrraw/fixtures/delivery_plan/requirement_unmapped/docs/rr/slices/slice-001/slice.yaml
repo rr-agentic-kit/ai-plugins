@@ -1,0 +1,21 @@
+track: "0.1"
+docs: "0.1.7"
+product: "0.1.0?"
+slice_id: slice-001
+why: "One in three buyers leaves at the sign-up form."
+capabilities:
+  - "Pay without an account"
+constraints:
+  - "Card data stays with the provider (constitution)"
+non_goals:
+  - "Guest order history"
+success_signal: "A guest order reaches the warehouse"
+pins:
+  requirement_ids: [PRD-3.1, PRD-3.2, PRD-3.3]
+  parents: [PRD-3]
+  horizon: B2
+  posture: brownfield
+  metrics: ["checkout completion rate"]
+  delta_paths: []
+  constitution_rev: draft
+  ac_refs: ["prd.md § Guest checkout AC"]

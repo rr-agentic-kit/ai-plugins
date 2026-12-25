@@ -57,19 +57,6 @@ BIOME_MAP: dict[str, tuple[int, str]] = {
 # change_context.py hotspots: Class below this size is not a god_class seed.
 GOD_CLASS_MIN_LINES = 300
 
-TYPE_DEFAULT_FIX = frozenset(
-    {
-        "magic_number",
-        "nesting",
-        "god_method",
-        "god_class",
-        "dry",
-        "dead_code",
-        "naming",
-        "format",
-    }
-)
-
 
 def _rel(path: str, repo_root: Path | None) -> str:
     p = Path(path)
@@ -93,21 +80,19 @@ def _finding(
     *,
     phase: int,
     ftype: str,
+    rule: str,
     file: str,
     line: int,
     description: str,
-    disposition: str = "fix",
 ) -> dict[str, object]:
-    auto = disposition == "fix"
     return {
         "fingerprint": f"{phase}:{file}:{line}:{ftype}",
         "file": file,
         "line": line,
         "phase": phase,
         "type": ftype,
+        "rule": rule,
         "description": description,
-        "disposition": disposition,
-        "auto_fixable": auto,
     }
 
 
@@ -126,12 +111,29 @@ def parse_checkstyle(xml_path: Path, repo_root: Path | None) -> list[dict[str, o
                 _finding(
                     phase=phase,
                     ftype=ftype,
+                    rule=rule,
                     file=file_path,
                     line=line,
                     description=msg,
                 )
             )
     return out
+
+
+def _biome_location(diag: dict[str, object]) -> tuple[str, int]:
+    loc = diag.get("location") or diag.get("span") or {}
+    if not isinstance(loc, dict):
+        return str(diag.get("file") or ""), 0
+    path = str(loc.get("path") or loc.get("filename") or diag.get("file") or "")
+    start = loc.get("span") or loc.get("start") or {}
+    if isinstance(start, dict):
+        nested = start.get("start") if isinstance(start.get("start"), dict) else start
+        line = int(
+            nested.get("line") or nested.get("lineIndex") or loc.get("line") or 0
+        )
+        return path, line
+    line = int(loc.get("line") or 0) if loc.get("line") is not None else 0
+    return path, line
 
 
 def parse_biome(json_path: Path, repo_root: Path | None) -> list[dict[str, object]]:
@@ -145,31 +147,18 @@ def parse_biome(json_path: Path, repo_root: Path | None) -> list[dict[str, objec
             continue
         rule = str(diag.get("category") or diag.get("rule") or diag.get("ruleId") or "")
         phase, ftype = BIOME_MAP.get(rule, (7, "naming"))
-        loc = diag.get("location") or diag.get("span") or {}
-        path = ""
-        line = 0
-        if isinstance(loc, dict):
-            path = str(loc.get("path") or loc.get("filename") or "")
-            start = loc.get("span") or loc.get("start") or {}
-            if isinstance(start, dict):
-                # Biome may nest start under span, or put line on location directly
-                nested = (
-                    start.get("start")
-                    if isinstance(start.get("start"), dict)
-                    else start
-                )
-                line = int(
-                    nested.get("line")
-                    or nested.get("lineIndex")
-                    or loc.get("line")
-                    or 0
-                )
-            elif loc.get("line") is not None:
-                line = int(loc.get("line") or 0)
-        path = _rel(path or str(diag.get("file") or ""), repo_root)
+        raw_path, line = _biome_location(diag)
+        path = _rel(raw_path, repo_root)
         msg = str(diag.get("message") or diag.get("description") or rule)
         out.append(
-            _finding(phase=phase, ftype=ftype, file=path, line=line, description=msg)
+            _finding(
+                phase=phase,
+                ftype=ftype,
+                rule=rule or "biome",
+                file=path,
+                line=line,
+                description=msg,
+            )
         )
     return out
 
@@ -188,6 +177,7 @@ def parse_spotless(text_path: Path, repo_root: Path | None) -> list[dict[str, ob
             _finding(
                 phase=7,
                 ftype="format",
+                rule="spotless",
                 file=file_path,
                 line=0,
                 description="Spotless format violation",
@@ -199,6 +189,7 @@ def parse_spotless(text_path: Path, repo_root: Path | None) -> list[dict[str, ob
             _finding(
                 phase=7,
                 ftype="format",
+                rule="spotless",
                 file=".",
                 line=0,
                 description="Spotless reported format violations (unparsed detail)",
@@ -221,53 +212,55 @@ def _as_int(value: object) -> int:
     return value if isinstance(value, int) else 0
 
 
-def _dead_code_disposition(name: str) -> str:
-    """Private symbols: fix (verify catches dynamic use). Others: uncertain liveness."""
-    private = name.startswith("_") and not name.startswith("__")
-    return "fix" if private else "escalate_human"
+def _is_private(name: str) -> bool:
+    """Other symbols may have callers that the graph does not see."""
+    return name.startswith("_") and not name.startswith("__")
+
+
+def _crg_row_to_finding(
+    row: dict[str, object], repo_root: Path | None
+) -> dict[str, object] | None:
+    file = _rel(str(row.get("file") or "."), repo_root)
+    line = _as_int(row.get("line_start"))
+    name = str(row.get("name") or "?")
+    kind = row.get("kind")
+    size = row.get("line_count")
+    if size is None:
+        if not _is_private(name):
+            return None
+        return _finding(
+            phase=7,
+            ftype="dead_code",
+            rule="dead-code",
+            file=file,
+            line=line,
+            description=f"graph: {kind} `{name}` has no callers or test references",
+        )
+    if kind == "Function":
+        return _finding(
+            phase=2,
+            ftype="god_method",
+            rule="CP004",
+            file=file,
+            line=line,
+            description=f"graph: function `{name}` spans {size} lines",
+        )
+    if kind == "Class" and _as_int(size) >= GOD_CLASS_MIN_LINES:
+        return _finding(
+            phase=3,
+            ftype="god_class",
+            rule="CP022",
+            file=file,
+            line=line,
+            description=f"graph: class `{name}` spans {size} lines",
+        )
+    return None
 
 
 def parse_crg(json_path: Path, repo_root: Path | None) -> list[dict[str, object]]:
     rows = _crg_findings(json.loads(json_path.read_text(encoding="utf-8")))
-    out: list[dict[str, object]] = []
-    for row in rows:
-        file = _rel(str(row.get("file") or "."), repo_root)
-        line = _as_int(row.get("line_start"))
-        name = str(row.get("name") or "?")
-        kind = row.get("kind")
-        size = row.get("line_count")
-        if size is None:
-            out.append(
-                _finding(
-                    phase=7,
-                    ftype="dead_code",
-                    file=file,
-                    line=line,
-                    description=f"graph: {kind} `{name}` has no callers or test references",
-                    disposition=_dead_code_disposition(name),
-                )
-            )
-        elif kind == "Function":
-            out.append(
-                _finding(
-                    phase=2,
-                    ftype="god_method",
-                    file=file,
-                    line=line,
-                    description=f"graph: function `{name}` spans {size} lines",
-                )
-            )
-        elif kind == "Class" and _as_int(size) >= GOD_CLASS_MIN_LINES:
-            out.append(
-                _finding(
-                    phase=3,
-                    ftype="god_class",
-                    file=file,
-                    line=line,
-                    description=f"graph: class `{name}` spans {size} lines",
-                )
-            )
-    return out
+    findings = [_crg_row_to_finding(row, repo_root) for row in rows]
+    return [f for f in findings if f is not None]
 
 
 def main(argv: list[str] | None = None) -> int:

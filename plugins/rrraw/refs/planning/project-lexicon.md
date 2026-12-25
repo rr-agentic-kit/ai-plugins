@@ -1,6 +1,6 @@
 # project-lexicon
 
-**Owner:** Host-repo domain lexicon under `docs/` — skill-owned (Discover + Plan). Silent create/merge only. Not validator input. Not a cascade stem. Not Discover parking (`docs/rr/`).
+**Owner:** Host-repo domain lexicon under `docs/` — skill-owned (Discover + Plan). Silent create/merge only. Not validator input. Not a cascade stem. Not Discover parking (`docs/rr/inbox/`).
 
 **Load when:** After [compose-prose.md](../../skills/rr-discovery/refs/compose-prose.md) succeeds (every cascade `.md` persist); after `--from-code` research persist ([from-code.md](../../skills/rr-discovery/refs/from-code.md)); **before founder-facing challenge decisions** when `{PROJECT_ROOT}/docs/GLOSSARY.md` exists (Read probe — step 5 challenge path).
 
@@ -86,7 +86,7 @@ Empty table only transient until first row. Optional `Notes` column may be omitt
 | Consumers | When present, agents read both files for project terms ([agent.plan.md](agent.plan.md)) |
 | Validator | **Not** input |
 | Cascade / version | **Not** a stem; no `doc_rev` / pins |
-| vs `docs/rr/` parking | Distinct from `tech.md` / `later.md` / `future.md` mechanism parking |
+| vs `docs/rr/inbox/` parking | Distinct from `tech.md` / `later.md` / `future.md` there |
 
 ## Anti-echo
 

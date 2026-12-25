@@ -445,11 +445,11 @@ def test_setup_status_create_oserror_reports_failed(
 def test_setup_status_payload_change_recomputes_mint_hash(tmp_path: Path) -> None:
     phase = tmp_path / "discovery"
     phase.mkdir()
-    data = ws.default_unfrozen_status(_VERSION, stems=setup_mod.DISCOVERY_STEMS)
+    data = ws.default_unfrozen_status(_VERSION, stems=ws.AREA_STEMS["business"])
     del data["next"]
     data["mint_hash"] = "sha256:stale"
     ws.write_status_yaml(phase / "status.yaml", data)
-    status, _ = setup_mod.setup_status(phase, _VERSION, stems=setup_mod.DISCOVERY_STEMS)
+    status, _ = setup_mod.setup_status(phase, _VERSION, stems=ws.AREA_STEMS["business"])
     assert status == "fixed"
     reloaded = yaml.safe_load((phase / "status.yaml").read_text(encoding="utf-8"))
     assert reloaded["mint_hash"] == ws.compute_mint_hash(reloaded)
@@ -461,11 +461,11 @@ def test_setup_status_meta_only_change_keeps_existing_mint_hash(
 ) -> None:
     phase = tmp_path / "discovery"
     phase.mkdir()
-    data = ws.default_unfrozen_status(_VERSION, stems=setup_mod.DISCOVERY_STEMS)
+    data = ws.default_unfrozen_status(_VERSION, stems=ws.AREA_STEMS["business"])
     del data["challenge"]
     data["mint_hash"] = "sha256:recorded"
     ws.write_status_yaml(phase / "status.yaml", data)
-    status, _ = setup_mod.setup_status(phase, _VERSION, stems=setup_mod.DISCOVERY_STEMS)
+    status, _ = setup_mod.setup_status(phase, _VERSION, stems=ws.AREA_STEMS["business"])
     assert status == "fixed"
     reloaded = yaml.safe_load((phase / "status.yaml").read_text(encoding="utf-8"))
     assert reloaded["mint_hash"] == "sha256:recorded"
@@ -613,9 +613,9 @@ def test_run_setup_agent_config_error_fails_five_sections(
     assert failed == {
         "root SoT load line",
         "agent.plan.md",
-        "rrr-status.yaml",
-        "discovery status.yaml",
-        "plan status.yaml",
+        "summary status.yaml",
+        "business status.yaml",
+        "requirements status.yaml",
     }
     assert all(rows[name][1] == "config exploded" for name in failed)
 

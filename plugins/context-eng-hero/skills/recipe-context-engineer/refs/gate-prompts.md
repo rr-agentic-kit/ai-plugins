@@ -11,6 +11,7 @@ Reusable **AskQuestion** patterns for Context Engineer orchestration. Checkpoint
 - 2–4 options per prompt; always include a freeform escape ("Other" / "Something else")
 - If user types freeform instead of selecting, map intent and continue—do not re-ask the same gate
 - One gate at a time; do not stack multiple AskQuestion calls in one turn unless the first answer requires a follow-up
+- **Show the document before asking about it.** Applies to **approve-apply-plan** and **post-learn-routing**: the user decides on a document that this run wrote. Before the question, run `open_doc.py <file>` (run line: SKILL **Scripts**) and put the document's absolute path into the question text, also when it printed `opened`: a dialog can cover the chat, so a link there is not enough. `not-opened`, a script error, a denied call or no shell → the path alone; never skip the gate for that
 - Text-mode delivery of a gate still counts as that gate; route maps below apply unchanged
 
 ---
@@ -66,14 +67,14 @@ After `improve-3-merge` persists `apply-plan.md` and **before** any target-path 
 
 **Skip when effective `auto`** (`auto-policy.md`); a corrupt or empty packet still stops without Write.
 
-- **question:** "Approve this apply plan? (reports linked — no target writes yet)"
+- **question:** "Approve this apply plan? It is open for you to read: `<absolute path of apply-plan.md>`. No target writes yet." (not opened → "Read it at: `<path>`" instead)
 - **header:** "Apply plan?"
 - **options:** Approve plan | Edit plan | Abort improve
 - **Route map:**
   - Approve plan → `improve-4-apply-fix` (edits land on target paths)
   - Edit plan → user adjusts lanes/intents; re-persist `apply-plan.md`; re-ask once
   - Abort improve → no target Write; **post-improve-routing** / Next Up
-- **Packet (required before AskQuestion):** markdown links to `compliance.md`, `opportunity.md`, and `apply-plan.md` under `.ai/learning/ce-improve/<run-id>/`. Missing any → do not ask.
+- **Packet (required before AskQuestion):** markdown links to `compliance.md`, `opportunity.md`, and `apply-plan.md` under `.ai/learning/ce-improve/<run-id>/`. Missing any → do not ask. Show `apply-plan.md` first (**Rules**).
 
 Used by `refs/actions/improve.md` step `improve-3-merge`.
 
@@ -159,7 +160,7 @@ After redesign completes (gates PASS, or a named gate FAIL reported at the cap).
 
 After learn handover is written (or chat-only draft accepted). **Skip when effective `auto`** (`auto-policy.md`; absorb per `actions/learn.md` Drive) → **Next Up** only.
 
-- **question:** "Learn package ready. What next?"
+- **question:** "Learn package ready: `<absolute path of the handover>`. What next?" (open it first per **Rules**; chat-only draft → no path)
 - **header:** "Next"
 - **options:** Incorporate now | Revise topics | Done for now
 - **Route map:**

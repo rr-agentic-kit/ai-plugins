@@ -1,6 +1,6 @@
 {
   "name": "humanizer",
-  "version": "0.3.0-rc-17",
+  "version": "1.0.0-rc-20",
   "description": "Draft or rewrite human-read prose without AI tells.",
   "license": "Unlicense",
   "author": {
