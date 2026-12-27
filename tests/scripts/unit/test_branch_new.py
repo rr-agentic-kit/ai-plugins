@@ -48,7 +48,7 @@ def wire(fake_gh, fake_git, monkeypatch):
 def test_reserved_branch_name_rejected(fake_git, monkeypatch):
     monkeypatch.setattr(bn, "GitRunner", lambda: fake_git)
     with pytest.raises(SystemExit) as exc:
-        bn.main(["release/0.1.0"])
+        bn.main(["release/0.1"])
     assert exc.value.code == 1
     assert _mutating_calls(fake_git) == []
 
@@ -56,20 +56,20 @@ def test_reserved_branch_name_rejected(fake_git, monkeypatch):
 def test_creates_branch_from_lowest_release(wire, fake_git, capsys):
     # Unsorted input; the interactive picker lists sorted ascending, choice 1 = lowest.
     wire(
-        ["release/0.3.0", "release/0.1.0", "release/0.2.0"],
+        ["release/0.3", "release/0.1", "release/0.2"],
         interactive_choice="1",
     )
 
     assert bn.main(["feat/foo"]) == 0
 
-    assert (("fetch", "origin", "release/0.1.0"), bn.REPO_ROOT) in fake_git.calls
+    assert (("fetch", "origin", "release/0.1"), bn.REPO_ROOT) in fake_git.calls
     checkout = next(call for call in fake_git.calls if call[0][0] == "checkout")
     assert checkout[0] == (
         "checkout",
         "--no-track",
         "-b",
         "feat/foo",
-        "origin/release/0.1.0",
+        "origin/release/0.1",
     )
     push = next(call for call in fake_git.calls if call[0][0] == "push")
     assert push[0] == ("push", "-u", "origin", "feat/foo")
@@ -78,13 +78,13 @@ def test_creates_branch_from_lowest_release(wire, fake_git, capsys):
     assert lines == [
         "status=created",
         "branch=feat/foo",
-        "base=release/0.1.0",
+        "base=release/0.1",
         "pushed=origin/feat/foo",
     ]
 
 
 def test_multiple_releases_non_interactive_refuses(wire, fake_git, capsys):
-    wire(["release/0.2.0", "release/0.1.0"])
+    wire(["release/0.2", "release/0.1"])
 
     with pytest.raises(SystemExit) as exc:
         bn.main(["feat/foo"])
@@ -92,23 +92,23 @@ def test_multiple_releases_non_interactive_refuses(wire, fake_git, capsys):
     assert exc.value.code == 1
     err = capsys.readouterr().err
     assert "--base" in err
-    assert "release/0.1.0 release/0.2.0" in err
+    assert "release/0.1 release/0.2" in err
     assert _mutating_calls(fake_git) == []
 
 
 def test_explicit_base_overrides_selection(wire, fake_git, capsys):
-    wire(["release/0.1.0", "release/0.2.0"])
+    wire(["release/0.1", "release/0.2"])
 
-    assert bn.main(["feat/foo", "--base", "release/0.2.0"]) == 0
+    assert bn.main(["feat/foo", "--base", "release/0.2"]) == 0
 
     checkout = next(call for call in fake_git.calls if call[0][0] == "checkout")
-    assert checkout[0][-1] == "origin/release/0.2.0"
-    assert (("fetch", "origin", "release/0.2.0"), bn.REPO_ROOT) in fake_git.calls
-    assert "base=release/0.2.0" in capsys.readouterr().out.splitlines()
+    assert checkout[0][-1] == "origin/release/0.2"
+    assert (("fetch", "origin", "release/0.2"), bn.REPO_ROOT) in fake_git.calls
+    assert "base=release/0.2" in capsys.readouterr().out.splitlines()
 
 
 def test_invalid_explicit_base_refused(wire, fake_git):
-    wire(["release/0.1.0"])
+    wire(["release/0.1"])
 
     with pytest.raises(SystemExit) as exc:
         bn.main(["feat/foo", "--base", "feat/not-a-release"])
@@ -118,7 +118,7 @@ def test_invalid_explicit_base_refused(wire, fake_git):
 
 
 def test_repo_flag_forwarded_to_gh_runner(wire, fake_git):
-    wire(["release/0.1.0"])
+    wire(["release/0.1"])
 
     assert bn.main(["feat/foo", "--repo", "acme/widgets"]) == 0
 
@@ -126,7 +126,7 @@ def test_repo_flag_forwarded_to_gh_runner(wire, fake_git):
 
 
 def test_repo_defaults_to_none(wire):
-    wire(["release/0.1.0"])
+    wire(["release/0.1"])
 
     assert bn.main(["feat/foo"]) == 0
 
@@ -134,7 +134,7 @@ def test_repo_defaults_to_none(wire):
 
 
 def test_no_push_skips_remote(wire, fake_git, capsys):
-    wire(["release/0.1.0"])
+    wire(["release/0.1"])
 
     assert bn.main(["feat/bar", "--no-push"]) == 0
 
@@ -144,7 +144,7 @@ def test_no_push_skips_remote(wire, fake_git, capsys):
     assert lines == [
         "status=created",
         "branch=feat/bar",
-        "base=release/0.1.0",
+        "base=release/0.1",
         "pushed=false",
     ]
 
@@ -172,7 +172,7 @@ def test_missing_name_prints_usage_and_returns_two(capsys, fake_git, monkeypatch
 
 
 def test_name_with_space_refused(wire, fake_git, capsys):
-    wire(["release/0.1.0"])
+    wire(["release/0.1"])
 
     with pytest.raises(SystemExit) as exc:
         bn.main(["feat/has space"])
@@ -183,7 +183,7 @@ def test_name_with_space_refused(wire, fake_git, capsys):
 
 
 def test_local_branch_exists_refused(wire, fake_git, capsys):
-    wire(["release/0.1.0"])
+    wire(["release/0.1"])
     fake_git.local_branches.add("feat/foo")
 
     with pytest.raises(SystemExit) as exc:
@@ -195,7 +195,7 @@ def test_local_branch_exists_refused(wire, fake_git, capsys):
 
 
 def test_remote_branch_exists_refused(wire, fake_git, capsys):
-    wire(["release/0.1.0"])
+    wire(["release/0.1"])
     fake_git.remote_branches.add("feat/foo")
 
     with pytest.raises(SystemExit) as exc:

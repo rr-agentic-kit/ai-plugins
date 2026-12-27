@@ -45,7 +45,7 @@ def test_release_control_next_minor_emits_key_value_lines(mini_repo, tmp_path):
         ("action", "next-minor"),
         ("version", "0.1.0"),
         ("next_version", "0.2.0"),
-        ("next_branch", "release/0.2.0"),
+        ("next_branch", "release/0.2"),
     ]
 
 

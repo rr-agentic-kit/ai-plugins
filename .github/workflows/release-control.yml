@@ -1,11 +1,14 @@
 name: release-control
 
+# master rejects direct pushes (python-quality ruleset), so version bumps land on
+# release/* and hotfix/* branches only; a push to master just publishes.
 on:
   pull_request:
     types: [closed]
     branches:
       - "release/**"
-      - master
+  push:
+    branches: [master]
   create:
   workflow_dispatch:
     inputs:
@@ -20,7 +23,7 @@ on:
           - hotfix
           - next-minor
       branch:
-        description: "Branch name (e.g. release/0.1.0 or hotfix/0.1.1)"
+        description: "Branch name (e.g. release/0.1 or hotfix/0.1.1)"
         required: false
         type: string
       version:
@@ -37,7 +40,7 @@ concurrency:
 
 jobs:
   resolve:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.event_name == 'pull_request' || github.event_name == 'create'
     runs-on: ubuntu-latest
     outputs:
       command: ${{ steps.plan.outputs.command }}
@@ -77,16 +80,6 @@ jobs:
                 echo "command=rc"
                 echo "branch=$head"
               } >> "$GITHUB_OUTPUT"
-            elif [[ "$base" == "master" && "$head" == release/* ]]; then
-              {
-                echo "command=promote"
-                echo "branch=$head"
-              } >> "$GITHUB_OUTPUT"
-            elif [[ "$base" == "master" && "$head" == hotfix/* ]]; then
-              {
-                echo "command=hotfix"
-                echo "branch=$head"
-              } >> "$GITHUB_OUTPUT"
             else
               {
                 echo "command=skip"
@@ -99,6 +92,12 @@ jobs:
             if [[ "$branch" == release/* ]]; then
               {
                 echo "command=open"
+                echo "branch=$branch"
+              } >> "$GITHUB_OUTPUT"
+              skip_bump=false
+            elif [[ "$branch" == hotfix/* ]]; then
+              {
+                echo "command=hotfix"
                 echo "branch=$branch"
               } >> "$GITHUB_OUTPUT"
               skip_bump=false
@@ -123,25 +122,18 @@ jobs:
       needs.resolve.result == 'success' &&
       needs.resolve.outputs.command != 'skip' &&
       needs.resolve.outputs.command != '' &&
-      (
-        needs.resolve.outputs.command == 'open' ||
-        needs.resolve.outputs.skip_bump != 'true'
-      )
+      needs.resolve.outputs.skip_bump != 'true'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.control.outputs.version }}
-      next_version: ${{ steps.control.outputs.next_version }}
-      next_branch: ${{ steps.control.outputs.next_branch }}
       changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: >-
             ${{
-              needs.resolve.outputs.command == 'open' && needs.resolve.outputs.branch ||
               needs.resolve.outputs.command == 'rc' && github.event.pull_request.base.ref ||
-              (needs.resolve.outputs.command == 'promote' || needs.resolve.outputs.command == 'hotfix') && 'master' ||
-              github.ref_name
+              needs.resolve.outputs.branch
             }}
           token: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
 
@@ -162,15 +154,17 @@ jobs:
         id: control
         env:
           BUMP_SKIP_INSTALL: "1"
+          COMMAND: ${{ needs.resolve.outputs.command }}
+          BRANCH: ${{ needs.resolve.outputs.branch }}
         run: |
           set -euo pipefail
-          cmd="${{ needs.resolve.outputs.command }}"
-          branch="${{ needs.resolve.outputs.branch }}"
-          args=( "$cmd" )
-          if [[ -n "$branch" ]]; then
-            args+=( --branch "$branch" )
+          args=( "$COMMAND" )
+          if [[ -n "$BRANCH" ]]; then
+            args+=( --branch "$BRANCH" )
           fi
-          mapfile -t lines < <(uv run python scripts/ci_release_control.py "${args[@]}")
+          # Not `< <(...)`: that would discard the script's exit status.
+          output="$(uv run python scripts/ci_release_control.py "${args[@]}")"
+          mapfile -t lines <<< "$output"
           printf '%s\n' "${lines[@]}"
           for line in "${lines[@]}"; do
             key="${line%%=*}"
@@ -193,33 +187,77 @@ jobs:
             exit 0
           fi
           git commit -m "[release-bot] ${{ needs.resolve.outputs.command }} -> ${{ steps.control.outputs.version }}"
-          if [[ "${{ needs.resolve.outputs.command }}" == "promote" || "${{ needs.resolve.outputs.command }}" == "hotfix" ]]; then
-            target="master"
-          elif [[ "${{ needs.resolve.outputs.command }}" == "rc" ]]; then
+          if [[ "${{ needs.resolve.outputs.command }}" == "rc" ]]; then
             target="${{ github.event.pull_request.base.ref }}"
           else
-            target="${{ needs.resolve.outputs.branch != '' && needs.resolve.outputs.branch || github.ref_name }}"
+            target="${{ needs.resolve.outputs.branch }}"
           fi
           git push origin "HEAD:refs/heads/${target}"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-  publish_release:
+  publish_rc:
     needs: [resolve, bump]
     if: >-
       always() &&
-      needs.resolve.result == 'success' &&
       needs.bump.result == 'success' &&
       needs.bump.outputs.changed == 'true' &&
-      contains(fromJSON('["rc", "promote", "hotfix"]'), needs.resolve.outputs.command)
+      needs.resolve.outputs.command == 'rc'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: >-
-            ${{
-              needs.resolve.outputs.command == 'rc' && github.event.pull_request.base.ref ||
-              'master'
-            }}
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Install uv (pinned in mise.toml)
+        uses: jdx/mise-action@v5
+        with:
+          install_args: uv
+
+      - name: Sync dependencies
+        run: uv sync --frozen --all-groups
+
+      - name: Build zip and create GitHub prerelease
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.bump.outputs.version }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: bash scripts/ci_publish_github_release.sh "$VERSION" "$BASE_REF" "$BASE_REF"
+
+  plan_stable:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+      next_branch: ${{ steps.plan.outputs.next_branch }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv (pinned in mise.toml)
+        uses: jdx/mise-action@v5
+        with:
+          install_args: uv
+
+      - name: Sync dependencies
+        run: uv sync --frozen --all-groups
+
+      - name: Check whether the merged version needs a release
+        id: plan
+        run: |
+          set -euo pipefail
+          output="$(uv run python scripts/ci_release_control.py plan-publish)"
+          printf '%s\n' "$output" | tee -a "$GITHUB_OUTPUT"
+
+  publish_stable:
+    needs: plan_stable
+    if: needs.plan_stable.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           token: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
 
@@ -234,57 +272,30 @@ jobs:
       - name: Build zip and create GitHub release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          version="${{ needs.bump.outputs.version }}"
-          if [[ "${{ needs.resolve.outputs.command }}" == "rc" ]]; then
-            publish_ref="${{ github.event.pull_request.base.ref }}"
-            release_target="${{ github.event.pull_request.base.ref }}"
-          else
-            publish_ref="master"
-            release_target="master"
-          fi
-          bash scripts/ci_publish_github_release.sh "$version" "$publish_ref" "$release_target"
+          VERSION: ${{ needs.plan_stable.outputs.version }}
+        run: bash scripts/ci_publish_github_release.sh "$VERSION" "$GITHUB_SHA" "$GITHUB_SHA"
 
-  open-next-release:
-    needs: [resolve, bump, publish_release]
-    if: >-
-      always() &&
-      needs.resolve.result == 'success' &&
-      needs.bump.result == 'success' &&
-      needs.publish_release.result == 'success' &&
-      needs.resolve.outputs.command == 'promote'
+  open_next_release:
+    needs: [plan_stable, publish_stable]
+    if: needs.plan_stable.outputs.next_branch != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: master
+          ref: ${{ github.sha }}
+          fetch-depth: 0
           token: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Open next minor release branch
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          next_branch="${{ needs.bump.outputs.next_branch }}"
-          if [[ -z "$next_branch" ]]; then
-            echo "next_branch output missing" >&2
-            exit 1
-          fi
-          if git ls-remote --exit-code --heads origin "$next_branch" >/dev/null 2>&1; then
-            echo "release branch already exists: $next_branch" >&2
-            exit 1
-          fi
-          git branch "$next_branch" master
-          git push -u origin "$next_branch"
+          NEXT_BRANCH: ${{ needs.plan_stable.outputs.next_branch }}
+        run: git push origin "HEAD:refs/heads/${NEXT_BRANCH}"
 
   dispatch:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.control.outputs.version }}
-      next_version: ${{ steps.control.outputs.next_version }}
-      next_branch: ${{ steps.control.outputs.next_branch }}
       changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
@@ -318,7 +329,9 @@ jobs:
           if [[ -n "${{ inputs.version }}" ]]; then
             args+=( --version "${{ inputs.version }}" )
           fi
-          mapfile -t lines < <(uv run python scripts/ci_release_control.py "${args[@]}")
+          # Not `< <(...)`: that would discard the script's exit status.
+          output="$(uv run python scripts/ci_release_control.py "${args[@]}")"
+          mapfile -t lines <<< "$output"
           printf '%s\n' "${lines[@]}"
           for line in "${lines[@]}"; do
             key="${line%%=*}"
@@ -345,39 +358,10 @@ jobs:
           git push origin "HEAD:refs/heads/${target}"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Build zip and create GitHub release
-        if: >-
-          steps.commit.outputs.changed == 'true' &&
-          contains(fromJSON('["rc", "promote", "hotfix"]'), inputs.action)
+      - name: Build zip and create GitHub prerelease
+        if: steps.commit.outputs.changed == 'true' && inputs.action == 'rc'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          version="${{ steps.control.outputs.version }}"
-          if [[ "${{ inputs.action }}" == "rc" ]]; then
-            publish_ref="${{ inputs.branch != '' && inputs.branch || github.ref_name }}"
-            release_target="${publish_ref}"
-          else
-            git fetch origin master
-            git checkout master
-            publish_ref="master"
-            release_target="master"
-          fi
-          bash scripts/ci_publish_github_release.sh "$version" "$publish_ref" "$release_target"
-
-      - name: Open next minor release branch
-        if: inputs.action == 'promote'
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          next_branch="${{ steps.control.outputs.next_branch }}"
-          if git ls-remote --exit-code --heads origin "$next_branch" >/dev/null 2>&1; then
-            echo "release branch already exists: $next_branch" >&2
-            exit 1
-          fi
-          git fetch origin master
-          git checkout master
-          git pull --ff-only origin master
-          git branch "$next_branch" master
-          git push -u origin "$next_branch"
+          VERSION: ${{ steps.control.outputs.version }}
+          TARGET: ${{ inputs.branch != '' && inputs.branch || github.ref_name }}
+        run: bash scripts/ci_publish_github_release.sh "$VERSION" "$TARGET" "$TARGET"
