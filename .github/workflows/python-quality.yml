@@ -32,6 +32,14 @@ jobs:
       - name: Validate plugin versions
         run: just validate-versions
 
+      - name: Check release/hotfix PR carries its final version
+        if: >-
+          github.base_ref == 'master' &&
+          (startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'hotfix/'))
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: uv run python scripts/ci_release_control.py check-ship --branch "$HEAD_REF"
+
       - name: Validate plugins (Claude CLI + Cursor + Codex + Antigravity)
         run: just validate-plugins
 

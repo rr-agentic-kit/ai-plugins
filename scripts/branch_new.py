@@ -32,14 +32,14 @@ def usage() -> str:
     return """Create a work branch off an open release train (not hotfix/master).
 
 Usage:
-  branch_new.py <branch-name> [--base release/X.Y.0] [--no-push]
+  branch_new.py <branch-name> [--base release/X.Y] [--no-push]
 
 Base resolution when --base is omitted:
   1 open release  → use it
   2+ open         → interactive select (or fail if non-TTY)
 
 Flags:
-  --base <release/X.Y.0>   Explicit integration base
+  --base <release/X.Y>     Explicit integration base
   --no-push                Do not push -u to origin
   --repo <owner/name>      Override gh/git remote repo for branch listing
   -h, --help"""

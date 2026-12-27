@@ -33,7 +33,7 @@ def usage() -> str:
 
 Usage:
   create_pr.py --title "..." --description "..."
-  create_pr.py --title "..." --description "..." --base release/0.1.0
+  create_pr.py --title "..." --description "..." --base release/0.1
   create_pr.py --title "..." --body-file path.md
 
 Base resolution when --base is omitted: sole open release, else select.
@@ -43,7 +43,7 @@ Flags:
   --title <text>             Required
   --description <text>       PR body (alias: --body)
   --body-file <path>         PR body from file (overrides --description)
-  --base <release/X.Y.0>     Integration base
+  --base <release/X.Y>       Integration base
   --head <branch>            Head branch (default: current)
   --draft                    Create as draft (ignored on update)
   --repo <owner/name>        Override gh repo

@@ -16,7 +16,7 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from release_branches import (  # noqa: E402
-    SEED_VERSION_PATTERN,
+    RELEASE_VERSION_PATTERN,
     WORKFLOW,
     GhError,
     GhRunner,
@@ -47,18 +47,21 @@ Usage:
   release.py <command> [args] [flags]
 
 Commands:
-  open [release/X.Y.0]     Set train to X.Y.0-rc-1 (default: lowest open release/*)
-  rc [release/X.Y.0]       Tick RC (default: lowest open release/*)
-  promote [release/X.Y.0]  Graduate train (default: lowest open release/*)
-  hotfix <hotfix/X.Y.Z>    Ship patch version from hotfix branch name
+  open [release/X.Y]       Set train to X.Y.0-rc-1 (default: lowest open release/*)
+  rc [release/X.Y]         Tick RC (default: lowest open release/*)
+  promote [release/X.Y]    Set train to stable X.Y.0 on its branch, before the
+                           PR to master (default: lowest open release/*)
+  hotfix <hotfix/X.Y.Z>    Set X.Y.Z on the hotfix branch (automatic on create)
   next-minor [VERSION]     Print next minor train (CI helper; optional version)
-  seed <X.Y.0>             Create+push release/X.Y.0 from master, then open
+  seed <X.Y>               Create+push release/X.Y from master, then open
   active                   Print the lowest open release/* branch
   watch                    Watch the latest release-control run
   status                   Active release/* branches + recent workflow runs
 
+Merging the release/* or hotfix/* PR into master publishes the GitHub release.
+
 When a release branch is omitted, the script picks the lowest semver among
-remote heads matching release/N.N.0 (e.g. release/0.1.0 before release/0.2.0).
+remote heads matching release/N.N (e.g. release/0.1 before release/0.2).
 
 Flags:
   --ref <branch>           Branch whose workflow YAML to run
@@ -172,9 +175,9 @@ def cmd_next_minor(
 
 def _validated_seed_branch(gh: GhRunner, version: str | None) -> str:
     if not version:
-        die("usage: release.py seed <X.Y.0>", prog=PROG)
-    if not SEED_VERSION_PATTERN.fullmatch(version):
-        die(f"seed version must be N.N.0, got: {version}", prog=PROG)
+        die("usage: release.py seed <X.Y>", prog=PROG)
+    if not RELEASE_VERSION_PATTERN.fullmatch(version):
+        die(f"seed version must be N.N, got: {version}", prog=PROG)
     branch = f"release/{version}"
     with contextlib.suppress(GhError):
         gh.run(["api", f"repos/{{owner}}/{{repo}}/branches/{branch}", "--silent"])
