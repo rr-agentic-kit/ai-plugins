@@ -11,13 +11,13 @@ MASTER_WORKFLOW = "origin/master:.github/workflows/release-control.yml"
 
 
 def test_resolve_branch_arg_defaults_to_lowest():
-    branch = rel.resolve_branch_arg("release", None, ["release/0.2.0", "release/0.1.0"])
-    assert branch == "release/0.1.0"
+    branch = rel.resolve_branch_arg("release", None, ["release/0.2", "release/0.1"])
+    assert branch == "release/0.1"
 
 
 def test_resolve_branch_arg_hotfix_required():
     with pytest.raises(SystemExit):
-        rel.resolve_branch_arg("hotfix", None, ["release/0.1.0"])
+        rel.resolve_branch_arg("hotfix", None, ["release/0.1"])
 
 
 def test_dispatch_assembles_workflow_args(fake_gh, fake_git, capsys):
@@ -26,9 +26,9 @@ def test_dispatch_assembles_workflow_args(fake_gh, fake_git, capsys):
         fake_gh,
         fake_git,
         repo_root=fake_git.repo_root,
-        branches=["release/0.1.0"],
+        branches=["release/0.1"],
         action="open",
-        branch="release/0.1.0",
+        branch="release/0.1",
         ref_override=None,
         default_branch_name="master",
     )
@@ -42,13 +42,13 @@ def test_dispatch_assembles_workflow_args(fake_gh, fake_git, capsys):
             "-f",
             "action=open",
             "-f",
-            "branch=release/0.1.0",
+            "branch=release/0.1",
         )
     ]
     assert capsys.readouterr().out.splitlines() == [
         "status=dispatched",
         "action=open",
-        "branch=release/0.1.0",
+        "branch=release/0.1",
         "ref=master",
         "hint=run: just release watch",
     ]
@@ -60,7 +60,7 @@ def test_dispatch_with_version_and_no_branch(fake_gh, fake_git, capsys):
         fake_gh,
         fake_git,
         repo_root=fake_git.repo_root,
-        branches=["release/0.1.0"],
+        branches=["release/0.1"],
         action="next-minor",
         version="0.3.0",
         ref_override=None,
@@ -97,7 +97,7 @@ def test_dispatch_ref_override_skips_workflow_probe(fake_gh, fake_git):
         repo_root=fake_git.repo_root,
         branches=[],
         action="rc",
-        branch="release/0.1.0",
+        branch="release/0.1",
         ref_override="feat/x",
         default_branch_name="master",
     )
@@ -106,9 +106,9 @@ def test_dispatch_ref_override_skips_workflow_probe(fake_gh, fake_git):
     assert fake_git.calls == []
 
 
-@pytest.mark.parametrize("branch", ["release/0.1.0", "release/12.34.0"])
+@pytest.mark.parametrize("branch", ["release/0.1", "release/12.34"])
 def test_resolve_branch_arg_explicit_release_returned(branch):
-    assert rel.resolve_branch_arg("release", branch, ["release/0.9.0"]) == branch
+    assert rel.resolve_branch_arg("release", branch, ["release/0.9"]) == branch
 
 
 @pytest.mark.parametrize("branch", ["hotfix/0.1.1", "hotfix/2.0.10"])
@@ -119,22 +119,22 @@ def test_resolve_branch_arg_explicit_hotfix_returned(branch):
 @pytest.mark.parametrize(
     ("kind", "branch", "message"),
     [
-        ("release", "feature/x", "expected release/X.Y.0"),
-        ("release", "release/0.1.1", "release branch must be N.N.0"),
-        ("hotfix", "release/0.1.0", "expected hotfix/X.Y.Z"),
+        ("release", "feature/x", "expected release/X.Y"),
+        ("release", "release/0.1.1", "release branch must be N.N"),
+        ("hotfix", "release/0.1", "expected hotfix/X.Y.Z"),
         ("hotfix", "hotfix/0.1.0", "hotfix patch must be > 0"),
     ],
 )
 def test_resolve_branch_arg_rejects_invalid_explicit(kind, branch, message, capsys):
     with pytest.raises(SystemExit):
-        rel.resolve_branch_arg(kind, branch, ["release/0.1.0"])
+        rel.resolve_branch_arg(kind, branch, ["release/0.1"])
     assert message in capsys.readouterr().err
 
 
 def _handler_kwargs(fake_git, **extra):
     return {
         "repo_root": fake_git.repo_root,
-        "branches": ["release/0.2.0", "release/0.1.0"],
+        "branches": ["release/0.2", "release/0.1"],
         "ref_override": "master",
         "default_branch_name": "master",
         **extra,
@@ -157,7 +157,7 @@ def test_release_handlers_default_to_lowest_release(handler, action, fake_gh, fa
     handler(fake_gh, fake_git, **_handler_kwargs(fake_git, branch_arg=None))
     assert _flags(fake_gh.calls[0][0]) == {
         f"action={action}",
-        "branch=release/0.1.0",
+        "branch=release/0.1",
     }
 
 
@@ -170,10 +170,10 @@ def test_release_handlers_default_to_lowest_release(handler, action, fake_gh, fa
     ],
 )
 def test_release_handlers_use_explicit_branch(handler, action, fake_gh, fake_git):
-    handler(fake_gh, fake_git, **_handler_kwargs(fake_git, branch_arg="release/0.2.0"))
+    handler(fake_gh, fake_git, **_handler_kwargs(fake_git, branch_arg="release/0.2"))
     assert _flags(fake_gh.calls[0][0]) == {
         f"action={action}",
-        "branch=release/0.2.0",
+        "branch=release/0.2",
     }
 
 
@@ -209,7 +209,7 @@ def _branch_probe(version):
     return ("api", f"repos/{{owner}}/{{repo}}/branches/release/{version}", "--silent")
 
 
-def _seed_absent(fake_gh, version="0.3.0"):
+def _seed_absent(fake_gh, version="0.3"):
     # FakeGh's branch lookup never matches (tuple-slice compare), so absence
     # is simulated explicitly via a GhError on the probe.
     fake_gh.errors.add(_branch_probe(version))
@@ -219,7 +219,7 @@ def _seed(fake_gh, fake_git, **overrides):
     kwargs = {
         "repo_root": fake_git.repo_root,
         "branches": [],
-        "version": "0.3.0",
+        "version": "0.3",
         "ref_override": None,
         "default_branch_name": "master",
         "yes": True,
@@ -236,9 +236,9 @@ def _git_argv(fake_git):
 def test_cmd_seed_refuses_existing_branch(fake_gh, fake_git, capsys):
 
     with pytest.raises(SystemExit):
-        _seed(fake_gh, fake_git, version="0.1.0", branches=["release/0.1.0"])
+        _seed(fake_gh, fake_git, version="0.1", branches=["release/0.1"])
 
-    assert "branch already exists on remote: release/0.1.0" in capsys.readouterr().err
+    assert "branch already exists on remote: release/0.1" in capsys.readouterr().err
     assert fake_git.calls == []
     assert not any(args[:2] == ("workflow", "run") for args, _ in fake_gh.calls)
 
@@ -247,14 +247,14 @@ def test_cmd_seed_happy_path(fake_gh, fake_git, capsys):
     _seed_absent(fake_gh)
     # Both carry the workflow: the freshly pushed branch must still win.
     fake_git.workflows.add(MASTER_WORKFLOW)
-    fake_git.workflows.add("origin/release/0.3.0:.github/workflows/release-control.yml")
+    fake_git.workflows.add("origin/release/0.3:.github/workflows/release-control.yml")
 
     _seed(fake_gh, fake_git)
 
     assert _git_argv(fake_git)[:3] == [
         ("fetch", "origin", "master"),
-        ("branch", "release/0.3.0", "origin/master"),
-        ("push", "-u", "origin", "release/0.3.0"),
+        ("branch", "release/0.3", "origin/master"),
+        ("push", "-u", "origin", "release/0.3"),
     ]
     dispatch_calls = [a for a, _ in fake_gh.calls if a[:2] == ("workflow", "run")]
     assert dispatch_calls == [
@@ -263,15 +263,15 @@ def test_cmd_seed_happy_path(fake_gh, fake_git, capsys):
             "run",
             WORKFLOW,
             "--ref",
-            "release/0.3.0",
+            "release/0.3",
             "-f",
             "action=open",
             "-f",
-            "branch=release/0.3.0",
+            "branch=release/0.3",
         )
     ]
     out = capsys.readouterr().out.splitlines()
-    assert out[-2:] == ["seeded=release/0.3.0", "from=master"]
+    assert out[-2:] == ["seeded=release/0.3", "from=master"]
 
 
 def test_cmd_seed_falls_back_to_branch_force(fake_gh, fake_git, monkeypatch):
@@ -280,7 +280,7 @@ def test_cmd_seed_falls_back_to_branch_force(fake_gh, fake_git, monkeypatch):
     real_run = fake_git.run
 
     def run(args, *, cwd):
-        if tuple(args[:2]) == ("branch", "release/0.3.0"):
+        if tuple(args[:2]) == ("branch", "release/0.3"):
             real_run(args, cwd=cwd)
             raise GitError("already exists")
         return real_run(args, cwd=cwd)
@@ -290,10 +290,10 @@ def test_cmd_seed_falls_back_to_branch_force(fake_gh, fake_git, monkeypatch):
     _seed(fake_gh, fake_git)
 
     argv = _git_argv(fake_git)
-    assert ("branch", "release/0.3.0", "origin/master") in argv
-    assert ("branch", "-f", "release/0.3.0", "origin/master") in argv
-    assert argv.index(("branch", "-f", "release/0.3.0", "origin/master")) < argv.index(
-        ("push", "-u", "origin", "release/0.3.0")
+    assert ("branch", "release/0.3", "origin/master") in argv
+    assert ("branch", "-f", "release/0.3", "origin/master") in argv
+    assert argv.index(("branch", "-f", "release/0.3", "origin/master")) < argv.index(
+        ("push", "-u", "origin", "release/0.3")
     )
 
 
@@ -309,7 +309,7 @@ def test_cmd_seed_dispatch_ref_falls_back_when_branch_lacks_workflow(fake_gh, fa
 
 def test_cmd_seed_ref_override_wins_over_new_branch(fake_gh, fake_git):
     _seed_absent(fake_gh)
-    fake_git.workflows.add("origin/release/0.3.0:.github/workflows/release-control.yml")
+    fake_git.workflows.add("origin/release/0.3:.github/workflows/release-control.yml")
 
     _seed(fake_gh, fake_git, ref_override="feat/x")
 
@@ -326,16 +326,16 @@ def _no_mutation(fake_gh, fake_git):
 def test_cmd_seed_requires_version(version, fake_gh, fake_git, capsys):
     with pytest.raises(SystemExit):
         _seed(fake_gh, fake_git, version=version)
-    assert "usage: release.py seed <X.Y.0>" in capsys.readouterr().err
+    assert "usage: release.py seed <X.Y>" in capsys.readouterr().err
     assert fake_gh.calls == []
     assert fake_git.calls == []
 
 
-@pytest.mark.parametrize("version", ["0.1.1", "abc", "1.2", "1.2.0.0", "v1.2.0"])
+@pytest.mark.parametrize("version", ["0.1.1", "abc", "1", "1.2.0", "v1.2"])
 def test_cmd_seed_rejects_bad_version(version, fake_gh, fake_git, capsys):
     with pytest.raises(SystemExit):
         _seed(fake_gh, fake_git, version=version)
-    assert f"seed version must be N.N.0, got: {version}" in capsys.readouterr().err
+    assert f"seed version must be N.N, got: {version}" in capsys.readouterr().err
     assert fake_gh.calls == []
     assert fake_git.calls == []
 
@@ -354,7 +354,7 @@ def test_cmd_seed_prompt_decline_aborts_before_git(answer, fake_gh, fake_git, ca
 
     assert capsys.readouterr().err.strip() == "release: aborted"
     assert prompts == [
-        "Create and push release/0.3.0 from origin/master, then dispatch open? [y/N] "
+        "Create and push release/0.3 from origin/master, then dispatch open? [y/N] "
     ]
     _no_mutation(fake_gh, fake_git)
 
@@ -368,12 +368,12 @@ def test_cmd_seed_prompt_accept_proceeds(answer, fake_gh, fake_git, capsys):
 
     assert _git_argv(fake_git)[:3] == [
         ("fetch", "origin", "master"),
-        ("branch", "release/0.3.0", "origin/master"),
-        ("push", "-u", "origin", "release/0.3.0"),
+        ("branch", "release/0.3", "origin/master"),
+        ("push", "-u", "origin", "release/0.3"),
     ]
     assert any(a[:2] == ("workflow", "run") for a, _ in fake_gh.calls)
     assert capsys.readouterr().out.splitlines()[-2:] == [
-        "seeded=release/0.3.0",
+        "seeded=release/0.3",
         "from=master",
     ]
 
@@ -418,14 +418,14 @@ def test_cmd_watch_dies_without_runs(listing, fake_gh, capsys):
 def test_cmd_status_lists_ordered_branches_and_runs(fake_gh, capsys):
     fake_gh.workflow_runs = "completed\tsuccess\trelease-control"
 
-    rel.cmd_status(fake_gh, ["release/0.10.0", "release/0.2.0", "release/0.1.0"])
+    rel.cmd_status(fake_gh, ["release/0.10", "release/0.2", "release/0.1"])
 
     assert capsys.readouterr().out.splitlines() == [
         "=== active release branches ===",
-        "release/0.1.0",
-        "release/0.2.0",
-        "release/0.10.0",
-        "lowest=release/0.1.0",
+        "release/0.1",
+        "release/0.2",
+        "release/0.10",
+        "lowest=release/0.1",
         "",
         "=== recent release-control runs ===",
         "completed\tsuccess\trelease-control",
@@ -453,7 +453,7 @@ class _GhStub:
 @pytest.fixture
 def main_env(monkeypatch):
     """Patch main()'s external collaborators; return the stub-built objects."""
-    branches = ["release/0.2.0", "release/0.1.0"]
+    branches = ["release/0.2", "release/0.1"]
     built = {}
 
     def gh_factory(repo=None):
@@ -559,7 +559,7 @@ def test_main_wires_dispatching_commands(
 
 def test_main_seed_yes_defaults_false(main_env, monkeypatch):
     seen = _record_handler(monkeypatch, "cmd_seed")
-    assert rel.main(["seed", "0.3.0"]) == 0
+    assert rel.main(["seed", "0.3"]) == 0
     assert seen[0][2]["yes"] is False
     assert seen[0][2]["ref_override"] is None
 
@@ -591,9 +591,9 @@ def test_cmd_active_emits_lowest(capsys, monkeypatch):
     monkeypatch.setattr(
         rel,
         "list_release_branches",
-        lambda *_a, **_k: ["release/0.2.0", "release/0.1.0"],
+        lambda *_a, **_k: ["release/0.2", "release/0.1"],
     )
     monkeypatch.setattr(rel, "default_branch", lambda _gh: "master")
 
     assert rel.main(["active"]) == 0
-    assert "branch=release/0.1.0" in capsys.readouterr().out
+    assert "branch=release/0.1" in capsys.readouterr().out

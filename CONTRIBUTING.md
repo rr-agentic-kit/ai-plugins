@@ -121,6 +121,22 @@ uv run python scripts/bump_plugins_version.py {major|minor|patch|rc}
 
 `rc` starts or ticks a local prerelease (`0.0.4` → `0.0.4-rc-1`, `0.0.2-beta-4` → `0.0.2-beta-5`) so Claude Code / Cursor cache a new version, then runs `install_claude_local`. Use it when you want a fresh local plugin install; release branches use [release-control](.github/workflows/release-control.yml). `stable` graduates a prerelease (`0.0.2-beta-4` → `0.0.2`); `patch` does not (`0.0.2-beta-4` → `0.0.3`). Re-run the validator after a manual bump.
 
+## Releasing
+
+`master` rejects direct pushes, including the bot's, so [release-control](.github/workflows/release-control.yml) bumps versions on the release or hotfix branch **before** the merge. Merging into `master` only publishes.
+
+| Step | Release train | Hotfix |
+|------|---------------|--------|
+| Start | `release/X.Y` opens automatically after a stable release, or `just release seed X.Y`; the bot sets `X.Y.0-rc-1` | Push `hotfix/X.Y.Z` from `master`; the bot sets `X.Y.Z` on it (pull before you push again) |
+| Iterate | Each PR merged into `release/X.Y` ticks the RC and publishes a prerelease | Commit on the branch |
+| Finalize | `just release promote release/X.Y` sets the stable version on the branch | Nothing; `just release hotfix hotfix/X.Y.Z` re-runs the bump |
+| Ship | Merge the PR into `master` | Merge the PR into `master` |
+
+- The `quality` check fails a `release/*` or `hotfix/*` PR into `master` until its version matches the branch name.
+- Merging another PR into the train after `promote` returns it to the next RC; run `promote` again.
+- Every push to `master` publishes the version in `pyproject.toml` if it is stable and has no `v<version>` tag, then opens the next minor train unless a newer one is open. If publishing fails, re-run the failed jobs.
+- `RELEASE_BOT_TOKEN` must be set: pushes made with the default `GITHUB_TOKEN` do not trigger the checks and follow-up workflows.
+
 ## Plugin validation
 
 From repo root (`just validate-plugins`):

@@ -152,7 +152,7 @@ def test_missing_all_args_fails(harness):
 
 
 def test_missing_release_target_fails(harness):
-    result = harness.run("1.2.3", "release/1.2.0")
+    result = harness.run("1.2.3", "release/1.2")
     assert result.returncode != 0
     assert "gh release --target required" in result.stderr
     assert _gh_release_create(harness.calls()) == []
@@ -160,7 +160,7 @@ def test_missing_release_target_fails(harness):
 
 def test_existing_github_release_aborts(harness):
     result = harness.run(
-        "1.2.3", "release/1.2.0", "main", env_extra={"STUB_GH_VIEW_RC": "0"}
+        "1.2.3", "release/1.2", "main", env_extra={"STUB_GH_VIEW_RC": "0"}
     )
     assert result.returncode == 1
     assert "GitHub release already exists: v1.2.3" in result.stderr
@@ -173,7 +173,7 @@ def test_existing_github_release_aborts(harness):
 @needs_modern_bash
 def test_zero_zips_aborts(harness):
     result = harness.run(
-        "1.2.3", "release/1.2.0", "main", env_extra={"STUB_BUILD_ZIP": "0"}
+        "1.2.3", "release/1.2", "main", env_extra={"STUB_BUILD_ZIP": "0"}
     )
     assert result.returncode == 1
     assert "expected exactly one" in result.stderr
@@ -186,7 +186,7 @@ def test_zero_zips_aborts(harness):
 @needs_modern_bash
 def test_stale_zip_plus_new_zip_aborts(harness):
     harness.seed_zip("ai-plugins-0.0.1.zip")
-    result = harness.run("1.2.3", "release/1.2.0", "main")
+    result = harness.run("1.2.3", "release/1.2", "main")
     assert result.returncode == 1
     assert "expected exactly one" in result.stderr
     assert "ai-plugins-0.0.1.zip" in result.stderr
@@ -196,7 +196,7 @@ def test_stale_zip_plus_new_zip_aborts(harness):
 
 @needs_modern_bash
 def test_stable_release_has_no_prerelease_flag(harness):
-    result = harness.run("1.2.3", "release/1.2.0", "main")
+    result = harness.run("1.2.3", "release/1.2", "main")
     assert result.returncode == 0, result.stderr
     creates = _gh_release_create(harness.calls())
     assert len(creates) == 1
@@ -211,28 +211,28 @@ def test_stable_release_has_no_prerelease_flag(harness):
 
 @needs_modern_bash
 def test_prerelease_version_passes_prerelease_flag(harness):
-    result = harness.run("1.2.0-rc-1", "release/1.2.0", "release/1.2.0")
+    result = harness.run("1.2.0-rc-1", "release/1.2", "release/1.2")
     assert result.returncode == 0, result.stderr
     creates = _gh_release_create(harness.calls())
     assert len(creates) == 1
     argv = creates[0].split()
     assert "--prerelease" in argv
     assert argv[argv.index("--title") + 1] == "1.2.0-rc-1"
-    assert argv[argv.index("--target") + 1] == "release/1.2.0"
+    assert argv[argv.index("--target") + 1] == "release/1.2"
     assert "dist/ai-plugins-1.2.0-rc-1.zip" in argv
 
 
 @needs_modern_bash
 def test_happy_path_order(harness):
-    result = harness.run("1.2.3", "release/1.2.0", "main")
+    result = harness.run("1.2.3", "release/1.2", "main")
     assert result.returncode == 0, result.stderr
     calls = harness.calls()
-    assert "git pull --ff-only origin release/1.2.0" in calls
+    assert "git pull --ff-only origin release/1.2" in calls
     assert not any(c.startswith("git tag") or c.startswith("git push") for c in calls)
     create_idx = next(
         i for i, c in enumerate(calls) if c.startswith("gh release create")
     )
-    pull_idx = calls.index("git pull --ff-only origin release/1.2.0")
+    pull_idx = calls.index("git pull --ff-only origin release/1.2")
     build = "uv run python scripts/build_marketplace_zip.py --version 1.2.3"
     assert build in calls
     assert calls.index(build) > pull_idx

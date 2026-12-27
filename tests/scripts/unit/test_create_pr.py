@@ -8,7 +8,7 @@ import pytest
 
 import create_pr as cpr
 
-RELEASE = "release/0.1.0"
+RELEASE = "release/0.1"
 PR_LIST_KEY = ("pr", "list", "--head", "feat/x", "--json", "url,number")
 
 
@@ -89,7 +89,7 @@ def test_description_wins_over_body_alias():
 
 @pytest.mark.parametrize(
     "branch",
-    ["master", "main", "HEAD", "release/0.1.0", "hotfix/0.1.1"],
+    ["master", "main", "HEAD", "release/0.1", "hotfix/0.1.1"],
 )
 def test_reserved_head_rejected(wired, capsys, branch):
     _fake_gh, fake_git = wired
@@ -222,14 +222,14 @@ def test_create_without_draft_omits_flag(wired):
 def test_create_forwards_body_file_and_explicit_base(wired, tmp_path, monkeypatch):
     fake_gh, fake_git = wired
     fake_git.remote_branches.add("feat/x")
-    fake_gh.branches = [RELEASE, "release/0.2.0"]
+    fake_gh.branches = [RELEASE, "release/0.2"]
     body = tmp_path / "body.md"
     body.write_text("file body", encoding="utf-8")
     monkeypatch.setattr(
-        cpr, "list_release_branches", lambda *_a, **_k: [RELEASE, "release/0.2.0"]
+        cpr, "list_release_branches", lambda *_a, **_k: [RELEASE, "release/0.2"]
     )
 
-    cpr.main(["--title", "T", "--body-file", str(body), "--base", "release/0.2.0"])
+    cpr.main(["--title", "T", "--body-file", str(body), "--base", "release/0.2"])
 
     (create,) = _gh_calls(fake_gh, "create")
     assert create == (
@@ -238,7 +238,7 @@ def test_create_forwards_body_file_and_explicit_base(wired, tmp_path, monkeypatc
         "--title",
         "T",
         "--base",
-        "release/0.2.0",
+        "release/0.2",
         "--head",
         "feat/x",
         "--body-file",

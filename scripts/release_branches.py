@@ -47,9 +47,8 @@ __all__ = [
 RELEASE_PREFIX = "release/"
 HOTFIX_PREFIX = "hotfix/"
 
-RELEASE_HEAD_PATTERN = re.compile(rf"^{re.escape(RELEASE_PREFIX)}\d+\.\d+\.0$")
-SEED_VERSION_PATTERN = re.compile(r"^\d+\.\d+\.0$")
-RELEASE_VERSION_PATTERN = re.compile(r"^\d+\.\d+\.0$")
+RELEASE_HEAD_PATTERN = re.compile(rf"^{re.escape(RELEASE_PREFIX)}\d+\.\d+$")
+RELEASE_VERSION_PATTERN = re.compile(r"^\d+\.\d+$")
 HOTFIX_VERSION_PATTERN = re.compile(r"^\d+\.\d+\.[1-9]\d*$")
 
 RESERVED_BRANCH_NAMES = frozenset({"master", "main"})
@@ -63,10 +62,10 @@ def validate_release_branch_name(
     branch: str, *, prog: str = "release_branches"
 ) -> None:
     if not branch.startswith(RELEASE_PREFIX):
-        die(f"expected release/X.Y.0, got: {branch}", prog=prog)
+        die(f"expected release/X.Y, got: {branch}", prog=prog)
     ver = branch.removeprefix(RELEASE_PREFIX)
     if not RELEASE_VERSION_PATTERN.fullmatch(ver):
-        die(f"release branch must be N.N.0, got: {branch}", prog=prog)
+        die(f"release branch must be N.N, got: {branch}", prog=prog)
 
 
 def validate_hotfix_branch_name(branch: str, *, prog: str = "release_branches") -> None:
@@ -83,9 +82,7 @@ def parse_release_version(branch: str) -> str:
     except ValueError as exc:
         message = str(exc)
         if "not a release branch" in message:
-            die(f"expected release/X.Y.0, got: {branch}")
-        if "must end in .0" in message:
-            die(f"release branch must be N.N.0, got: {branch}")
+            die(f"expected release/X.Y, got: {branch}")
         die(message)
 
 
@@ -113,7 +110,7 @@ def lowest_open_release(
 ) -> str:
     ordered = sorted_release_branches(branches)
     if not ordered:
-        die("no open release/N.N.0 branches on remote", prog=prog)
+        die("no open release/N.N branches on remote", prog=prog)
     return ordered[0]
 
 
@@ -142,7 +139,7 @@ def pick_release_branch(
 
     ordered = sorted_release_branches(branches)
     if not ordered:
-        die("no open release/N.N.0 branches on remote", prog=prog)
+        die("no open release/N.N branches on remote", prog=prog)
     if len(ordered) == 1:
         return ordered[0]
 
@@ -150,7 +147,7 @@ def pick_release_branch(
     if not tty:
         open_list = " ".join(ordered)
         die(
-            "multiple release branches open; pass --base <release/X.Y.0> "
+            "multiple release branches open; pass --base <release/X.Y> "
             f"(non-interactive). open: {open_list}",
             prog=prog,
         )
@@ -177,7 +174,7 @@ def _list_release_branches_via_gh(gh: GhRunner) -> list[str]:
                 "repos/{owner}/{repo}/branches",
                 "--paginate",
                 "--jq",
-                r'.[] | select(.name | test("^release/[0-9]+\\.[0-9]+\\.0$")) | .name',
+                r'.[] | select(.name | test("^release/[0-9]+\\.[0-9]+$")) | .name',
             ]
         )
     except GhError:
