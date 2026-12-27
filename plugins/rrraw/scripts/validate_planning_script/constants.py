@@ -8,6 +8,8 @@ from typing import TypeGuard
 
 DISCOVERY_STEMS: tuple[str, ...] = ("executive-summary", "mrd", "brd")
 PLAN_STEMS: tuple[str, ...] = ("prd",)
+# Requirement leaves a long PRD may hold apart from its spine: prd/requirements.md.
+SPLIT_LEAVES_NAME = "requirements.md"
 DOC_STEMS: tuple[str, ...] = (*DISCOVERY_STEMS, *PLAN_STEMS)
 # Legacy stem accepted on read / migrate; writers emit DOC_STEMS only.
 LEGACY_DOC_STEMS: dict[str, str] = {"exec-summary": "executive-summary"}
@@ -160,7 +162,8 @@ IMPACT_VALUES = frozenset({"0.25", "0.5", "1", "2", "3"})
 CONFIDENCE_VALUES = frozenset({"low", "medium", "high"})
 EFFORT_VALUES = frozenset({"S", "M", "L", "XL"})
 # Point values of PRDs written before the T-shirt sizes: readable, never written.
-LEGACY_EFFORT_VALUES = frozenset({"1", "2", "3", "5", "8", "13"})
+# Any whole number, since a feature may hold the sum of its parts.
+POINT_VALUE_RE = re.compile(r"[1-9]\d*")
 GOAL_TYPE_VALUES = frozenset({"primary", "support"})
 STATUS_VALUES = frozenset({"deferred", "selected", "in_progress", "delivered"})
 PRIORITY_VALUES = frozenset({"P1", "P2", "P3"})

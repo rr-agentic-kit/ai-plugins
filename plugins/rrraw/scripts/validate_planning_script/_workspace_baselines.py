@@ -201,9 +201,11 @@ def _items_from_json(items_path: Path, parent: str) -> list[Item]:
 
 def _load_parent_items(planning_dir: Path, parent: str) -> list[Item]:
     """Items for parent digest — local dir first, else business sibling items.json."""
-    local_md = planning_dir / f"{parent}.md"
-    if local_md.is_file():
-        return _items_from_markdown(local_md)
+    from .parse import doc_md_paths
+
+    local = doc_md_paths(planning_dir, parent)
+    if local:
+        return [item for path in local for item in _items_from_markdown(path)]
     discovery = discovery_dir_for(planning_dir)
     if discovery is None:
         return []
