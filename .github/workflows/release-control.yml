@@ -128,7 +128,7 @@ jobs:
       version: ${{ steps.control.outputs.version }}
       changed: ${{ steps.commit.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: >-
             ${{
@@ -204,7 +204,7 @@ jobs:
       needs.resolve.outputs.command == 'rc'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.ref }}
           fetch-depth: 0
@@ -233,7 +233,7 @@ jobs:
       publish: ${{ steps.plan.outputs.publish }}
       next_branch: ${{ steps.plan.outputs.next_branch }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install uv (pinned in mise.toml)
         uses: jdx/mise-action@v5
@@ -255,7 +255,7 @@ jobs:
     if: needs.plan_stable.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -280,7 +280,7 @@ jobs:
     if: needs.plan_stable.outputs.next_branch != ''
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -298,7 +298,7 @@ jobs:
       version: ${{ steps.control.outputs.version }}
       changed: ${{ steps.commit.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.branch != '' && inputs.branch || github.ref_name }}
           token: ${{ secrets.RELEASE_BOT_TOKEN != '' && secrets.RELEASE_BOT_TOKEN || secrets.GITHUB_TOKEN }}
