@@ -16,6 +16,7 @@ from .constants import (
     INJECTION_FENCE_RE,
     ROOT_SOT_FILENAMES,
     SETUP_SECTIONS,
+    SPLIT_LEAVES_NAME,
     STATUS_NAME,
     SUMMARY_SECTION,
 )
@@ -26,6 +27,8 @@ from .models import Issue, has_errors
 from .parse import parse_planning_dir
 from .rewrite import rewrite_planning_dir
 from .workspace import (
+    _levels_for_dir,
+    _merged_levels_for_pins,
     area_owner,
     compute_mint_hash,
     default_rrr_status,
@@ -331,17 +334,23 @@ def _blockquote_stale_issues(phase_dir: Path) -> list[Issue]:
     ]
 
 
+def _cascade_bytes(phase_dir: Path, stems: tuple[str, ...]) -> dict[str, bytes]:
+    paths = [p for p in phase_dir.iterdir() if p.suffix in {".md", ".yaml"}]
+    paths += [phase_dir / stem / SPLIT_LEAVES_NAME for stem in stems]
+    return {
+        str(path): path.read_bytes()
+        for path in paths
+        if path.is_file() and (path.stem in stems or path.name == SPLIT_LEAVES_NAME)
+    }
+
+
 def setup_cascade_format(phase_dir: Path) -> tuple[str, str]:
     if not phase_dir.is_dir():
         return "failed", f"{phase_dir} is not a directory"
     stems = stems_for_dir(phase_dir)
     if not has_cascade_docs(phase_dir, stems=stems):
         return "ok", _MSG_NO_CASCADE_DOCS
-    before = {
-        path.name: path.read_bytes()
-        for path in phase_dir.iterdir()
-        if path.is_file() and path.stem in stems and path.suffix in {".md", ".yaml"}
-    }
+    before = _cascade_bytes(phase_dir, stems)
     issues = rewrite_planning_dir(phase_dir, empty_ok=True)
     if has_errors(issues):
         return "failed", "; ".join(
@@ -351,12 +360,7 @@ def setup_cascade_format(phase_dir: Path) -> tuple[str, str]:
     if stale:
         sample = "; ".join(issue.format() for issue in stale[:3])
         return "failed", f"blockquote leaf bodies remain after rewrite: {sample}"
-    after = {
-        path.name: path.read_bytes()
-        for path in phase_dir.iterdir()
-        if path.is_file() and path.stem in stems and path.suffix in {".md", ".yaml"}
-    }
-    if before != after:
+    if before != _cascade_bytes(phase_dir, stems):
         return "fixed", "rewrote list-meta/yaml/> bodies to canonical md"
     return "ok", _MSG_ALREADY_CANONICAL
 
@@ -376,6 +380,10 @@ def setup_cascade_versioning(phase_dir: Path) -> tuple[str, str]:
     status_path = find_status_path(phase_dir)
     if status_path is not None:
         status, _ = load_status(status_path)
+    if status is not None:
+        # The PRD pins the BRD, whose level is in the business area status.
+        levels = _levels_for_dir(status, phase_dir)
+        status = {**status, "levels": _merged_levels_for_pins(phase_dir, levels)}
     outcomes: list[str] = []
     messages: list[str] = []
     for path in md_paths:

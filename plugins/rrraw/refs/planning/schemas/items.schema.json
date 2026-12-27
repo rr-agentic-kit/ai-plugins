@@ -60,7 +60,7 @@
         },
         "effort": {
           "type": "string",
-          "enum": ["S", "M", "L", "XL", "1", "2", "3", "5", "8", "13"]
+          "pattern": "^(S|M|L|XL|[1-9][0-9]*)$"
         },
         "supersedes": { "type": "string" },
         "superseded_by": { "type": "string" },

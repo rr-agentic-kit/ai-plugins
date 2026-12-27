@@ -81,6 +81,7 @@ Skill detect remains authoritative for Plan cascade gates even when hooks are ab
 docs/rr/{track}/
   requirements/
     prd.md                          # phase-scoped load
+    prd/requirements.md             # optional: requirement leaves split out; validated as part of prd
   solution/
     constitution.md                 # ALWAYS-LOAD: brief + invariant INDEX
     constitution/invariants/        # ON-DEMAND: full decision-lite bodies (optional)

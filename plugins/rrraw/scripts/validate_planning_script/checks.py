@@ -488,6 +488,21 @@ _DRIFT_KEYS = (
 )
 
 
+_RICE_KEYS = ("reach", "impact", "confidence", "effort")
+
+
+def _drift_record(item: Item, json_row: dict[str, Any]) -> dict[str, Any]:
+    """``to_record`` plus the values a feature container ranks on its meta line.
+
+    ``to_record`` leaves them out (the doc digest is built from it), but
+    ``items.json`` may mirror them, and then they are compared like any field.
+    """
+    record = item.to_record()
+    if item.kind == "container":
+        record.update({k: getattr(item, k) for k in _RICE_KEYS if k in json_row})
+    return record
+
+
 def _compare_drift_field(
     item_id: str,
     key: str,
@@ -496,6 +511,8 @@ def _compare_drift_field(
 ) -> Issue | None:
     left = _norm(md_record.get(key))
     right = _norm(json_row.get(key))
+    if key in _RICE_KEYS and type(right) in (int, float):
+        right = str(right)  # markdown values are always text
     if key not in md_record and key not in json_row:
         return None
     if key not in md_record and json_row.get(key) in (None,):
@@ -528,8 +545,8 @@ def check_drift(md_items: list[Item], json_rows: list[dict[str, Any]]) -> list[I
                 Issue.error("DRIFT", "present in doc but not items.json", item_id)
             )
             continue
-        md_record = md_by_id[item_id].to_record()
         json_row = json_by_id[item_id]
+        md_record = _drift_record(md_by_id[item_id], json_row)
         for key in _DRIFT_KEYS:
             drift = _compare_drift_field(item_id, key, md_record, json_row)
             if drift is not None:

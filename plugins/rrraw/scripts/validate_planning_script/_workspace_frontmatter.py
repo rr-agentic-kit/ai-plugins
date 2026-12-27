@@ -75,6 +75,9 @@ def _frontmatter_pins(stem: str, levels: dict[str, Any]) -> dict[str, Any]:
     raw_parent = levels.get(parent)
     parent_row: dict[str, Any] = raw_parent if isinstance(raw_parent, dict) else {}
     parent_rev = parent_row.get("rev")
+    if isinstance(parent_pin, dict) and raw_parent is None:
+        # Parent level lives in another area that could not be read: keep the pin.
+        return {parent: dict(parent_pin)}
     if isinstance(parent_pin, dict) and is_frozen_rev(parent_rev):
         return {
             parent: {

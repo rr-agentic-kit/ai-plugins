@@ -123,7 +123,7 @@ Effort assumptions: the existing payment adapter covers guests; no new admin scr
 
 No architecture decision, delta or UX-shape is needed to set a size. When an assumption turns out wrong, re-size the feature. How to find assumptions: `skills/rr-requirements/refs/system-design.md`. Whether they are present and good is judgment, never a script FAIL.
 
-**Old point values:** PRDs may still hold `1, 2, 3, 5, 8, 13`. Read `1`–`2` as `S`, `3`–`5` as `M`, `8` as `L`, `13` as `XL`. The validator accepts them with the warning `EFFORT_LEGACY`, and `--rewrite` leaves them alone. New and re-scored features use letters.
+**Old point values:** PRDs may still hold `1, 2, 3, 5, 8, 13`. Read `1`–`2` as `S`, `3`–`5` as `M`, `8` as `L`, `13` as `XL`. The validator accepts any whole number (a feature may hold a sum such as `29`) with the warning `EFFORT_LEGACY`, and `--rewrite` leaves them alone. New and re-scored features use letters.
 
 ## Spec (agreement axis)
 
