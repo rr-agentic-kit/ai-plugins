@@ -94,6 +94,8 @@ SonarCloud analyzes `plugins/*/scripts` + repo `scripts/` only; skill-script hit
 
 Until `SONAR_TOKEN` and placeholders are configured, the `sonarcloud` job will fail; other quality jobs still run.
 
+The `sonarcloud` job is skipped on Dependabot PRs, which cannot read `SONAR_TOKEN`; it runs on every push to `master`.
+
 ## Running the static audit script (dev convenience)
 
 From a monorepo checkout, after `uv sync`:
