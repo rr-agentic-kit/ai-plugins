@@ -50,6 +50,10 @@ def _fail(message: str) -> int:
     return 1
 
 
+def _current_version(repo_root: Path) -> str:
+    return _read_pyproject_version(repo_root / "pyproject.toml")
+
+
 def parse_release_branch(branch: str) -> str:
     """Return the stable version ``X.Y.0`` shipped by a ``release/X.Y`` branch."""
     match = RELEASE_BRANCH.match(branch.strip())
@@ -103,7 +107,7 @@ def resolve_branch(args: argparse.Namespace) -> str:
 
 def run_open(branch: str, repo_root: Path) -> int:
     base = parse_release_branch(branch)
-    target = _read_pyproject_version(repo_root / "pyproject.toml")
+    target = _current_version(repo_root)
     # Keep a branch that already carries this train's version (e.g. re-created).
     if Version(target).base_version != base:
         target = f"{base}-rc-1"
@@ -129,7 +133,7 @@ def _next_rc_after_promote(version: str, git: GitRunner, repo_root: Path) -> str
 
 
 def run_rc(repo_root: Path, git: GitRunner) -> int:
-    current = _read_pyproject_version(repo_root / "pyproject.toml")
+    current = _current_version(repo_root)
     if Version(current).is_prerelease:
         version = bump.run_bump("rc", repo_root)
     else:
@@ -141,7 +145,7 @@ def run_rc(repo_root: Path, git: GitRunner) -> int:
 
 def run_promote(branch: str, repo_root: Path) -> int:
     expected = parse_release_branch(branch)
-    current = _read_pyproject_version(repo_root / "pyproject.toml")
+    current = _current_version(repo_root)
     version = current if current == expected else bump.run_bump("stable", repo_root)
     if version != expected:
         return _fail(
@@ -166,10 +170,7 @@ def run_hotfix(branch: str, repo_root: Path) -> int:
 
 
 def run_next_minor(version: str | None, repo_root: Path) -> int:
-    if version:
-        current = version.strip()
-    else:
-        current = _read_pyproject_version(repo_root / "pyproject.toml")
+    current = version.strip() if version else _current_version(repo_root)
     next_version = next_minor_version(current)
     _emit(
         action="next-minor",
@@ -186,7 +187,7 @@ def run_check_ship(branch: str, repo_root: Path) -> int:
         command, expected = "hotfix", parse_hotfix_branch(branch)
     else:
         command, expected = "promote", parse_release_branch(branch)
-    version = _read_pyproject_version(repo_root / "pyproject.toml")
+    version = _current_version(repo_root)
     if version != expected:
         return _fail(
             f"{branch} is at {version!r}, expected {expected!r}; "
@@ -206,7 +207,7 @@ def _newer_train_open(version: str, git: GitRunner, repo_root: Path) -> bool:
 
 def run_plan_publish(repo_root: Path, git: GitRunner) -> int:
     """Decide from repo state whether the version on master still needs a release."""
-    version = _read_pyproject_version(repo_root / "pyproject.toml")
+    version = _current_version(repo_root)
     publish = not Version(version).is_prerelease and not _remote_refs(
         git, repo_root, f"refs/tags/v{version}"
     )

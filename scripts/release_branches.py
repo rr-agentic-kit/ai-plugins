@@ -48,7 +48,6 @@ RELEASE_PREFIX = "release/"
 HOTFIX_PREFIX = "hotfix/"
 
 RELEASE_HEAD_PATTERN = re.compile(rf"^{re.escape(RELEASE_PREFIX)}\d+\.\d+$")
-SEED_VERSION_PATTERN = re.compile(r"^\d+\.\d+$")
 RELEASE_VERSION_PATTERN = re.compile(r"^\d+\.\d+$")
 HOTFIX_VERSION_PATTERN = re.compile(r"^\d+\.\d+\.[1-9]\d*$")
 

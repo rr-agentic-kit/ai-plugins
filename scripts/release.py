@@ -16,7 +16,7 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from release_branches import (  # noqa: E402
-    SEED_VERSION_PATTERN,
+    RELEASE_VERSION_PATTERN,
     WORKFLOW,
     GhError,
     GhRunner,
@@ -176,7 +176,7 @@ def cmd_next_minor(
 def _validated_seed_branch(gh: GhRunner, version: str | None) -> str:
     if not version:
         die("usage: release.py seed <X.Y>", prog=PROG)
-    if not SEED_VERSION_PATTERN.fullmatch(version):
+    if not RELEASE_VERSION_PATTERN.fullmatch(version):
         die(f"seed version must be N.N, got: {version}", prog=PROG)
     branch = f"release/{version}"
     with contextlib.suppress(GhError):
