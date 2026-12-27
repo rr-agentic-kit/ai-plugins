@@ -193,7 +193,7 @@ _ENUM_REJECTIONS = [
     ("goal-type", "secondary", "goal-type must be primary|support, got 'secondary'"),
     ("impact", "4", "impact must be 0.25|0.5|1|2|3, got '4'"),
     ("confidence", "certain", "confidence must be high|low|medium, got 'certain'"),
-    ("effort", "4", "effort must be L|M|S|XL, got '4'"),
+    ("effort", "huge", "effort must be L|M|S|XL, got 'huge'"),
 ]
 
 
@@ -230,7 +230,7 @@ def test_validate_item_enums_null_sentinel_is_not_rejected(field):
     assert issues == []
 
 
-@pytest.mark.parametrize("value", sorted(vp.LEGACY_EFFORT_VALUES))
+@pytest.mark.parametrize("value", ["1", "2", "3", "5", "8", "13", "29"])
 def test_old_effort_points_are_a_warning(value):
     issues: list[vp.Issue] = []
     parse_mod._validate_item_enums("PRD-1", {"effort": value}, issues)

@@ -22,16 +22,18 @@ from .constants import (
     INLINE_KEY_RE,
     KANO_VALUES,
     KIND_VALUES,
-    LEGACY_EFFORT_VALUES,
     LIST_META_RE,
     META_SPLIT_RE,
     MOSCOW_VALUES,
     NULL_SENTINELS,
+    PLAN_STEMS,
+    POINT_VALUE_RE,
     PREFIX_TO_DOC,
     PRIORITY_VALUES,
     RATIONALE_RE,
     REQUIRED_KEYS,
     SPEC_VALUES,
+    SPLIT_LEAVES_NAME,
     STATUS_VALUES,
     YAML_KEY_MAP,
     YAML_SKIP_KEYS,
@@ -436,7 +438,7 @@ def _validate_enum_field(
 
 def _validate_effort(item_id: str, meta: dict[str, str], issues: list[Issue]) -> None:
     value = _null_or_value(meta.get("effort", ""))
-    if value not in LEGACY_EFFORT_VALUES:
+    if value is None or not POINT_VALUE_RE.fullmatch(value):
         _validate_enum_field(item_id, meta, "effort", EFFORT_VALUES, "effort", issues)
         return
     issues.append(
@@ -552,6 +554,15 @@ def _item_from_meta(
     )
 
 
+def doc_md_paths(planning_dir: Path, stem: str) -> list[Path]:
+    """``{stem}.md``, then the split requirement leaves of the PRD when present."""
+    spine = planning_dir / f"{stem}.md"
+    if not spine.is_file():
+        return []
+    split = planning_dir / stem / SPLIT_LEAVES_NAME
+    return [spine, split] if stem in PLAN_STEMS and split.is_file() else [spine]
+
+
 def parse_planning_dir(
     planning_dir: Path, *, doc_format: str | None = None
 ) -> tuple[list[Item], list[Issue]]:
@@ -561,25 +572,24 @@ def parse_planning_dir(
         return items, issues
     found = False
     for doc in DOC_STEMS:
-        filename = f"{doc}.md"
-        path = planning_dir / filename
-        if not path.is_file():
-            continue
-        found = True
-        text = path.read_text(encoding="utf-8")
-        parsed, parse_issues = parse_markdown(text, filename)
-        prefix = DOC_TO_PREFIX[doc]
-        for item in parsed:
-            if item.prefix != prefix:
-                issues.append(
-                    Issue.error(
-                        "DOC_PREFIX",
-                        f"id prefix {item.prefix} does not belong in {filename}",
-                        item.id,
+        for path in doc_md_paths(planning_dir, doc):
+            found = True
+            filename = path.relative_to(planning_dir).as_posix()
+            parsed, parse_issues = parse_markdown(
+                path.read_text(encoding="utf-8"), filename
+            )
+            prefix = DOC_TO_PREFIX[doc]
+            for item in parsed:
+                if item.prefix != prefix:
+                    issues.append(
+                        Issue.error(
+                            "DOC_PREFIX",
+                            f"id prefix {item.prefix} does not belong in {filename}",
+                            item.id,
+                        )
                     )
-                )
-        items.extend(parsed)
-        issues.extend(parse_issues)
+            items.extend(parsed)
+            issues.extend(parse_issues)
     if not found:
         issues.append(Issue.error("NO_DOCS", f"no planning md files in {planning_dir}"))
     return items, issues

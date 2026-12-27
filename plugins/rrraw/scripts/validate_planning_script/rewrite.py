@@ -22,6 +22,8 @@ from .constants import (
     META_SPLIT_RE,
     NATIVE_INDEX_COL,
     NULL_SENTINELS,
+    PLAN_STEMS,
+    SPLIT_LEAVES_NAME,
     STUB_FRONTMATTER_KEYS,
 )
 from .models import Issue, Item
@@ -55,6 +57,7 @@ _RENDERED_KEYS = frozenset({"title", "items", "item_index"})
 _ALLOWED_PLANNING_NAMES = frozenset(
     {f"{stem}.md" for stem in DOC_STEMS}
     | {f"{stem}{_YAML_SUFFIX}" for stem in DOC_STEMS}
+    | {SPLIT_LEAVES_NAME}
 )
 
 
@@ -327,6 +330,21 @@ def _rewrite_yaml_file(root: Path, stem: str) -> list[Issue]:
     return parse_issues
 
 
+def _rewrite_split_leaves(root: Path, stem: str) -> list[Issue]:
+    folder = root / stem
+    if stem not in PLAN_STEMS or not (folder / SPLIT_LEAVES_NAME).is_file():
+        return []
+    path = resolve_within_root(folder / SPLIT_LEAVES_NAME, root)
+    name = f"{stem}/{SPLIT_LEAVES_NAME}"
+    text = path.read_text(encoding="utf-8")
+    new_text, parse_issues = rewrite_markdown(text, name)
+    if _loses_content(parse_issues):
+        return [*parse_issues, _left_unchanged(name)]
+    if new_text != text:
+        _write_under_dir(folder, SPLIT_LEAVES_NAME, new_text)
+    return parse_issues
+
+
 def rewrite_planning_dir(planning_dir: Path, *, empty_ok: bool = False) -> list[Issue]:
     issues: list[Issue] = []
     try:
@@ -344,6 +362,7 @@ def rewrite_planning_dir(planning_dir: Path, *, empty_ok: bool = False) -> list[
         elif yaml_path.is_file():
             found = True
             issues.extend(_rewrite_yaml_file(safe_dir, stem))
+        issues.extend(_rewrite_split_leaves(safe_dir, stem))
     if not found and not empty_ok:
         issues.append(Issue.error("NO_DOCS", f"no planning files in {safe_dir}"))
     return issues

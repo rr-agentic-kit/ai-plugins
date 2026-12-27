@@ -80,6 +80,8 @@ jobs:
         run: just e2e-${{ matrix.runtime }}
 
   sonarcloud:
+    # Dependabot runs get no SONAR_TOKEN; a skipped job still satisfies the required check.
+    if: github.event_name == 'push' || github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
