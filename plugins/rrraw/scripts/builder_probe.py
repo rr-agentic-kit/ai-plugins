@@ -48,6 +48,30 @@ def _parse_scalar(raw: str) -> Any:
     return val
 
 
+def _read_indented_list(lines: list[str], start_idx: int) -> tuple[list[Any], int]:
+    items: list[Any] = []
+    idx = start_idx
+    while idx < len(lines) and lines[idx].startswith("  - "):
+        items.append(_parse_scalar(lines[idx][4:]))
+        idx += 1
+    return items, idx
+
+
+def _parse_frontmatter_entry(lines: list[str], idx: int, fm: dict[str, Any]) -> int:
+    line = lines[idx]
+    if ":" not in line or line.startswith(" "):
+        return idx + 1
+    key, rest = line.split(":", 1)
+    key = key.strip()
+    rest = rest.strip()
+    if rest != "":
+        fm[key] = _parse_scalar(rest)
+        return idx + 1
+    items, next_idx = _read_indented_list(lines, idx + 1)
+    fm[key] = items if items else None
+    return next_idx
+
+
 def parse_frontmatter(path: Path) -> dict[str, Any]:
     """Parse flat YAML frontmatter delimited by --- lines without external deps."""
     if not path.is_file():
@@ -58,30 +82,13 @@ def parse_frontmatter(path: Path) -> dict[str, Any]:
     fm: dict[str, Any] = {}
     i = 1
     while i < len(lines):
-        line = lines[i]
-        if line.strip() == "---":
+        stripped = lines[i].strip()
+        if stripped == "---":
             break
-        if not line.strip() or line.lstrip().startswith("#"):
+        if not stripped or stripped.startswith("#"):
             i += 1
             continue
-        if ":" in line and not line.startswith(" "):
-            key, rest = line.split(":", 1)
-            key = key.strip()
-            rest = rest.strip()
-            if rest == "":
-                items: list[Any] = []
-                j = i + 1
-                while j < len(lines) and lines[j].startswith("  - "):
-                    items.append(_parse_scalar(lines[j][4:]))
-                    j += 1
-                if items:
-                    fm[key] = items
-                    i = j
-                    continue
-                fm[key] = None
-            else:
-                fm[key] = _parse_scalar(rest)
-        i += 1
+        i = _parse_frontmatter_entry(lines, i, fm)
     return fm
 
 
@@ -183,6 +190,144 @@ def _next_stage_step(fm: dict[str, Any]) -> str:
     return "step_validate"
 
 
+_CURSOR_KEYS = (
+    "builder_stage",
+    "pipeline_granularity",
+    "step_index",
+    "build_unit_index",
+    "task_plan_done",
+    "task_build_base_sha",
+    "task_refactor_done",
+    "task_review_done",
+    "task_ship_done",
+    "task_pr_validate_done",
+    "step_plan_done",
+    "step_build_done",
+    "step_build_base_sha",
+    "step_refactor_done",
+    "step_review_done",
+    "step_ship_done",
+    "step_pr_validate_done",
+)
+
+
+def _scan_slice_tasks(
+    slice_dir: Path,
+) -> tuple[dict[str, Path], list[str], list[str], dict[str, dict[str, Any]]]:
+    task_files: dict[str, Path] = {}
+    for entry in sorted(slice_dir.iterdir()):
+        m = _TASK_FILE_RE.match(entry.name)
+        if m:
+            task_files[m.group(1)] = entry
+
+    closed: list[str] = []
+    open_tasks: list[str] = []
+    fms: dict[str, dict[str, Any]] = {}
+    for tid, path in task_files.items():
+        fm = parse_frontmatter(path)
+        fms[tid] = fm
+        if _is_task_closed(slice_dir, tid, fm):
+            closed.append(tid)
+        else:
+            open_tasks.append(tid)
+    return task_files, closed, open_tasks, fms
+
+
+def _resolve_requested_task(
+    slice_dir: Path,
+    requested_task: str,
+    task_files: dict[str, Path],
+    closed: list[str],
+    open_tasks: list[str],
+    fms: dict[str, dict[str, Any]],
+    granularity_override: str,
+    summary_builder_stage: Any,
+) -> tuple[str | None, dict[str, Any] | None]:
+    tid = requested_task.zfill(4)
+    if tid not in task_files:
+        return None, {
+            "error": f"unknown task id: {tid}",
+            "closed_tasks": closed,
+            "open_tasks": open_tasks,
+        }
+    fm = fms[tid]
+    closed_set = set(closed)
+    if tid in closed_set:
+        return None, {
+            "active_task": tid,
+            "granularity": _detect_granularity(
+                slice_dir, tid, fm, granularity_override
+            ),
+            "next_stage": "already_closed",
+            "closed_tasks": closed,
+            "open_tasks": open_tasks,
+            "unmet_dependencies": [],
+            "summary_builder_stage": summary_builder_stage,
+        }
+    unmet = [d for d in _depends_on(fm) if d not in closed_set]
+    if unmet:
+        return None, {
+            "active_task": tid,
+            "granularity": _detect_granularity(
+                slice_dir, tid, fm, granularity_override
+            ),
+            "next_stage": "blocked_dependency",
+            "closed_tasks": closed,
+            "open_tasks": open_tasks,
+            "unmet_dependencies": unmet,
+            "summary_builder_stage": summary_builder_stage,
+        }
+    return tid, None
+
+
+def _select_first_unblocked_task(
+    open_tasks: list[str], closed_set: set[str], fms: dict[str, dict[str, Any]]
+) -> str | None:
+    for tid in open_tasks:
+        if all(d in closed_set for d in _depends_on(fms[tid])):
+            return tid
+    return None
+
+
+def _no_active_task_payload(
+    closed: list[str],
+    open_tasks: list[str],
+    closed_set: set[str],
+    fms: dict[str, dict[str, Any]],
+    summary_builder_stage: Any,
+) -> dict[str, Any]:
+    if open_tasks:
+        unmet = sorted(
+            {
+                d
+                for tid in open_tasks
+                for d in _depends_on(fms[tid])
+                if d not in closed_set
+            }
+        )
+        return {
+            "active_task": None,
+            "granularity": None,
+            "next_stage": "blocked_dependency",
+            "closed_tasks": closed,
+            "open_tasks": open_tasks,
+            "unmet_dependencies": unmet,
+            "summary_builder_stage": summary_builder_stage,
+        }
+    summary_stage = str(summary_builder_stage or "")
+    return {
+        "active_task": None,
+        "granularity": None,
+        "next_stage": (
+            "delivered" if summary_stage == "delivered" else "slice_validate"
+        ),
+        "closed_tasks": closed,
+        "open_tasks": open_tasks,
+        "unmet_dependencies": [],
+        "summary_builder_stage": summary_builder_stage,
+    }
+
+
 def probe_cursor(
     slice_dir: Path,
     *,
@@ -192,100 +337,31 @@ def probe_cursor(
     if not slice_dir.is_dir():
         raise FileNotFoundError(f"slice_dir not found: {slice_dir}")
 
-    task_files: dict[str, Path] = {}
-    for entry in sorted(slice_dir.iterdir()):
-        m = _TASK_FILE_RE.match(entry.name)
-        if m:
-            task_files[m.group(1)] = entry
-
+    task_files, closed, open_tasks, fms = _scan_slice_tasks(slice_dir)
     summary_fm = parse_frontmatter(slice_dir / "task-summary.md")
-    closed: list[str] = []
-    open_tasks: list[str] = []
-    fms: dict[str, dict[str, Any]] = {}
-
-    for tid, path in task_files.items():
-        fm = parse_frontmatter(path)
-        fms[tid] = fm
-        if _is_task_closed(slice_dir, tid, fm):
-            closed.append(tid)
-        else:
-            open_tasks.append(tid)
-
+    summary_builder_stage = summary_fm.get("builder_stage")
     closed_set = set(closed)
 
     if requested_task is not None:
-        tid = requested_task.zfill(4)
-        if tid not in task_files:
-            return {
-                "error": f"unknown task id: {tid}",
-                "closed_tasks": closed,
-                "open_tasks": open_tasks,
-            }
-        fm = fms[tid]
-        unmet = [d for d in _depends_on(fm) if d not in closed_set]
-        if tid in closed_set:
-            return {
-                "active_task": tid,
-                "granularity": _detect_granularity(
-                    slice_dir, tid, fm, granularity_override
-                ),
-                "next_stage": "already_closed",
-                "closed_tasks": closed,
-                "open_tasks": open_tasks,
-                "unmet_dependencies": [],
-                "summary_builder_stage": summary_fm.get("builder_stage"),
-            }
-        if unmet:
-            return {
-                "active_task": tid,
-                "granularity": _detect_granularity(
-                    slice_dir, tid, fm, granularity_override
-                ),
-                "next_stage": "blocked_dependency",
-                "closed_tasks": closed,
-                "open_tasks": open_tasks,
-                "unmet_dependencies": unmet,
-                "summary_builder_stage": summary_fm.get("builder_stage"),
-            }
-        active_id = tid
+        active_id, early = _resolve_requested_task(
+            slice_dir,
+            requested_task,
+            task_files,
+            closed,
+            open_tasks,
+            fms,
+            granularity_override,
+            summary_builder_stage,
+        )
+        if early is not None:
+            return early
     else:
-        active_id = None
-        for tid in open_tasks:
-            unmet = [d for d in _depends_on(fms[tid]) if d not in closed_set]
-            if not unmet:
-                active_id = tid
-                break
+        active_id = _select_first_unblocked_task(open_tasks, closed_set, fms)
 
     if active_id is None:
-        if open_tasks:
-            return {
-                "active_task": None,
-                "granularity": None,
-                "next_stage": "blocked_dependency",
-                "closed_tasks": closed,
-                "open_tasks": open_tasks,
-                "unmet_dependencies": sorted(
-                    {
-                        d
-                        for tid in open_tasks
-                        for d in _depends_on(fms[tid])
-                        if d not in closed_set
-                    }
-                ),
-                "summary_builder_stage": summary_fm.get("builder_stage"),
-            }
-        summary_stage = str(summary_fm.get("builder_stage", "") or "")
-        return {
-            "active_task": None,
-            "granularity": None,
-            "next_stage": (
-                "delivered" if summary_stage == "delivered" else "slice_validate"
-            ),
-            "closed_tasks": closed,
-            "open_tasks": open_tasks,
-            "unmet_dependencies": [],
-            "summary_builder_stage": summary_fm.get("builder_stage"),
-        }
+        return _no_active_task_payload(
+            closed, open_tasks, closed_set, fms, summary_builder_stage
+        )
 
     fm = fms[active_id]
     gran = _detect_granularity(slice_dir, active_id, fm, granularity_override)
@@ -294,34 +370,15 @@ def probe_cursor(
         if gran == "task"
         else _next_stage_step(fm)
     )
-    cursor_keys = (
-        "builder_stage",
-        "pipeline_granularity",
-        "step_index",
-        "build_unit_index",
-        "task_plan_done",
-        "task_build_base_sha",
-        "task_refactor_done",
-        "task_review_done",
-        "task_ship_done",
-        "task_pr_validate_done",
-        "step_plan_done",
-        "step_build_done",
-        "step_build_base_sha",
-        "step_refactor_done",
-        "step_review_done",
-        "step_ship_done",
-        "step_pr_validate_done",
-    )
     return {
         "active_task": active_id,
         "granularity": gran,
         "next_stage": next_stage,
-        "cursor_fields": {k: fm[k] for k in cursor_keys if k in fm},
+        "cursor_fields": {k: fm[k] for k in _CURSOR_KEYS if k in fm},
         "closed_tasks": closed,
         "open_tasks": open_tasks,
         "unmet_dependencies": [],
-        "summary_builder_stage": summary_fm.get("builder_stage"),
+        "summary_builder_stage": summary_builder_stage,
     }
 
 
@@ -438,6 +495,39 @@ def _base_chain(head: str, by_head: dict[str, dict[str, Any]]) -> list[str]:
     return chain
 
 
+def _is_matching_stacked_candidate(
+    repo_root: Path,
+    head: str,
+    cand: dict[str, Any],
+    current_branch: str,
+    default_ref: str,
+    by_head: dict[str, dict[str, Any]],
+) -> bool:
+    if head == current_branch or cand.get("skipped"):
+        return False
+    if current_branch and current_branch in _base_chain(head, by_head):
+        return False
+    head_ref = _resolve_ref(repo_root, head)
+    base_ref = _resolve_ref(repo_root, str(cand["base"]))
+    total = _rev_list_count(repo_root, head_ref, f"^{base_ref}", f"^{default_ref}")
+    without = _rev_list_count(
+        repo_root, head_ref, f"^{base_ref}", f"^{default_ref}", "^HEAD"
+    )
+    return total is not None and without is not None and total > without
+
+
+def _undominated_tips(
+    matching: list[str], by_head: dict[str, dict[str, Any]]
+) -> list[str]:
+    dominated: set[str] = set()
+    for head in matching:
+        chain = set(_base_chain(head, by_head))
+        dominated.update(
+            other for other in matching if other != head and other in chain
+        )
+    return [h for h in matching if h not in dominated]
+
+
 def probe_stacked_base(
     repo_root: Path,
     *,
@@ -453,22 +543,13 @@ def probe_stacked_base(
     default_ref = _resolve_ref(repo_root, default_branch)
     by_head = {str(c["head"]): c for c in candidates if c.get("head") and c.get("base")}
 
-    matching: list[str] = []
-    for head, cand in by_head.items():
-        if head == current_branch:
-            continue
-        if cand.get("skipped"):
-            continue
-        if current_branch and current_branch in _base_chain(head, by_head):
-            continue
-        head_ref = _resolve_ref(repo_root, head)
-        base_ref = _resolve_ref(repo_root, str(cand["base"]))
-        total = _rev_list_count(repo_root, head_ref, f"^{base_ref}", f"^{default_ref}")
-        without = _rev_list_count(
-            repo_root, head_ref, f"^{base_ref}", f"^{default_ref}", "^HEAD"
+    matching = [
+        head
+        for head, cand in by_head.items()
+        if _is_matching_stacked_candidate(
+            repo_root, head, cand, current_branch, default_ref, by_head
         )
-        if total is not None and without is not None and total > without:
-            matching.append(head)
+    ]
 
     if not matching:
         return {
@@ -478,15 +559,7 @@ def probe_stacked_base(
             "competing_chains": [],
         }
 
-    # Find heads not dominated by another matching head's base chain.
-    dominated: set[str] = set()
-    for head in matching:
-        chain = set(_base_chain(head, by_head))
-        for other in matching:
-            if other != head and other in chain:
-                dominated.add(other)
-    tips = [h for h in matching if h not in dominated]
-
+    tips = _undominated_tips(matching, by_head)
     if len(tips) == 1:
         return {
             "resolved_base": tips[0],
@@ -510,6 +583,22 @@ def _parse_left_out(values: list[str] | None) -> list[tuple[str, str]]:
         ref, start = raw.split(":", 1)
         out.append((ref, start))
     return out
+
+
+def _load_candidates_json(cand_raw: str, repo_root: Path) -> list[dict[str, Any]]:
+    if cand_raw.lstrip().startswith("["):
+        candidates = json.loads(cand_raw)
+    else:
+        base_dir = repo_root.resolve()
+        cand_path = (base_dir / cand_raw).resolve()
+        if not cand_path.is_relative_to(base_dir):
+            raise ValueError("candidates-json path must stay within repo-root")
+        if not cand_path.is_file():
+            raise FileNotFoundError(f"candidates-json file not found: {cand_path}")
+        candidates = json.loads(cand_path.read_text(encoding="utf-8"))
+    if not isinstance(candidates, list):
+        raise ValueError("candidates-json must be a JSON array")
+    return candidates
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -561,21 +650,14 @@ def main(argv: list[str] | None = None) -> int:
                 left_out=_parse_left_out(args.left_out),
             )
         else:
-            cand_raw = args.candidates_json
-            cand_path = Path(cand_raw)
-            if cand_path.is_file():
-                candidates = json.loads(cand_path.read_text(encoding="utf-8"))
-            else:
-                candidates = json.loads(cand_raw)
-            if not isinstance(candidates, list):
-                raise ValueError("candidates-json must be a JSON array")
+            candidates = _load_candidates_json(args.candidates_json, args.repo_root)
             result = probe_stacked_base(
                 args.repo_root,
                 default_branch=args.default_branch,
                 candidates=candidates,
                 current_branch=args.current_branch,
             )
-    except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
+    except (FileNotFoundError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

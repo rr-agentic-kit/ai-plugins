@@ -19,7 +19,8 @@ SCRIPT_PATH = (
 
 def _load_module():
     spec = importlib.util.spec_from_file_location("builder_probe", SCRIPT_PATH)
-    assert spec and spec.loader
+    assert spec is not None
+    assert spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     sys.modules["builder_probe"] = mod
     spec.loader.exec_module(mod)
@@ -198,3 +199,37 @@ def test_cli_cursor_json_output(tmp_path: Path, capsys) -> None:
     payload = json.loads(capsys.readouterr().out)
     assert payload["active_task"] == "0001"
     assert payload["next_stage"] == "plan"
+
+
+def test_cli_stacked_base_candidates_json_and_traversal_guard(
+    tmp_path: Path, capsys
+) -> None:
+    repo = _init_repo(tmp_path)
+    cand_file = repo / "cands.json"
+    cand_file.write_text("[]", encoding="utf-8")
+
+    rc_inline = bp.main(
+        ["stacked-base", "--repo-root", str(repo), "--candidates-json", "[]"]
+    )
+    assert rc_inline == 0
+    assert json.loads(capsys.readouterr().out)["resolved_base"] == "main"
+
+    rc_file = bp.main(
+        ["stacked-base", "--repo-root", str(repo), "--candidates-json", "cands.json"]
+    )
+    assert rc_file == 0
+    assert json.loads(capsys.readouterr().out)["resolved_base"] == "main"
+
+    outside = tmp_path / "outside.json"
+    outside.write_text("[]", encoding="utf-8")
+    rc_escape = bp.main(
+        [
+            "stacked-base",
+            "--repo-root",
+            str(repo),
+            "--candidates-json",
+            "../outside.json",
+        ]
+    )
+    assert rc_escape == 2
+    assert "must stay within repo-root" in capsys.readouterr().err
