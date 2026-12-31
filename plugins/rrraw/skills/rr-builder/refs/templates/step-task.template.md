@@ -34,12 +34,17 @@ On ok, needs_ship or recoverable: commit before return so porcelain is empty. On
 ## On demand (open one only when you need it; not measured)
 {on_demand}
 
+## Commit policy (caller-filled)
+{COMMIT_POLICY}
+Trailers (verbatim, last lines of every commit message):
+{COMMIT_TRAILERS}
+
 ## Required refs (Read first under PLUGIN_ROOT)
 1. skills/rr-builder/refs/executors/step.md
-2. skills/rr-builder/refs/slice-pipeline.md (stage contracts for plan→build→refactor→review→step-validate)
-3. skills/rr-builder/refs/plan-knowledge.md
+2. skills/rr-builder/refs/stage-contracts.md (stage contracts for plan→build→refactor→review→step-validate)
+3. skills/rr-builder/refs/plan-knowledge.md (when step_plan_done ≠ true)
 4. skills/rr-builder/refs/plan-schema.md
-5. skills/rr-builder/refs/feature-branch.md
+5. skills/rr-builder/refs/feature-branch.md (when step_plan_done ≠ true)
 6. skills/rr-builder/refs/task-validate.md (step-validate only)
 
 ## Lane refs (resume-conditional — Read only when the stage is still pending per step_*_done)
@@ -54,7 +59,7 @@ On ok, needs_ship or recoverable: commit before return so porcelain is empty. On
 
 ## Execution
 1. Validate Caller Load per step.md — missing required → status failed + clarifications
-2. Resume from builder_stage / step_*_done; run remaining stages plan → build → refactor → review → step-validate per slice-pipeline.md
+2. Resume from builder_stage / step_*_done; run remaining stages plan → build → refactor → review → step-validate per stage-contracts.md
 3. Nested lane leaf Tasks already documented by s-coder/s-tester/s-refactor/s-review stay allowed; you are their parent session
 4. On forge-miss at step-validate with ship_after: step_validate → write/commit report + cursor; return needs_ship
 5. On step-validate PASS (or never-ship path) → commit; return ok (parent owns pr-validate when tip pushed; ok ≠ CI green)
@@ -89,5 +94,7 @@ On ok, needs_ship or recoverable: commit before return so porcelain is empty. On
 | `{pack}` | One line per item: path, anchor, `lines` of the JSON, or `whole` (`refs/context-pack.md`) |
 | `{on_demand}` | Paths and symbols from **Read-first**, whole deltas, and what was trimmed; or `none` |
 | `{step}` | 1-based step number for sidecar names |
+| `{COMMIT_POLICY}` | Parent fills: **Read** `skills/s-git/refs/commit.md` — hooks-on commit, `--fix` default for hook failures, short why-focused HEREDOC; no silent `--no-verify`; amend only when hook auto-fixed the just-created unpushed commit; no push; Edit tool over `sed -i` |
+| `{COMMIT_TRAILERS}` | Attribution lines from the session's system reminder, verbatim; empty when none |
 
-**Spawn rules:** `subagent_type: generalPurpose` only; **one** Task at a time; never parallel sibling steps; never `git worktree`.
+**Spawn rules:** `subagent_type: generalPurpose` only; set `model` per `refs/agent-model-classes.md` (`expert`); **one** Task at a time; never parallel sibling steps; never `git worktree`.

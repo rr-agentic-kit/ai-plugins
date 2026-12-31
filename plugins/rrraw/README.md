@@ -110,7 +110,7 @@ Builds the planned tasks, by default one step per run (`auto` × `step`).
 | Test executors | `skills/s-tester/refs/executors/` | Assess, gaps, write, fix, flaky, … (`generalPurpose` Tasks) |
 | Validate | `scripts/validate_planning*` | Planning artifact shape / ledger checks, and the delivery plan of a slice (plugin-runtime; not host CI) |
 | Shared refs | `refs/planning/` | Ledger, baselines, contracts (flow skills only for versioning) |
-| Model classes | `refs/agent-model-classes.md` | Task `model` by judge / author / tool |
+| Model classes | `refs/agent-model-classes.md` | Task `model` by orchestrator / expert / executor / tool |
 
 Discovery and requirements docs and PR/MR summaries go through the separate `humanizer` plugin (`humanizer:humanizer`). Claude Code installs it as a declared dependency. The other manifests declare none, so install `humanizer` by hand there.
 

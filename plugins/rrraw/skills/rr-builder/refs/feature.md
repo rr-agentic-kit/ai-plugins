@@ -18,7 +18,7 @@
 
 ## Procedure
 
-1. **plan the task** — First `git status --porcelain`. Open files of another started task, its code, step plan or cursor → they must not travel with this branch. Ask: commit them on its branch now (recommended), or stop. Nobody can answer → stop. Then spawn one `Task` (`generalPurpose`; model class `author`, `refs/agent-model-classes.md`) with the prompt of § Prompt. No `Task` tool → Read `skills/rr-planner/SKILL.md` in this session with the same purpose; it asks the user itself. When it is finished, go on with step 2: its Next Up does not end this run. Do not mint or detail a task yourself from the refs of that skill. Done: the return block is in `payload.feature`.
+1. **plan the task** — First `git status --porcelain`. Open files of another started task, its code, step plan or cursor → they must not travel with this branch. Ask: commit them on its branch now (recommended), or stop. Nobody can answer → stop. Then spawn one `Task` (`generalPurpose`; model class `expert`, `refs/agent-model-classes.md`) with the prompt of § Prompt. No `Task` tool → Read `skills/rr-planner/SKILL.md` in this session with the same purpose; it asks the user itself. When it is finished, go on with step 2: its Next Up does not end this run. Do not mint or detail a task yourself from the refs of that skill. Done: the return block is in `payload.feature`.
 2. **can it be built?** — First match wins:
 
    | The block has | Do |

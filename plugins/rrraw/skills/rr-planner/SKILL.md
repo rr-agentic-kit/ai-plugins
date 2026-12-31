@@ -140,6 +140,6 @@ Ref missing → stop with a one-line reason. Do not invent the procedure.
 
 | Agent | Path | Model class | Contract |
 |-------|------|-------------|----------|
-| research | `agents/planning/research.md` | `judge` (`refs/agent-model-classes.md`) | `refs/planning/contracts.md` § research, with [assess.md](refs/assess.md) as the method |
+| research | `agents/planning/research.md` | `executor` (`refs/agent-model-classes.md`) | `refs/planning/contracts.md` § research, with [assess.md](refs/assess.md) as the method |
 
 No `Task` tool → do the scan in this session by the same method.

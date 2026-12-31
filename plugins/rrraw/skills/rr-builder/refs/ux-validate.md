@@ -44,7 +44,7 @@ The parent does not open screenshots, app output or the report, except the front
 
 ### Prompt
 
-For a `generalPurpose` Task that knows nothing of this run. [show.md](show.md) uses it too.
+For a `generalPurpose` Task (`model` class `executor`, `refs/agent-model-classes.md`) that knows nothing of this run. [show.md](show.md) uses it too.
 
 - `PLUGIN_ROOT`, `REPO_ROOT`, `branch`, `slice_id`, `artifact_root`, and `{NNNN}` at task level. Paths under `skills/`, `refs/` and `scripts/` start at the first.
 - The ref to follow, and the report to write.

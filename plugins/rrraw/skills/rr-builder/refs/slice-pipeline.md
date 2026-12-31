@@ -1,29 +1,6 @@
 # Slice pipeline (builder orchestration)
 
-**Audience:** `rr-builder` in **orchestrate**, **feature** or **adhoc** mode (drive/scope flags, `--feature`, `--adhoc`, or no lane flag). SoT for lifecycle, task-step stage contracts, the plan gate, the decision gate, cursor, and drive×scope run loop. Handoff mode does **not** advance this pipeline beyond the explicit nested skill. Handoff load table: [routing.md](routing.md). Feature and adhoc entry + hard stop: [feature.md](feature.md), [adhoc.md](adhoc.md).
-
-## Artifact root (durable paths)
-
-Default (orchestrate on an rr-project slice):
-
-`docs/rr/tasks/{slice_id}/`
-
-When `payload.feature.artifact_root` or `payload.adhoc.artifact_root` is set (feature / adhoc mode, also non_rr), resolve **all** durable task/step sidecars under that root instead:
-
-| Kind | Under `artifact_root` |
-|------|------------------------|
-| Task | `{NNNN}.md` |
-| Plan / refactor / review / step-validate / pr-validate | `{NNNN}-{step}.{plan,refactor,review,validate,pr-validate}.md` |
-| Task-validate / task pr-validate | `{NNNN}.task-validate.md`, `{NNNN}.pr-validate.md` |
-| UI walk of a task | `{NNNN}.ux-validate.md` ([ux-validate.md](ux-validate.md)) |
-| Run ledger | `ledger.md` ([run-ledger.md](run-ledger.md)) |
-| Summary / registry (rr) | `task-summary.md`, `docs/rr/tasks/registry.yaml` (rr only) |
-
-Reports about the slice as a whole are beside its kernel, in `docs/rr/slices/{slice_id}/`: `validate.md`, `ux-validate.md`, `show-{n}.md`.
-
-Scratch stays `.ai/review/<runId>/`, `.ai/refactor/<runId>/`, `.ai/ux/` — never relocated under `artifact_root`. Slice-validate / delivered paths apply only to orchestrate `scope: slice` — **feature and adhoc mode never reach them**.
-
-Below, paths written as `docs/rr/tasks/{slice_id}/…` mean **`{artifact_root}/…`** when `artifact_root` is set.
+**Audience:** `rr-builder` parent in **orchestrate**, **feature**, or **adhoc** mode. SoT for lifecycle, plan gate, decision gate, branch/plan commit, cursor algorithm, horizon limit, readiness set, and drive×scope run loop. Stage contracts, durable artifact paths, and refactor build-touched scope live in [stage-contracts.md](stage-contracts.md) (loaded by executors without paying for this file). Isolated step run (`auto` × `task|slice`, step granularity) lives in [isolated-step-run.md](isolated-step-run.md). Handoff load table: [routing.md](routing.md). Feature/adhoc entry + hard stop: [feature.md](feature.md), [adhoc.md](adhoc.md).
 
 ## Slice lifecycle
 
@@ -45,123 +22,7 @@ slice ready, tasks planned and checked   # rr-planner; § Plan gate
 
 The task list and the task details come from **rr-planner**. The builder does not write them, and stops at the plan gate when they are missing or out of date.
 
-## Task-step stage contracts
-
-| Stage | What builder does | Loads | Executes code? | Done-when |
-|-------|-------------------|-------|----------------|-----------|
-| **plan** | Ensure feature branch ([feature-branch.md](feature-branch.md)), then § Branch and plan, then produce/enrich step plan + assessment only | [plan-knowledge.md](plan-knowledge.md) allowlist (includes feature-branch) | **No** app source (git branch create/checkout OK) | Branch settled + sidecar `{NNNN}-{step}.plan.md` complete per [plan-schema.md](plan-schema.md) (Verify = checkboxes; incl. **Ship**); set `step_plan_done: true` |
-| **build** | Implement the step | Current `{NNNN}-{step}.plan.md` + minimal task Goal/Obligations if needed; full **s-coder** + **s-tester** (code **and** tests for the step). **Do not** Read other steps’ `.plan.md` files or inlined plan prose from the task body | **Yes** | Code + tests for the step land; step verify checks runnable; set `step_build_done: true` |
-| **refactor** | Behavior-invariant coder-rule refactor on step **build-touched** MR scope | **s-refactor** (`epoch_cap: 5` default) | Via inline fix path | Skip or converge + lean `{NNNN}-{step}.refactor.md` written; set `step_refactor_done: true` (see below) |
-| **review** | Full multi-lane review with fix, endless until clear | **s-review** with **`--fix --all --endless`** (forced) | Via review fix path | Endless exit success **and** task sidecar `{NNNN}-{step}.review.md` present; set `step_review_done: true` |
-| **step-validate** / **task-validate** | Rubric + persist report; mark Verify checkboxes on item PASS. Task level of a `ui` task: walk the UI first | [task-validate.md](task-validate.md), [ux-validate.md](ux-validate.md) | No (assessment) | Report at `{NNNN}-{step}.validate.md` / `{NNNN}.task-validate.md` with plan + a verdict per item; forge-miss FAIL → **ship** then re-validate |
-| **ship** | Resolve branch/base; hand off **s-ci**; return to validate | [ship.md](ship.md) then `skills/s-ci/SKILL.md` | Via s-ci only | [ship.md](ship.md) done-when; set `step_ship_done: true` when step-scoped; re-enter validate |
-| **pr-validate** | After forge landing **pushed**: poll CI → PASS or fix → re-push → re-poll; optional post-PASS s-ci `--merge-pull` / `--smerge-pull` when `payload.merge` | [pr-validate.md](pr-validate.md) then `skills/s-ci/SKILL.md` | Via s-ci / ad-hoc fix only | Report PASS + `step_pr_validate_done: true` (step); skip when never/carry-to-next; merge failure → FAIL (no advance) |
-| **slice validate** | Walk the Experience AC of the slice, then the rubric: did the **slice** hit its goal and AC, and can its KPIs be computed; persist report | [slice-validate.md](slice-validate.md), [ux-validate.md](ux-validate.md) | No (assessment) | `docs/rr/slices/{slice_id}/validate.md` with plan + a verdict per item |
-
-### Stage procedures (orchestrate)
-
-#### plan
-
-| | |
-|--|--|
-| **Loads** | [plan-knowledge.md](plan-knowledge.md) only (includes [feature-branch.md](feature-branch.md), [plan-schema.md](plan-schema.md)) |
-| **Inputs** | `{NNNN}.md` Steps item at `step_index`; slice kernel for context if needed |
-| **Durable output** | `docs/rr/tasks/{slice_id}/{NNNN}-{step}.plan.md` + Steps pointer `→ plan: \`…\`` |
-| **Done-when** | Branch settled; all eight sections present; **Verify hooks** are `- [ ]` checkboxes; `step_plan_done: true` |
-| **Hard-stops** | Still on `main`/`master` without ensure; missing Ship; Verify as free prose |
-| **Nested** | None (knowledge allowlist — not s-coder) |
-
-#### build
-
-| | |
-|--|--|
-| **Loads** | Current `{NNNN}-{step}.plan.md` (only plan among plans); thin Goal/Obligations; `skills/s-coder/SKILL.md` + `skills/s-tester/SKILL.md` |
-| **Inputs** | Plan Goal/Approach/Verify hooks; allowlisted code/test refs as coder/tester require |
-| **Durable output** | Application source + tests (no new task sidecar required) |
-| **Done-when** | Step code+tests land; Verify hooks runnable; `step_build_done: true`; `step_build_base_sha` recorded at build start (`git rev-parse HEAD` before the first build commit) |
-| **Hard-stops** | Missing plan sidecar; inventing scope beyond Non-goals |
-| **Nested** | **s-coder**, **s-tester** |
-
-#### refactor
-
-| | |
-|--|--|
-| **Loads** | `skills/s-refactor/SKILL.md`; scope rule below |
-| **Inputs** | MR ∩ **build-touched** paths; `epoch_cap: 5` |
-| **Scratch** | Optional `.ai/refactor/<runId>/` (`state.json`, epochs) — not durable SoT |
-| **Durable output** | `docs/rr/tasks/{slice_id}/{NNNN}-{step}.refactor.md` (lean note); optional `→ refactor:` pointer |
-| **Done-when** | Empty intersection → skip note + `step_refactor_done: true`; else converge/skip-or-partial + lean note written + `step_refactor_done: true`. `partial` with `confirmation_pending` is not done: recoverable `refactor_partial` ([run-ledger.md](run-ledger.md)) |
-| **Hard-stops** | Collector/verify unrecoverable stop per s-refactor (ends chain) |
-| **Nested** | **s-refactor** (`--refactor` handoff: chat lean summary only, no required `report.md`) |
-
-#### review
-
-| | |
-|--|--|
-| **Loads** | `skills/s-review/SKILL.md`; force `--fix --all --endless` |
-| **Inputs** | Step MR/workspace scope; brief sources; `max_epochs` default 5 |
-| **Scratch** | `.ai/review/<runId>/` (brief/assess/challenge/`report.md`) |
-| **Durable output** | `docs/rr/tasks/{slice_id}/{NNNN}-{step}.review.md`; optional `→ review:` pointer |
-| **Done-when** | Endless success (clear or `warnings-only`, residual probe clean: `skills/s-review/refs/endless.md`) **and** task review sidecar `{NNNN}-{step}.review.md` on disk; **then** set `step_review_done: true` |
-| **Hard-stops** | Epoch cap without clear; review `blocked` by a Critical UX finding whose cause is in the flow → `rr-planner --replan`; unchallenged report; empty allowlist; endless “success” chat without writing the task sidecar; setting `step_review_done` / advancing without sidecar present |
-| **Nested** | **s-review** → s-coder / s-tester / s-security lanes; s-ux for a UI diff |
-
-#### step-validate / task-validate
-
-| | |
-|--|--|
-| **Loads** | [task-validate.md](task-validate.md); task-validate of a `ui` task also [ux-validate.md](ux-validate.md) |
-| **Inputs** | Plan Verify checkboxes (step) or task Verify/Goal/Obligations (task); Ship block; evidence from prior stages |
-| **Durable output** | `{NNNN}-{step}.validate.md` or `{NNNN}.task-validate.md` — Validation plan + a verdict per item; `{NNNN}.ux-validate.md` |
-| **Marking** | Item PASS → flip matching `- [x]` on plan/task Verify; FAIL leaves `- [ ]` (report SoT for FAIL) |
-| **Done-when** | Report written; overall PASS only if no item FAILs ([task-validate.md](task-validate.md) § Verdicts); **shippable:** forge landing satisfied ([task-validate.md](task-validate.md) — push to open PR tip **or** carry-to-next) before cursor advance |
-| **Hard-stops** | Non-forge FAIL; forge-miss → **ship** then re-enter (not a permanent stop under auto); advancing with orphaned validate sidecar (no open-PR push and no carry-to-next) |
-| **Nested** | None (assessment); forge probe via **s-ci** preflight when shippable |
-
-#### ship
-
-| | |
-|--|--|
-| **Loads** | [ship.md](ship.md) then `skills/s-ci/SKILL.md` |
-| **Inputs** | Plan **Ship** (`branch` / `ship_after` / `base`) |
-| **Durable output** | Open PR/MR via s-ci; `active_ship_branch` / `ship_base_branch` on summary |
-| **Done-when** | [ship.md](ship.md); `step_ship_done: true` when step-scoped; return to validate |
-| **Hard-stops** | s-ci failure / missing branch |
-| **Nested** | **s-ci** |
-
-#### pr-validate
-
-| | |
-|--|--|
-| **Loads** | [pr-validate.md](pr-validate.md) then `skills/s-ci/SKILL.md` |
-| **Inputs** | Open tip after forge landing push; prior validate sidecars on tip |
-| **Durable output** | `{NNNN}-{step}.pr-validate.md` or `{NNNN}.pr-validate.md` |
-| **Done-when** | [pr-validate.md](pr-validate.md); `step_pr_validate_done: true` when step-scoped; **skip** when `ship_after: never` or carry-to-next; when `payload.merge`, s-ci `*-pull` after CI PASS or documented manual skip |
-| **Hard-stops** | Epoch cap (5); non-Sonar unrecoverable; engineer decline; merge/pull handoff error when `payload.merge`. A wait timeout with checks still running, or a forge that cannot be reached, is recoverable ([run-ledger.md](run-ledger.md)) |
-| **Nested** | **s-ci** (`pre-merge-status`, `debug-pipeline`, `--fix --sonar`; `--merge-pull` / `--smerge-pull` when `payload.merge`) |
-
-#### slice validate
-
-| | |
-|--|--|
-| **Loads** | [slice-validate.md](slice-validate.md); a slice with a UI also [ux-validate.md](ux-validate.md) |
-| **Inputs** | Kernel + task-summary + all `{NNNN}.task-validate.md` PASS; PRD Measurement and `metrics.yaml` |
-| **Durable output** | `docs/rr/slices/{slice_id}/validate.md`, `docs/rr/slices/{slice_id}/ux-validate.md` |
-| **Done-when** | Report PASS → `builder_stage: delivered` |
-| **Hard-stops** | Any rubric FAIL, or INCOMPLETE → leave `slice_validate` |
-| **Nested** | **s-ux** `--evaluate`, through ux-validate.md |
-
-### Knowledge load vs full-skill handoff
-
-| Stage / mode | Behavior |
-|--------------|----------|
-| **plan** (orchestrate) | **Read** [plan-knowledge.md](plan-knowledge.md). Run [feature-branch.md](feature-branch.md) ensure **first**, then § Branch and plan. Then load remaining allowlist refs in **one parallel** tool turn ([plan-knowledge.md](plan-knowledge.md)). Emit plan per [plan-schema.md](plan-schema.md) to `{NNNN}-{step}.plan.md`. Do **not** run s-coder/s-tester implement procedures. |
-| **build** (orchestrate) | **Read** current step plan `{NNNN}-{step}.plan.md` (read-budget: this file only among plans), optional thin task Goal/Obligations, then nested `skills/s-coder/SKILL.md` **and** `skills/s-tester/SKILL.md` in **one parallel** turn. Prefer step Verify hooks over full tester flag-routing when orchestrate already scoped the step. |
-| **refactor** (orchestrate) | **Read** `skills/s-refactor/SKILL.md` with scope resolved below; default `epoch_cap: 5`. Durable: lean `{NNNN}-{step}.refactor.md`. Mid-flight migration: if entering refactor with `step_review_done: true`, after refactor done-when **reset** `step_review_done: false` so review re-runs on cleaned code. |
-| **review** (orchestrate) | **Read** `skills/s-review/SKILL.md`; force `--fix --all --endless` regardless of user omission. Pass `max_epochs` (default 5). Durable terminal: `{NNNN}-{step}.review.md` (scratch under `.ai/review/`). |
-| **ship** (orchestrate) | **Read** [ship.md](ship.md), then `skills/s-ci/SKILL.md`. Do **not** invent forge CLI in builder. |
-| **pr-validate** (orchestrate) | **Read** [pr-validate.md](pr-validate.md), then `skills/s-ci/SKILL.md`. Wait/fix probes stay s-ci; do **not** invent forge wait CLI in builder. |
-| Explicit lane flag | Full-skill **handoff** — see [routing.md](routing.md). No pipeline advance past that skill’s done-when. |
+**Stage contracts, durable paths, and refactor scope:** [stage-contracts.md](stage-contracts.md).
 
 ## Cursor persistence (minimal v1)
 
@@ -184,36 +45,7 @@ Prefer extending existing prepare artifacts — no third parallel state file.
 | `inputs_sum` | `task-summary.md` | What the tasks were cut from, written by **s-prepare**. The builder only compares it (§ Plan gate) |
 | `status` of a row and a task | `task-summary.md`, `{NNNN}.md` | Never written by the builder. A task it built is closed by the line `task-validate: PASS` of its report; `done` is set by **rr-planner** and means: built elsewhere, not validated here |
 
-Update fields when a stage’s done-when passes — **before** looping or stopping. Do not invent a second cursor store. Do **not** infer plan/build/refactor/review/ship/pr-validate completion from prose alone — use the booleans (+ Ship section for whether ship / pr-validate apply).
-
-### Orchestrate refactor scope rule
-
-When stage is **refactor** (not `--refactor` handoff):
-
-1. Resolve MR file list (s-review MR recipe in `skills/s-review/refs/params.md`).
-2. Narrow to files touched during the current step's **build** only, from the pre-build snapshot: cursor `step_build_base_sha` (recorded at build start per the Cursor persistence table). **Do not** intersect with review-touched paths.
-3. **Empty intersection** → **skip** refactor with lean `{NNNN}-{step}.refactor.md` (status `skipped`) or chat skip note; set `step_refactor_done: true` — do **not** stop the slice.
-4. Pass resolved scope as `payload.refactor.paths` + `scope: MR` + `epoch_cap: 5` to **s-refactor**.
-
-**Build-touched scope helper** (stdout → value only; mirrors the s-test-endless helper pattern):
-
-```bash
-# Requires step_build_base_sha from {NNNN}.md frontmatter (required field when build ran).
-comm -12 \
-  <(git diff --name-only "${STEP_BUILD_BASE_SHA}...HEAD" | sort -u) \
-  <(printf '%s\n' "${STEP_PATH_HINTS[@]}" | sort -u)
-# stdout = intersected repo-relative path list → payload.refactor.paths. Empty output = skip refactor.
-```
-
-Missing `step_build_base_sha` when build ran → treat as a hard-stop cursor gap (stop with a one-line reason); do not recompute the base from prose or guesses.
-
-### Mid-flight migration (review-before-refactor → refactor-before-review)
-
-If cursor shows `step_review_done: true` and `step_refactor_done: false` (legacy order mid-flight):
-
-1. Run **refactor** per scope rule above.
-2. After refactor done-when (or skip), **reset** `step_review_done: false`.
-3. Next probe picks **review** so review re-runs on cleaned code.
+Update fields when a stage’s done-when passes — **before** looping or stopping. Do not invent a second cursor store. Do **not** infer plan/build/refactor/review/ship/pr-validate completion from prose alone — use the booleans (+ Ship section for whether ship / pr-validate apply). Refactor build-touched scope and mid-flight migration rules: [stage-contracts.md](stage-contracts.md).
 
 ## Plan gate
 
@@ -285,24 +117,22 @@ Git refuses a switch because an open file differs on the other side → HEAD has
 
 ## Cursor algorithm
 
+**Helper CLI (prefer over manual loops):** Run `python3 <PLUGIN_ROOT>/scripts/builder_probe.py cursor --slice-dir "{artifact_root}" [--task "{NNNN}"]` to resolve `active_task`, `granularity`, `next_stage`, `cursor_fields`, `closed_tasks`, `open_tasks`, and `unmet_dependencies` in one JSON call.
+
 **Active task:** the task of `--task {id}`, else the first row that is not closed and whose `depends_on` are all closed (`skills/s-prepare/refs/task-template.md` § State of a task).
 
 - **Closed, but its PR still waits:** `builder_stage` of the task is `task_validate` or `pr_validate`, its PR is open ([task-validate.md](task-validate.md) § Forge landing, tip resolution), and `{NNNN}.pr-validate.md` has no `pr-validate: PASS`. Finish it before the next row: forge landing when the report is not on the tip (step 11), then step 12.
-- **Closed on another branch** counts as closed: it is not built again, and the run does not switch to it, except for a PR that waits (first bullet). § Branch and plan step 0 merges it into the branch of the active task. No open task left, and HEAD still lacks one: a task branch → that merge now; the base → stop and name the branch. After `git fetch`, this lists them as `ref:path`:
+- **Closed on another branch** counts as closed: it is not built again, and the run does not switch to it, except for a PR that waits (first bullet). § Branch and plan step 0 merges it into the branch of the active task. No open task left, and HEAD still lacks one: a task branch → that merge now; the base → stop and name the branch. After `git fetch`, run:
 
   ```bash
-  git grep -l '^task-validate: PASS$' $(git for-each-ref --format='%(refname)' refs/heads refs/remotes) -- 'docs/rr/tasks/{slice_id}/*.task-validate.md'
+  python3 <PLUGIN_ROOT>/scripts/builder_probe.py closed-branches --slice-id "{slice_id}" --default-branch "{default}" [--left-out "{ref}:{start}" ...]
   ```
 
   For the task whose own branch HEAD is on, only the report in the working tree decides. Of another branch and its remote, the one that is ahead counts, and only when it is the base, when it is the `branch` of that task in a ledger block (on HEAD or a local branch), or when its PR is open or merged.
 
   Any other branch may be an attempt that nobody wants, or the forge cannot be asked. So may one whose PR was closed without a merge, whatever the ledger says. It does not count, and is no reason to stop, until its task is the active one. Then ask: **use it** (it counts), or **leave it out** and build the task here. Log the answer with the name of the branch under `decisions` of that task's block, and do not ask about this branch again: that answer goes before every rule above. Nobody can answer → terminal stop that names the branch.
 
-  A branch that is built on a left-out one does not count either; name its task in the question. It is, when it has a commit that was made there after `start` of its ledger block (no block → the base of its PR instead; no PR → ask). With full ref names, this exits with 0:
-
-  ```bash
-  test "$(git rev-list --count "{left out}" "^{start}" "^origin/{default}")" -gt "$(git rev-list --count "{left out}" "^{start}" "^origin/{default}" "^{branch}")"
-  ```
+  A branch whose `derived_from_left_out` list is non-empty in the JSON above is built on a left-out branch and does not count either; name its task in the question (pass `--left-out "{left_out_ref}:{start}"` where `start` is the ledger block's `start`, or the PR base; no PR → ask).
 
 - Before the first stage of a run on this task, whichever stage it is, in this order: § Decision gate, only when it is not started; § Branch and plan; its block in the ledger ([run-ledger.md](run-ledger.md)); its pack ([context-pack.md](context-pack.md)).
 - With `payload.to`, only rows up to that horizon count (§ Horizon limit). A task that was skipped in this run does not count.
@@ -404,65 +234,7 @@ Linear pipeline usually yields **one** ready stage (that item is also **`(next)`
 
 ## Isolated step run (`auto` × `task` \| `slice`)
 
-**When:** `payload.mode: orchestrate` ∧ `drive: auto` ∧ `scope: task|slice` (includes lone `--task` / `--slice`), and the active task has `pipeline_granularity: step` or an in-flight `{NNNN}-{step}.*` sidecar. Every other task takes [task-run.md](task-run.md), the default. Cursor is inside a remaining **task-step** (plan→…→step-validate), not task-validate / slice-validate / delivered.
-
-**Out of this cell:** `--feature` / `--adhoc` (parent-inline), `--manual`, `--auto --next`, `--auto --step`, explicit lane handoffs.
-
-**Isolation:** context only — **same working tree**; never parallel steps; never `git worktree`.
-
-### Ownership
-
-| Owner | Owns |
-|-------|------|
-| **Parent** | resolve / mode / load; **plan gate**; **decision gate**; **ledger**; **pack**; spawn one `generalPurpose` Task per remaining task-step; **dirty-tree gate** after each return; **ship** / **s-ci**; **pr-validate** (when open tip landed); **task-validate**; **slice-validate** + delivered (`scope: slice` only) |
-| **Executor** | That task-step’s inner pipeline `plan → build → refactor → review → step-validate` (resume from cursor `builder_stage` / `step_*_done`). Spec: [executors/step.md](executors/step.md). Prompt: [templates/step-task.template.md](templates/step-task.template.md). Executor `ok` does **not** imply CI green. |
-
-Parent does **not** implement the step inline under this cell ([routing.md](routing.md) anti-pattern).
-
-### Loop
-
-```
-parent: plan gate, § Decision gate (stop when one fails)
-  → settle the branch, then § Branch and plan → ledger block → pack
-  → while remaining task-steps in scope:
-       spawn generalPurpose Task (step executor) for current step_index
-       ← Task returns status ok | needs_ship | recoverable | failed
-       dirty-tree gate (git status --porcelain)
-         dirty or failed → hard-stop (list paths; do not spawn next; do not silent-commit)
-         clean + recoverable → run-ledger.md § Auto-resume → the same step again
-         clean + needs_ship → parent ship → re-run step-validate inline (assessment only)
-             → parent commits cursor/validate → dirty-tree gate
-             → if open tip → parent pr-validate → continue
-         clean + ok → if forge miss already handled / no ship needed
-             → if open tip landed → parent pr-validate
-             → next step or exit loop
-  → parent task-validate (+ forge landing)
-  → if open tip → parent pr-validate
-  → ledger: unit end; first preview checkpoint when due (show.md)
-  → scope slice only: next task; none left → parent slice-validate → delivered
-```
-
-### Dirty-tree gate
-
-After each Task return (and after parent post-ship commit), parent runs `git status --porcelain`.
-
-| Porcelain | Action |
-|-----------|--------|
-| **Non-empty** | Hard-stop: list dirty paths; do **not** spawn the next step; do **not** silent-commit. Under this cell, **carry-to-next does not waive** a dirty tree ([task-validate.md](task-validate.md) isolation exception). |
-| **Only files of [task-run.md](task-run.md) § Parent-owned edits, On the base**, after a merge with pull | Continue. |
-| **Empty** | Continue (next spawn, or parent ship / task-validate). |
-
-**Success path:** executor **commits** step work (app source + this step’s durable sidecars + cursor flags) **before** return so porcelain is empty.
-
-**Failure path:** executor must **not** commit; dirty tree is expected; parent stops.
-
-### `needs_ship`
-
-Executor may return `needs_ship` after writing/committing a forge-miss step-validate report (forge POST stays in parent). Parent runs [ship.md](ship.md) → **s-ci**, re-runs step-validate **inline** (assessment only), commits cursor/validate, dirty-gates, runs [pr-validate.md](pr-validate.md) when an open tip was landed, then spawns the next step Task (or proceeds to task-validate).
-
-### Nested-skill leaf Tasks
-
-CE parent-only executors normally forbid nested Task. Contract here: the step executor **is** the parent session for nested lane skills — leaf Tasks those skills already document (`refactor-collector`, s-tester `generalPurpose` executors, test-endless catalog leaves, etc.) stay allowed. Executor MUST NOT re-invoke **rr-builder**, MUST NOT spawn sibling step Tasks, MUST NOT run `--add-endless-test`.
+Moved to [isolated-step-run.md](isolated-step-run.md) — load only when the active task has `pipeline_granularity: step` or an in-flight `{NNNN}-{step}.*` sidecar. Default for `auto` × `task|slice` is [task-run.md](task-run.md).
 
 ## Orchestrate run loop (drive × scope)
 
@@ -474,7 +246,7 @@ resolve flags + cursor
   → decide drive × scope:
        auto × next  → execute next stage → stop at done-when
        auto × step  → execute → re-probe → repeat until step boundary (or hard stop)
-       auto × task  → Task run (task-run.md); Isolated step run (above) for step granularity; until task-validate PASS (or hard stop)
+       auto × task  → Task run (task-run.md); Isolated step run (isolated-step-run.md) for step granularity; until task-validate PASS (or hard stop)
        auto × slice → the same for each task, then slice-validate, until delivered (or hard stop)
        manual × next → show next stage (AskQuestion confirm/edit) → execute that one → stop
        manual × step|task|slice → AskQuestion before each stage; under slice keep ready-vs-blocked with (next); stop at scope boundary
@@ -484,7 +256,7 @@ resolve flags + cursor
 |------|----------|
 | **auto × next** | Run cursor-next stage (may load multiple nested skills/refs **in order** within that stage’s done-when). Persist cursor. **Stop** — do not chain. |
 | **auto × step** | Same execute as next, then **loop** until the **step** scope boundary (non-final → step-validate PASS + forge landing + pr-validate when tip pushed; final step or cursor on `task_validate` → task-validate PASS + forge landing of last-step + task reports + pr-validate when tip pushed). Parent-inline (not Isolated step run). |
-| **auto × task** | **Task run** ([task-run.md](task-run.md)) by default. With step granularity **Isolated step run** (above): one sequential step Task per remaining task-step → dirty-tree gate → parent pr-validate when tip open → parent task-validate (+ ship / pr-validate as needed) until task-validate PASS (+ pr-validate when tip pushed), or hard stop. |
+| **auto × task** | **Task run** ([task-run.md](task-run.md)) by default. With step granularity **Isolated step run** ([isolated-step-run.md](isolated-step-run.md)): one sequential step Task per remaining task-step → dirty-tree gate → parent pr-validate when tip open → parent task-validate (+ ship / pr-validate as needed) until task-validate PASS (+ pr-validate when tip pushed), or hard stop. |
 | **auto × slice** | The same for each remaining task in turn, then parent slice-validate → **delivered**, or hard stop (validate FAIL, missing kernel, dirty-tree gate, refactor stop, endless review max-epochs, user cancel). Silent chaining requires `drive: auto`. |
 | **manual × next** | Present only the next logical stage; wait for confirm/change; execute that one; then wait again or stop if user declines. **Never** execute without confirm. |
 | **manual × step** / **task** / **slice** | Same boundaries as auto counterparts; AskQuestion before each stage execute. Under `slice`, list remaining stages as **ready** vs **blocked** (+ prereq); mark the cursor stage **`(next)`**; AskQuestion among **ready** only; execute chosen; re-list until decline / delivered / hard stop / boundary. **Never** offer blocked as runnable. Parent-inline (not Isolated step run). |

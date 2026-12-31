@@ -1,6 +1,6 @@
 ---
 name: refactor-collector
-description: Scan scoped files for refactor findings; JSON only. Inline-spec default; Task when >50 files split by module. Model class judge per refs/agent-model-classes.md.
+description: Scan scoped files for refactor findings; JSON only. Inline default; Task when >50 files by module. Model class executor per refs/agent-model-classes.md.
 tools: Read, Grep, Glob, Bash
 ---
 

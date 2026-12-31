@@ -39,7 +39,7 @@ Local worktree / destructive git during review `--fix`: **Read** `skills/s-git/r
 
 ## Orchestrate stage → load
 
-**SoT for stage contracts, Loads, execute-source?, and done-when:** [slice-pipeline.md](slice-pipeline.md) (Task-step stage contracts + Knowledge load vs full-skill). Do **not** maintain a parallel Loads matrix here.
+**SoT for stage contracts, Loads, execute-source?, and done-when:** [stage-contracts.md](stage-contracts.md). Parent gates, cursor, and run loop: [slice-pipeline.md](slice-pipeline.md). Do **not** maintain a parallel Loads matrix here.
 
 | Stage | Pointer |
 |-------|---------|

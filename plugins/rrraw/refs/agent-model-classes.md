@@ -2,45 +2,46 @@
 
 **Purpose:** Parent skills choose Task **`model`** by cognitive class — not by phase name proliferation. Paths relative to **rrraw** `PLUGIN_ROOT`.
 
-**Rule:** Do **not** pin vendor-specific model IDs in catalog agent frontmatter. Map class → host’s best match at spawn time (high-reasoning for `judge`, coding for `author`, fast/cheap for `tool`).
+**Rule:** Do **not** pin vendor-specific model IDs in catalog agent frontmatter. Map class → host’s best match + reasoning effort at spawn time (high-reasoning / `high` effort for `orchestrator` and `expert` — decoupled so they can diverge later — mid-level / `medium` effort for `executor`, fast/cheap / `medium` effort for `tool`).
 
 ## Classes
 
-| Class | Work shape | Tool fence | Model intent | Catalog / executor examples |
-|-------|------------|------------|--------------|------------------------------|
-| `judge` | Score, challenge, research, gap inventory, assess-only | Read-heavy; prefer `readonly: true` on catalog judges that never edit product source | High reasoning; no codegen | `challenge`, `research`, `refactor-collector`, `test-endless-assess`, `test-endless-plan`; s-tester `assess`, `identify-missing`, `plan`, `perf-audit`, `debug`, `flaky` |
-| `author` | Persist docs, write/fix tests, mutate source | Write/Edit allowed | Coding model | `compose`, `test-endless-fix`; s-tester `write`, `fix`, `migrate`, `init-discovery` |
-| `tool` | Build/test commands, detection | Bash (+ Read); no product source edits | Fast/cheap | `test-endless-toolchain` |
+| Class | Work shape | Tool fence | Model intent | Effort | Catalog / executor examples |
+|-------|------------|------------|--------------|--------|------------------------------|
+| `orchestrator` | Long-horizon multi-task coordination: gates, cursor, ledger, dirty-tree gate, Task dispatch | Minimal context only: never reads app source, diffs, test/review/CI logs, or runs phase work inline | High reasoning (today; decoupled from `expert`) | `high` | `rr-builder` Task-run / slice parent orchestrator |
+| `expert` | Build new code, plan & prepare tasks, compose specs/docs | Write/Edit allowed | High reasoning | `high` | `rr-builder` (`plan`, `build`, legacy `step`, `--feature`/`--adhoc` planner); `compose`, `test-endless-plan`, `test-endless-fix`; s-tester `plan`, `write`, `fix`, `migrate`, `init-discovery` |
+| `executor` | Review, refactor, validate, UI walk/demo, CI fix escalation, challenge, research, assess, triage | Read-heavy or scoped Write/Edit; prefer `readonly: true` on catalog agents that never edit product source | Mid-level | `medium` | `rr-builder` (`refactor`, `review`, `task-validate`, `ux-validate`, `show`, `pr_validate` CI-fix escalation); `challenge`, `research`, `refactor-collector`, `test-endless-assess`; s-tester `assess`, `identify-missing`, `perf-audit`, `debug`, `flaky` |
+| `tool` | `git` / `gh` / `glab` operations, ship/PR upsert, CI polling/merge, build/test toolchain commands | Bash (+ Read); no product source edits (escalate CI fixes to `executor`) | Fast/cheap | `medium` | `rr-builder` (`ship`, `pr_validate` wait/status/merge); `test-endless-toolchain` |
 
 ## Task spawn (inline executors)
 
-When the executor lives under `skills/<owner>/refs/executors/` (s-tester phases demoted from catalog):
+When the executor lives under `skills/<owner>/refs/executors/` (`rr-builder` phase/step, `s-tester` phases):
 
 | Field | Value |
-|-------|--------|
+|-------|-------|
 | `subagent_type` | `generalPurpose` |
-| `model` | Class from table above for this phase |
-| `description` | Short phase label (e.g. `s-tester assess epoch 2`) |
-| `prompt` | **`Read`** `skills/s-tester/refs/executors/<phase>.md` at `PLUGIN_ROOT`, then execute with `PhaseInput` JSON per `skills/s-tester/refs/contracts.md` |
+| `model` | Class (model + effort) from table above for this phase |
+| `description` | Short phase label (e.g. `rr-builder build unit 0`, `s-tester assess epoch 2`) |
+| `prompt` | **`Read`** the skill’s executor ref at `PLUGIN_ROOT`, then execute per its template / contract |
 
 ## Task spawn (catalog agents)
 
 When `subagent_type` matches a row in a skill’s `refs/agent-index.md`:
 
 | Field | Value |
-|-------|--------|
+|-------|-------|
 | `subagent_type` | Catalog name (e.g. `refactor-collector`, `compose`, `test-endless-assess`) |
-| `model` | Class from table for that agent |
+| `model` | Class (model + effort) from table for that agent |
 | `prompt` | Caller Load: agent file + envelope per skill `refs/leaf-contract.md` or `refs/planning/contracts.md` |
 
 ## Parent wiring
 
 | Parent skill | Load this ref | Set `model` when spawning |
 |--------------|---------------|---------------------------|
-| `rr-discovery` | Before compose/challenge `Task` | `author` (compose), `judge` (challenge) |
-| `rr-requirements` | Before compose/research/challenge `Task` | `author` (compose), `judge` (research, challenge) |
-| `rr-planner` | Before research `Task` | `judge` (research) |
-| `rr-builder` | Before the `Task` that has **rr-planner** plan one task (`--feature`, `--adhoc`) | `author` |
+| `rr-discovery` | Before compose/challenge `Task` | `expert` (compose), `executor` (challenge) |
+| `rr-requirements` | Before compose/research/challenge `Task` | `expert` (compose), `executor` (research, challenge) |
+| `rr-planner` | Before research `Task` | `executor` (research) |
+| `rr-builder` | Before any phase, step, `ux-validate`, `show`, or `--feature`/`--adhoc` planner `Task` | `orchestrator` (Task-run / slice parent), `expert` (`plan`, `build`, legacy `step`, `--feature`/`--adhoc` planner), `executor` (`refactor`, `review`, `task-validate`, `ux-validate`, `show`, `pr_validate` CI-fix escalation), `tool` (`ship`, `pr_validate`) |
 | `s-tester` | Before each phase `Task` | Per phase row in **Classes** (executors via `generalPurpose`) |
-| `s-refactor` | Before collector `Task` | `judge` (`refactor-collector`) |
-| `s-test-endless` | Before leaf `Task` | `judge` (assess, plan), `author` (fix), `tool` (toolchain) |
+| `s-refactor` | Before collector `Task` | `executor` (`refactor-collector`) |
+| `s-test-endless` | Before leaf `Task` | `executor` (assess), `expert` (plan, fix), `tool` (toolchain) |

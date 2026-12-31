@@ -1,12 +1,12 @@
 ---
 name: s-gh
 disable-model-invocation: true
-description: /s-gh — GitHub PR, issue, Actions, and gh/MCP patterns; also loaded by s-ci after detect-remote.
+description: s-gh — GitHub PR, issue, Actions, and gh/MCP patterns; also loaded by s-ci after detect-remote.
 ---
 
 # s-ci / GitHub
 
-Loaded only from parent **s-ci** `SKILL.md` when `result.forge` is `github`.
+Invoked directly on GitHub remotes or loaded by parent **s-ci** when `result.forge` is `github`.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Route GitHub PR, **issue**, Actions, review, and check-run work through **gh** (
 
 ## When to use
 
-Parent **s-ci** already selected GitHub. Do not load for GitLab remotes.
+Direct GitHub PR, issue, Actions, review, or Sonar work, or when parent **s-ci** already selected GitHub. Do not load for GitLab remotes.
 
 ## When not to use
 
@@ -25,8 +25,10 @@ Parent **s-ci** already selected GitHub. Do not load for GitLab remotes.
 
 ## Procedure
 
-1. **Tool** — `which gh`; if missing, [refs/mcp.md](refs/mcp.md). Done: gh or MCP.
-2. **CLI** — `uv run --project <rrraw-plugin>/skills/s-ci/scripts rr-ci <command>` (parent `scripts/README.md`). Same command names as GitLab; GitHub backend maps them. Done: envelope parsed. For issue create, use allowlisted `gh` in [refs/cli.md](refs/cli.md) — not an `rr-ci` subcommand.
+Single-shot N/A for TodoWrite on a single task row; multi-step PR ship or Sonar loops use parent **s-ci** TodoWrite ids. Path bases: markdown links are skill-local (`skills/s-gh/`); bare paths are plugin-root-relative.
+
+1. **Tool** — Check `which gh` in parallel with the task row’s first Read/CLI call (or skip until a `gh` command is needed); if missing, [refs/mcp.md](refs/mcp.md). Done: gh or MCP.
+2. **CLI** — `uv run --project <rrraw-plugin>/skills/s-ci/scripts rr-ci <command>` (`skills/s-ci/scripts/README.md`). Same command names as GitLab; GitHub backend maps them. Done: envelope parsed. For issue create, use allowlisted `gh` in [refs/cli.md](refs/cli.md) — not an `rr-ci` subcommand.
 3. **Forge target** — If parent set forge target `owner/repo`, pass `--repo owner/repo` on every `gh` issue/PR call that must hit that project. Default: cwd origin from `detect-remote`.
 4. **Task row:**
 
@@ -36,15 +38,15 @@ Parent **s-ci** already selected GitHub. Do not load for GitLab remotes.
 | **Issue create** | Steps **Issue create** below |
 | **PR ship** | `mr-add-preflight` then **Default PR ship** below |
 | Review comments on diff lines | `mr-ci-review-preflight` then [refs/inline-comments.md](refs/inline-comments.md) — GitHub `diff_refs` may be empty until parity; still run preflight for allowlist/MR metadata |
-| **Open review threads** | `scripts/open-review-threads.sh` — filtered stdout (`id`, `path`, `line`, `outdated`, `comments`; no `url`) |
-| **Reply to thread** | `scripts/open-review-threads.sh --reply <thread_id> --body "…"` (or `--body-file`); use `id` from list output — not a discussion URL |
-| **Fix current-PR threads** | Read parent `refs/review-comment-triage.md`; triage each thread; edit this branch when implement; reply with `--reply` + thread `id`; do **not** resolve on false positives (`mr-skip-threads` is skip-only, not reply) |
-| Thread disposition (triage rules) | Parent `refs/review-comment-triage.md` (Read from s-ci root; do not invent path) |
-| **Merge / pull** (`--merge` \| `--smerge` \| `--pull` \| `--merge-pull` \| `--smerge-pull`; optional `--fix`) | [refs/merge.md](refs/merge.md) + [refs/cli.md](refs/cli.md); parent payload from [refs/input-resolution.md](../s-ci/refs/input-resolution.md) |
-| **Fix PR CI** (`--fix --pr` or prose fix/unblock open PR checks) | Parent [refs/task-shapes.md](../s-ci/refs/task-shapes.md) **`--fix --pr`** + [refs/pipeline-fix-rules.md](../s-ci/refs/pipeline-fix-rules.md); `pre-merge-status`; per failing check: job log + live PR state (`gh pr view`, `gh pr checks`) before push or rerun |
+| **Open review threads** | `skills/s-gh/scripts/open-review-threads.sh` — filtered stdout (`id`, `path`, `line`, `outdated`, `comments`; no `url`) |
+| **Reply to thread** | `skills/s-gh/scripts/open-review-threads.sh --reply <thread_id> --body "…"` (or `--body-file`); use `id` from list output — not a discussion URL |
+| **Fix current-PR threads** | Read `skills/s-ci/refs/review-comment-triage.md`; triage each thread; edit this branch when implement; reply with `--reply` + thread `id`; do **not** resolve on false positives (`mr-skip-threads` is skip-only, not reply) |
+| Thread disposition (triage rules) | `skills/s-ci/refs/review-comment-triage.md` |
+| **Merge / pull** (`--merge` \| `--smerge` \| `--pull` \| `--merge-pull` \| `--smerge-pull`; optional `--fix`) | [refs/merge.md](refs/merge.md) + [refs/cli.md](refs/cli.md); parent payload from `skills/s-ci/refs/input-resolution.md` |
+| **Fix PR CI** (`--fix --pr` or prose fix/unblock open PR checks) | `skills/s-ci/refs/task-shapes.md` **`--fix --pr`** + `skills/s-ci/refs/pipeline-fix-rules.md`; `pre-merge-status`; per failing check: job log + live PR state (`gh pr view`, `gh pr checks`) before push or rerun |
 | Failed Actions run | `debug-pipeline` `[PR_NUMBER]` — `result.status`, `result.error_lines`, `result.failed_job_id` (check-run / job id); **not** a substitute for **`--fix --pr`** classify step when log and live PR state disagree |
 | Code scanning / quality | `code-quality-reports` |
-| **Sonar fix** (`--fix --sonar`) | `refs/ci/sonar-fix.md` + `sonar-list-issues --lean` (default: open PR for current branch; `--sonar overall\|new-code` or a pasted Sonar URL → whole-project scope, branch-only; `CODE_SMELL` edits auto-handed to **s-refactor**); PR-scoped: commit/push tip, `gh run watch` / `pre-merge-status`, re-enter until CI clean |
+| **Sonar fix** (`--fix --sonar`) | One parallel turn: Read `refs/ci/sonar-fix.md`, `refs/ci/fix/pipeline-fix-rules.md`, [refs/cli.md](refs/cli.md), and run `sonar-list-issues --lean` (skip re-reading parent **s-ci** when invoked directly); follow `refs/ci/sonar-fix.md` end-to-end |
 | Security / Dependabot / code scanning | `pipeline-security-reports` — treat `merge_blocked` as merge-state dirty when GitHub reports failing required checks |
 | Resolve review threads | `mr-skip-threads` |
 | PR add preflight | `mr-add-preflight` |
@@ -54,7 +56,7 @@ Parent **s-ci** already selected GitHub. Do not load for GitLab remotes.
 | Workflow `if:` / artifact paths | [refs/workflow-rules.md](refs/workflow-rules.md) |
 | MCP fallback | [refs/mcp.md](refs/mcp.md) |
 
-**Fallback (no matching row):** Use the named `s-ci` subcommand from parent `SCRIPTS-SPEC.md` if listed; else stop — do not invent `gh` flags or issue workflows.
+**Fallback (no matching row):** Use the named `s-ci` subcommand from `skills/s-ci/SCRIPTS-SPEC.md` if listed; else stop — do not invent `gh` flags or issue workflows.
 
 Done: matching row applied (ref loaded or CLI run). Stop: hard failure (`ok: false`, auth missing, preflight escalate).
 
@@ -80,8 +82,8 @@ When asked — run `pre-merge-status` once; branch on `result.verdict` / `result
 
 ## Invariants
 
-- After workflow fixes **and** PR-scoped Sonar remediations: commit/push allowed (parent s-ci); `gh run rerun RUN_ID --failed` only when a **code** fix on the same tip needs a replay — not as the root-cause fix for **stale event** / **workflow / config** failures ([refs/pipeline-fix-rules.md](../s-ci/refs/pipeline-fix-rules.md) Classify table).
-- Do not invent `s-ci` subcommands — parent `SCRIPTS-SPEC.md`.
+- Commit/push allowed after workflow fixes and PR-scoped Sonar remediations (parent **s-ci**); follow `skills/s-ci/refs/pipeline-fix-rules.md` before any `gh run rerun RUN_ID --failed`.
+- Do not invent `s-ci` subcommands — `skills/s-ci/SCRIPTS-SPEC.md`.
 - Do not invent `gh` flags — only [refs/cli.md](refs/cli.md) + task rows above.
 - Inline comment line/diff rules: [refs/inline-comments.md](refs/inline-comments.md).
 - Create/update ship routes are aliases; never invent a second PR for the same branch.
