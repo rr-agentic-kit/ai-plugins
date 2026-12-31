@@ -14,7 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
+import subprocess  # nosec B404
 import sys
 from pathlib import Path
 from typing import Any
@@ -328,7 +328,7 @@ def probe_cursor(
 def _git(
     repo_root: Path, *args: str, check: bool = True
 ) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
+    return subprocess.run(  # nosec B603 B607
         ["git", *args],
         cwd=str(repo_root),
         text=True,
