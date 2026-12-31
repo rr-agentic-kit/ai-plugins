@@ -6,7 +6,7 @@
 
 ## Collector `Task` envelope
 
-Spawn: `subagent_type: refactor-collector`, `model` per **`refs/agent-model-classes.md`** (`judge`).
+Spawn: `subagent_type: refactor-collector`, `model` per **`refs/agent-model-classes.md`** (`executor`).
 
 | Field | Required | Role |
 |-------|----------|------|

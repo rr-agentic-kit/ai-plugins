@@ -1,6 +1,6 @@
 # Task run (isolation cell SoT)
 
-**Audience:** `rr-builder` orchestrate when `drive: auto` ∧ `scope: task|slice` (includes lone `--task` / `--slice`). Parent loads **this ref** instead of the full isolated-step section in [slice-pipeline.md](slice-pipeline.md). Step-mode contracts in slice-pipeline stay for `--step`, `--next`, `--manual`, and mid-flight step granularity.
+**Audience:** `rr-builder` orchestrate when `drive: auto` ∧ `scope: task|slice` (includes lone `--task` / `--slice`). Parent loads **this ref** instead of [isolated-step-run.md](isolated-step-run.md). Stage contracts live in [stage-contracts.md](stage-contracts.md); parent gates and cursor algorithm live in [slice-pipeline.md](slice-pipeline.md).
 
 ## When it applies
 
@@ -42,47 +42,51 @@ Under this cell, plan `ship_after: step_validate` is treated as **`task_validate
 
 | Owner | Owns |
 |-------|------|
-| **Parent** | resolve / mode / load; **plan gate**; **decision gate**; the **ledger** and what follows from a stop ([run-ledger.md](run-ledger.md)); the **context pack** ([context-pack.md](context-pack.md)); spawn phase Tasks per isolation table; **dirty-tree gate** after each return; **ship** / **s-ci** on `needs_ship`; **slice-validate** + delivered (`scope: slice` only) |
-| **Phase executor** | `plan` \| `build` \| `refactor` \| `review` \| `validate` \| `pr_validate` per [executors/phase.md](executors/phase.md). Spec: [templates/phase-task.template.md](templates/phase-task.template.md). Returns `ok` \| `needs_ship` \| `recoverable` \| `failed`. Executor `ok` does **not** imply CI green. |
+| **Parent** | resolve / mode / load; **plan gate**; **decision gate**; the **ledger** and what follows from a stop ([run-ledger.md](run-ledger.md)); the **context pack** ([context-pack.md](context-pack.md)); spawn phase Tasks per isolation table (incl. `ship` on `needs_ship`); **dirty-tree gate** after each return; `task-summary.md` mirror fields; **slice-validate** + delivered (`scope: slice` only) |
+| **Phase executor** | `plan` \| `build` \| `refactor` \| `review` \| `validate` \| `ship` \| `pr_validate` per [executors/phase.md](executors/phase.md). Spec: [templates/phase-task.template.md](templates/phase-task.template.md). Returns `ok` \| `needs_ship` \| `recoverable` \| `failed`. Executor `ok` does **not** imply CI green. |
 
-Parent does **not** implement build/refactor/review inline under this cell ([routing.md](routing.md) anti-pattern).
+Parent (model class **`orchestrator`**, `refs/agent-model-classes.md`) does **not** run any phase (`plan`, `build`, `refactor`, `review`, `validate`, `ship`, `pr_validate`) inline under this cell ([routing.md](routing.md) anti-pattern).
 
-### Parent read-fence
+### Parent read-fence (orchestrator context hygiene)
 
-The parent **never** Reads application source, test output, review reports, or CI logs. It consumes only Task returns (at most ~15 lines each), the planning files it needs for the gates and the pack (`{NNNN}.md`, `task-summary.md`, `decisions.yaml`), `ledger.md`, the frontmatter and the last line of `{NNNN}.ux-validate.md` for the PR text, and the JSON of a script. Of `brief.md` and the cited sections it reads the size, not the text. Token budget is not measurable in-session — enforcement is via this read-fence plus isolation thresholds below.
+The orchestrator exists strictly to coordinate, never to accumulate implementation context across a long `--slice` run. It **never** Reads application source, diffs, test output, review reports, or CI logs. It consumes only Task returns (at most ~15 lines each), the planning files it needs for the gates and the pack (`{NNNN}.md`, `task-summary.md`, `decisions.yaml`), `ledger.md`, the frontmatter and the last line of `{NNNN}.ux-validate.md` for the PR text, and the JSON of a script. Of `brief.md` and the cited sections it reads the size, not the text. Token budget is not measurable in-session — enforcement is via this read-fence plus full phase isolation below.
 
-## Isolation policy (hybrid)
+## Isolation policy (all phases isolated)
 
-| Phase | Always Task | Inline when below threshold |
-|-------|-------------|----------------------------|
-| **build** | Yes — one Task per build unit | — |
-| **review** | Yes | — |
-| **pr-validate** | Yes | — |
-| **plan** | >2 remaining steps, or allowlist/code exploration expected >8 files | Otherwise parent-inline |
-| **refactor** | Build-touched files >10 or diff >400 LOC | Otherwise parent-inline; empty intersection → skip |
-| **task-validate** | `kind: ui` always (screenshots, [ux-validate.md](ux-validate.md)); else >8 Verify items or diff files >10 | Otherwise parent-inline |
-| **slice `ux-validate`**, **preview checkpoint** | Yes — [ux-validate.md](ux-validate.md) § Prompt | — |
+Set `model` per `refs/agent-model-classes.md` at plugin root when spawning each Task. Every phase runs in its own Task so the `orchestrator` context stays flat over multi-task slices.
 
-**Budget target:** Parent context ≤ ~200k tokens (proxy via thresholds + read-fence; not measured in-session).
+| Phase | Model class | Dispatch |
+|-------|-------------|----------|
+| **plan** | `expert` | Always Task |
+| **build** | `expert` | Always Task — one sequential Task per build unit |
+| **refactor** | `executor` | Always Task (skip without spawn if build-touched diff is empty) |
+| **review** | `executor` | Always Task |
+| **task-validate** | `executor` | Always Task (incl. [ux-validate.md](ux-validate.md) for `kind: ui`) |
+| **ship** | `tool` | Always Task — on `needs_ship` from validate |
+| **pr-validate** | `tool` (`executor` leaf on CI fix) | Always Task |
+| **slice `ux-validate`**, **preview checkpoint** | `executor` | Always Task — [ux-validate.md](ux-validate.md) § Prompt |
+
+**Budget target:** Parent `orchestrator` context ≤ ~200k tokens (enforced via read-fence + zero inline phase work; not measured in-session).
 
 ## Loop
 
 ```
-parent: plan gate, then slice-pipeline.md § Decision gate (stop when one fails)
+parent (orchestrator): plan gate, then slice-pipeline.md § Decision gate (stop when one fails)
   → settle the branch, then slice-pipeline.md § Branch and plan
   → ledger block of the task (run-ledger.md), context pack (context-pack.md)
-  → task plan ({NNNN}.plan.md) — Task or inline per threshold
+  → spawn plan Task (expert) → {NNNN}.plan.md → dirty-tree gate
   → while build_unit_index < unit count:
-       spawn build Task for current unit
+       spawn build Task (expert) for current unit
        ← ok | failed
        dirty-tree gate
-  → refactor (Task or inline) over task diff
+  → spawn refactor Task (executor) over task diff (skip if empty)
        ← ok | recoverable (refactor_partial) | failed
-  → spawn review Task over task diff
-  → task-validate (Task or inline)
+       dirty-tree gate
+  → spawn review Task (executor) over task diff → dirty-tree gate
+  → spawn task-validate Task (executor)
        ← ok | needs_ship | recoverable (forge_down) | failed
-       needs_ship → parent ship → re-validate inline → dirty-tree gate
-  → if open tip landed → spawn pr-validate Task
+       needs_ship → spawn ship Task (tool) → parent updates summary mirrors → spawn task-validate Task (executor) → dirty-tree gate
+  → if open tip landed → spawn pr-validate Task (tool; executor leaf on CI fix)
        ← ok | recoverable (forge_down, pipeline_pending) | failed
   → ledger: unit end; first preview checkpoint when due (show.md)
   → scope task → stop; scope slice → from the plan gate on for the next task; none left → slice-validate → delivered
@@ -117,7 +121,7 @@ Also valid for Isolated step run.
 
 ### `needs_ship`
 
-Executor may return `needs_ship` after writing/committing a forge-miss task-validate report. Parent runs [ship.md](ship.md) → **s-ci** (push + draft-PR upsert need no confirm under `drive: auto` — [ship.md](ship.md) **Stop / anti-trigger**), re-runs task-validate **inline** (assessment only; the report of ux-validate.md counts while its § Scope calls it the same source, else spawn the phase again), commits cursor/validate, dirty-gates, then spawns **pr-validate** Task when an open tip was landed.
+Executor may return `needs_ship` after writing/committing a forge-miss task-validate report. Parent spawns the `ship` phase Task (`model` class `tool`, `refs/agent-model-classes.md`) following [ship.md](ship.md) → **s-ci** (push + draft-PR upsert need no confirm under `drive: auto` — [ship.md](ship.md) **Stop / anti-trigger**), persists `active_ship_branch` / `ship_base_branch` on `task-summary.md` (and commits that mirror update per § Parent-owned edits), then spawns the `validate` phase Task (`model` class `executor`, `refs/agent-model-classes.md`) to re-run task-validate and commit cursor/validate (reusing `ux-validate.md` when its § Scope still matches the source), runs the dirty-tree gate, and spawns the **pr-validate** Task when an open tip was landed.
 
 ### Nested-skill leaf Tasks
 
@@ -152,7 +156,7 @@ Update fields when a stage’s done-when passes — **before** looping or stoppi
 
 ## Probe order (task granularity)
 
-First match wins — **next** stage for `scope: next` equivalent within task-run; head of remaining path for `scope: task` / `slice`.
+Prefer `python3 <PLUGIN_ROOT>/scripts/builder_probe.py cursor --slice-dir "{artifact_root}" [--task "{NNNN}"] --granularity task` to resolve `active_task`, `next_stage`, and `cursor_fields` in one JSON call. First match wins — **next** stage for `scope: next` equivalent within task-run; head of remaining path for `scope: task` / `slice`.
 
 1. **No pin-complete kernel / no `slice_id`** → stop or AskQuestion.
 2. **Plan not ready or out of date** → **hard stop** ([slice-pipeline.md](slice-pipeline.md) § Plan gate). Under `scope: slice`, again before each next task. Then what § Cursor algorithm there asks before the first stage of a task.
@@ -161,7 +165,7 @@ First match wins — **next** stage for `scope: next` equivalent within task-run
 5. **All units built and `task_refactor_done` ≠ `true`** → **refactor** (task diff scope; see below).
 6. **`task_refactor_done: true` and `task_review_done` ≠ `true`** → **review** (`--fix --all --endless`).
 7. **`task_review_done: true`** → **task-validate** until PASS.
-8. **While on task-validate** — [task-validate.md](task-validate.md) task-run inputs. Forge miss ∧ shippable ∧ `task_ship_done` ≠ `true` → parent **ship** → re-validate inline.
+8. **While on task-validate** — [task-validate.md](task-validate.md) task-run inputs. Forge miss ∧ shippable ∧ `task_ship_done` ≠ `true` → spawn **ship** Task → spawn **task-validate** Task.
 9. **PASS ∧ tip pushed** → **pr-validate** Task (skip when `never` / carry-to-next).
 10. **Task boundary** — `scope: task` → stop; `scope: slice` → next task or **slice validate** → **delivered**.
 
@@ -185,4 +189,4 @@ Under task-run, final stop requires `{NNNN}.task-validate.md` on tip (or carry-t
 
 ## Stage pointers
 
-Detailed done-when for inline phases still defer to [slice-pipeline.md](slice-pipeline.md) stage contracts where applicable. Task-run-specific validate/ship/pr-validate: [task-validate.md](task-validate.md), [ship.md](ship.md), [pr-validate.md](pr-validate.md). Feature branch: [feature-branch.md](feature-branch.md) **Task-run branch**.
+Detailed done-when for phases: [stage-contracts.md](stage-contracts.md). Task-run-specific validate/ship/pr-validate: [task-validate.md](task-validate.md), [ship.md](ship.md), [pr-validate.md](pr-validate.md). Feature branch: [feature-branch.md](feature-branch.md) **Task-run branch**.

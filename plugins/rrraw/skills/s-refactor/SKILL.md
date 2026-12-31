@@ -124,7 +124,7 @@ Apply fixes in phase order **1→8** per **`refs/fix-rules.md`**. The LLM pass o
 |-----|------|
 | **`refs/finding-bar.md`** | Before assess, inline or `Task`: behavior test, what counts, rule → phase, no reversal |
 | **`refs/leaf-contract.md`** | Collector Task envelope + partial merge |
-| **`refs/agent-model-classes.md`** (plugin root) + **`agents/refactor/refactor-collector.md`** + **`refs/packs/pack-tool-map.md`** | Before assess / collector `Task` (`model`: `judge`) |
+| **`refs/agent-model-classes.md`** (plugin root) + **`agents/refactor/refactor-collector.md`** + **`refs/packs/pack-tool-map.md`** | Before assess / collector `Task` (`model`: `executor`) |
 | **`skills/s-coder/SKILL.md`** + **`refs/code.principles.md`** | Before assess. Skip its review refs (`compliance-rubric.md`, `severity-triage.md`) |
 | Stack detect → language refs + **`skills/s-coder/refs/observability.md`** | Before assess on scoped stack |
 | **`srp-cohesion.md`**, **`testability.md`** | Before assess phases 4+ |

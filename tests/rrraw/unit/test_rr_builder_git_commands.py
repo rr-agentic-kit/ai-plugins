@@ -1,12 +1,16 @@
 """The git commands in the rr-builder refs that decide what is kept or checked again."""
 
+import json
 import re
+import shlex
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
-_REFS = Path(__file__).resolve().parents[3] / "plugins/rrraw/skills/rr-builder/refs"
+_PLUGIN_ROOT = Path(__file__).resolve().parents[3] / "plugins/rrraw"
+_REFS = _PLUGIN_ROOT / "skills/rr-builder/refs"
 _SLICE = "docs/rr/slices/slice-001"
 _LEDGER = "docs/rr/tasks/slice-001/ledger.md"
 # No hook and no signing key of the machine takes part.
@@ -98,18 +102,27 @@ def test_travelling_lists_what_the_parent_wrote_on_the_old_branch(repo: Path):
 # --- slice-pipeline.md § Cursor algorithm
 
 
-def _closed(root: Path) -> list[str]:
+def _closed(root: Path, left_out: list[str] | None = None) -> dict:
+    left_out_flags = (
+        "".join(f" --left-out {shlex.quote(item)}" for item in left_out)
+        if left_out
+        else ""
+    )
     command = _command(
         "slice-pipeline.md",
         "**Closed on another branch**",
         _FENCED,
+        ("python3 ", f"{shlex.quote(sys.executable)} "),
+        ("<PLUGIN_ROOT>", shlex.quote(str(_PLUGIN_ROOT))),
         ("{slice_id}", "slice-001"),
+        ("{default}", "main"),
+        (' [--left-out "{ref}:{start}" ...]', left_out_flags),
     )
-    return _run(root, f"{command.rstrip()} || test $? = 1")  # 1: no hit
+    return json.loads("\n".join(_run(root, command)))
 
 
 def test_no_task_is_closed_elsewhere(repo: Path):
-    assert _closed(repo) == []
+    assert _closed(repo)["matches"] == []
 
 
 def test_closed_tasks_are_listed_with_their_branch(repo: Path):
@@ -123,57 +136,48 @@ def test_closed_tasks_are_listed_with_their_branch(repo: Path):
     _commit(repo, "docs/rr/tasks/slice-002/0009.task-validate.md", text=passed)
     _git(repo, "update-ref", "refs/remotes/origin/feat/0004-refund", "HEAD")
     _git(repo, "switch", "-q", "main")
-    assert _closed(repo) == [
+    assert [f"{m['ref']}:{m['path']}" for m in _closed(repo)["matches"]] == [
         f"refs/heads/feat/0004-refund:{tasks}/0004.task-validate.md",
         f"refs/remotes/origin/feat/0004-refund:{tasks}/0004.task-validate.md",
     ]
 
 
 def test_only_what_is_built_on_the_left_out_work_goes_with_it(repo: Path):
+    tasks = "docs/rr/tasks/slice-001"
+    passed = "task-validate: PASS\n"
     _git(repo, "update-ref", "refs/remotes/origin/main", "main")
     _git(repo, "switch", "-q", "-c", "left-out")
     start = _commit(repo, "docs/rr/plan.md")
     _commit(repo, "src/rejected.py")
     _git(repo, "switch", "-q", "-c", "stacked")
-    _commit(repo, "src/stacked.py")
+    _commit(repo, "src/stacked.py", f"{tasks}/0002.task-validate.md", text=passed)
     _git(repo, "switch", "-q", "left-out")
     _commit(repo, "src/more.py")
     _git(repo, "switch", "-q", "-c", "left-out-2", start)
-    _commit(repo, "src/again.py")
+    _commit(repo, "src/again.py", f"{tasks}/0003.task-validate.md", text=passed)
 
-    def goes_with_it(branch: str) -> bool:
-        command = _command(
-            "slice-pipeline.md",
-            "built on a left-out one",
-            _FENCED,
-            ("{left out}", "refs/heads/left-out"),
-            ("{start}", start),
-            ("{default}", "main"),
-            ("{branch}", f"refs/heads/{branch}"),
-        )
-        result = subprocess.run(["sh", "-c", command], cwd=repo, check=False)
-        assert result.returncode in (0, 1)
-        return result.returncode == 0
-
-    assert goes_with_it("stacked")
-    assert not goes_with_it("left-out-2")
+    data = _closed(repo, left_out=[f"refs/heads/left-out:{start}"])
+    by_ref = {m["ref"]: m["derived_from_left_out"] for m in data["matches"]}
+    assert by_ref["refs/heads/stacked"] == ["refs/heads/left-out"]
+    assert by_ref["refs/heads/left-out-2"] == []
 
 
 # --- ship.md § Procedure, Resolve base
 
 
 def _counts(root: Path, head: str, base: str) -> bool:
+    candidates = json.dumps([{"head": head, "base": base, "skipped": False}])
     command = _command(
         "ship.md",
         "**Resolve base**",
         _FENCED,
-        ("{head}", head),
-        ("{its base}", base),
+        ("python3 ", f"{shlex.quote(sys.executable)} "),
+        ("<PLUGIN_ROOT>", shlex.quote(str(_PLUGIN_ROOT))),
         ("{default}", "main"),
+        ("<json>", candidates),
     )
-    result = subprocess.run(["sh", "-c", command], cwd=root, check=False)
-    assert result.returncode in (0, 1)
-    return result.returncode == 0
+    data = json.loads("\n".join(_run(root, command)))
+    return head in data["matching_heads"]
 
 
 def test_pr_below_counts_also_when_somebody_pushed_to_it(repo: Path):

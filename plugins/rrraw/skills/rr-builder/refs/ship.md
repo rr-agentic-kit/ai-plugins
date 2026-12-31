@@ -24,13 +24,13 @@
 1. **Confirm branch** — `git branch --show-current` equals `Ship.branch` (or engineer Stay recorded in plan). Else stop: align branch before ship.
 2. **Resolve base**
    - `default` → repo default branch (`main`/`master`).
-   - `prior_open_pr` → the head of the open PR/MR that this branch is stacked on. Every other open PR is a candidate, except the one of a skipped task and those whose chain of bases has this branch. It counts when HEAD has a commit of it that neither its own base nor the default branch has. After `git fetch` this exits with 0:
+   - `prior_open_pr` → the head of the open PR/MR that this branch is stacked on. After `git fetch`, pass the open PR candidates (`[{"head":"...","base":"...","skipped":false}]`) to the deterministic helper CLI:
 
      ```bash
-     test "$(git rev-list --count "origin/{head}" "^origin/{its base}" "^origin/{default}")" -gt "$(git rev-list --count "origin/{head}" "^origin/{its base}" "^origin/{default}" ^HEAD)"
+     python3 <PLUGIN_ROOT>/scripts/builder_probe.py stacked-base --default-branch "{default}" --candidates-json '<json>'
      ```
 
-     Commits that somebody pushed to it meanwhile do not matter. Several count → the one on top, whose chain of bases has the others; two that are not in one chain → AskQuestion (Delivery channels: text fallback OK). None counts → fall back to `default`.
+     The helper excludes skipped tasks and candidates whose base chain contains HEAD's branch, checks whether HEAD contains a commit from the candidate beyond its base and default branch, and returns `resolved_base` (topmost head in a single chain, or `default` when none match) or `ambiguous: true` with `competing_chains` → AskQuestion (Delivery channels: text fallback OK).
 3. **Persist** on `task-summary.md` frontmatter: `active_ship_branch`, `ship_base_branch` (resolved values).
 4. **Handoff** — `Read` `skills/s-ci/SKILL.md` and `refs/ci/pr-mr-templates.md` in one parallel turn (both paths are relative to the plugin root; the template is **not** under `skills/s-ci/refs/`); after `detect-remote`, `Read` the forge skill (`skills/s-gh/SKILL.md` or `skills/s-glab/SKILL.md`) and its `refs/cli.md` in one parallel turn (with `mr-add-preflight`); pass branch = `active_ship_branch`, base = `ship_base_branch`. For the PR text (`refs/ci/pr-mr-templates.md` § UX and Metrics) give it the task file, `{NNNN}.ux-validate.md` when it exists, and the `not checked:` line of the validate report when there is one. Include dirty task sidecars under `artifact_root` / `docs/rr/tasks/` that belong to this step **or** prior orphaned validate/cursor docs marked carry-to-next ([task-validate.md](task-validate.md) Forge landing). Stop at s-ci PR/MR done-when. **Do not** invent gh/glab flags here.
    **Forge cannot be reached** → recoverable `forge_down` ([run-ledger.md](run-ledger.md)). On the repeat first ask the forge whether branch and PR are already there; never open a second one.
@@ -43,7 +43,7 @@ When re-validate reaches overall **PASS** and an open PR still exists for the ti
 
 ### Isolation-cell exception (`auto` × `task` \| `slice`)
 
-Under **Isolated step run** ([slice-pipeline.md](slice-pipeline.md)): **ship stays in parent**. When a step executor returns `needs_ship`, parent runs this stage → **s-ci**, re-runs step-validate **inline** (assessment only), **commits** cursor/validate sidecars, then runs the dirty-tree gate before spawning the next step Task. Dirty-porcelain rules SoT: [task-validate.md](task-validate.md) Isolation-cell exception (carry-to-next does not waive the gate in this cell).
+Under **Task run** ([task-run.md](task-run.md)): parent handles `needs_ship` by spawning the `ship` phase Task (`model` class `tool`, `refs/agent-model-classes.md`) for this stage → **s-ci**, persists `active_ship_branch` / `ship_base_branch` on `task-summary.md` (and commits that mirror update), then spawns the `validate` phase Task (`model` class `executor`, `refs/agent-model-classes.md`) to re-run task-validate and commit cursor/validate sidecars, and runs the dirty-tree gate. Under **Isolated step run** ([isolated-step-run.md](isolated-step-run.md)): **ship stays in parent** (re-validate + commit + dirty-tree gate). Dirty-porcelain rules SoT: [task-validate.md](task-validate.md) Isolation-cell exception (carry-to-next does not waive the gate in either cell).
 
 ## Done-when
 

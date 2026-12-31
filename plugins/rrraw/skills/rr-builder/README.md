@@ -18,9 +18,7 @@ It reads your flags or your request and picks a mode: **orchestrate, feature, ad
 - Loads `s-coder`, `s-tester`, `s-security`, `s-review`, `s-refactor` or `s-ux` when a stage needs it, and **s-ci** for **ship** and **pr-validate**
 - Keeps the run ledger, measures what each task hands to its executors, and checks a UI by using it
 
-**Files that stay** are under `docs/rr/tasks/`, or under `.ai/tasks/{feature_id|adhoc_id}/` for `--feature`/`--adhoc` in a project without `docs/rr/`. Reports about a whole slice are in `docs/rr/slices/{slice_id}/`. **Scratch** is `.ai/review/<runId>/`, `.ai/refactor/<runId>/` and `.ai/ux/`.
-
-**Out of scope:** cutting or planning tasks and settling design decisions (`rr-planner`); squash, worktrees and pruning (**s-git**); its own forge commands (**s-ci**); rewriting the tone of a README. Where to go instead is listed under **Avoid when**.
+**Durable artifacts** hold task plans, refactor/review/validate/UX/PR reports, and the run ledger; slice-level reports live alongside the slice kernel. Review, refactor, and UX screenshots stay in scratch and are never committed.
 
 ## Actions
 
@@ -31,7 +29,7 @@ It reads your flags or your request and picks a mode: **orchestrate, feature, ad
 | `auto` | Orchestrate with `drive=auto` (default `scope=step`) | `--auto` / “full auto” / “chain without asking” |
 | `manual` | Orchestrate with confirm before each execute | `--manual` / “confirm each stage” |
 | `next` | Only the next stage | `--next` / “next stage only” |
-| `step` | The current task-step, until step-validate passes, its report is on the PR branch and, when something was pushed, pr-validate passes. The last step of a task goes on to the end of the task, like `--task`, and both reports land on the branch. Exact boundary: `refs/slice-pipeline.md` Scope stop boundaries | `--step` / “one step” / “continue step” |
+| `step` | The current task-step, until step-validate passes, its report is on the PR branch and, when something was pushed, pr-validate passes. The last step of a task goes on to the end of the task, like `--task`, and both reports land on the branch | `--step` / “one step” / “continue step” |
 | `task` | The active task, until task-validate passes, its report is on the PR branch and, when something was pushed, pr-validate passes | `--task` / “finish this task” |
 | `slice` | Remaining stages until **delivered** | `--slice` / “finish the slice” (replaces retired `--full`) |
 | `to` (flag) | The tasks of a slice up to one horizon, then stop. When that finishes the slice, it is also validated | `--to H1` / “build up to the dogfood” |
@@ -83,108 +81,50 @@ It reads your flags or your request and picks a mode: **orchestrate, feature, ad
 
 ## Philosophy
 
-**What runs**
-
-- **Orchestrate is the default.** Feature, adhoc, show and handoff need a flag or a clear request. A lane that you name never goes back into the pipeline by itself, and drive and scope do not change it.
-- **Build only what was planned.** Every run that builds a slice first checks that its tasks are complete and were cut from the slice as it is now. If not, it stops before it changes anything and names the `rr-planner` command. You cannot confirm past this check, because code built on an outdated plan often has to be written again.
-- **An open decision stops the task that needs it.** If a decision is due by the horizon of the next task and nobody has made it, the run names the decision and who decides, and stops. The builder does not pick an answer.
-- **Only what the stage needs is loaded.** Build, for example, loads `s-coder` and `s-tester`; the other lane skills wait for their stage.
-- **Small packs.** Each executor gets the slice brief, its task and only the sections that task cites. A script counts the tokens. If the pack is still too large after trimming, the run stops and asks for a smaller task or a shorter brief.
-
-**How far a run goes**
-
-- **No flags means `auto` × `step`.** The run takes the current task-step to the boundary in the table above, in this session. It does not stop halfway at `task_validate`.
-- **`--next` alone asks first.** It is `manual` × `next`. `--auto --next` runs one stage without asking.
-- **Manual never executes without a confirm.** You are asked before each stage. Under `--slice` the list of ready stages marks the next one **`(next)`**. Only `--auto` chains silently. Without a question tool the same options come as text.
-- **`--feature` / `--adhoc` stop at task-validate.** They never reach slice-validate or delivered. The task goes to `docs/rr/tasks/`, or to `.ai/tasks/` in a project without `docs/rr/`. If its requirement is not in the docs, nothing is built. Urgency does not skip a gate.
-- **A run picks itself up only after three kinds of stop:** the forge cannot be reached, checks are still running after half an hour, or a refactor needs one more clean pass. It tries again at most three times per task, and writes the count into `ledger.md` first, so a new session does not start at zero.
-- **For any other stop, or after the third try, you decide:** continue after you fixed it, abort, or, under `--slice`, skip the task as long as it is not finished. When nobody can answer, the run stops. The next task starts from where the skipped one began. When the skipped task is taken up again, the run first merges what was finished meanwhile into its branch; a conflict in code stops it.
-
-**Who does the work**
-
-- **Task run** is the default for `auto` × `task`\|`slice`. One phase Task runs at a time: plan, build per unit, refactor, review, validate, pr-validate. All use the same working tree, never in parallel. Small phases can run in the parent session instead. The parent session owns the plan gate, the dirty-tree gate, ship and slice-validate. Cursor and stop boundary: `refs/task-run.md`.
-- **Isolated step run** is for tasks that are planned step by step, also under `auto` × `task`\|`slice`. One `generalPurpose` Task per remaining step takes it from plan to step-validate, one after the other in the same working tree. The parent owns the plan gate, the dirty-tree gate, ship, **pr-validate**, task-validate and slice-validate. An `ok` from the executor does not mean that CI is green. Files left uncommitted after a Task stop the run; nothing is committed silently or carried to the next step.
-- **`--feature` / `--adhoc` build in the main session.** Only the planning of the task runs in a `Task`.
-
-**Branches and ship**
-
-- **The branch is settled before the plan is written.** On `main`/`master` the plan stage creates `feat/{NNNN}-{step}-{short-desc}`. Under `drive: auto`, when HEAD is already a `feat/{NNNN}-*` branch of the same task, the next step branches off from there without a question, with `Ship.base: prior_open_pr`. On an unrelated branch you choose: stay, new from base, rename or abort. Other names are never invented. Under Task run a task has one branch, `feat/{NNNN}-{short-desc}`. `--feature`/`--adhoc` settle `feat/{NNNN}-{short-desc}` first and ask where it starts.
-- **The plan has to be on the branch.** A new branch can start from a commit without the task, or without the work it depends on. The run checks this before it commits or builds, and offers to go back or to plan again. The next task of a slice starts from the previous task's branch while that PR is open, and from the updated base once it is merged. In manual mode you are asked first.
-- **Ship is planned.** The **Ship** part of each step plan sets `branch`, `ship_after` and `base`. `never` means that the step does not ship and needs no PR. Any other step passes validate only with an open PR, which **s-ci** opens in the **ship** stage. The default base, `prior_open_pr`, stacks onto the open PR whose work is on the branch, and is the default branch when there is none.
-- **`--auto` owns ship.** The planned push and the draft PR happen without a confirm, and fixes from pr-validate stay on the PR branch. It never force-pushes. It undrafts and merges only with **`--merge`** / **`--smerge`**, after pr-validate has passed, through **s-ci** `*-pull`. Merging never happens in the **ship** stage. `--manual` asks before the ship and before the merge.
-- **The PR has to be clean.** After a push, the run goes on only when CI is clean. This is skipped when the step does not ship or its reports wait for the next ship. **s-ci** does the waiting and fixing. Rules: `refs/pr-validate.md`.
-- **Delivered covers only the rest.** Ships in the middle of a slice are already done, so the run only points you to **s-ci** for what is not shipped yet. `--feature`/`--adhoc` do not use it.
-
-**Checking the work**
-
-- **Plan is not build.** The plan stage loads knowledge and edits no application source. The plan goes to `{NNNN}-{step}.plan.md`, with its **Verify hooks** as `- [ ]` checkboxes, so that build loads the plan of one step and not a long task file. Under Task run there is one plan, one refactor note and one review per task, and their names have no `-{step}`.
-- **Refactor before review.** The files that the build touched are cleaned up first. The result is a short note, `{NNNN}-{step}.refactor.md`. `.ai/refactor/` is scratch only, and no `report.md` is needed there.
-- **Review in the pipeline is always `--fix --all --endless`.** Its result is `{NNNN}-{step}.review.md`, with scratch files under `.ai/review/`. For a report without fixes, use `--review` without `--fix`. `--review --fix` loops as well, until everything is clear and one last probe finds nothing.
-- **UI is checked by using it.** A `ui` task passes only after its Experience criteria were walked in the running app, and the whole slice is walked once more at the end. Without a browser the report says `not checked`. Tasks go on, but the slice is not delivered until you make it checkable, check it yourself, or accept the gap by name. It asks once per reason, not once per row. A task is not blamed for a state that a later task delivers.
-- **You see it early.** An automatic run on a slice with a UI (not `--next`) shows you the first screen when it is built, and the slice before it closes. It does not wait for your answer. `--no-ux-checkpoint` turns this off.
-- **Reports mark checkboxes.** Step, task and slice validate write a report with the plan and a verdict per item: `PASS`, `FAIL`, `N/A` or `NOT CHECKED`. An item that passes gets its `- [x]` under Verify in the plan or task.
-- **Reports belong on the PR.** For a step or task that ships, a PASS is complete only when its reports, Verify marks and cursor are on the PR branch or carried to the next ship. Mechanics: `refs/task-validate.md` **Forge landing**.
+- **Plan-gated and decision-gated:** Every slice run verifies tasks match the current slice and that no required decision is open before editing code; mismatches stop and route to `rr-planner`.
+- **Progressive load and bounded packs:** Only the active stage's lane skill loads, and each executor receives a measured context pack (slice brief, active task, cited sections only).
+- **Isolated execution with parent-owned gates:** Under `auto` × `task|slice`, each phase (Task run default) or step (Isolated step run) executes in a fresh Task; the parent enforces the plan gate, dirty-tree gate, ledger, and slice validation without reading source or diffs.
+- **Planned ship and verified PRs:** Mid-slice shipping is declared in the plan (`ship_after`, stacked `base`), executed via **s-ci**, and followed by **pr-validate** until CI passes; merging is strictly opt-in (`--merge`/`--smerge`) after CI passes.
+- **UI checked by running it:** `ui` tasks and slices with a UI are walked in the running app before passing, with non-blocking preview checkpoints in automatic runs unless disabled.
+- **Bounded auto-resume:** Only transient stops (unreachable forge, pending CI timeout, partial refactor) retry automatically (max 3 per task, persisted in the ledger); all other stops escalate to the user.
 
 ## UX
 
 ### Invoke
 
-`rr-builder` with one of these, or with no flag (`auto` × `step`):
-
-- `--feature` / `--adhoc`
-- `--auto|--manual` and/or `--next|--step|--task|--slice|--to <horizon>`
-- `--show`
-- `--coder|--tester|--security|--review|--refactor|--ux|--add-endless-test`
-
-The lane skills are loaded by path.
+Call `rr-builder` with no flags (`auto` × `step`), a drive/scope/horizon flag, `--feature`/`--adhoc`, `--show`, or a single specialist lane flag.
 
 ### Intake
 
-`refs/input-resolution.md` turns flags and plain requests into `payload.mode` (`orchestrate` \| `feature` \| `adhoc` \| `handoff` \| `show`), `drive` and `scope`, and where needed the feature or adhoc task, the lane or stage, and the review or test flags.
+Flags and natural language normalize into one mode (`orchestrate`, `feature`, `adhoc`, `handoff`, or `show`), drive/scope, and lane parameters; conflicting or removed flags stop with one line.
 
 ### Clarify
 
-| Situation | What happens |
-|-----------|--------------|
-| The mode is unclear | One question: feature \| adhoc \| show \| orchestrate with drive and scope \| coder \| tester \| security \| review \| refactor \| ux |
-| Manual | Confirm or edit the next stage. Under `--slice`, pick from the ready stages, with the next one marked **`(next)`**. Blocked ones are never offered |
-| The slice, its `slice_id` or the wanted feature or adhoc task is missing | A question, or a stop |
-| `rr-planner` has questions about a task | They are passed on to you |
-| `--feature`/`--adhoc` on a branch that is not for this task | Where to start: `origin/main` \| `origin/master` \| current |
-| Plan stage off `main`/`master` | Which branch: stay \| new from base \| rename \| abort. Not under `drive: auto` on a branch of the same task or slice, unless a branch of this very step has another name |
-| `prior_open_pr` fits several PRs that are not one stack | Which one |
-
-These stop with a one-line error: `--fix` with `--ci` under `--review`; `--endless` with `--ci`; `--feature`/`--adhoc` with each other, or with a lane or scope flag other than `--task <id>`; `--show` with a scope or lane flag; `--refactor` with another lane flag; two drive or two scope flags; a removed flag.
+Uses AskQuestion (with text-mode fallback) only for ambiguous mode, missing slice/intent, manual stage confirmation, planner questions, or branch/PR disambiguation.
 
 ### Output
 
-Each stage or lane skill writes its own files. The task files come from `rr-planner`, under `docs/rr/tasks/{slice_id}/` or `.ai/tasks/{feature_id|adhoc_id}/`. Review, refactor and validate put their reports next to them.
-
-`ledger.md` has the stops, retries and answers of every task. **Ship** records `active_ship_branch` and `ship_base_branch` before it hands off to **s-ci**. `.ai/review/`, `.ai/refactor/` and the screenshots in `.ai/ux/` are scratch and are not committed.
+Writes durable plan, refactor, review, validate, UX, PR-validate, and ledger artifacts beside the task or slice; scratch artifacts stay uncommitted.
 
 ### Close
 
-A run stops at the end of its scope, when the slice is delivered, when the plan is not ready, at a hard stop or the dirty-tree gate, or when you decline. A handoff does not move the pipeline on.
-
-When validate misses the PR of a step that ships, the order is: **ship** through **s-ci**, validate again, push the reports, then **pr-validate**. Under Isolated step run the executor returns `needs_ship`, and the parent does all of this before the next step starts. When slice validate passes, the slice is **delivered**: the run stops and points you to **s-ci** for what is not shipped yet. **s-ci** is also loaded after a review with `--ci`.
-
-Every run ends with what happened per task, the decisions it took, what was not checked, and one next command.
+Stops cleanly at the scope boundary, delivered residual (**s-ci** handoff), hard stop, or user decline, summarizing per-task status, decisions taken, unchecked items, and one next command.
 
 ## Constraints
 
 - An explicit lane flag wins over the cursor
 - A slice is built only with complete tasks that match it; otherwise the run stops and changes nothing
-- `rr-planner` does not commit. Before building starts, every run puts the open files under `docs/rr/` into one docs commit on the task branch and tells you which branch has the plan. Files you staged elsewhere stay out of it. Under `--auto`, `--task` and `--slice` stop when other files are open too
-- `--feature`/`--adhoc` never create `docs/rr/`. Nothing is built when `rr-planner` returns the task as blocked, or when it depends on tasks that are not built yet
-- Isolated step run never uses parallel steps or `git worktree`
-- `--show` does not commit; the next run that builds does. Its numbers come from demo events and are no KPI result
-- Retries do not widen what a run may do: no force-push, no skipped hooks, no merge without `--merge` / `--smerge`
-- Lane skills are loaded by path; you can also call them yourself (`/s-coder`, …)
+- `rr-planner` does not commit; before building starts, open planning files are committed onto the task branch while other staged files stay out
+- `--feature`/`--adhoc` never create the slice planning tree and stop without code when the task is blocked or waits on unfinished tasks
+- Isolated execution never runs parallel build units/steps or `git worktree`
+- `--show` does not commit; its numbers come from demo events and are not a KPI result
+- Retries never widen permissions: no force-push, no skipped hooks, no merge without `--merge` / `--smerge`
 - Manual `--slice` never offers **blocked** stages as runnable
-- The **refactor** stage is skipped when no file of the MR was touched by the build (sets `step_refactor_done: true`)
-- The **review** stage is a hard stop, with `step_review_done` unset, when it reaches its maximum of epochs without being clear, or when its review report is missing
-- Requests that are only about planning → **rr-requirements** or **rr-planner**
+- **Refactor** skips when no MR file was touched by build; **review** hard-stops if it hits max epochs without clearing
+- Planning-only requests route to **rr-requirements** or **rr-planner**
 
 ## Notes
 
-Layout: `refs/` (router, feature, adhoc, pipeline, validate, plan allowlist/schema, ship, run ledger, context pack, UX validate, show, executors/templates). The lane skills are siblings: `skills/s-coder/`, `skills/s-tester/`, `skills/s-security/`, `skills/s-review/`, `skills/s-refactor/`, `skills/s-ux/`, `skills/s-test-endless/`.
+- **Ref layout:** `refs/` (`input-resolution.md`, `routing.md`, `feature.md`, `adhoc.md`, `slice-pipeline.md`, `stage-contracts.md`, `isolated-step-run.md`, `task-run.md`, `plan-knowledge.md`, `plan-schema.md`, `feature-branch.md`, `ship.md`, `task-validate.md`, `pr-validate.md`, `slice-validate.md`, `ux-validate.md`, `run-ledger.md`, `context-pack.md`, `show.md`, `anti-overlap.md`, `executors/`, `templates/`).
+- **Artifact paths:** Durable task files under `docs/rr/tasks/{slice_id}/` (or `.ai/tasks/{feature_id|adhoc_id}/` without `docs/rr/`); slice reports under `docs/rr/slices/{slice_id}/`; scratch under `.ai/review/<runId>/`, `.ai/refactor/<runId>/`, and `.ai/ux/`.
+- **Sibling lane skills:** `skills/s-coder/`, `skills/s-tester/`, `skills/s-security/`, `skills/s-review/`, `skills/s-refactor/`, `skills/s-ux/`, `skills/s-test-endless/`.
